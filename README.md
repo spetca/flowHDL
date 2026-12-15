@@ -51,3 +51,28 @@ The [supplemental notices](third_party/notices/manifest.json) identify their ups
 Review the licenses and source availability of the components in any build before distributing it.
 
 External code contributions are currently closed.
+
+## Website
+
+Open `site/index.html` or serve the static files in `site/`. The app lives in
+`flow-hdl/` and starts the Python backend in `flow-build/`. The site and editor
+use the block definitions in `schemas/`. Run `node --experimental-strip-types scripts/site-library.mjs`
+after changing the library. The site uses [Departure Mono](site/media/DepartureMono-LICENSE.txt)
+under the SIL Open Font License.
+
+## Continuous integration
+
+GitHub Actions runs on pushes and pull requests. You can also select **Flow checks**
+in Actions and choose **Run workflow**. The desktop jobs launch the compiled editor
+on Windows, Linux and both Intel and Apple silicon Macs. They run the DDS testbench
+for 2,000 clocks and open the generated Verilog beside the graph. The Linux job
+also checks both outputs with Icarus Verilog and cocotb.
+
+After building, run `npm run smoke --prefix flow-hdl` to repeat the desktop check.
+Append `-- --rtl` to include the optional Icarus replay. On headless Linux use
+`xvfb-run -a` before the npm command. These checks use a source checkout and local
+Python environment. Installer and bundled runtime qualification are separate.
+
+The website job checks the block catalog and exercises the site in headless Chrome
+at four screen widths. Set `FLOW_CHROME` to the Chrome executable and run
+`node scripts/site-smoke.mjs` to repeat it locally.

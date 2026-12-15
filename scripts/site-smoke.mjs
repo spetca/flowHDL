@@ -1,0 +1,113 @@
+import {spawn} from "node:child_process";
+import {mkdtemp, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import assert from "node:assert/strict";
+
+const artifacts = await mkdtemp(join(tmpdir(), "flow-gui-smoke-"));
+const chrome = spawn(process.env.FLOW_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", [
+    "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
+    `--user-data-dir=${join(artifacts, "profile")}`, "about:blank",
+], {stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"]});
+let sequence = 0, buffer = "";
+const pending = new Map();
+const errors = [];
+chrome.stdio[4].on("data", chunk => {
+    buffer += chunk;
+    while (buffer.includes("\0")) {
+        const end = buffer.indexOf("\0");
+        const message = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+        if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails);
+        if (pending.has(message.id)) {
+            const {resolve, reject, timer} = pending.get(message.id); pending.delete(message.id); clearTimeout(timer);
+            message.error ? reject(Error(JSON.stringify(message.error))) : resolve(message.result);
+        }
+    }
+});
+const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(Error(`Timeout: ${method}`)); }, 15000);
+    pending.set(id, {resolve, reject, timer});
+    chrome.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + "\0");
+});
+try {
+    const {targetId} = await send("Target.createTarget", {url: "about:blank"});
+    const {sessionId} = await send("Target.attachToTarget", {targetId, flatten: true});
+    const page = (method, params) => send(method, params, sessionId);
+    const evaluate = async (expression, userGesture=false) => {
+        const response = await page("Runtime.evaluate", {expression, userGesture, returnByValue: true, awaitPromise: true});
+        if (response.exceptionDetails) throw Error(JSON.stringify(response.exceptionDetails));
+        return response.result.value;
+    };
+    const until = async (expression, attempts = 50) => {
+        for (let i = 0; i < attempts; i++) {
+            if (await evaluate(expression)) return;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        throw Error(`UI condition failed: ${expression}\n${await evaluate('document.body.innerText')}\n${JSON.stringify(errors)}`);
+    };
+    await page("Runtime.enable");
+    const screenshot=async name=>writeFile(join(artifacts,name+'.png'),Buffer.from((await page("Page.captureScreenshot")).data,'base64'));
+    console.log(artifacts);
+    for(const width of [1440,390,768,320]){
+        await page("Emulation.setDeviceMetricsOverride",{width,height:width===1440?1000:844,deviceScaleFactor:1,mobile:false});
+        await page("Page.navigate",{url:new URL('../site/index.html',import.meta.url).href+'?width='+width});
+        await until("document.readyState==='complete' && !!document.querySelector('#layers a')");
+        await evaluate("document.fonts.ready.then(()=>true)");
+        assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
+        assert.equal(await evaluate("document.querySelectorAll('#layers a').length"),2);
+        await screenshot('page'+width);
+        const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
+        console.log({width,overflow});
+        assert.equal(overflow,0);
+        await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#timing').scrollIntoView()");
+        assert.equal(await evaluate("document.querySelectorAll('#timing button').length"),1);
+        assert.ok(await evaluate("[...document.querySelectorAll('.circuit span')].every(n=>Math.abs(n.getBoundingClientRect().y+n.offsetHeight/2-document.querySelector('.circuit').getBoundingClientRect().y-document.querySelector('.circuit').clientHeight/2)<3)"));
+        await evaluate("document.querySelector('#step').click()");
+        assert.equal(await evaluate("[...document.querySelectorAll('.wire strong')].map(b=>b.textContent).join(' ')"),'-0.5+0.25j 0.25+0.5j 0.5+1j');
+        await screenshot('timing'+width);
+        assert.equal(await evaluate("document.querySelectorAll('[data-view]').length"),10);
+        assert.ok(await evaluate(`(async()=>{
+            for(const b of document.querySelectorAll('[data-view]')){
+                b.click();
+                const img=document.querySelector('#shot img');
+                await img.decode();
+                const snippet=document.querySelector('#testbench-example');
+                if (!!snippet.offsetHeight !== (b.dataset.view==='testbench')) return false;
+                if (!img.src.endsWith(b.dataset.view+'.png') || b.ariaPressed!=='true' || !document.querySelector('.tests').textContent) return false;
+            }
+            document.querySelector('[data-view=waveforms]').click();
+            return true;
+        })()`));
+        assert.ok(await evaluate("document.querySelector('.actions a:last-child').click();document.querySelector('#demo').open",true));
+        await until("document.querySelector('video').currentTime>0");
+        await evaluate("document.querySelector('#demo').close()");
+        await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
+        await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
+        await screenshot('tour'+width);
+        await evaluate("document.querySelector('.zoom').click()");
+        assert.equal(await evaluate("document.querySelector('dialog').open"),true);
+        await evaluate("document.querySelector('dialog button').click();document.querySelector('.story a[href=\"#verify\"]').click()");
+        assert.equal(await evaluate("location.hash"),'#verify');
+        await evaluate("document.querySelector('#clock').value=42;document.querySelector('#clock').dispatchEvent(new Event('input'))");
+        assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
+        assert.ok(await evaluate("['icarus','verilator'].every(id=>document.getElementById(id).textContent===document.querySelector('#model').textContent && document.getElementById(id+'-count').textContent==='256 / 256')"));
+        await screenshot('verify'+width);
+        await evaluate("document.querySelector('[data-os=win]').click()");
+        assert.ok(await evaluate("document.querySelector('#commands').textContent.includes('python.exe')"));
+        await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='65 entries'");
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),28);
+        await evaluate("document.querySelector('details#inPort summary').click()");
+        assert.equal(await evaluate("document.documentElement.scrollWidth-innerWidth"),0);
+        await screenshot('library'+width);
+        await evaluate("document.querySelector('.tabs button:last-child').click()");
+        assert.equal(await evaluate("document.querySelector('output').textContent"),'28 entries');
+        await evaluate("document.querySelector('input').value='fft 64';document.querySelector('input').dispatchEvent(new Event('input'))");
+        assert.equal(await evaluate("document.querySelector('output').textContent"),'1 entry');
+        await evaluate("location.hash='delay'");
+        await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
+    }
+    assert.deepEqual(errors,[]);
+} finally {chrome.kill();}

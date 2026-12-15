@@ -12,7 +12,8 @@
     "build:web": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "electron:preview": "electron ."
+    "electron:preview": "electron .",
+    "smoke": "electron smoke.cjs"
   },
   "dependencies": {
     "@headless-tree/core": "1.7.0",
