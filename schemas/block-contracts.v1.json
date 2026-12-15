@@ -1,0 +1,1555 @@
+{
+  "format": "flow-block-contracts",
+  "formatVersion": 1,
+  "signalProfiles": {
+    "boundary": {
+      "description": "integer or fixed-point, real or complex; 1–32 parallel lanes (samples per clock), not a 32-bit word-width limit",
+      "scalarKinds": [
+        "integer",
+        "fixed"
+      ],
+      "complexities": [
+        "real",
+        "complex"
+      ],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {
+        "minimum": 1,
+        "maximum": 32
+      }
+    },
+    "numeric": {
+      "description": "integer or fixed-point, real or complex; 1–32 parallel lanes (samples per clock), not a 32-bit word-width limit",
+      "scalarKinds": [
+        "integer",
+        "fixed"
+      ],
+      "complexities": [
+        "real",
+        "complex"
+      ],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {
+        "minimum": 1,
+        "maximum": 32
+      }
+    },
+    "realNumeric": {
+      "description": "real integer or fixed-point; 1–32 parallel lanes (samples per clock), not a 32-bit word-width limit",
+      "scalarKinds": [
+        "integer",
+        "fixed"
+      ],
+      "complexities": [
+        "real"
+      ],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {
+        "minimum": 1,
+        "maximum": 32
+      }
+    },
+    "numericScalar": {
+      "description": "real or complex scalar signals using integer or fixed-point components at one sample per cycle",
+      "scalarKinds": ["integer", "fixed"],
+      "complexities": ["real", "complex"],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {"minimum": 1, "maximum": 1}
+    },
+    "realScalar": {
+      "description": "real scalar signals using integer or fixed-point components at one sample per cycle",
+      "scalarKinds": [
+        "integer",
+        "fixed"
+      ],
+      "complexities": [
+        "real"
+      ],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    "realIntegerScalar": {
+      "description": "real integer scalar signals at one sample per cycle",
+      "scalarKinds": [
+        "integer"
+      ],
+      "complexities": [
+        "real"
+      ],
+      "maxShapeRank": 0,
+      "samplesPerCycle": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    }
+  },
+  "blocks": {
+    "trueDualRAM": {
+      "displayName": "True dual-port RAM", "category": "sequential", "status": "implemented", "signalProfile": "numericScalar",
+      "parameters": {
+        "depth": {"type": "integer", "required": false, "default": 0, "minimum": 0, "maximum": 65536},
+        "words": {"type": "integerList", "required": false, "default": "0,0,0,0", "minimumItems": 1, "maximumItems": 65536},
+        "modeA": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]},
+        "modeB": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]}
+      },
+      "interface": {"controlInputs": {
+        "we_a": {"presentWhen": null, "minimumWidth": 1, "maximumWidth": 1, "signed": false},
+        "we_b": {"presentWhen": null, "minimumWidth": 1, "maximumWidth": 1, "signed": false}
+      }}, "inferenceRule": "trueDualRAM",
+      "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
+      "implementation": {"lowering": "trueDualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+    },
+    "dualRAM": {
+      "displayName": "Dual-port RAM", "category": "sequential", "status": "implemented", "signalProfile": "numericScalar",
+      "parameters": {
+        "depth": {"type": "integer", "required": false, "default": 0, "minimum": 0, "maximum": 65536},
+        "words": {"type": "integerList", "required": false, "default": "0,0,0,0", "minimumItems": 1, "maximumItems": 65536},
+        "mode": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]},
+        "writerMode": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]}
+      },
+      "interface": {"controlInputs": {"we": {"presentWhen": null, "minimumWidth": 1, "maximumWidth": 1, "signed": false}}}, "inferenceRule": "ram",
+      "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
+      "implementation": {"lowering": "dualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+    },
+    "simpleDualRAM": {
+      "displayName": "Simple dual-port RAM", "category": "sequential", "status": "implemented", "signalProfile": "numericScalar",
+      "parameters": {
+        "depth": {"type": "integer", "required": false, "default": 0, "minimum": 0, "maximum": 65536},
+        "words": {"type": "integerList", "required": false, "default": "0,0,0,0", "minimumItems": 1, "maximumItems": 65536},
+        "mode": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]}
+      },
+      "interface": {"controlInputs": {"we": {"presentWhen": null, "minimumWidth": 1, "maximumWidth": 1, "signed": false}}}, "inferenceRule": "ram",
+      "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
+      "implementation": {"lowering": "simpleDualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+    },
+    "ram": {
+      "displayName": "Single-port RAM", "category": "sequential", "status": "implemented", "signalProfile": "numericScalar",
+      "parameters": {
+        "depth": {"type": "integer", "required": false, "default": 0, "minimum": 0, "maximum": 65536},
+        "words": {"type": "integerList", "required": false, "default": "0,0,0,0", "minimumItems": 1, "maximumItems": 65536},
+        "mode": {"type": "enum", "required": false, "default": "read_first", "allowed": ["read_first", "write_first", "no_change"]}
+      },
+      "interface": {"controlInputs": {"we": {"presentWhen": null, "minimumWidth": 1, "maximumWidth": 1, "signed": false}}}, "inferenceRule": "ram",
+      "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
+      "implementation": {"lowering": "ram", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+    },
+    "rom": {
+      "displayName": "ROM", "category": "source", "status": "implemented", "signalProfile": "realScalar",
+      "parameters": {"words": {"type": "integerList", "required": false, "default": "0,1,2,3", "minimumItems": 1, "maximumItems": 65536},
+        "useClockEnable": {"type": "boolean", "required": false, "default": false, "requiresInputPort": "enable"}},
+      "interface": {"controlInputs": {"enable": {"minimumWidth": 1, "maximumWidth": 1, "signed": false, "presentWhen": "useClockEnable"}}}, "inferenceRule": "rom",
+      "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
+      "implementation": {"lowering": "rom", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+    },
+    "inPort": {
+      "displayName": "Input Port",
+      "category": "boundary",
+      "status": "boundary",
+      "signalProfile": "boundary",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "boundary_source",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "module_input",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "verified"
+      }
+    },
+    "outPort": {
+      "displayName": "Output Port",
+      "category": "boundary",
+      "status": "boundary",
+      "signalProfile": "boundary",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "boundary_sink",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "module_output",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "verified"
+      }
+    },
+    "adder": {
+      "displayName": "Adder",
+      "category": "arithmetic",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "binary_add",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "adder",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "subtractor": {
+      "displayName": "Subtractor",
+      "category": "arithmetic",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "binary_subtract",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "subtractor",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "multiplier": {
+      "displayName": "Multiplier",
+      "category": "arithmetic",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {
+        "width": {
+          "type": "integer",
+          "required": false,
+          "default": 8,
+          "minimum": 1,
+          "maximum": 32
+        },
+        "signed": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "binary_multiply",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "multiplier",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "gain": {
+      "displayName": "Gain",
+      "category": "arithmetic",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {
+        "gain": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": -1000000,
+          "maximum": 1000000
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "integer_gain",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "gain",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "negate": {
+      "displayName": "Negate",
+      "category": "arithmetic",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "negate",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "negate",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "abs": {
+      "displayName": "Absolute Value",
+      "category": "arithmetic",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "absolute",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "abs",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "quantize": {
+      "displayName": "Quantize",
+      "category": "arithmetic",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {
+        "rounding": {
+          "type": "enum",
+          "required": false,
+          "default": "nearest_even",
+          "allowed": [
+            "floor",
+            "toward_zero",
+            "half_up",
+            "nearest_even"
+          ]
+        },
+        "overflow": {
+          "type": "enum",
+          "required": false,
+          "default": "saturate",
+          "allowed": [
+            "wrap",
+            "saturate"
+          ]
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "explicit_quantize",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "quantize",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "bitShiftLeft": {
+      "displayName": "Bit Shift Left",
+      "category": "bit",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "amount": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": 0,
+          "maximum": 511
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "preserve",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "bit_shift_left",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "bitShiftRight": {
+      "displayName": "Bit Shift Right",
+      "category": "bit",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "amount": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": 0,
+          "maximum": 511
+        },
+        "arithmetic": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "preserve",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "bit_shift_right",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "bitConcat": {
+      "displayName": "Bit Concatenate",
+      "category": "bit",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "numInputs": {
+          "type": "integer",
+          "required": false,
+          "default": 2,
+          "minimum": 2,
+          "maximum": 16
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "concatenate",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "bit_concat",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "bitSlice": {
+      "displayName": "Bit Slice",
+      "category": "bit",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "hi": {
+          "type": "integer",
+          "required": false,
+          "default": 7,
+          "minimum": 0,
+          "maximum": 511
+        },
+        "lo": {
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "minimum": 0,
+          "maximum": 511
+        }
+      },
+      "parameterRelations": [
+        "bitSliceBounds"
+      ],
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "bit_slice",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "bit_slice",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "bitRotate": {
+      "displayName": "Bit Rotate",
+      "category": "bit",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "amount": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": 0,
+          "maximum": 63
+        },
+        "direction": {
+          "type": "enum",
+          "required": false,
+          "default": "left",
+          "allowed": [
+            "left",
+            "right"
+          ]
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "preserve",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "bit_rotate",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "logicalAnd": {
+      "displayName": "Logical And",
+      "category": "logic",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "bitwise_binary",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "logical_and",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "logicalOr": {
+      "displayName": "Logical Or",
+      "category": "logic",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "bitwise_binary",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "logical_or",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "logicalXor": {
+      "displayName": "Logical Xor",
+      "category": "logic",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "bitwise_binary",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "logical_xor",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "compare": {
+      "displayName": "Compare",
+      "category": "logic",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "operation": {
+          "type": "enum",
+          "required": false,
+          "default": "eq",
+          "allowed": [
+            "eq",
+            "ne",
+            "lt",
+            "le",
+            "gt",
+            "ge"
+          ]
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "declared_output",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "compare",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "logicalNot": {
+      "displayName": "Logical Not",
+      "category": "logic",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "bitwise_unary",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "logical_not",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "constant": {
+      "displayName": "Constant",
+      "category": "source",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "value": {
+          "type": "integer",
+          "required": false,
+          "default": 0
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "declared_output",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "constant",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "ground": {
+      "displayName": "Ground",
+      "category": "source",
+      "status": "implemented",
+      "signalProfile": "realNumeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "declared_output",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "ground",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "terminate": {
+      "displayName": "Terminate",
+      "category": "sink",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "sink",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "terminate",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "mux2": {
+      "displayName": "Mux 2",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {
+          "sel": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": null
+          }
+        }
+      },
+      "inferenceRule": "mux",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "mux2",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "muxN": {
+      "displayName": "Mux N",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "numInputs": {
+          "type": "integer",
+          "required": false,
+          "default": 4,
+          "minimum": 2,
+          "maximum": 16
+        }
+      },
+      "interface": {
+        "controlInputs": {
+          "sel": {
+            "minimumWidth": 1,
+            "maximumWidth": 8,
+            "signed": false,
+            "presentWhen": null
+          }
+        }
+      },
+      "inferenceRule": "mux",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "mux_n",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "demux2": {
+      "displayName": "Demux 2",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {
+          "sel": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": null
+          }
+        }
+      },
+      "inferenceRule": "demux",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "demux2",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "multiportSwitch": {
+      "displayName": "Multiport Switch",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "numInputs": {
+          "type": "integer",
+          "required": false,
+          "default": 4,
+          "minimum": 2,
+          "maximum": 16
+        }
+      },
+      "interface": {
+        "controlInputs": {
+          "sel": {
+            "minimumWidth": 1,
+            "maximumWidth": 8,
+            "signed": false,
+            "presentWhen": null
+          }
+        }
+      },
+      "inferenceRule": "mux",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "multiport_switch",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "delay": {
+      "displayName": "Delay",
+      "category": "sequential",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {
+        "delay": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "initialValue": {
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        "useClockEnable": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "enable"
+        },
+        "useLocalReset": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "reset"
+        }
+      },
+      "interface": {
+        "controlInputs": {
+          "enable": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useClockEnable"
+          },
+          "reset": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useLocalReset"
+          }
+        }
+      },
+      "inferenceRule": "preserve",
+      "timing": {
+        "latency": {
+          "kind": "parameter",
+          "parameter": "delay"
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "delay",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "verified"
+      }
+    },
+    "accumulator": {
+      "displayName": "Accumulator",
+      "category": "sequential",
+      "status": "verified",
+      "signalProfile": "numeric",
+      "parameters": {
+        "initialValue": {
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        "useClockEnable": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "enable"
+        },
+        "useLocalReset": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "reset"
+        }
+      },
+      "interface": {
+        "controlInputs": {
+          "enable": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useClockEnable"
+          },
+          "reset": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useLocalReset"
+          }
+        }
+      },
+      "inferenceRule": "accumulate",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 1
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "accumulator",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "verified"
+      }
+    },
+    "fir": {
+      "displayName": "FIR",
+      "category": "dsp",
+      "status": "verified",
+      "signalProfile": "numericScalar",
+      "parameters": {
+        "tapCount": {
+          "type": "integer",
+          "required": false,
+          "default": 3,
+          "minimum": 2,
+          "maximum": 64
+        },
+        "coefficients": {
+          "type": "string",
+          "required": false,
+          "default": "1,2,3"
+        },
+        "coefficientWidth": {"type":"integer","required":false,"default":18,"minimum":2,"maximum":64},
+        "coefficientFractionBits": {"type":"integer","required":false,"default":16,"minimum":0,"maximum":63},
+        "useClockEnable": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "enable"
+        },
+        "useLocalReset": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "requiresInputPort": "reset"
+        },
+        "initialValue": {
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "minimum": -32768,
+          "maximum": 32767
+        }
+      },
+      "interface": {
+        "controlInputs": {
+          "enable": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useClockEnable"
+          },
+          "reset": {
+            "minimumWidth": 1,
+            "maximumWidth": 1,
+            "signed": false,
+            "presentWhen": "useLocalReset"
+          }
+        }
+      },
+      "signalRelations": [
+        "sameFractionWidth"
+      ],
+      "inferenceRule": "fir_declared_output",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 1
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "fir",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "verified"
+      }
+    },
+    "nco": {
+      "displayName": "NCO",
+      "category": "dsp",
+      "status": "implemented",
+      "signalProfile": "realIntegerScalar",
+      "parameters": {
+        "accum_width": {
+          "type": "integer",
+          "required": false,
+          "default": 32,
+          "minimum": 8,
+          "maximum": 64
+        },
+        "lut_size": {
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "minimum": 4,
+          "maximum": 16
+        },
+        "output_width": {
+          "type": "integer",
+          "required": false,
+          "default": 16,
+          "minimum": 4,
+          "maximum": 32
+        },
+        "phase_trunc": {
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "minimum": 0,
+          "maximum": 32
+        }
+      },
+      "parameterRelations": [
+        "ncoPhaseGeometry"
+      ],
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "nco",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 1
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "nco",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "blackbox": {
+      "displayName": "Black Box",
+      "category": "custom",
+      "status": "external",
+      "signalProfile": "numeric",
+      "parameters": {
+        "module_name": {
+          "type": "string",
+          "required": true,
+          "default": "my_module"
+        },
+        "hdl_language": {
+          "type": "enum",
+          "required": true,
+          "default": "verilog",
+          "allowed": [
+            "verilog",
+            "systemverilog",
+            "vhdl",
+            "amaranth"
+          ]
+        },
+        "hdl_content": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "declared_ports",
+      "timing": {
+        "latency": {
+          "kind": "external"
+        },
+        "initiationInterval": {
+          "kind": "external"
+        }
+      },
+      "implementation": {
+        "lowering": "blackbox_instance",
+        "hardwareSimulation": false,
+        "verilog": true,
+        "synthesis": "external"
+      }
+    },
+    "module": {
+      "displayName": "Subsystem",
+      "category": "hierarchy",
+      "status": "hierarchy",
+      "signalProfile": "boundary",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "subsystem_boundary",
+      "timing": {
+        "latency": {
+          "kind": "graph"
+        },
+        "initiationInterval": {
+          "kind": "graph"
+        }
+      },
+      "implementation": {
+        "lowering": "subsystem",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "fft": {
+      "displayName": "FFT",
+      "category": "dsp",
+      "status": "experimental",
+      "signalProfile": "numeric",
+      "parameters": {
+        "N": {
+          "type": "integer",
+          "required": false,
+          "default": 64,
+          "minimum": 2,
+          "maximum": 65536
+        },
+        "inverse": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "unsupported",
+      "timing": {
+        "latency": {
+          "kind": "external"
+        },
+        "initiationInterval": {
+          "kind": "external"
+        }
+      },
+      "implementation": {
+        "lowering": "placeholder",
+        "hardwareSimulation": false,
+        "verilog": false,
+        "synthesis": "unsupported"
+      }
+    },
+    "cordic": {
+      "displayName": "CORDIC",
+      "category": "dsp",
+      "status": "experimental",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "iterations": {
+          "type": "integer",
+          "required": false,
+          "default": 12,
+          "minimum": 1,
+          "maximum": 64
+        },
+        "mode": {
+          "type": "enum",
+          "required": false,
+          "default": "rotation",
+          "allowed": [
+            "rotation",
+            "vectoring"
+          ]
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "unsupported",
+      "timing": {
+        "latency": {
+          "kind": "external"
+        },
+        "initiationInterval": {
+          "kind": "external"
+        }
+      },
+      "implementation": {
+        "lowering": "placeholder",
+        "hardwareSimulation": false,
+        "verilog": false,
+        "synthesis": "unsupported"
+      }
+    },
+    "realImagToComplex": {
+      "displayName": "Real/Imag to Complex",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "realImagToComplex",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "realImagToComplex",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "complexToRealImag": {
+      "displayName": "Complex to Real/Imag",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {},
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "complexToRealImag",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "complexToRealImag",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "lanePack": {
+      "displayName": "Lane Mux (Pack)",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "count": {
+          "type": "integer",
+          "required": false,
+          "default": 2,
+          "minimum": 2,
+          "maximum": 32
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "lanePack",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "lanePack",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    },
+    "laneUnpack": {
+      "displayName": "Lane Demux (Unpack)",
+      "category": "routing",
+      "status": "implemented",
+      "signalProfile": "numeric",
+      "parameters": {
+        "count": {
+          "type": "integer",
+          "required": false,
+          "default": 2,
+          "minimum": 2,
+          "maximum": 32
+        }
+      },
+      "interface": {
+        "controlInputs": {}
+      },
+      "inferenceRule": "laneUnpack",
+      "timing": {
+        "latency": {
+          "kind": "fixed",
+          "value": 0
+        },
+        "initiationInterval": {
+          "kind": "fixed",
+          "value": 1
+        }
+      },
+      "implementation": {
+        "lowering": "laneUnpack",
+        "hardwareSimulation": true,
+        "verilog": true,
+        "synthesis": "implemented"
+      }
+    }
+  }
+}

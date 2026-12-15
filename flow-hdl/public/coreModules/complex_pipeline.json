@@ -1,0 +1,375 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "complex_pipeline",
+  "name": "complex_pipeline",
+  "tests": [{"name": "drive_sim_plot", "script": "# flow:script-v1\n# Flow provides sim (the current design snapshot) and plot().\n# Signals are NOT global variables: read captured signals from run[\"name\"].\nimport numpy as np\n\n# One complex sample per clock, in signal units (this example uses signed Q0.15).\n# Trailing zeros let the pipeline drain.\nx = np.array([0.25+0.125j, -0.5+0.25j, 0.125-0.25j, 0, 0])\n\nrun = sim.simulate({\"x\": x}, units=\"signal\")\n\n# These native plots appear automatically after Run finishes.\nplot(run[\"x\"], title=\"Complex input\")\nplot(run[\"y\"], title=\"Pipeline output\")\n\n# Ordinary Python/NumPy post-processing; no verify() callback is required.\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nplot(np.abs(y), x=run.clock_edges, title=\"Output magnitude\")\n\n# Optional exact hardware checks. Two registers: the first input reaches y at edge 2.\nassert run[\"y\"].raw_real == (0, 8192, -16384, 4096, 0)\nassert run[\"y\"].raw_imag == (0, 4096, 8192, -8192, 0)\nprint(\"Clock edges:\", run.clock_edges)\nprint(\"Output:\", y)\nprint(\"Exact pipeline checks passed\")\n"}],
+  "description": "Generated inspectable complex pipeline",
+  "icon": "z^n",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "type": "defaultNode",
+          "name": "x",
+          "description": "Generated complex pipeline stage",
+          "icon": "x",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "stage_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "type": "defaultNode",
+          "name": "stage_0",
+          "description": "Generated complex pipeline stage",
+          "icon": "z^n",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Registers",
+              "description": "Stage register count",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "Reset value",
+              "description": "",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "stage_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 360,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "type": "defaultNode",
+          "name": "stage_1",
+          "description": "Generated complex pipeline stage",
+          "icon": "z^n",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Registers",
+              "description": "Stage register count",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "Reset value",
+              "description": "",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 540,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "type": "defaultNode",
+          "name": "y",
+          "description": "Generated complex pipeline stage",
+          "icon": "y",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "widthValue": 16,
+              "signed": true,
+              "parallelization": 1,
+              "dataType": "complex",
+              "fractionBits": 15,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "x_dout_0__stage_0_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "stage_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "stage_0_dout_0__stage_1_din_0",
+        "type": "default",
+        "source": "stage_0",
+        "sourceHandle": "dout_0",
+        "target": "stage_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "stage_1_dout_0__y_din_0",
+        "type": "default",
+        "source": "stage_1",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.complex_pipeline",
+    "state": "linked",
+    "revision": "sha256:ca3e8fdcdbf5d734a006cc02c830bc65cd16021b8c84e7483240d464ca6aacad",
+    "generator": {
+      "id": "flow.complex_pipeline",
+      "version": "1.0.0",
+      "parameters": {
+        "width": 16,
+        "fractionBits": 15,
+        "lanes": 1,
+        "stages": [
+          1,
+          1
+        ],
+        "splitOutput": false
+      }
+    }
+  }
+}

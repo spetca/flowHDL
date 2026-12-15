@@ -1,0 +1,135 @@
+{
+ "id": "dds_synthesizer",
+ "kind": "module",
+ "title": "DDS synthesizer",
+ "summary": "Phase-accumulator DDS producing a signed sine.",
+ "library": "Oscillators and phase",
+ "generator": "flow.dds_synthesizer",
+ "overview": "A classic direct digital synthesizer: a 32-bit frequency word accumulates, its top bits form the phase, and a quarter-wave sine table with quadrant reflection produces a signed sine wave. Rebuilt from primitives and verified bit for bit against the OpenCores `dds_synthesizer`.",
+ "how": "`phase` is the top bits of the accumulator plus an input offset, registered. The quadrant bits select mirroring and sign. At an exact quadrant boundary the output is the table peak instead of reading past the table. Output frequency = FTW / 2^ftwWidth x clock rate.",
+ "stages": [],
+ "notes": [],
+ "timing": "Three registers from the registered phase to the amplitude.",
+ "verifiedAgainst": [
+  "OpenCores dds_synthesizer (VHDL, oracle)"
+ ],
+ "ports": [
+  {
+   "name": "ftw",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "phase_offset",
+   "direction": "input",
+   "type": "unsigned integer, 14 bits"
+  },
+  {
+   "name": "ampl",
+   "direction": "output",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "phase_out",
+   "direction": "output",
+   "type": "unsigned integer, 14 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "ftwWidth",
+   "bundled": 32,
+   "default": 32,
+   "valid": "4 to 64"
+  },
+  {
+   "name": "phaseWidth",
+   "bundled": 14,
+   "default": 14,
+   "valid": "4 to 16"
+  },
+  {
+   "name": "amplitudeWidth",
+   "bundled": 12,
+   "default": 12,
+   "valid": "3 to 18"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 6,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "delay",
+   "count": 5,
+   "title": "Delay"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  },
+  {
+   "primitive": "mux2",
+   "count": 3,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  },
+  {
+   "primitive": "compare",
+   "count": 1,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 1,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "negate",
+   "count": 1,
+   "title": "Negate"
+  },
+  {
+   "primitive": "quantize",
+   "count": 1,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "rom",
+   "count": 1,
+   "title": "ROM"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Phase-accumulator DDS: 32-bit tuning word, 14-bit phase, 12-bit amplitude, quarter-wave sine ROM.\n# The hardware is checked against a NumPy model of the same algorithm and against the ideal sine.\nimport numpy as np\n\nFTW_BITS, PHASE_BITS, AMPL_BITS = 32, 14, 12\nPEAK = 2 ** (AMPL_BITS - 1) - 1\nQUARTER = 2 ** (PHASE_BITS - 2)\n\nftw = int(round(0.01 * 2 ** FTW_BITS))              # 0.01 cycles per clock\nn = 2000\nrun = sim.simulate({'ftw': np.full(n, ftw), 'phase_offset': np.zeros(n, dtype=int)}, units='raw')\nampl = np.array(run['ampl'].raw_real, dtype=int)\nphase = np.array(run['phase_out'].raw_real, dtype=int)\n\n# Algorithm model: registered phase, quadrant fold, ROM register, one more register, then the sign mux.\ntable = np.floor(PEAK * np.sin(np.pi / 2 * np.arange(QUARTER) / QUARTER) + 0.5).astype(int)\naccumulator = (np.arange(n) * ftw) % 2 ** FTW_BITS          # the register holds k * ftw before edge k\nexpected_phase = accumulator >> (FTW_BITS - PHASE_BITS)    # the phase register samples it on that edge\nassert phase.tolist() == expected_phase.tolist()\n\ndef amplitude_for(p):\n    low, mirror = p % QUARTER, (p >> (PHASE_BITS - 2)) & 1\n    if mirror and low == 0:\n        return PEAK\n    return int(table[(QUARTER - low) % QUARTER if mirror else low])\n\nlut = np.array([amplitude_for(int(p)) for p in expected_phase])\nnegative = (expected_phase >> (PHASE_BITS - 1)) & 1\nsigned = np.where(negative == 1, -lut, lut)\nassert ampl[2:].tolist() == signed[:-2].tolist()    # two register stages from phase to amplitude\n\nideal = PEAK * np.sin(2 * np.pi * expected_phase / 2 ** PHASE_BITS)\nerror = np.abs(ampl[2:] - ideal[:-2]).max()\nassert error < 3, 'DDS amplitude is within a few LSB of an ideal sine'\n\nplot(run['ampl'], title='DDS output')\nplot({'hardware': ampl[2:202].astype(float), 'ideal sine': ideal[:200]}, title='Hardware vs ideal (first 200 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: phase and amplitude match the algorithm model; max error %.2f LSB from an ideal sine.' % error)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "waveform_generator",
+   "title": "Waveform generator"
+  },
+  {
+   "kind": "module",
+   "id": "nco_complex",
+   "title": "NCO (complex output)"
+  }
+ ],
+ "docsPath": "reference/modules/dds_synthesizer/",
+ "markdown": "A classic direct digital synthesizer: a 32-bit frequency word accumulates, its top bits form the phase, and a quarter-wave sine table with quadrant reflection produces a signed sine wave. Rebuilt from primitives and verified bit for bit against the OpenCores `dds_synthesizer`.\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.dds_synthesizer`\n\n**Verified against:** OpenCores dds_synthesizer (VHDL, oracle)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `ftw` | input | unsigned integer, 32 bits |\n| `phase_offset` | input | unsigned integer, 14 bits |\n| `ampl` | output | signed integer, 12 bits |\n| `phase_out` | output | unsigned integer, 14 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `ftwWidth` | `32` | `32` | 4 to 64 |\n| `phaseWidth` | `14` | `14` | 4 to 16 |\n| `amplitudeWidth` | `12` | `12` | 3 to 18 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `3` |\n| `initiationInterval` | `1` |\n| `phaseWidth` | `14` |\n| `amplitudeWidth` | `12` |\n| `tableLength` | `4096` |\n| `frequencyResolutionBits` | `32` |\n| `nodeCount` | `29` |\n\n## How it works\n\n`phase` is the top bits of the accumulator plus an input offset, registered. The quadrant bits select mirroring and sign. At an exact quadrant boundary the output is the table peak instead of reading past the table. Output frequency = FTW / 2^ftwWidth x clock rate.\n\n## Timing\n\nThree registers from the registered phase to the amplitude.\n\n## Built from\n\n25 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 6 |\n| [Delay](/flow/reference/primitives/delay/) | 5 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 3 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n| [Compare](/flow/reference/primitives/compare/) | 1 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 1 |\n| [Negate](/flow/reference/primitives/negate/) | 1 |\n| [Quantize](/flow/reference/primitives/quantize/) | 1 |\n| [ROM](/flow/reference/primitives/rom/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Phase-accumulator DDS: 32-bit tuning word, 14-bit phase, 12-bit amplitude, quarter-wave sine ROM.\n# The hardware is checked against a NumPy model of the same algorithm and against the ideal sine.\nimport numpy as np\n\nFTW_BITS, PHASE_BITS, AMPL_BITS = 32, 14, 12\nPEAK = 2 ** (AMPL_BITS - 1) - 1\nQUARTER = 2 ** (PHASE_BITS - 2)\n\nftw = int(round(0.01 * 2 ** FTW_BITS))              # 0.01 cycles per clock\nn = 2000\nrun = sim.simulate({'ftw': np.full(n, ftw), 'phase_offset': np.zeros(n, dtype=int)}, units='raw')\nampl = np.array(run['ampl'].raw_real, dtype=int)\nphase = np.array(run['phase_out'].raw_real, dtype=int)\n\n# Algorithm model: registered phase, quadrant fold, ROM register, one more register, then the sign mux.\ntable = np.floor(PEAK * np.sin(np.pi / 2 * np.arange(QUARTER) / QUARTER) + 0.5).astype(int)\naccumulator = (np.arange(n) * ftw) % 2 ** FTW_BITS          # the register holds k * ftw before edge k\nexpected_phase = accumulator >> (FTW_BITS - PHASE_BITS)    # the phase register samples it on that edge\nassert phase.tolist() == expected_phase.tolist()\n\ndef amplitude_for(p):\n    low, mirror = p % QUARTER, (p >> (PHASE_BITS - 2)) & 1\n    if mirror and low == 0:\n        return PEAK\n    return int(table[(QUARTER - low) % QUARTER if mirror else low])\n\nlut = np.array([amplitude_for(int(p)) for p in expected_phase])\nnegative = (expected_phase >> (PHASE_BITS - 1)) & 1\nsigned = np.where(negative == 1, -lut, lut)\nassert ampl[2:].tolist() == signed[:-2].tolist()    # two register stages from phase to amplitude\n\nideal = PEAK * np.sin(2 * np.pi * expected_phase / 2 ** PHASE_BITS)\nerror = np.abs(ampl[2:] - ideal[:-2]).max()\nassert error < 3, 'DDS amplitude is within a few LSB of an ideal sine'\n\nplot(run['ampl'], title='DDS output')\nplot({'hardware': ampl[2:202].astype(float), 'ideal sine': ideal[:200]}, title='Hardware vs ideal (first 200 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: phase and amplitude match the algorithm model; max error %.2f LSB from an ideal sine.' % error)\n```\n\n## See also\n\n[Waveform generator](/flow/reference/modules/waveform_generator/), [NCO (complex output)](/flow/reference/modules/nco_complex/)"
+}

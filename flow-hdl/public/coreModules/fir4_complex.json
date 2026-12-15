@@ -1,0 +1,2050 @@
+{
+  "id": "fir4_complex",
+  "name": "FIR LP Complex",
+  "description": "8-tap Parks-McClellan LP FIR for complex (IQ) input. Passband 0-0.15 fs, stopband 0.20-0.50 fs. h=[-322,380,819,1171,1171,819,380,-322] (Q12). Tree adder reduction. Complex wires \u2014 re/im expanded at codegen.",
+  "icon": "\\text{FIR}",
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "params": [],
+  "graph": {
+    "nodes": [
+      {
+        "id": "inp_x",
+        "type": "inputNode",
+        "position": {
+          "x": -820,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "x_in",
+          "type": "inputNode",
+          "description": "Complex IQ input (s16)",
+          "icon": "x",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "del1",
+        "type": "defaultNode",
+        "position": {
+          "x": -580,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z1",
+          "type": "defaultNode",
+          "description": "x[n-1]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del2",
+        "type": "defaultNode",
+        "position": {
+          "x": -340,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z2",
+          "type": "defaultNode",
+          "description": "x[n-2]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del3",
+        "type": "defaultNode",
+        "position": {
+          "x": -100,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z3",
+          "type": "defaultNode",
+          "description": "x[n-3]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del4",
+        "type": "defaultNode",
+        "position": {
+          "x": 140,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z4",
+          "type": "defaultNode",
+          "description": "x[n-4]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del5",
+        "type": "defaultNode",
+        "position": {
+          "x": 380,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z5",
+          "type": "defaultNode",
+          "description": "x[n-5]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del6",
+        "type": "defaultNode",
+        "position": {
+          "x": 620,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z6",
+          "type": "defaultNode",
+          "description": "x[n-6]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "del7",
+        "type": "defaultNode",
+        "position": {
+          "x": 860,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "z7",
+          "type": "defaultNode",
+          "description": "x[n-7]",
+          "icon": "z^{-1}",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "Delay",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "c0",
+        "type": "defaultNode",
+        "position": {
+          "x": -820,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h0=-322",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "-322",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": -322
+            }
+          ]
+        }
+      },
+      {
+        "id": "c1",
+        "type": "defaultNode",
+        "position": {
+          "x": -580,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h1=380",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "380",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 380
+            }
+          ]
+        }
+      },
+      {
+        "id": "c2",
+        "type": "defaultNode",
+        "position": {
+          "x": -340,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h2=819",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "819",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 819
+            }
+          ]
+        }
+      },
+      {
+        "id": "c3",
+        "type": "defaultNode",
+        "position": {
+          "x": -100,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h3=1171",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "1171",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 1171
+            }
+          ]
+        }
+      },
+      {
+        "id": "c4",
+        "type": "defaultNode",
+        "position": {
+          "x": 140,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h4=1171",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "1171",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 1171
+            }
+          ]
+        }
+      },
+      {
+        "id": "c5",
+        "type": "defaultNode",
+        "position": {
+          "x": 380,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h5=819",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "819",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 819
+            }
+          ]
+        }
+      },
+      {
+        "id": "c6",
+        "type": "defaultNode",
+        "position": {
+          "x": 620,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h6=380",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "380",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 380
+            }
+          ]
+        }
+      },
+      {
+        "id": "c7",
+        "type": "defaultNode",
+        "position": {
+          "x": 860,
+          "y": 220
+        },
+        "data": {
+          "id": "constant",
+          "name": "h7=-322",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "-322",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": -322
+            }
+          ]
+        }
+      },
+      {
+        "id": "mul0",
+        "type": "defaultNode",
+        "position": {
+          "x": -820,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h0\u00b7x[n]",
+          "type": "defaultNode",
+          "description": "h0 \u00d7 x[n]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul1",
+        "type": "defaultNode",
+        "position": {
+          "x": -580,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h1\u00b7x[n-1]",
+          "type": "defaultNode",
+          "description": "h1 \u00d7 x[n-1]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul2",
+        "type": "defaultNode",
+        "position": {
+          "x": -340,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h2\u00b7x[n-2]",
+          "type": "defaultNode",
+          "description": "h2 \u00d7 x[n-2]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul3",
+        "type": "defaultNode",
+        "position": {
+          "x": -100,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h3\u00b7x[n-3]",
+          "type": "defaultNode",
+          "description": "h3 \u00d7 x[n-3]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul4",
+        "type": "defaultNode",
+        "position": {
+          "x": 140,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h4\u00b7x[n-4]",
+          "type": "defaultNode",
+          "description": "h4 \u00d7 x[n-4]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul5",
+        "type": "defaultNode",
+        "position": {
+          "x": 380,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h5\u00b7x[n-5]",
+          "type": "defaultNode",
+          "description": "h5 \u00d7 x[n-5]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul6",
+        "type": "defaultNode",
+        "position": {
+          "x": 620,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h6\u00b7x[n-6]",
+          "type": "defaultNode",
+          "description": "h6 \u00d7 x[n-6]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "mul7",
+        "type": "defaultNode",
+        "position": {
+          "x": 860,
+          "y": 380
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "h7\u00b7x[n-7]",
+          "type": "defaultNode",
+          "description": "h7 \u00d7 x[n-7]",
+          "icon": "\u00d7",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "coeff",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "sample",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add01",
+        "type": "defaultNode",
+        "position": {
+          "x": -700,
+          "y": 560
+        },
+        "data": {
+          "id": "adder",
+          "name": "p0+p1",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add23",
+        "type": "defaultNode",
+        "position": {
+          "x": -220,
+          "y": 560
+        },
+        "data": {
+          "id": "adder",
+          "name": "p2+p3",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add45",
+        "type": "defaultNode",
+        "position": {
+          "x": 260,
+          "y": 560
+        },
+        "data": {
+          "id": "adder",
+          "name": "p4+p5",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add67",
+        "type": "defaultNode",
+        "position": {
+          "x": 740,
+          "y": 560
+        },
+        "data": {
+          "id": "adder",
+          "name": "p6+p7",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 32,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add0123",
+        "type": "defaultNode",
+        "position": {
+          "x": -460,
+          "y": 720
+        },
+        "data": {
+          "id": "adder",
+          "name": "s01+s23",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 34,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add4567",
+        "type": "defaultNode",
+        "position": {
+          "x": 500,
+          "y": 720
+        },
+        "data": {
+          "id": "adder",
+          "name": "s45+s67",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 33,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 34,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "add_all",
+        "type": "defaultNode",
+        "position": {
+          "x": 20,
+          "y": 880
+        },
+        "data": {
+          "id": "adder",
+          "name": "s0123+s4567",
+          "type": "defaultNode",
+          "description": "",
+          "icon": "+",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 34,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "description": "",
+              "widthValue": 34,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 35,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "bsr",
+        "type": "defaultNode",
+        "position": {
+          "x": 280,
+          "y": 880
+        },
+        "data": {
+          "id": "bitShiftRight",
+          "name": ">>12",
+          "type": "defaultNode",
+          "description": "Q12 normalise",
+          "icon": "\\gg",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 35,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "description": "",
+              "widthValue": 35,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "params": [
+            {
+              "id": "amount",
+              "name": "Amount",
+              "value": 12
+            },
+            {
+              "id": "arithmetic",
+              "name": "Arithmetic",
+              "value": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "out_y",
+        "type": "outputNode",
+        "position": {
+          "x": 560,
+          "y": 880
+        },
+        "data": {
+          "id": "outPort",
+          "name": "y_out",
+          "type": "outputNode",
+          "description": "Complex IQ output",
+          "icon": "y",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "description": "",
+              "widthValue": 35,
+              "signed": true,
+              "dataType": "complex",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_x_d1",
+        "source": "inp_x",
+        "sourceHandle": "dout_0",
+        "target": "del1",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "x_in"
+        }
+      },
+      {
+        "id": "e_x_m0",
+        "source": "inp_x",
+        "sourceHandle": "dout_0",
+        "target": "mul0",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "x_in"
+        }
+      },
+      {
+        "id": "e_d1_d2",
+        "source": "del1",
+        "sourceHandle": "dout_0",
+        "target": "del2",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z1"
+        }
+      },
+      {
+        "id": "e_d1_m1",
+        "source": "del1",
+        "sourceHandle": "dout_0",
+        "target": "mul1",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z1"
+        }
+      },
+      {
+        "id": "e_d2_d3",
+        "source": "del2",
+        "sourceHandle": "dout_0",
+        "target": "del3",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z2"
+        }
+      },
+      {
+        "id": "e_d2_m2",
+        "source": "del2",
+        "sourceHandle": "dout_0",
+        "target": "mul2",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z2"
+        }
+      },
+      {
+        "id": "e_d3_d4",
+        "source": "del3",
+        "sourceHandle": "dout_0",
+        "target": "del4",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z3"
+        }
+      },
+      {
+        "id": "e_d3_m3",
+        "source": "del3",
+        "sourceHandle": "dout_0",
+        "target": "mul3",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z3"
+        }
+      },
+      {
+        "id": "e_d4_d5",
+        "source": "del4",
+        "sourceHandle": "dout_0",
+        "target": "del5",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z4"
+        }
+      },
+      {
+        "id": "e_d4_m4",
+        "source": "del4",
+        "sourceHandle": "dout_0",
+        "target": "mul4",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z4"
+        }
+      },
+      {
+        "id": "e_d5_d6",
+        "source": "del5",
+        "sourceHandle": "dout_0",
+        "target": "del6",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z5"
+        }
+      },
+      {
+        "id": "e_d5_m5",
+        "source": "del5",
+        "sourceHandle": "dout_0",
+        "target": "mul5",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z5"
+        }
+      },
+      {
+        "id": "e_d6_d7",
+        "source": "del6",
+        "sourceHandle": "dout_0",
+        "target": "del7",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {
+          "wireName": "z6"
+        }
+      },
+      {
+        "id": "e_d6_m6",
+        "source": "del6",
+        "sourceHandle": "dout_0",
+        "target": "mul6",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z6"
+        }
+      },
+      {
+        "id": "e_d7_m7",
+        "source": "del7",
+        "sourceHandle": "dout_0",
+        "target": "mul7",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {
+          "wireName": "z7"
+        }
+      },
+      {
+        "id": "e_c0_m0",
+        "source": "c0",
+        "sourceHandle": "dout_0",
+        "target": "mul0",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c1_m1",
+        "source": "c1",
+        "sourceHandle": "dout_0",
+        "target": "mul1",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c2_m2",
+        "source": "c2",
+        "sourceHandle": "dout_0",
+        "target": "mul2",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c3_m3",
+        "source": "c3",
+        "sourceHandle": "dout_0",
+        "target": "mul3",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c4_m4",
+        "source": "c4",
+        "sourceHandle": "dout_0",
+        "target": "mul4",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c5_m5",
+        "source": "c5",
+        "sourceHandle": "dout_0",
+        "target": "mul5",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c6_m6",
+        "source": "c6",
+        "sourceHandle": "dout_0",
+        "target": "mul6",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_c7_m7",
+        "source": "c7",
+        "sourceHandle": "dout_0",
+        "target": "mul7",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m0_a01",
+        "source": "mul0",
+        "sourceHandle": "dout_0",
+        "target": "add01",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m1_a01",
+        "source": "mul1",
+        "sourceHandle": "dout_0",
+        "target": "add01",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m2_a23",
+        "source": "mul2",
+        "sourceHandle": "dout_0",
+        "target": "add23",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m3_a23",
+        "source": "mul3",
+        "sourceHandle": "dout_0",
+        "target": "add23",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m4_a45",
+        "source": "mul4",
+        "sourceHandle": "dout_0",
+        "target": "add45",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m5_a45",
+        "source": "mul5",
+        "sourceHandle": "dout_0",
+        "target": "add45",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m6_a67",
+        "source": "mul6",
+        "sourceHandle": "dout_0",
+        "target": "add67",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_m7_a67",
+        "source": "mul7",
+        "sourceHandle": "dout_0",
+        "target": "add67",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a01_a0123",
+        "source": "add01",
+        "sourceHandle": "dout_0",
+        "target": "add0123",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a23_a0123",
+        "source": "add23",
+        "sourceHandle": "dout_0",
+        "target": "add0123",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a45_a4567",
+        "source": "add45",
+        "sourceHandle": "dout_0",
+        "target": "add4567",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a67_a4567",
+        "source": "add67",
+        "sourceHandle": "dout_0",
+        "target": "add4567",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a0123_all",
+        "source": "add0123",
+        "sourceHandle": "dout_0",
+        "target": "add_all",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_a4567_all",
+        "source": "add4567",
+        "sourceHandle": "dout_0",
+        "target": "add_all",
+        "targetHandle": "din_1",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_all_bsr",
+        "source": "add_all",
+        "sourceHandle": "dout_0",
+        "target": "bsr",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      },
+      {
+        "id": "e_bsr_out",
+        "source": "bsr",
+        "sourceHandle": "dout_0",
+        "target": "out_y",
+        "targetHandle": "din_0",
+        "type": "default",
+        "data": {}
+      }
+    ]
+  },
+  "tests": [
+    {
+      "id": "tb-001",
+      "name": "two_tone_fft",
+      "script": "import numpy as np\n\nN_FFT = 128\nN_SETTLE = 20\nN_SIM = N_SETTLE + N_FFT\nSCALE = 32767\nBIN_IN = 12     # in-band:  F = 12/128 = 0.094 fs (passband)\nBIN_STOP = 35   # stop-band: F = 35/128 = 0.273 fs (above 0.20 fs cutoff)\nH_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\nQ = 12\n\nt = np.arange(N_SIM)\nsig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\nsig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\n\ninputs = {\n    \"x_in_re\": sig_re.tolist(),\n    \"x_in_im\": sig_im.tolist(),\n}\n\ndef verify(outputs, metadata):\n    import numpy as np\n    N_FFT = 128\n    N_SETTLE = 20\n    SCALE = 32767\n    BIN_IN = 12\n    BIN_STOP = 35\n    H_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\n    Q = 12\n    N_SIM = N_SETTLE + N_FFT\n\n    y_re = np.array(outputs[\"y_out_re\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n    y_im = np.array(outputs[\"y_out_im\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n\n    t = np.arange(N_SIM)\n    sig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    sig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    x_cplx = (sig_re + 1j * sig_im)[N_SETTLE:N_SETTLE + N_FFT]\n    y_cplx = y_re + 1j * y_im\n\n    Y = np.fft.fftshift(np.fft.fft(y_cplx))\n    X = np.fft.fftshift(np.fft.fft(x_cplx))\n    ref = N_FFT * SCALE\n    Y_db = 20 * np.log10(np.abs(Y) / ref + 1e-12)\n    X_db = 20 * np.log10(np.abs(X) / ref + 1e-12)\n\n    h_q = np.array(H_INT) / 2**Q\n    H_db = np.fft.fftshift(20 * np.log10(np.abs(np.fft.fft(h_q, n=N_FFT)) + 1e-10))\n\n    freq = np.fft.fftshift(np.fft.fftfreq(N_FFT))\n    xrange = [float(freq[0]), float(freq[-1])]\n\n    in_idx  = (BIN_IN   + N_FFT // 2) % N_FFT\n    stp_idx = (BIN_STOP + N_FFT // 2) % N_FFT\n    atten = X_db[stp_idx] - Y_db[stp_idx]\n    assert atten > 8, f\"Stop-band attenuation only {atten:.1f} dB (need > 8 dB)\"\n    assert Y_db[in_idx] > -6, f\"In-band tone attenuated too much: {Y_db[in_idx]:.1f} dBFS\"\n\n    return {\"plots\": [{\n        \"type\": \"stem\",\n        \"title\": \"Two-Tone FFT (rectangular window)\",\n        \"xlabel\": \"Frequency (normalised fs)\",\n        \"ylabel\": \"dBFS\",\n        \"xrange\": xrange,\n        \"series\": [\n            {\"label\": \"Input\",  \"data\": X_db.tolist(), \"color\": \"#4a5568\"},\n            {\"label\": \"Output\", \"data\": Y_db.tolist(), \"color\": \"#00e5ff\"},\n            {\"label\": \"H(f)\",   \"data\": H_db.tolist(), \"color\": \"#f59e0b\", \"seriesType\": \"line\"},\n        ]\n    }]}\n"
+    },
+    {
+      "id": "tb-002",
+      "name": "noise_response",
+      "script": "import numpy as np\n\nN = 512\nN_SETTLE = 20\nN_SIM = N + N_SETTLE\nSCALE = 8191\nrng = np.random.default_rng(42)\n\nnoise_re = np.clip(rng.integers(-SCALE, SCALE+1, N_SIM), -32768, 32767)\nnoise_im = np.clip(rng.integers(-SCALE, SCALE+1, N_SIM), -32768, 32767)\n\ninputs = {\n    \"x_in_re\": noise_re.tolist(),\n    \"x_in_im\": noise_im.tolist(),\n}\n\ndef verify(outputs, metadata):\n    import numpy as np\n    N = 512\n    N_SETTLE = 20\n    SCALE = 8191\n    SEG = N // 4\n    H_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\n    Q = 12\n\n    y_re = np.array(outputs[\"y_out_re\"][N_SETTLE:N_SETTLE + N], dtype=float)\n    y_im = np.array(outputs[\"y_out_im\"][N_SETTLE:N_SETTLE + N], dtype=float)\n\n    rng = np.random.default_rng(42)\n    x_re = np.clip(rng.integers(-SCALE, SCALE+1, N), -32768, 32767).astype(float)\n    x_im = np.clip(rng.integers(-SCALE, SCALE+1, N), -32768, 32767).astype(float)\n\n    win = np.hanning(SEG)\n    wss = np.sum(win ** 2)\n\n    def welch_psd_db(re, im):\n        acc = np.zeros(SEG)\n        for k in range(4):\n            seg_c = (re[k*SEG:(k+1)*SEG] + 1j*im[k*SEG:(k+1)*SEG]) * win\n            acc += np.abs(np.fft.fft(seg_c)) ** 2\n        acc /= (4 * wss)\n        return 10 * np.log10(np.fft.fftshift(acc) + 1e-6)\n\n    Y_psd = welch_psd_db(y_re, y_im)\n    X_psd = welch_psd_db(x_re, x_im)\n\n    h_q = np.array(H_INT) / 2**Q\n    H_db  = np.fft.fftshift(20 * np.log10(np.abs(np.fft.fft(h_q, n=SEG)) + 1e-10))\n    H_aligned = H_db + float(np.mean(X_psd)) - float(np.mean(H_db))\n\n    freq = np.fft.fftshift(np.fft.fftfreq(SEG))\n    xrange = [float(freq[0]), float(freq[-1])]\n\n    pb_mask = np.abs(freq) < 0.12\n    sb_mask = np.abs(freq) > 0.22\n    pb_gain = float(np.mean(Y_psd[pb_mask] - X_psd[pb_mask]))\n    sb_gain = float(np.mean(Y_psd[sb_mask] - X_psd[sb_mask]))\n    assert sb_gain < pb_gain - 8, (\n        f\"Stopband not attenuated vs passband: pb={pb_gain:.1f}dB, sb={sb_gain:.1f}dB\"\n    )\n\n    return {\"plots\": [{\n        \"type\": \"line\",\n        \"title\": \"Welch PSD \u2014 Noise Response\",\n        \"xlabel\": \"Frequency (normalised fs)\",\n        \"ylabel\": \"PSD (dB)\",\n        \"xrange\": xrange,\n        \"series\": [\n            {\"label\": \"Input PSD\",  \"data\": X_psd.tolist(), \"color\": \"#4a5568\"},\n            {\"label\": \"Output PSD\", \"data\": Y_psd.tolist(), \"color\": \"#00e5ff\"},\n            {\"label\": \"H(f)\",       \"data\": H_aligned.tolist(), \"color\": \"#f59e0b\"},\n        ]\n    }]}\n"
+    },
+    {
+      "id": "tb-003",
+      "name": "stopband_check",
+      "script": "import numpy as np\n\nN_FFT = 128\nN_SETTLE = 20\nN_SIM = N_SETTLE + N_FFT\nSCALE = 32767\nBIN_1 = 35   # F = 35/128 = 0.273 fs\nBIN_2 = 45   # F = 45/128 = 0.352 fs\nH_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\nQ = 12\nMIN_ATTEN_DB = 8\n\nt = np.arange(N_SIM)\nsig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_1/N_FFT * t)\n                          + np.cos(2*np.pi*BIN_2/N_FFT * t))).astype(int), -32768, 32767)\nsig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_1/N_FFT * t)\n                          + np.sin(2*np.pi*BIN_2/N_FFT * t))).astype(int), -32768, 32767)\n\ninputs = {\n    \"x_in_re\": sig_re.tolist(),\n    \"x_in_im\": sig_im.tolist(),\n}\n\ndef verify(outputs, metadata):\n    import numpy as np\n    N_FFT = 128\n    N_SETTLE = 20\n    SCALE = 32767\n    BIN_1 = 35\n    BIN_2 = 45\n    H_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\n    Q = 12\n    MIN_ATTEN_DB = 8\n    N_SIM = N_SETTLE + N_FFT\n\n    y_re = np.array(outputs[\"y_out_re\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n    y_im = np.array(outputs[\"y_out_im\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n\n    t = np.arange(N_SIM)\n    sig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_1/N_FFT * t)\n                              + np.cos(2*np.pi*BIN_2/N_FFT * t))).astype(int),\n                     -32768, 32767).astype(float)\n    sig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_1/N_FFT * t)\n                              + np.sin(2*np.pi*BIN_2/N_FFT * t))).astype(int),\n                     -32768, 32767).astype(float)\n    x_cplx = (sig_re + 1j*sig_im)[N_SETTLE:N_SETTLE + N_FFT]\n    y_cplx = y_re + 1j * y_im\n\n    ref = N_FFT * SCALE\n    Y = np.fft.fftshift(np.fft.fft(y_cplx))\n    X = np.fft.fftshift(np.fft.fft(x_cplx))\n    Y_db = 20 * np.log10(np.abs(Y) / ref + 1e-12)\n    X_db = 20 * np.log10(np.abs(X) / ref + 1e-12)\n\n    h_q = np.array(H_INT) / 2**Q\n    H_db = np.fft.fftshift(20 * np.log10(np.abs(np.fft.fft(h_q, n=N_FFT)) + 1e-10))\n    freq = np.fft.fftshift(np.fft.fftfreq(N_FFT))\n    xrange = [float(freq[0]), float(freq[-1])]\n\n    for bin_k in (BIN_1, BIN_2):\n        idx = (bin_k + N_FFT // 2) % N_FFT\n        atten = X_db[idx] - Y_db[idx]\n        assert atten >= MIN_ATTEN_DB, (\n            f\"Bin {bin_k} (F={bin_k/N_FFT:.3f}): attenuation {atten:.1f} dB < {MIN_ATTEN_DB} dB\"\n        )\n\n    return {\"plots\": [{\n        \"type\": \"stem\",\n        \"title\": \"Stop-Band Tones (rectangular window)\",\n        \"xlabel\": \"Frequency (normalised fs)\",\n        \"ylabel\": \"dBFS\",\n        \"xrange\": xrange,\n        \"series\": [\n            {\"label\": \"Input\",  \"data\": X_db.tolist(), \"color\": \"#4a5568\"},\n            {\"label\": \"Output\", \"data\": Y_db.tolist(), \"color\": \"#00e5ff\"},\n            {\"label\": \"H(f)\",   \"data\": H_db.tolist(), \"color\": \"#f59e0b\", \"seriesType\": \"line\"},\n        ]\n    }]}\n"
+    }
+  ]
+}

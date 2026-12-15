@@ -1,0 +1,147 @@
+{
+ "id": "halfband_filter",
+ "kind": "module",
+ "title": "Halfband filter",
+ "summary": "Halfband FIR: centre tap 1/2 and every other tap exactly zero.",
+ "library": "Filters",
+ "generator": "flow.halfband",
+ "overview": "A lowpass filter designed so its response is symmetric about a quarter of the sample rate, the usual filter before decimating by two. Alternate taps are exactly zero and the centre tap is exactly 0.5. Built on the FIR module and checked against an independent FIR core.",
+ "how": "Kaiser-windowed sinc, with the zero taps forced to zero before quantization so they stay zero.",
+ "stages": [],
+ "notes": [
+  "Zero taps still instantiate multipliers in this version, and there is no decimate-by-two output yet."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "dspfilters genericfir (oracle)",
+  "exact quantized convolution"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "taps",
+   "bundled": 31,
+   "default": 31,
+   "valid": "7 to 63"
+  },
+  {
+   "name": "stopbandDb",
+   "bundled": 70,
+   "default": 70,
+   "valid": "10 to 140"
+  },
+  {
+   "name": "coefficientWidth",
+   "bundled": 18,
+   "default": 18,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "width",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 128"
+  },
+  {
+   "name": "fractionBits",
+   "bundled": 15,
+   "default": 15,
+   "valid": "0 to 127"
+  },
+  {
+   "name": "complexInput",
+   "bundled": false,
+   "default": true,
+   "valid": "boolean"
+  },
+  {
+   "name": "preAddRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "productRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "sumRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "outputRegisters",
+   "bundled": 1,
+   "default": 1,
+   "valid": "1 to 4"
+  },
+  {
+   "name": "rounding",
+   "bundled": "floor",
+   "default": "nearest_even",
+   "valid": "floor / toward_zero / half_up / nearest_even"
+  },
+  {
+   "name": "overflow",
+   "bundled": "wrap",
+   "default": "saturate",
+   "valid": "wrap / saturate"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "delay",
+   "count": 31,
+   "title": "Delay"
+  },
+  {
+   "primitive": "adder",
+   "count": 30,
+   "title": "Adder"
+  },
+  {
+   "primitive": "constant",
+   "count": 16,
+   "title": "Constant"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 16,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "quantize",
+   "count": 1,
+   "title": "Quantize"
+  }
+ ],
+ "script": "# flow:script-v1\n# 31-tap halfband FIR: centre tap 0.5, every other tap exactly zero. The impulse response is read from\n# the hardware, then the amplitude identity A(f) + A(0.5 - f) = 1 is checked on the measured taps.\nimport numpy as np\nfrom scipy.signal import freqz\n\nTAPS, LATENCY = 31, 1\nx = np.zeros(TAPS + 8, dtype=int)\nx[0] = 2 ** 14                                   # 0.5 in Q15\n\nrun = sim.simulate({'x': x}, units='raw')\nresponse = np.array(run['y'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + TAPS]\nh = response * 2 / 2 ** 15                        # impulse 0.5, so tap = output / 0.5\n\ncentre = TAPS // 2\nassert abs(h[centre] - 0.5) < 2 ** -13   # output keeps 15 fraction bits, floor-shifted\noffsets = np.arange(TAPS) - centre\nassert np.all(np.abs(h[(offsets % 2 == 0) & (offsets != 0)]) < 2 ** -13), 'alternate taps are zero'\n\nf = np.linspace(0, 0.5, 257)\n_, a = freqz(h, worN=2 * np.pi * f)\namplitude = (a * np.exp(1j * np.pi * 2 * f * centre)).real\nassert np.max(np.abs(amplitude + amplitude[::-1] - 1.0)) < 2 ** -10\n\nplot(h, x=np.arange(TAPS), kind='stem', title='Halfband impulse response', xlabel='Tap', ylabel='Coefficient')\nplot(20 * np.log10(np.maximum(np.abs(a), 1e-6)), x=f, title='Magnitude response', xlabel='Frequency (cycles/sample)',\n     ylabel='dB', ylim=(-100, 5))\nprint('Passed: centre tap 0.5, zero alternate taps, amplitude symmetric about fs/4.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  },
+  {
+   "kind": "module",
+   "id": "cic_decimator",
+   "title": "CIC decimator"
+  }
+ ],
+ "docsPath": "reference/modules/halfband_filter/",
+ "markdown": "A lowpass filter designed so its response is symmetric about a quarter of the sample rate, the usual filter before decimating by two. Alternate taps are exactly zero and the centre tap is exactly 0.5. Built on the FIR module and checked against an independent FIR core.\n\n**Library:** Filters  \n\n**Generator:** `flow.halfband`\n\n**Verified against:** dspfilters genericfir (oracle); exact quantized convolution\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed fixed-point, 16 bits, 15 fraction |\n| `y` | output | signed fixed-point, 16 bits, 15 fraction |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `taps` | `31` | `31` | 7 to 63 |\n| `stopbandDb` | `70` | `70` | 10 to 140 |\n| `coefficientWidth` | `18` | `18` | 4 to 32 |\n| `width` | `16` | `16` | 2 to 128 |\n| `fractionBits` | `15` | `15` | 0 to 127 |\n| `complexInput` | `False` | `True` | boolean |\n| `preAddRegisters` | `0` | `0` | 0 to 4 |\n| `productRegisters` | `0` | `0` | 0 to 4 |\n| `sumRegisters` | `0` | `0` | 0 to 4 |\n| `outputRegisters` | `1` | `1` | 1 to 4 |\n| `rounding` | `floor` | `nearest_even` | `floor` / `toward_zero` / `half_up` / `nearest_even` |\n| `overflow` | `wrap` | `saturate` | `wrap` / `saturate` |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `1` |\n| `initiationInterval` | `1` |\n| `tapCount` | `31` |\n| `symmetric` | `True` |\n| `multiplierNodes` | `16` |\n| `sumLevels` | `4` |\n| `nodeCount` | `96` |\n| `zeroTaps` | `14` |\n| `beta` | `6.75526` |\n| `gain` | `1.0` |\n\n## How it works\n\nKaiser-windowed sinc, with the zero taps forced to zero before quantization so they stay zero.\n\n## Notes\n\n- Zero taps still instantiate multipliers in this version, and there is no decimate-by-two output yet.\n\n## Built from\n\n94 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Delay](/flow/reference/primitives/delay/) | 31 |\n| [Adder](/flow/reference/primitives/adder/) | 30 |\n| [Constant](/flow/reference/primitives/constant/) | 16 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 16 |\n| [Quantize](/flow/reference/primitives/quantize/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# 31-tap halfband FIR: centre tap 0.5, every other tap exactly zero. The impulse response is read from\n# the hardware, then the amplitude identity A(f) + A(0.5 - f) = 1 is checked on the measured taps.\nimport numpy as np\nfrom scipy.signal import freqz\n\nTAPS, LATENCY = 31, 1\nx = np.zeros(TAPS + 8, dtype=int)\nx[0] = 2 ** 14                                   # 0.5 in Q15\n\nrun = sim.simulate({'x': x}, units='raw')\nresponse = np.array(run['y'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + TAPS]\nh = response * 2 / 2 ** 15                        # impulse 0.5, so tap = output / 0.5\n\ncentre = TAPS // 2\nassert abs(h[centre] - 0.5) < 2 ** -13   # output keeps 15 fraction bits, floor-shifted\noffsets = np.arange(TAPS) - centre\nassert np.all(np.abs(h[(offsets % 2 == 0) & (offsets != 0)]) < 2 ** -13), 'alternate taps are zero'\n\nf = np.linspace(0, 0.5, 257)\n_, a = freqz(h, worN=2 * np.pi * f)\namplitude = (a * np.exp(1j * np.pi * 2 * f * centre)).real\nassert np.max(np.abs(amplitude + amplitude[::-1] - 1.0)) < 2 ** -10\n\nplot(h, x=np.arange(TAPS), kind='stem', title='Halfband impulse response', xlabel='Tap', ylabel='Coefficient')\nplot(20 * np.log10(np.maximum(np.abs(a), 1e-6)), x=f, title='Magnitude response', xlabel='Frequency (cycles/sample)',\n     ylabel='dB', ylim=(-100, 5))\nprint('Passed: centre tap 0.5, zero alternate taps, amplitude symmetric about fs/4.')\n```\n\n## See also\n\n[FIR filter](/flow/reference/modules/fir_filter/), [CIC decimator](/flow/reference/modules/cic_decimator/)"
+}

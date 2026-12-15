@@ -1,0 +1,8 @@
+{
+ "id": "timing-and-latency",
+ "kind": "concept",
+ "title": "Timing and latency",
+ "summary": "Clocks, registers and how to read simulation results.",
+ "markdown": "Flow designs are synchronous: everything that remembers (Delay, Accumulator, ROM, RAM) updates on the clock edge.\n\n## Combinational and registered blocks\n\nMost primitives are **combinational**: the output follows the input immediately (latency 0). Delay, Accumulator, ROM and RAM are **registered**: they update on the clock edge. The reference page for each block lists its latency and initiation interval.\n\n## Reading a simulation\n\nResults are captured **after** each clock edge, numbered from 1. A block with latency 1 therefore shows the input presented at the *same* edge in the same capture; one with latency 3 shows it 2 captures later. When a page says \"latency N\", the first meaningful output appears `N - 1` captures after the input.\n\nAdd trailing zero samples when you want a pipeline to drain.\n\n## Clock enable and reset\n\nRegistered blocks can take an **enable**: when low the register holds its value. They can also take a **local reset**, which has priority over enable. A global synchronous reset clears every register to its initial value.\n\n## Decimation without a second clock\n\nFlow does not generate new clocks. A decimator such as the CIC module keeps the one clock and produces a **valid** strobe on the cycles where a new output sample exists.",
+ "docsPath": "concepts/timing-and-latency/"
+}

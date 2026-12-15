@@ -1,0 +1,68 @@
+{
+ "id": "abs",
+ "kind": "primitive",
+ "title": "Absolute Value",
+ "summary": "Absolute value (or complex magnitude).",
+ "library": "Math",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "For a real input, outputs `|din_0|` exactly. For a complex input, outputs the magnitude `sqrt(I^2 + Q^2)`, floored to the input scale.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The absolute value, unsigned."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "`dout_0 = |din_0|`",
+ "dataTypes": "A real signed input of W bits gives an unsigned W-bit result, so the most negative value maps to 2^(W-1) exactly.",
+ "notes": [
+  "Combinational. A wide complex magnitude is a long logic path; register it for speed."
+ ],
+ "examples": [
+  {
+   "title": "Real absolute value",
+   "parameters": {},
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "3",
+     "3"
+    ],
+    [
+     "-3",
+     "3"
+    ],
+    [
+     "7",
+     "7"
+    ],
+    [
+     "-8",
+     "8"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "negate",
+   "title": "Negate"
+  }
+ ],
+ "docsPath": "reference/primitives/abs/",
+ "markdown": "For a real input, outputs `|din_0|` exactly. For a complex input, outputs the magnitude `sqrt(I^2 + Q^2)`, floored to the input scale.\n\n**Library:** Math  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | The absolute value, unsigned. |\n\n## Algorithm\n\n`dout_0 = |din_0|`\n\n## Data types\n\nA real signed input of W bits gives an unsigned W-bit result, so the most negative value maps to 2^(W-1) exactly.\n\n## Notes\n\n- Combinational. A wide complex magnitude is a long logic path; register it for speed.\n\n## Example 1: Real absolute value\n\n| din_0 | y |\n| --- | --- |\n| 3 | 3 |\n| -3 | 3 |\n| 7 | 7 |\n| -8 | 8 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Negate](/flow/reference/primitives/negate/)"
+}

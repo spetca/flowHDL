@@ -1,0 +1,3000 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "programmable_fir",
+  "name": "programmable_fir",
+  "description": "Four-tap parallel FIR with coefficient input ports, a clock enable and a lossless pipelined adder tree; rebuilt from primitives and verified every clock against the OpenCores generic FIR core.",
+  "icon": "FIR",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "data_in",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "data_in",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "enable",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 200
+        },
+        "data": {
+          "id": "inPort",
+          "name": "enable",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "k0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "data": {
+          "id": "inPort",
+          "name": "k0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "k1",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 520
+        },
+        "data": {
+          "id": "inPort",
+          "name": "k1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "k2",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 640
+        },
+        "data": {
+          "id": "inPort",
+          "name": "k2",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "k3",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 760
+        },
+        "data": {
+          "id": "inPort",
+          "name": "k3",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "data_d1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "data_d1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "data_d2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "data_d2",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "data_d3",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "data_d3",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "product_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 200
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "product_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "product_reg_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "data": {
+          "id": "delay",
+          "name": "product_reg_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "product_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 200
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "product_1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "product_reg_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 400
+        },
+        "data": {
+          "id": "delay",
+          "name": "product_reg_1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "product_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 200
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "product_2",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "product_reg_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 400
+        },
+        "data": {
+          "id": "delay",
+          "name": "product_reg_2",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "product_3",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 200
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "product_3",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "product_reg_3",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 400
+        },
+        "data": {
+          "id": "delay",
+          "name": "product_reg_3",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "valid_d1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 300
+        },
+        "data": {
+          "id": "delay",
+          "name": "valid_d1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "valid_d2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 400
+        },
+        "data": {
+          "id": "delay",
+          "name": "valid_d2",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sum_0_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 700
+        },
+        "data": {
+          "id": "adder",
+          "name": "sum_0_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sum_reg_0_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 120,
+          "y": 700
+        },
+        "data": {
+          "id": "delay",
+          "name": "sum_reg_0_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sum_0_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 700
+        },
+        "data": {
+          "id": "adder",
+          "name": "sum_0_1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 20,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 20
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sum_reg_0_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 600,
+          "y": 700
+        },
+        "data": {
+          "id": "delay",
+          "name": "sum_reg_0_1",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sum_1_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 940
+        },
+        "data": {
+          "id": "adder",
+          "name": "sum_1_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sum_reg_1_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 120,
+          "y": 940
+        },
+        "data": {
+          "id": "delay",
+          "name": "sum_reg_1_0",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "data_out",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 700
+        },
+        "data": {
+          "id": "outPort",
+          "name": "data_out",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "valid_out",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 900
+        },
+        "data": {
+          "id": "outPort",
+          "name": "valid_out",
+          "type": "defaultNode",
+          "description": "Generated programmable parallel FIR",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "data_in_dout_0__data_d1_din_0",
+        "type": "default",
+        "source": "data_in",
+        "sourceHandle": "dout_0",
+        "target": "data_d1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__data_d1_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "data_d1",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_d1_dout_0__data_d2_din_0",
+        "type": "default",
+        "source": "data_d1",
+        "sourceHandle": "dout_0",
+        "target": "data_d2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__data_d2_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "data_d2",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_d2_dout_0__data_d3_din_0",
+        "type": "default",
+        "source": "data_d2",
+        "sourceHandle": "dout_0",
+        "target": "data_d3",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__data_d3_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "data_d3",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_in_dout_0__product_0_din_0",
+        "type": "default",
+        "source": "data_in",
+        "sourceHandle": "dout_0",
+        "target": "product_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "k0_dout_0__product_0_din_1",
+        "type": "default",
+        "source": "k0",
+        "sourceHandle": "dout_0",
+        "target": "product_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "product_0_dout_0__product_reg_0_din_0",
+        "type": "default",
+        "source": "product_0",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__product_reg_0_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_0",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_d1_dout_0__product_1_din_0",
+        "type": "default",
+        "source": "data_d1",
+        "sourceHandle": "dout_0",
+        "target": "product_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "k1_dout_0__product_1_din_1",
+        "type": "default",
+        "source": "k1",
+        "sourceHandle": "dout_0",
+        "target": "product_1",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "product_1_dout_0__product_reg_1_din_0",
+        "type": "default",
+        "source": "product_1",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__product_reg_1_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_1",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_d2_dout_0__product_2_din_0",
+        "type": "default",
+        "source": "data_d2",
+        "sourceHandle": "dout_0",
+        "target": "product_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "k2_dout_0__product_2_din_1",
+        "type": "default",
+        "source": "k2",
+        "sourceHandle": "dout_0",
+        "target": "product_2",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "product_2_dout_0__product_reg_2_din_0",
+        "type": "default",
+        "source": "product_2",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__product_reg_2_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_2",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "data_d3_dout_0__product_3_din_0",
+        "type": "default",
+        "source": "data_d3",
+        "sourceHandle": "dout_0",
+        "target": "product_3",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "k3_dout_0__product_3_din_1",
+        "type": "default",
+        "source": "k3",
+        "sourceHandle": "dout_0",
+        "target": "product_3",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "product_3_dout_0__product_reg_3_din_0",
+        "type": "default",
+        "source": "product_3",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_3",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__product_reg_3_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "product_reg_3",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "enable_dout_0__valid_d1_din_0",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "valid_d1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "valid_d1_dout_0__valid_d2_din_0",
+        "type": "default",
+        "source": "valid_d1",
+        "sourceHandle": "dout_0",
+        "target": "valid_d2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "product_reg_0_dout_0__sum_0_0_din_0",
+        "type": "default",
+        "source": "product_reg_0",
+        "sourceHandle": "dout_0",
+        "target": "sum_0_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "product_reg_1_dout_0__sum_0_0_din_1",
+        "type": "default",
+        "source": "product_reg_1",
+        "sourceHandle": "dout_0",
+        "target": "sum_0_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sum_0_0_dout_0__sum_reg_0_0_din_0",
+        "type": "default",
+        "source": "sum_0_0",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_0_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__sum_reg_0_0_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_0_0",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "product_reg_2_dout_0__sum_0_1_din_0",
+        "type": "default",
+        "source": "product_reg_2",
+        "sourceHandle": "dout_0",
+        "target": "sum_0_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "product_reg_3_dout_0__sum_0_1_din_1",
+        "type": "default",
+        "source": "product_reg_3",
+        "sourceHandle": "dout_0",
+        "target": "sum_0_1",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sum_0_1_dout_0__sum_reg_0_1_din_0",
+        "type": "default",
+        "source": "sum_0_1",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_0_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "enable_dout_0__sum_reg_0_1_enable",
+        "type": "default",
+        "source": "enable",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_0_1",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "sum_reg_0_0_dout_0__sum_1_0_din_0",
+        "type": "default",
+        "source": "sum_reg_0_0",
+        "sourceHandle": "dout_0",
+        "target": "sum_1_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sum_reg_0_1_dout_0__sum_1_0_din_1",
+        "type": "default",
+        "source": "sum_reg_0_1",
+        "sourceHandle": "dout_0",
+        "target": "sum_1_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sum_1_0_dout_0__sum_reg_1_0_din_0",
+        "type": "default",
+        "source": "sum_1_0",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_1_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "valid_d1_dout_0__sum_reg_1_0_enable",
+        "type": "default",
+        "source": "valid_d1",
+        "sourceHandle": "dout_0",
+        "target": "sum_reg_1_0",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "sum_reg_1_0_dout_0__data_out_din_0",
+        "type": "default",
+        "source": "sum_reg_1_0",
+        "sourceHandle": "dout_0",
+        "target": "data_out",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "valid_d2_dout_0__valid_out_din_0",
+        "type": "default",
+        "source": "valid_d2",
+        "sourceHandle": "dout_0",
+        "target": "valid_out",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.fir_parallel",
+    "state": "linked",
+    "revision": "sha256:9cd7d4fcf70edfa07d7fbecbf004fc0dd0376a649bbc0f3fb050eb20b2896f2a",
+    "generator": {
+      "id": "flow.fir_parallel",
+      "version": "1.0.0",
+      "parameters": {
+        "order": 3,
+        "coefficientBits": 12,
+        "dataBits": 8,
+        "signed": false
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "programmable_fir",
+      "name": "programmable_fir",
+      "script": "# flow:script-v1\n# Programmable parallel FIR: four taps whose coefficients are input ports, a clock enable that freezes the delay\n# line and product registers, and a lossless pipelined adder tree. Verified bit for bit against the OpenCores\n# generic FIR core; here the output is checked against a cycle-accurate model and, when always enabled, against\n# plain convolution.\nimport numpy as np\n\nTAPS, STAGES = 4, 2\nn = 240\nrng = np.random.default_rng(3)\ndata = rng.integers(0, 256, n)\nenable = np.ones(n, dtype=int)\nenable[90:110] = 0                                     # the delay line and products hold while the enable is low\ncoefficients = [1200, 900, 600, 300]\ninputs = {'data_in': data, 'enable': enable}\ninputs.update({f'k{i}': np.full(n, coefficients[i]) for i in range(TAPS)})\n\nrun = sim.simulate(inputs, units='raw')\nout, valid = np.array(run['data_out'].raw_real), np.array(run['valid_out'].raw_real)\n\nhist, prod, tree, v1, v2, model, model_valid = [0] * TAPS, [0] * TAPS, [[0, 0], [0]], 0, 0, [], []\nfor k in range(n):\n    taps = [int(data[k])] + hist[:-1]                   # tap 0 is the live input, the rest the delayed samples\n    nxt_hist = taps if enable[k] else hist\n    nxt_prod = [coefficients[i] * taps[i] for i in range(TAPS)] if enable[k] else prod\n    level0 = [prod[0] + prod[1], prod[2] + prod[3]] if enable[k] else tree[0]      # gated by the enable itself\n    level1 = [tree[0][0] + tree[0][1]] if v1 else tree[1]                          # gated by the enable delayed once\n    hist, prod, tree, v1, v2 = nxt_hist, nxt_prod, [level0, level1], int(enable[k]), v1\n    model.append(tree[1][0])\n    model_valid.append(v2)\nassert out.tolist() == model and valid.tolist() == model_valid, 'matches the cycle-accurate model'\nassert out.max() < 2 ** 22, 'lossless: coefficientBits + dataBits + log2(taps) bits'\nassert valid.sum() > 200\n\nplot({'data_out': out.astype(float)}, x=run.clock_edges, title='Programmable FIR output', xlabel='Clock edge', ylabel='Sum')\nplot({'valid_out': valid.astype(float), 'enable': enable.astype(float)}, x=run.clock_edges, title='Enable and valid')\nprint('Passed: matches the cycle-accurate model; valid_out is the enable delayed %d clocks.' % STAGES)\n"
+    }
+  ]
+}

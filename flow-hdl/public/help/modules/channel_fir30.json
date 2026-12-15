@@ -1,0 +1,49 @@
+{
+ "id": "channel_fir30",
+ "kind": "module",
+ "title": "30-tap channel filter",
+ "summary": "A 30-tap complex channel filter with delay and frequency-response tests.",
+ "library": "Systems",
+ "generator": null,
+ "overview": "A standalone final-stage filter at 3.125 MS/s with impulse/group-delay and passband/stopband tests. It does not decimate.",
+ "how": "A generated FIR module with frozen quantized coefficients.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed complex fixed-point, 24 bits, 20 fraction"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed complex fixed-point, 24 bits, 20 fraction"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "module",
+   "count": 1,
+   "title": "Subsystem"
+  }
+ ],
+ "script": "# flow:script-v1\n# Standalone final filter: one accepted sample per clock at 3.125 MS/s.\n# This does not implement the upstream 100 MS/s anti-alias filter or decimator.\nimport numpy as np\nfrom scipy.signal import freqz, group_delay\n\nFS = 3_125_000\nQ = 20\nPIPELINE = 7\nC = np.array([20, -1232, -2493, 833, 7113, 3285, -13234, -15194, 16684, 39064,\n              -8873, -82125, -32579, 192706, 419401, 419401, 192706, -32579,\n              -82125, -8873, 39064, 16684, -15194, -13234, 3285, 7113, 833, -2493, -1232, 20])\nh = C / 2**Q\ncount = 96\n# Unit impulse in both components. Q20 / 24 bits permits amplitude one exactly.\nx = np.zeros(count, dtype=complex)\nx[0] = 1 + 1j\nrun = sim.simulate({'x': x}, units='signal')\nexpected = np.zeros(count, dtype=np.int64)\nexpected[PIPELINE-1:PIPELINE-1+30] = C\nnp.testing.assert_array_equal(run['y'].raw_real, expected)\nnp.testing.assert_array_equal(run['y'].raw_imag, expected)\n\n# Group delay comes from phase slope, not the first nonzero sample or peak alone.\nfrequency = np.linspace(0, 500_000, 512)\n_, delay = group_delay((h, [1]), w=frequency, fs=FS)\nnp.testing.assert_allclose(delay, 14.5, atol=1e-10)\ncentroid_edges = np.dot(np.arange(1, count+1), expected) / expected.sum()\nassert abs(centroid_edges-(14.5+PIPELINE)) < 1e-12\nassert np.flatnonzero(expected)[0]+1 == PIPELINE\n\nplot(run['x'], title='Input impulse: driven before clock edge 1')\nplot(run['y'], title='Output impulse: first response edge 7, center edge 21.5')\nplot({'input (clock 0)': np.r_[1.0, np.zeros(count)],\n      'output': np.r_[0.0, np.asarray(run['y'].real, dtype=float)]},\n     x=np.arange(count+1), title='Input/output timing: 14.5 sample group delay + 7 clock pipeline',\n     xlabel='Clock index; input presented at 0', ylabel='Amplitude', xlim=(0, 45))\nplot(delay, x=frequency/1e6, title='Intrinsic FIR group delay across the passband',\n     xlabel='Frequency (MHz)', ylabel='Samples at 3.125 MS/s', ylim=(14, 15))\nprint('Passed: exact complex impulse coefficients; first response at edge 7; intrinsic group delay 14.5 samples.')\nprint(f'Input presentation to response center: {centroid_edges:g} clocks = {centroid_edges/FS*1e6:.3f} microseconds.')\nprint('The half-sample group delay is expected for a symmetric even-length FIR. It is not an extra half-clock register.')\nprint('These are final-filter measurements. Full receiver latency still requires anti-alias/decimator integration.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  },
+  {
+   "kind": "module",
+   "id": "hopping_receiver",
+   "title": "Hopping receiver"
+  }
+ ],
+ "docsPath": "reference/modules/channel_fir30/",
+ "markdown": "A standalone final-stage filter at 3.125 MS/s with impulse/group-delay and passband/stopband tests. It does not decimate.\n\n**Library:** Systems  \n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed complex fixed-point, 24 bits, 20 fraction |\n| `y` | output | signed complex fixed-point, 24 bits, 20 fraction |\n\n## How it works\n\nA generated FIR module with frozen quantized coefficients.\n\n## Built from\n\n1 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Subsystem](/flow/reference/primitives/module/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Standalone final filter: one accepted sample per clock at 3.125 MS/s.\n# This does not implement the upstream 100 MS/s anti-alias filter or decimator.\nimport numpy as np\nfrom scipy.signal import freqz, group_delay\n\nFS = 3_125_000\nQ = 20\nPIPELINE = 7\nC = np.array([20, -1232, -2493, 833, 7113, 3285, -13234, -15194, 16684, 39064,\n              -8873, -82125, -32579, 192706, 419401, 419401, 192706, -32579,\n              -82125, -8873, 39064, 16684, -15194, -13234, 3285, 7113, 833, -2493, -1232, 20])\nh = C / 2**Q\ncount = 96\n# Unit impulse in both components. Q20 / 24 bits permits amplitude one exactly.\nx = np.zeros(count, dtype=complex)\nx[0] = 1 + 1j\nrun = sim.simulate({'x': x}, units='signal')\nexpected = np.zeros(count, dtype=np.int64)\nexpected[PIPELINE-1:PIPELINE-1+30] = C\nnp.testing.assert_array_equal(run['y'].raw_real, expected)\nnp.testing.assert_array_equal(run['y'].raw_imag, expected)\n\n# Group delay comes from phase slope, not the first nonzero sample or peak alone.\nfrequency = np.linspace(0, 500_000, 512)\n_, delay = group_delay((h, [1]), w=frequency, fs=FS)\nnp.testing.assert_allclose(delay, 14.5, atol=1e-10)\ncentroid_edges = np.dot(np.arange(1, count+1), expected) / expected.sum()\nassert abs(centroid_edges-(14.5+PIPELINE)) < 1e-12\nassert np.flatnonzero(expected)[0]+1 == PIPELINE\n\nplot(run['x'], title='Input impulse: driven before clock edge 1')\nplot(run['y'], title='Output impulse: first response edge 7, center edge 21.5')\nplot({'input (clock 0)': np.r_[1.0, np.zeros(count)],\n      'output': np.r_[0.0, np.asarray(run['y'].real, dtype=float)]},\n     x=np.arange(count+1), title='Input/output timing: 14.5 sample group delay + 7 clock pipeline',\n     xlabel='Clock index; input presented at 0', ylabel='Amplitude', xlim=(0, 45))\nplot(delay, x=frequency/1e6, title='Intrinsic FIR group delay across the passband',\n     xlabel='Frequency (MHz)', ylabel='Samples at 3.125 MS/s', ylim=(14, 15))\nprint('Passed: exact complex impulse coefficients; first response at edge 7; intrinsic group delay 14.5 samples.')\nprint(f'Input presentation to response center: {centroid_edges:g} clocks = {centroid_edges/FS*1e6:.3f} microseconds.')\nprint('The half-sample group delay is expected for a symmetric even-length FIR. It is not an extra half-clock register.')\nprint('These are final-filter measurements. Full receiver latency still requires anti-alias/decimator integration.')\n```\n\n## See also\n\n[FIR filter](/flow/reference/modules/fir_filter/), [Hopping receiver](/flow/reference/modules/hopping_receiver/)"
+}

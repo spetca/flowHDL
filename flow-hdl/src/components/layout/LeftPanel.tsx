@@ -1,0 +1,550 @@
+import React, { useState } from "react";
+import {preferReadableSignals} from '../../lib/SignalNames.ts';
+import ProjectFiles from './ProjectFiles.tsx';
+import VectorSets from '../simulation/VectorSets.tsx';
+import type {VectorSet} from '../../lib/VectorSets.ts';
+import {compileStimulus, sampleAt, sampleText, vectorLength, physicalInputNames, type SimulationInput} from "../../lib/SimulationInputs.ts";
+import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Play, Save, Trash2, X, FlaskConical } from "lucide-react";
+import { TFileMeta } from "../../hooks/controls/FileManagerHooks.ts";
+import { TSimSignals, TBatchResult, TTestResult, TProbeManifestEntry } from "../../hooks/simulation/SimulationHooks.ts";
+import { TTest } from "../../types/TTest.ts";
+import { TCenterTab } from "../../types/TCenterTab.ts";
+import {plotCapturedProbes} from "../../lib/NativePlots.ts";
+import {emitter} from "../../events/Emitter.ts";
+import {experimentStarter} from "../../lib/ExperimentScript.ts";
+import {scriptOutcome} from '../../lib/ScriptOutcome.ts';
+
+function downloadFile(fileName: string, content: string) {
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = fileName; a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type LeftTab = "explorer" | "sim";
+
+type Props = {
+    vectorSets:VectorSet[]
+    setVectorSets:(sets:VectorSet[])=>void
+    vectorsOpen:boolean
+    signalUnits:boolean
+    setSignalUnits:(next:boolean)=>void
+    workspace: import("../../lib/Workspace.ts").Workspace
+    onRemoveTest: (id: string) => void
+    activeTab: string
+    open: boolean
+    setOpen: (v: boolean) => void
+    // File explorer
+    projectPath: string | null
+    protectedPaths?: string[]
+    generatedFiles: TFileMeta[]
+    saveProject: () => void
+    openProject: () => void
+    onOpenGraph: (path: string, view?: 'graph' | 'json') => Promise<boolean>
+    clearGraph: () => void
+    tests: TTest[]
+    setTests: React.Dispatch<React.SetStateAction<TTest[]>>
+    runTest: (script: string, trusted?: boolean) => Promise<TTestResult | null>
+    showResult:(id:string)=>void
+    onOpenTab: (tab: TCenterTab) => void
+    // Sim
+    simClock: number
+    simSignals: TSimSignals | null
+    simInterpreted: Record<string, number> | null
+    simInputs: Record<string, number>
+    inputSignals: SimulationInput[]
+    isSimulating: boolean
+    tick: (clocks?: number, controls?: {reset?: boolean}) => Promise<TBatchResult | null>
+    resetSim: () => void
+    setInput: (name: string, value: number) => void
+    runBatch: (inputs: Record<string, number[]>, options?: {vcd?: boolean}) => Promise<TBatchResult | null>
+    batchResult: TBatchResult | null
+    isBatchRunning: boolean
+    vectorInputs: Record<string, string>
+    setVectorInputs: React.Dispatch<React.SetStateAction<Record<string, string>>>
+    probeManifest: TProbeManifestEntry[]
+    selectedProbeIds: string[]
+    setSelectedProbeIds: React.Dispatch<React.SetStateAction<string[]>>
+    // When drilled into a subsystem, the prefix used to filter signals from the flat sim
+    // e.g. "Subsystem." — signals in batchResult/simSignals with this prefix are shown,
+    // with the prefix stripped for display. null = top-level view.
+    subsystemPrefix: string | null
+    drillLevel: number  // breadCrumbs.length — used to reset sim UI on navigation
+}
+
+// ─── Small components ─────────────────────────────────────────────────────────
+
+const SectionHeader = ({ label, children }: { label: string; children?: React.ReactNode }) => (
+    <div className="sidebar-section-heading flex items-center justify-between">
+        <span>{label}</span>
+        {children}
+    </div>
+);
+
+const TabBtn = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
+    <button onClick={onClick}
+        aria-pressed={active}
+        className="sidebar-tab flex-1 px-3 py-2 text-xs font-semibold transition-colors">
+        {children}
+    </button>
+);
+
+const statusDot = (s: TTest["status"]) => {
+    const map = { idle: "bg-gray-700", running: "bg-amber-500 animate-pulse", pass: "bg-emerald-500", fail: "bg-red-500", error: "bg-orange-500" };
+    return <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${map[s]}`} />;
+};
+
+
+// ─── File type helpers ────────────────────────────────────────────────────────
+
+// ─── Group header ─────────────────────────────────────────────────────────────
+
+const GroupHeader = ({ label, open, onToggle, action }: {
+    label: string; open: boolean; onToggle: () => void; action?: React.ReactNode
+}) => (
+    <div
+        className="sidebar-section-heading w-full flex items-center gap-2 select-none"
+    >
+        <button onClick={onToggle} aria-expanded={open} className="flex flex-1 items-center gap-1.5 text-left">
+            {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+            {label}
+        </button>
+        {action && <span className="ml-auto" onClick={e => e.stopPropagation()}>{action}</span>}
+    </div>
+);
+
+// ─── File row ─────────────────────────────────────────────────────────────────
+
+// ─── Explorer tab ─────────────────────────────────────────────────────────────
+
+const ExplorerTab = ({
+    projectPath, protectedPaths, generatedFiles, onOpenTab, saveProject, openProject, onOpenGraph, clearGraph,
+}: Pick<Props, "projectPath" | "protectedPaths" | "generatedFiles" | "onOpenTab" | "saveProject" | "openProject" | "onOpenGraph" | "clearGraph">) => {
+    const projectFileName = projectPath?.replaceAll("\\", "/").split("/").pop() ?? "Unsaved project";
+    const refreshToken = generatedFiles.map(file => `${file.fileName}:${file.fileContent.length}`).join("|");
+    const confirmClear = () => {
+        if (window.confirm("Clear the current graph? Unsaved changes will be lost.")) clearGraph();
+    };
+
+    return (
+        <div className="flex h-full min-h-0 flex-col">
+            <div className="flex items-center gap-1 border-b border-border px-2 py-2" aria-label="Project actions">
+                <button onClick={saveProject} title="Save project (Ctrl/Cmd+S)" className="flex items-center gap-1.5 rounded px-2 py-1.5 text-xs text-gray-400 hover:bg-cyan/10 hover:text-cyan">
+                    <Save className="h-3.5 w-3.5" /> Save
+                </button>
+                <button onClick={openProject} title="Open project" className="flex items-center gap-1.5 rounded px-2 py-1.5 text-xs text-gray-400 hover:bg-cyan/10 hover:text-cyan">
+                    <FolderOpen className="h-3.5 w-3.5" /> Open
+                </button>
+                <button onClick={confirmClear} title="Clear graph" className="ml-auto rounded p-1.5 text-gray-500 hover:bg-red-500/10 hover:text-red-400" aria-label="Clear graph">
+                    <Trash2 className="h-3.5 w-3.5" />
+                </button>
+            </div>
+            <div className="border-b border-border px-3 py-2">
+                <p className="truncate text-xs font-medium text-gray-300" title={projectPath ?? "Unsaved project"}>{projectFileName}</p>
+                <p className="mt-0.5 truncate font-mono text-[10px] text-gray-600" title={projectPath ?? undefined}>
+                    {projectPath ?? "Save to create a .flow project"}
+                </p>
+            </div>
+            <ProjectFiles projectPath={projectPath} protectedPaths={protectedPaths} onOpenTab={onOpenTab} onOpenGraph={onOpenGraph} refreshToken={refreshToken} />
+        </div>
+    );
+};
+
+// ─── Sim tab ──────────────────────────────────────────────────────────────────
+
+const SimTab = (props: Pick<Props,
+    "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
+    "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
+    "isSimulating" | "tick" | "resetSim" | "setInput" |
+    "runBatch" | "batchResult" | "isBatchRunning" | "onOpenTab" |
+    "tests" | "setTests" | "runTest" | "vectorInputs" | "setVectorInputs" |
+    "subsystemPrefix" | "probeManifest" | "selectedProbeIds" | "setSelectedProbeIds"
+>) => {
+    const { simClock, simSignals, simInterpreted, inputSignals, isSimulating, tick, resetSim, setInput, runBatch, batchResult, isBatchRunning, onOpenTab, tests, setTests, runTest, vectorInputs, setVectorInputs, subsystemPrefix, probeManifest, selectedProbeIds, setSelectedProbeIds } = props;
+    const [testsOpen, setTestsOpen] = useState(true);
+    const [tickN, setTickN] = useState("10");
+    const [captureVcd, setCaptureVcd] = useState(false);
+    const [signalSearch, setSignalSearch] = useState("");
+    const [isStepping, setIsStepping] = useState(false);
+    const busy = isSimulating || isBatchRunning || isStepping;
+
+    // When drilled into a subsystem, filter signals to just the inner ones (prefix stripped).
+    // Signal watch and waveform show inner signals; input fields still drive root inputs.
+    const filterSignals = <T,>(obj: Record<string, T> | null): Record<string, T> | null => {
+        if (!obj) return null;
+        obj = preferReadableSignals(obj, probeManifest);
+        if (!subsystemPrefix) return obj;
+        const filtered: Record<string, T> = {};
+        for (const [k, v] of Object.entries(obj)) {
+            if (k.startsWith(subsystemPrefix)) filtered[k.slice(subsystemPrefix.length)] = v;
+        }
+        return filtered;
+    };
+
+    const visibleSignals = filterSignals(simSignals);
+    const visibleInterpreted = filterSignals(simInterpreted);
+    const visibleBatchResult = batchResult ? {...batchResult, signals: filterSignals(batchResult.signals)!} : null;
+
+    const {signalUnits,setSignalUnits,vectorsOpen}=props;
+    const compiled = React.useMemo(()=>compileStimulus(inputSignals, vectorInputs, signalUnits),
+        [inputSignals,vectorInputs,signalUnits]);
+    const vectorLen = vectorLength(compiled.vectors);
+    const hasVector = vectorLen > 0;
+    const vectorErrors = Object.keys(compiled.errors).length > 0;
+    const flushAtIndex = (index:number) => {
+        for (const signal of inputSignals.flatMap(physicalInputNames))
+            setInput(signal,sampleAt(compiled.vectors[signal],index));
+    };
+
+    const handleTick = async (n: number) => {
+        setIsStepping(true);
+        try {
+            for (let i = 0; i < n; i++) {
+                flushAtIndex(simClock + i);
+                const result = await tick(1);
+                if (!result) break;
+
+            }
+        } finally {
+            setIsStepping(false);
+        }
+    };
+
+    const loadInitialInputs = async () => {
+        setIsStepping(true);
+        try {
+            flushAtIndex(0);
+            await tick(0);
+        } finally {
+            setIsStepping(false);
+        }
+    };
+
+    const handleReset = () => {
+        resetSim();
+    };
+
+    const handleResetEdge = async () => {
+        flushAtIndex(simClock);
+        await tick(1, {reset: true});
+    };
+
+    const addTest = (fromVectors=false) => {
+        let script:string;
+        try { script=experimentStarter(inputSignals,fromVectors ? compiled.vectors : undefined); }
+        catch(error) {emitter.emit("toast",{type:"error",message:String(error)}); return;}
+        const t: TTest = {
+            id: crypto.randomUUID(),
+            name: `script_${tests.length + 1}`,
+            script,
+            status: "idle", clocks: null, errorMsg: null, metadata: null, plots: null, quiet: false,
+        };
+        setTests(prev => [...prev, t]);
+        onOpenTab({ id: t.id, kind: "test", label: t.name + ".py", test: t });
+    };
+
+    const openTest = (t: TTest) =>
+        onOpenTab({ id: t.id, kind: "test", label: t.name + ".py", test: t });
+
+    const plotIds = selectedProbeIds.length ? selectedProbeIds :
+        (batchResult?.probeManifest ?? []).filter(p=>p.direction==="input" && p.nodePath.length===1).map(p=>p.id);
+    const plotSignals = () => {
+        if (!batchResult) return;
+        try {
+            const plot = plotCapturedProbes(batchResult,plotIds,signalUnits ? "signal" : "raw");
+            onOpenTab({id:"capture-plot-"+crypto.randomUUID(),kind:"plot",label:"Signal plot",plots:[plot],testName:"Hardware capture"});
+        } catch (error) {emitter.emit("toast",{type:"error",message:String(error)});}
+    };
+
+    const runVector = async () => {
+        const inputs = compiled.vectors;
+        const result = await runBatch(inputs, {vcd: captureVcd});
+        if (result) {
+            // Open waveform showing the subsystem-filtered view if drilled in
+            const waveResult = subsystemPrefix ? (() => {
+                const filtered: Record<string, number[]> = {};
+                for (const [k, v] of Object.entries(result.signals)) {
+                    if (k.startsWith(subsystemPrefix)) filtered[k.slice(subsystemPrefix.length)] = v;
+                }
+                return { ...result, signals: filtered };
+            })() : result;
+            onOpenTab({ id: "waveform", kind: "waveform", label: "Waveform", batchResult: waveResult });
+        }
+    };
+
+    // Stop Ctrl+C / Ctrl+V / Ctrl+Z etc. from reaching ReactFlow's document-level
+    // keyboard handlers while the user is typing in any SIM pane input field.
+    const stopKeys = (e: React.KeyboardEvent) => e.stopPropagation();
+
+    return (
+        <div className="dsp-sim-panel flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar"
+            onKeyDown={stopKeys} onKeyUp={stopKeys}>
+            {!vectorsOpen && <>
+            <GroupHeader
+                label="Scripts"
+                open={testsOpen}
+                onToggle={() => setTestsOpen(o => !o)}
+                action={
+                    <button onClick={()=>addTest()} className="rounded border border-border bg-[var(--sidebar)] px-2 py-1 text-xs text-cyan hover:bg-[var(--sidebar-hover)]">New script</button>
+                }
+            />
+            {testsOpen && tests.map(t => (
+                <div key={t.id} data-selected={props.activeTab===t.id}
+                    className="sidebar-row w-full flex items-center gap-2 pl-3 pr-2 py-1 text-xs text-left transition-colors"
+                >
+                    <button onClick={() => openTest(t)} aria-current={props.activeTab===t.id ? 'page' : undefined} className="flex flex-1 min-w-0 items-center gap-2 text-left">
+                    {statusDot(t.status)}
+                    <FlaskConical className="w-3.5 h-3.5 text-[var(--muted)] flex-shrink-0" />
+                    <span className="truncate flex-1">{t.name}.py</span>
+                    {t.status!=='idle' && <span className="text-xs font-normal text-[var(--muted)]">{scriptOutcome(t.status).label}</span>}
+                    </button>
+                    <button
+                        onClick={e => { e.stopPropagation(); props.onRemoveTest(t.id); }}
+                        disabled={t.status === "running"}
+                        className="p-1 text-gray-700 hover:text-red-400 transition-colors"
+                        title="Remove script"
+                    >
+                        <X className="w-3 h-3" />
+                    </button>
+                </div>
+            ))}
+            {testsOpen && tests.length === 0 && (
+                <div className="px-5 py-1.5 text-xs text-gray-500 italic border-b border-border/20">Create a script with your graph inputs and output plots.</div>
+            )}
+
+            </>}
+            <section data-testid="manual-simulation" hidden={!vectorsOpen} className="vector-panel text-xs">
+                <div className="sticky top-0 z-10 border-b border-border bg-[var(--sidebar)] p-3">
+                    <div role="status" aria-label="Vector position" className="flex items-center justify-between gap-1 mb-2">
+                        <strong>Clock {simClock}</strong>
+                        <span className="text-[var(--muted)]">{vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
+                            simClock>=vectorLen ? "Holding last values" : "Next "+(simClock+1)+" of "+vectorLen}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <button className="primary" onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step 1 clock</button>
+                        <button onClick={handleReset} disabled={busy} title="Clear hardware state and restart at sample 1">Restart</button>
+                        <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms">
+                            {isBatchRunning ? "Running…" : "Run vector"}</button>
+                        {!!plotIds.length && batchResult && <button onClick={plotSignals}>{selectedProbeIds.length ? "Plot probes" : "Plot outputs"}</button>}
+                        {visibleBatchResult && <button onClick={()=>onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:visibleBatchResult})}>Waveform</button>}
+                    </div>
+                </div>
+                <div className="p-3 flex flex-col gap-3">
+                    <VectorSets sets={props.vectorSets} setSets={props.setVectorSets} busy={busy} valid={hasVector && !vectorErrors}
+                        inputs={Object.fromEntries(inputSignals.map(s=>[s.signalName,vectorInputs[s.signalName] ?? ""]))}
+                        signalUnits={signalUnits} load={set=>{handleReset();setVectorInputs({...set.inputs});setSignalUnits(set.signalUnits);}}/>
+                    <label className="flex flex-wrap justify-between gap-2 items-center">Units
+                        <select aria-label="Stimulus units" value={signalUnits ? "signal" : "raw"} disabled={busy}
+                            onChange={event=>{setSignalUnits(event.target.value==="signal");handleReset();}}
+                            className="rounded border border-border bg-[var(--surface)] p-1">
+                            <option value="raw">Raw integers</option>
+                            <option value="signal">Signal values</option>
+                        </select>
+                    </label>
+
+                {inputSignals.length === 0 && (
+                    <div className="text-[8px] text-gray-700 italic">No input ports to drive</div>
+                )}
+                {inputSignals.map(sig => {
+                    const raw = vectorInputs[sig.signalName] ?? "";
+                    const count = raw.trim() ? compiled.lengths[sig.signalName] : null;
+                    const error = compiled.errors[sig.signalName];
+                    return (
+                        <div key={sig.signalName} className="flex flex-col gap-0.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-mono text-[var(--text)] truncate">{sig.label}</span>
+                                {count !== null && (
+                                    <span className="text-xs text-[var(--muted)]">{count} {count===1?"sample":"samples"}</span>
+                                )}
+                            </div>
+                            <input
+                                type="text"
+                                aria-label={`Stimulus vector for ${sig.label}`}
+                                aria-invalid={!!error}
+                                disabled={busy}
+                                value={raw}
+                                onChange={e => setVectorInputs(p => ({ ...p, [sig.signalName]: e.target.value }))}
+                                placeholder={sig.imaginarySignalName ? "1+2j, 3-4j" : "0, 1, 2, 3"}
+                                className="w-full text-xs font-mono border rounded px-2 py-1.5 focus:outline-none placeholder:text-gray-700 bg-black/40 border-border text-gray-200 focus:border-cyan/50"
+                                spellCheck={false}
+                            />
+                            {!error && <span className="text-xs text-[var(--muted)] break-all">Next raw value <strong className="text-[var(--text)]">{sampleText(sig,compiled.vectors,simClock)}</strong>
+                                {count && simClock>=count ? " · holding last" : ""}</span>}
+                            {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+                        </div>
+                    );
+                })}
+                    <button disabled={!hasVector || vectorErrors || busy} onClick={()=>addTest(true)}>Create Python testbench</button>
+                    <details>
+                        <summary className="cursor-pointer text-cyan">Input examples and units</summary>
+                        <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Step applies the next sample. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
+                        <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,100,8). For complex inputs use 1+2j, 3-4j.</p>
+                        <p className="mt-2">Signal values scale by the fractional bits. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
+                    </details>
+                    <details>
+                        <summary className="cursor-pointer text-cyan">Clock controls and VCD</summary>
+                        <div className="flex gap-2 flex-wrap items-center mt-2">
+                            <button disabled={busy || vectorErrors || simClock!==0} onClick={loadInitialInputs} title="Settle inputs without a clock edge">Load inputs</button>
+                            <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
+                            <input type="number" min="1" max="1000" aria-label="Number of clocks to step" value={tickN} disabled={busy}
+                                onChange={e=>setTickN(e.target.value)} className="w-20 p-1 rounded bg-[var(--surface)] border border-border"/>
+                            <button disabled={busy || vectorErrors || !Number.isInteger(+tickN) || +tickN<1 || +tickN>1000} onClick={()=>handleTick(+tickN)}>Step clocks</button>
+                            <label><input type="checkbox" checked={captureVcd} onChange={e=>setCaptureVcd(e.target.checked)}/> Record VCD on Run vector</label>
+                            {batchResult?.vcd && <button onClick={()=>downloadFile("flow-simulation.vcd",batchResult.vcd!.content)}>Download VCD</button>}
+                        </div>
+                    </details>
+                </div>
+            <div className="px-3 py-2">
+                <input type="search" aria-label="Filter signals and probes" placeholder="Find a signal or probe…"
+                    value={signalSearch} onChange={event => setSignalSearch(event.target.value)}
+                    className="w-full rounded border border-border bg-black/30 px-2 py-2 text-xs text-gray-200" />
+            </div>
+
+            {/* Signal watch */}
+            {visibleSignals && (
+                <>
+                    <SectionHeader label={subsystemPrefix ? `Signal Watch  ·  ${subsystemPrefix.slice(0, -1)}` : "Signal Watch"} />
+                    <div className="px-3 py-1.5 flex flex-col gap-0.5">
+                        {Object.entries(visibleSignals).filter(([name]) => name.toLowerCase().includes(signalSearch.toLowerCase())).map(([name, val]) => {
+                            const q = visibleInterpreted?.[name];
+                            return (
+                                <div key={name} className="flex items-center gap-2 py-0.5 border-b border-border/30 last:border-0">
+                                    <span title={name} className="flex-1 text-[8px] font-mono text-gray-500 truncate">{name}</span>
+                                    <span className="text-[9px] font-mono text-gray-200">{val}</span>
+                                    {q !== undefined && (
+                                        <span className="text-[8px] font-mono text-amber-400">{q.toFixed(4)}</span>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </>
+            )}
+
+            {probeManifest.length > 0 && (
+                <>
+                    <SectionHeader label={`Probes  ·  ${selectedProbeIds.length || "all"}`}>
+                        {selectedProbeIds.length > 0 && (
+                            <button
+                                onClick={() => setSelectedProbeIds([])}
+                                className="text-[8px] font-mono text-gray-600 hover:text-cyan"
+                            >All</button>
+                        )}
+                    </SectionHeader>
+                    <div className="px-3 py-1.5 flex flex-col gap-0.5 max-h-36 overflow-y-auto custom-scrollbar">
+                        {selectedProbeIds.length === 0 && <p className="text-[11px] text-gray-400">All probes recorded. Select specific probes to narrow the next trace.</p>}
+                        {probeManifest.filter(entry => `${entry.displayName ?? ''} ${entry.runtimeName}`.toLowerCase().includes(signalSearch.toLowerCase()) && (!subsystemPrefix || entry.runtimeName.startsWith(subsystemPrefix))).map(entry => {
+                            const selected = selectedProbeIds.includes(entry.id);
+                            return (
+                                <label key={entry.id} className="flex items-center gap-2 py-0.5 text-[8px] font-mono text-gray-500 cursor-pointer hover:text-gray-300">
+                                    <input
+                                        type="checkbox"
+                                        checked={selected}
+                                        onChange={() => setSelectedProbeIds(current =>
+                                            current.includes(entry.id)
+                                                ? current.filter(id => id !== entry.id)
+                                                : [...current, entry.id]
+                                        )}
+                                        className="accent-cyan"
+                                    />
+                                    <span className="truncate" title={`${entry.runtimeName}\n${entry.id}`}>{entry.displayName ?? entry.runtimeName}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </>
+            )}
+
+            </section>
+        </div>
+    );
+};
+
+// ─── LeftPanel ────────────────────────────────────────────────────────────────
+
+const LeftPanel = (props: Props) => {
+    const { open, setOpen } = props;
+    const [selection, setSelection] = useState<{workspace: Props['workspace']; tab: LeftTab} | null>(null);
+    const tab = props.vectorsOpen ? 'sim' : selection?.workspace === props.workspace ? selection.tab : props.workspace === 'graph' ? 'explorer' : 'sim';
+    const setTab = (tab: LeftTab) => setSelection({workspace: props.workspace, tab});
+
+    return (
+        <div aria-label="Project sidebar" className="workspace-sidebar flex-shrink-0 flex flex-col border-r border-border" style={{ display: open ? "flex" : "none", width: props.vectorsOpen ? 310 : 248, minWidth: 210, maxWidth: "45vw", resize: "horizontal", overflow: "auto" }}
+            onKeyDown={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()}>
+            {/* Tab bar + collapse */}
+            <div className="flex items-center flex-shrink-0 border-b border-border">
+                <div className="flex flex-1">
+                    {props.vectorsOpen ? <span className="sidebar-section-heading flex-1">Input vectors</span> : props.workspace === "results" ? <span className="sidebar-section-heading flex-1">Results</span> : <>
+                    <TabBtn active={tab === "explorer"} onClick={() => setTab("explorer")}>Explorer</TabBtn>
+                    <TabBtn active={tab === "sim"} onClick={() => setTab("sim")}>Scripts</TabBtn></>}
+                </div>
+                <button
+                    onClick={() => setOpen(false)}
+                    className="px-2 text-gray-700 hover:text-gray-400 transition-colors flex-shrink-0"
+                    title="Collapse"
+                >
+                    <ChevronLeft className="w-3 h-3" />
+                </button>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-y-auto">
+                {props.workspace === 'results' && <>
+                    <button className="sidebar-row w-full px-3 text-left text-cyan" onClick={()=>props.showResult('')}>Test summary</button>
+                    {props.batchResult && <button className="sidebar-row w-full px-3 text-left" onClick={()=>props.onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:props.batchResult!})}>
+                        Vector waveform · {props.batchResult.clocks} samples</button>}
+                    <div className="sidebar-section-heading">Tests ({props.tests.length})</div>
+                    {props.tests.map(test=><button key={test.id} className="sidebar-row flex w-full items-center gap-2 px-3 text-left" onClick={()=>props.showResult(test.id)}>
+                        <FlaskConical size={14}/><span className="truncate">{test.name}</span>
+                    </button>)}
+                </>}
+                {props.workspace !== "results" && tab === "explorer" && (
+                    <ExplorerTab
+                        protectedPaths={props.protectedPaths}
+                        projectPath={props.projectPath}
+                        generatedFiles={props.generatedFiles}
+                        onOpenTab={props.onOpenTab}
+                        saveProject={props.saveProject}
+                        openProject={props.openProject}
+                        onOpenGraph={props.onOpenGraph}
+                        clearGraph={props.clearGraph}
+                    />
+                )}
+                <div className="h-full" style={{display: props.workspace !== "results" && tab === "sim" ? "block" : "none"}}>
+                    <SimTab
+                        onRemoveTest={props.onRemoveTest}
+                        activeTab={props.activeTab}
+                        projectPath={props.projectPath}
+                        vectorsOpen={props.vectorsOpen} signalUnits={props.signalUnits} setSignalUnits={props.setSignalUnits}
+                        simClock={props.simClock}
+                        simSignals={props.simSignals}
+                        simInterpreted={props.simInterpreted}
+                        inputSignals={props.inputSignals}
+                        isSimulating={props.isSimulating}
+                        tick={props.tick}
+                        resetSim={props.resetSim}
+                        setInput={props.setInput}
+                        runBatch={props.runBatch}
+                        batchResult={props.batchResult}
+                        isBatchRunning={props.isBatchRunning}
+                        onOpenTab={props.onOpenTab}
+                        tests={props.tests}
+                        setTests={props.setTests}
+                        runTest={props.runTest}
+                        vectorSets={props.vectorSets} setVectorSets={props.setVectorSets}
+                        vectorInputs={props.vectorInputs}
+                        setVectorInputs={props.setVectorInputs}
+                        subsystemPrefix={props.subsystemPrefix}
+                        probeManifest={props.probeManifest}
+                        selectedProbeIds={props.selectedProbeIds}
+                        setSelectedProbeIds={props.setSelectedProbeIds}
+                    />
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default LeftPanel;

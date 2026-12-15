@@ -1,0 +1,82 @@
+{
+ "id": "fir",
+ "kind": "primitive",
+ "title": "FIR",
+ "summary": "Single-block FIR (superseded by the FIR module).",
+ "library": "Legacy and experimental",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "A one-block FIR filter. New designs should use the **FIR filter** module, which builds the same filter from inspectable primitives and is the verified path.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Filtered output."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "tapCount",
+   "type": "integer",
+   "default": "3",
+   "valid": "2 to 64",
+   "description": ""
+  },
+  {
+   "name": "coefficients",
+   "type": "string",
+   "default": "1,2,3",
+   "valid": "",
+   "description": "2\u201364 decimal coefficients, tap 0 first; list length determines taps"
+  },
+  {
+   "name": "coefficientWidth",
+   "type": "integer",
+   "default": "18",
+   "valid": "2 to 64",
+   "description": "Signed coefficient word width"
+  },
+  {
+   "name": "coefficientFractionBits",
+   "type": "integer",
+   "default": "16",
+   "valid": "0 to 63",
+   "description": "Nearest-even coefficient quantization; must be less than width"
+  },
+  {
+   "name": "useClockEnable",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose enable; low holds history and output"
+  },
+  {
+   "name": "useLocalReset",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose a synchronous active-high local reset"
+  },
+  {
+   "name": "initialValue",
+   "type": "integer",
+   "default": "0",
+   "valid": "-32768 to 32767",
+   "description": "Value loaded into every history stage; output resets to zero"
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "own:`test_fir_*` suites",
+ "see": [],
+ "docsPath": "reference/primitives/fir/",
+ "markdown": "A one-block FIR filter. New designs should use the **FIR filter** module, which builds the same filter from inspectable primitives and is the verified path.\n\n**Library:** Legacy and experimental  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Filtered output. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `tapCount` | integer | `3` | 2 to 64 |  |\n| `coefficients` | string | `1,2,3` |  | 2\u201364 decimal coefficients, tap 0 first; list length determines taps |\n| `coefficientWidth` | integer | `18` | 2 to 64 | Signed coefficient word width |\n| `coefficientFractionBits` | integer | `16` | 0 to 63 | Nearest-even coefficient quantization; must be less than width |\n| `useClockEnable` | boolean | `False` |  | Expose enable; low holds history and output |\n| `useLocalReset` | boolean | `False` |  | Expose a synchronous active-high local reset |\n| `initialValue` | integer | `0` | -32768 to 32767 | Value loaded into every history stage; output resets to zero |\n\n## Verification\n\nCovered by `test_fir_*` suites."
+}

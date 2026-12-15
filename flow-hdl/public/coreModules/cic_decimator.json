@@ -1,0 +1,2976 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "cic_decimator",
+  "name": "cic_decimator",
+  "description": "Three-stage CIC decimator by 8 on the existing clock: strobe counter, clock-enabled combs, exact response check.",
+  "icon": "CIC",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "x",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "extend",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "extend",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "integrator_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 0
+        },
+        "data": {
+          "id": "accumulator",
+          "name": "integrator_0",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "accumulator",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "accumulator",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "integrator_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "data": {
+          "id": "accumulator",
+          "name": "integrator_1",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "accumulator",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "accumulator",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "integrator_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 0
+        },
+        "data": {
+          "id": "accumulator",
+          "name": "integrator_2",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "accumulator",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "accumulator",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "one",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 360
+        },
+        "data": {
+          "id": "constant",
+          "name": "one",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 1
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "phase",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 360
+        },
+        "data": {
+          "id": "accumulator",
+          "name": "phase",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "accumulator",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 3,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "accumulator",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "phase_plus_one",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 360
+        },
+        "data": {
+          "id": "adder",
+          "name": "phase_plus_one",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 3,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 4,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "strobe_bit",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 360
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "strobe_bit",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 4,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 3
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 3
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sampler",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "sampler",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_0_previous",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_0_previous",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_0_difference",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 180
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "comb_0_difference",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_0_wrap",
+        "type": "defaultNode",
+        "position": {
+          "x": 1680,
+          "y": 180
+        },
+        "data": {
+          "id": "quantize",
+          "name": "comb_0_wrap",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_0_output",
+        "type": "defaultNode",
+        "position": {
+          "x": 1680,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_0_output",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_1_previous",
+        "type": "defaultNode",
+        "position": {
+          "x": 1920,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_1_previous",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_1_difference",
+        "type": "defaultNode",
+        "position": {
+          "x": 1920,
+          "y": 180
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "comb_1_difference",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_1_wrap",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 180
+        },
+        "data": {
+          "id": "quantize",
+          "name": "comb_1_wrap",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_1_output",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_1_output",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_2_previous",
+        "type": "defaultNode",
+        "position": {
+          "x": 2400,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_2_previous",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "comb_2_difference",
+        "type": "defaultNode",
+        "position": {
+          "x": 2400,
+          "y": 180
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "comb_2_difference",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_2_wrap",
+        "type": "defaultNode",
+        "position": {
+          "x": 2640,
+          "y": 180
+        },
+        "data": {
+          "id": "quantize",
+          "name": "comb_2_wrap",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 22,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 22
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "comb_2_output",
+        "type": "defaultNode",
+        "position": {
+          "x": 2640,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "comb_2_output",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "valid_register",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 360
+        },
+        "data": {
+          "id": "delay",
+          "name": "valid_register",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 3120,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "y",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 21,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 21
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "valid",
+        "type": "defaultNode",
+        "position": {
+          "x": 3120,
+          "y": 360
+        },
+        "data": {
+          "id": "outPort",
+          "name": "valid",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "strobe",
+        "type": "defaultNode",
+        "position": {
+          "x": 3120,
+          "y": 540
+        },
+        "data": {
+          "id": "outPort",
+          "name": "strobe",
+          "type": "defaultNode",
+          "description": "Generated CIC decimator stage",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "x_dout_0__extend_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "extend",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "extend_dout_0__integrator_0_din_0",
+        "type": "default",
+        "source": "extend",
+        "sourceHandle": "dout_0",
+        "target": "integrator_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "integrator_0_dout_0__integrator_1_din_0",
+        "type": "default",
+        "source": "integrator_0",
+        "sourceHandle": "dout_0",
+        "target": "integrator_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "integrator_1_dout_0__integrator_2_din_0",
+        "type": "default",
+        "source": "integrator_1",
+        "sourceHandle": "dout_0",
+        "target": "integrator_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "one_dout_0__phase_din_0",
+        "type": "default",
+        "source": "one",
+        "sourceHandle": "dout_0",
+        "target": "phase",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "phase_dout_0__phase_plus_one_din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "phase_plus_one",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "one_dout_0__phase_plus_one_din_1",
+        "type": "default",
+        "source": "one",
+        "sourceHandle": "dout_0",
+        "target": "phase_plus_one",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "phase_plus_one_dout_0__strobe_bit_din_0",
+        "type": "default",
+        "source": "phase_plus_one",
+        "sourceHandle": "dout_0",
+        "target": "strobe_bit",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "integrator_2_dout_0__sampler_din_0",
+        "type": "default",
+        "source": "integrator_2",
+        "sourceHandle": "dout_0",
+        "target": "sampler",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__sampler_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "sampler",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "sampler_dout_0__comb_0_previous_din_0",
+        "type": "default",
+        "source": "sampler",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_previous",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_0_previous_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_previous",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "sampler_dout_0__comb_0_difference_din_0",
+        "type": "default",
+        "source": "sampler",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_difference",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_0_previous_dout_0__comb_0_difference_din_1",
+        "type": "default",
+        "source": "comb_0_previous",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_difference",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "comb_0_difference_dout_0__comb_0_wrap_din_0",
+        "type": "default",
+        "source": "comb_0_difference",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_wrap",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_0_wrap_dout_0__comb_0_output_din_0",
+        "type": "default",
+        "source": "comb_0_wrap",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_output",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_0_output_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_0_output",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "comb_0_output_dout_0__comb_1_previous_din_0",
+        "type": "default",
+        "source": "comb_0_output",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_previous",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_1_previous_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_previous",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "comb_0_output_dout_0__comb_1_difference_din_0",
+        "type": "default",
+        "source": "comb_0_output",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_difference",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_1_previous_dout_0__comb_1_difference_din_1",
+        "type": "default",
+        "source": "comb_1_previous",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_difference",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "comb_1_difference_dout_0__comb_1_wrap_din_0",
+        "type": "default",
+        "source": "comb_1_difference",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_wrap",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_1_wrap_dout_0__comb_1_output_din_0",
+        "type": "default",
+        "source": "comb_1_wrap",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_output",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_1_output_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_1_output",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "comb_1_output_dout_0__comb_2_previous_din_0",
+        "type": "default",
+        "source": "comb_1_output",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_previous",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_2_previous_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_previous",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "comb_1_output_dout_0__comb_2_difference_din_0",
+        "type": "default",
+        "source": "comb_1_output",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_difference",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_2_previous_dout_0__comb_2_difference_din_1",
+        "type": "default",
+        "source": "comb_2_previous",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_difference",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "comb_2_difference_dout_0__comb_2_wrap_din_0",
+        "type": "default",
+        "source": "comb_2_difference",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_wrap",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_2_wrap_dout_0__comb_2_output_din_0",
+        "type": "default",
+        "source": "comb_2_wrap",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_output",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__comb_2_output_enable",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "comb_2_output",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "strobe_bit_dout_0__valid_register_din_0",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "valid_register",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "comb_2_output_dout_0__y_din_0",
+        "type": "default",
+        "source": "comb_2_output",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "valid_register_dout_0__valid_din_0",
+        "type": "default",
+        "source": "valid_register",
+        "sourceHandle": "dout_0",
+        "target": "valid",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "strobe_bit_dout_0__strobe_din_0",
+        "type": "default",
+        "source": "strobe_bit",
+        "sourceHandle": "dout_0",
+        "target": "strobe",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.cic_decimator",
+    "state": "linked",
+    "revision": "sha256:d68dc85f1373d9c926c78f2d29a968003a65a3adbc30f6ab36e8f03307df5f3e",
+    "generator": {
+      "id": "flow.cic_decimator",
+      "version": "1.0.0",
+      "parameters": {
+        "width": 12,
+        "stages": 3,
+        "rateLog2": 3
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "cic_decimator",
+      "name": "cic_decimator",
+      "script": "# flow:script-v1\n# Three-stage CIC decimator by 8 on the existing clock (no generated clock). `valid` marks the clocks where a\n# decimated sample appears, and the output is checked against the exact CIC impulse response.\nimport numpy as np\n\nWIDTH, STAGES, LOG2_RATE = 12, 3, 3\nRATE = 1 << LOG2_RATE\n\n# Impulse, a tone and a full-scale step: the CIC is linear, so superposition checks all three.\nn = np.arange(RATE * 40)\ntone = np.rint(900 * np.sin(2 * np.pi * 0.01 * n)).astype(int)\nx = tone.copy()\nx[0] += 1\nx[RATE * 28:] += 1000\nx = np.clip(x, -2048, 2047)\n\nrun = sim.simulate({'x': x}, units='raw')\nvalid = np.array(run['valid'].raw_real, dtype=int)\ny = np.array(run['y'].raw_real, dtype=object)\ndecimated = [int(v) for v, flag in zip(y, valid) if flag]\n\n# N boxcars of length RATE give the CIC response; the sampling phase is fixed by the strobe counter.\nkernel = np.ones(1, dtype=object)\nfor _ in range(STAGES):\n    kernel = np.convolve(kernel, np.ones(RATE, dtype=object))\nexact = np.convolve(x.astype(object), kernel)\nphase = (RATE - 1 - STAGES) % RATE\nexpected = [int(v) for v in exact[phase::RATE][:len(decimated) - STAGES]]\nassert decimated[:STAGES] == [0] * STAGES          # sampler and comb registers fill first\nassert decimated[STAGES:] == expected\nassert valid.sum() == len(x) // RATE\ngain = RATE ** STAGES\nprint('DC gain', gain, '= 2^%d, so divide by it to recover the input scale' % (STAGES * LOG2_RATE))\n\nplot(run['x'], title='Input at full rate')\nplot(np.array(decimated[STAGES:], dtype=float) / gain, title='Decimated output, scaled by the CIC gain',\n     xlabel='Output sample', ylabel='Amplitude')\nplot({'strobe': np.array(run['strobe'].raw_real, dtype=float)[:48], 'valid': np.array(valid, dtype=float)[:48]},\n     title='Decimation strobe and valid', xlabel='Clock edge', ylabel='Level')\nprint('Passed: %d decimated samples match the exact %d-stage CIC response.' % (len(expected), STAGES))\n"
+    }
+  ]
+}

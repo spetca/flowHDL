@@ -1,0 +1,148 @@
+{
+ "id": "cordic_sincos",
+ "kind": "module",
+ "title": "Unified CORDIC",
+ "summary": "Unified CORDIC: sine, cosine, arctangent, multiply, divide and hyperbolic functions.",
+ "library": "Arithmetic",
+ "generator": "flow.cordic_unified",
+ "overview": "Rotates a vector by shift-and-add steps only. In rotation mode it turns (A, 0) by angle z into (K A cos z, K A sin z); in vectoring mode it finds the length and angle of (x, y). The linear configuration multiplies and divides, and the hyperbolic one gives sinh, cosh, atanh and square roots.",
+ "how": "Book equation 3.18 with m = 1, 0 or -1. Gains are about 1.6468 (circular) and 0.8282 (hyperbolic). The example uses the circular rotation form.",
+ "stages": [],
+ "notes": [
+  "Words wrap; leave headroom for the gain."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "floating-point sin/cos",
+  "bit-exact integer model",
+  "book equation 3.18"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 28 bits"
+  },
+  {
+   "name": "y",
+   "direction": "input",
+   "type": "signed integer, 28 bits"
+  },
+  {
+   "name": "z",
+   "direction": "input",
+   "type": "signed integer, 26 bits"
+  },
+  {
+   "name": "x_out",
+   "direction": "output",
+   "type": "signed integer, 28 bits"
+  },
+  {
+   "name": "y_out",
+   "direction": "output",
+   "type": "signed integer, 28 bits"
+  },
+  {
+   "name": "z_out",
+   "direction": "output",
+   "type": "signed integer, 26 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 28,
+   "default": 24,
+   "valid": "8 to 40"
+  },
+  {
+   "name": "angleBits",
+   "bundled": 26,
+   "default": 24,
+   "valid": "8 to 40"
+  },
+  {
+   "name": "angleFraction",
+   "bundled": 20,
+   "default": 20,
+   "valid": "4 to 38"
+  },
+  {
+   "name": "stages",
+   "bundled": 22,
+   "default": 20,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "configuration",
+   "bundled": "circular",
+   "default": "circular",
+   "valid": "circular / linear / hyperbolic"
+  },
+  {
+   "name": "mode",
+   "bundled": "rotation",
+   "default": "rotation",
+   "valid": "rotation / vectoring"
+  },
+  {
+   "name": "pipelined",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 174,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "adder",
+   "count": 66,
+   "title": "Adder"
+  },
+  {
+   "primitive": "mux2",
+   "count": 66,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 66,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 64,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "constant",
+   "count": 22,
+   "title": "Constant"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 22,
+   "title": "Logical Not"
+  }
+ ],
+ "script": "# flow:script-v1\n# Unified CORDIC, circular rotation: starting from (x, y) = (A, 0) and angle z, the shift-and-add iterations leave\n# (K A cos z, K A sin z) with K = 1.6468 (book eq. 3.18). Angles sweep -1.7 to 1.7 rad.\nimport numpy as np\n\nXS = ZS = 1 << 20\nangles = np.linspace(-1.7, 1.7, 120)\namplitude = int(0.5 * XS)\nrun = sim.simulate({'x': np.full(120, amplitude), 'y': np.zeros(120, dtype=int), 'z': np.round(angles * ZS).astype(int)}, units='raw')\ngain = 1.6467602581\ncos = np.array(run['x_out'].raw_real) / XS / gain / 0.5\nsin = np.array(run['y_out'].raw_real) / XS / gain / 0.5\nassert np.abs(cos - np.cos(angles)).max() < 5e-5 and np.abs(sin - np.sin(angles)).max() < 5e-5\nplot({'cos': cos, 'sin': sin}, x=angles, title='CORDIC sine and cosine', xlabel='Angle (rad)', ylabel='Value')\nprint('Passed: sine and cosine within %.1e.' % max(np.abs(cos - np.cos(angles)).max(), np.abs(sin - np.sin(angles)).max()))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "dds_synthesizer",
+   "title": "DDS synthesizer"
+  },
+  {
+   "kind": "module",
+   "id": "cordic_rotator",
+   "title": "CORDIC rotator"
+  }
+ ],
+ "docsPath": "reference/modules/cordic_sincos/",
+ "markdown": "Rotates a vector by shift-and-add steps only. In rotation mode it turns (A, 0) by angle z into (K A cos z, K A sin z); in vectoring mode it finds the length and angle of (x, y). The linear configuration multiplies and divides, and the hyperbolic one gives sinh, cosh, atanh and square roots.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.cordic_unified`\n\n**Verified against:** floating-point sin/cos; bit-exact integer model; book equation 3.18\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 28 bits |\n| `y` | input | signed integer, 28 bits |\n| `z` | input | signed integer, 26 bits |\n| `x_out` | output | signed integer, 28 bits |\n| `y_out` | output | signed integer, 28 bits |\n| `z_out` | output | signed integer, 26 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `28` | `24` | 8 to 40 |\n| `angleBits` | `26` | `24` | 8 to 40 |\n| `angleFraction` | `20` | `20` | 4 to 38 |\n| `stages` | `22` | `20` | 2 to 32 |\n| `configuration` | `circular` | `circular` | `circular` / `linear` / `hyperbolic` |\n| `mode` | `rotation` | `rotation` | `rotation` / `vectoring` |\n| `pipelined` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `gain` | `1.6467602581210032` |\n| `latency` | `0` |\n| `nodeCount` | `486` |\n\n## How it works\n\nBook equation 3.18 with m = 1, 0 or -1. Gains are about 1.6468 (circular) and 0.8282 (hyperbolic). The example uses the circular rotation form.\n\n## Notes\n\n- Words wrap; leave headroom for the gain.\n\n## Built from\n\n480 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 174 |\n| [Adder](/flow/reference/primitives/adder/) | 66 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 66 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 66 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 64 |\n| [Constant](/flow/reference/primitives/constant/) | 22 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 22 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Unified CORDIC, circular rotation: starting from (x, y) = (A, 0) and angle z, the shift-and-add iterations leave\n# (K A cos z, K A sin z) with K = 1.6468 (book eq. 3.18). Angles sweep -1.7 to 1.7 rad.\nimport numpy as np\n\nXS = ZS = 1 << 20\nangles = np.linspace(-1.7, 1.7, 120)\namplitude = int(0.5 * XS)\nrun = sim.simulate({'x': np.full(120, amplitude), 'y': np.zeros(120, dtype=int), 'z': np.round(angles * ZS).astype(int)}, units='raw')\ngain = 1.6467602581\ncos = np.array(run['x_out'].raw_real) / XS / gain / 0.5\nsin = np.array(run['y_out'].raw_real) / XS / gain / 0.5\nassert np.abs(cos - np.cos(angles)).max() < 5e-5 and np.abs(sin - np.sin(angles)).max() < 5e-5\nplot({'cos': cos, 'sin': sin}, x=angles, title='CORDIC sine and cosine', xlabel='Angle (rad)', ylabel='Value')\nprint('Passed: sine and cosine within %.1e.' % max(np.abs(cos - np.cos(angles)).max(), np.abs(sin - np.sin(angles)).max()))\n```\n\n## See also\n\n[DDS synthesizer](/flow/reference/modules/dds_synthesizer/), [CORDIC rotator](/flow/reference/modules/cordic_rotator/)"
+}

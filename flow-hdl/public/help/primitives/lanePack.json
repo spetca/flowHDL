@@ -1,0 +1,46 @@
+{
+ "id": "lanePack",
+ "kind": "primitive",
+ "title": "Lane Mux (Pack)",
+ "summary": "Combine several samples into one parallel (multi-lane) signal.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Groups `count` scalar signals into one signal that carries that many samples per clock.",
+ "ports": [
+  {
+   "name": "din_N",
+   "direction": "in",
+   "description": "One input per lane."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The packed parallel signal."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "count",
+   "type": "integer",
+   "default": "2",
+   "valid": "2 to 32",
+   "description": ""
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "laneUnpack",
+   "title": "Lane Demux (Unpack)"
+  }
+ ],
+ "docsPath": "reference/primitives/lanepack/",
+ "markdown": "Groups `count` scalar signals into one signal that carries that many samples per clock.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_N` | in | One input per lane. |\n| `dout_0` | out | The packed parallel signal. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `count` | integer | `2` | 2 to 32 |  |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Lane Demux (Unpack)](/flow/reference/primitives/laneunpack/)"
+}

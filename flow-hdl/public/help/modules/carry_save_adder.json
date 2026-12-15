@@ -1,0 +1,125 @@
+{
+ "id": "carry_save_adder",
+ "kind": "module",
+ "title": "Carry-save adder",
+ "summary": "Add many words without propagating carries until the end.",
+ "library": "Arithmetic",
+ "generator": "flow.carry_save_adder",
+ "overview": "Three-to-two compressors turn any number of input words into a sum word and a carry word whose ordinary sum is the total. The carry only ripples in the last add. This is how fast multipliers add their partial products.",
+ "how": "Per bit, sum = a xor b xor c and carry = majority(a, b, c) moved one bit left (book equations 3.5 and 3.6).",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "exact sum",
+  "book equations 3.5 and 3.6"
+ ],
+ "ports": [
+  {
+   "name": "a0",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "a1",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "a2",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "a3",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "a4",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "sum_word",
+   "direction": "output",
+   "type": "unsigned integer, 11 bits"
+  },
+  {
+   "name": "carry_word",
+   "direction": "output",
+   "type": "unsigned integer, 11 bits"
+  },
+  {
+   "name": "total",
+   "direction": "output",
+   "type": "unsigned integer, 11 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "operands",
+   "bundled": 5,
+   "default": 4,
+   "valid": "3 to 16"
+  },
+  {
+   "name": "width",
+   "bundled": 8,
+   "default": 8,
+   "valid": "1 to 32"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "logicalAnd",
+   "count": 9,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "logicalOr",
+   "count": 6,
+   "title": "Logical Or"
+  },
+  {
+   "primitive": "logicalXor",
+   "count": 6,
+   "title": "Logical Xor"
+  },
+  {
+   "primitive": "quantize",
+   "count": 6,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 3,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 3,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  },
+  {
+   "primitive": "constant",
+   "count": 1,
+   "title": "Constant"
+  }
+ ],
+ "script": "# flow:script-v1\n# Carry-save adder: five 8-bit words are compressed by three 3:2 compressors into a sum word and a carry word whose\n# ordinary sum is the total (book eqs. 3.5 and 3.6 on whole words). Only the final add propagates a carry.\nimport numpy as np\n\nrng = np.random.default_rng(1)\nn = 400\nwords = rng.integers(0, 256, (n, 5))\nwords[0], words[1] = 0, 255\nrun = sim.simulate({f'a{i}': words[:, i] for i in range(5)}, units='raw')\ns, c, total = (np.array(run[k].raw_real) for k in ('sum_word', 'carry_word', 'total'))\nassert (total == words.sum(axis=1)).all() and ((s + c) == total).all()\nplot({'sum word': s.astype(float), 'carry word': c.astype(float)}, x=run.clock_edges, title='Carry-save words', xlabel='Sample', ylabel='Value')\nprint('Passed: sum word + carry word equals the total for %d input sets.' % n)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "booth_multiplier",
+   "title": "Booth multiplier"
+  }
+ ],
+ "docsPath": "reference/modules/carry_save_adder/",
+ "markdown": "Three-to-two compressors turn any number of input words into a sum word and a carry word whose ordinary sum is the total. The carry only ripples in the last add. This is how fast multipliers add their partial products.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.carry_save_adder`\n\n**Verified against:** exact sum; book equations 3.5 and 3.6\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `a0` | input | unsigned integer, 8 bits |\n| `a1` | input | unsigned integer, 8 bits |\n| `a2` | input | unsigned integer, 8 bits |\n| `a3` | input | unsigned integer, 8 bits |\n| `a4` | input | unsigned integer, 8 bits |\n| `sum_word` | output | unsigned integer, 11 bits |\n| `carry_word` | output | unsigned integer, 11 bits |\n| `total` | output | unsigned integer, 11 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `operands` | `5` | `4` | 3 to 16 |\n| `width` | `8` | `8` | 1 to 32 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `compressors` | `3` |\n| `wordBits` | `11` |\n| `nodeCount` | `43` |\n\n## How it works\n\nPer bit, sum = a xor b xor c and carry = majority(a, b, c) moved one bit left (book equations 3.5 and 3.6).\n\n## Built from\n\n35 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Logical And](/flow/reference/primitives/logicaland/) | 9 |\n| [Logical Or](/flow/reference/primitives/logicalor/) | 6 |\n| [Logical Xor](/flow/reference/primitives/logicalxor/) | 6 |\n| [Quantize](/flow/reference/primitives/quantize/) | 6 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 3 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 3 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n| [Constant](/flow/reference/primitives/constant/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Carry-save adder: five 8-bit words are compressed by three 3:2 compressors into a sum word and a carry word whose\n# ordinary sum is the total (book eqs. 3.5 and 3.6 on whole words). Only the final add propagates a carry.\nimport numpy as np\n\nrng = np.random.default_rng(1)\nn = 400\nwords = rng.integers(0, 256, (n, 5))\nwords[0], words[1] = 0, 255\nrun = sim.simulate({f'a{i}': words[:, i] for i in range(5)}, units='raw')\ns, c, total = (np.array(run[k].raw_real) for k in ('sum_word', 'carry_word', 'total'))\nassert (total == words.sum(axis=1)).all() and ((s + c) == total).all()\nplot({'sum word': s.astype(float), 'carry word': c.astype(float)}, x=run.clock_edges, title='Carry-save words', xlabel='Sample', ylabel='Value')\nprint('Passed: sum word + carry word equals the total for %d input sets.' % n)\n```\n\n## See also\n\n[Booth multiplier](/flow/reference/modules/booth_multiplier/)"
+}

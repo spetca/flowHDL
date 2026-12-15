@@ -1,0 +1,35 @@
+{
+ "id": "inPort",
+ "kind": "primitive",
+ "title": "Input Port",
+ "summary": "Input of a design or module.",
+ "library": "Sources and sinks",
+ "status": "boundary",
+ "statusText": "Boundary: structural, not an ordinary primitive.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Declares an input of the enclosing design. Its **name** becomes the name you use to drive it from a Python script (`sim.simulate({\"x\": ...})`) and the name of the Verilog port. Inside a module, input ports are what the parent design connects to.",
+ "ports": [
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The value driven from outside, in the format you choose for the port."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "You choose the format: width, signed or unsigned, number of fraction bits, real or complex. Every downstream type is inferred from it.",
+ "notes": [
+  "A port named `x` is also the key used in `run[\"x\"]` for the captured input."
+ ],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "outPort",
+   "title": "Output Port"
+  }
+ ],
+ "docsPath": "reference/primitives/inport/",
+ "markdown": "Declares an input of the enclosing design. Its **name** becomes the name you use to drive it from a Python script (`sim.simulate({\"x\": ...})`) and the name of the Verilog port. Inside a module, input ports are what the parent design connects to.\n\n**Library:** Sources and sinks  \n**Status:** Boundary: structural, not an ordinary primitive.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `dout_0` | out | The value driven from outside, in the format you choose for the port. |\n\n## Data types\n\nYou choose the format: width, signed or unsigned, number of fraction bits, real or complex. Every downstream type is inferred from it.\n\n## Notes\n\n- A port named `x` is also the key used in `run[\"x\"]` for the captured input.\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Output Port](/flow/reference/primitives/outport/)"
+}

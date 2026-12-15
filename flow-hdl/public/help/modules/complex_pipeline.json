@@ -1,0 +1,81 @@
+{
+ "id": "complex_pipeline",
+ "kind": "module",
+ "title": "Complex pipeline",
+ "summary": "A configurable chain of registers on a complex signal.",
+ "library": "Building blocks",
+ "generator": "flow.complex_pipeline",
+ "overview": "A pipeline of delays on a complex (I/Q) signal, with a configurable number of registers per stage and an optional split into real and imaginary outputs. Mostly useful as a small example of a generated module.",
+ "how": "Each stage is a **Delay** block of the configured depth, applied to the whole complex wire.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "fractionBits",
+   "bundled": 15,
+   "default": 15,
+   "valid": "0 to 31"
+  },
+  {
+   "name": "lanes",
+   "bundled": 1,
+   "default": 1,
+   "valid": "1 to 8"
+  },
+  {
+   "name": "stages",
+   "bundled": [
+    1,
+    1
+   ],
+   "default": [
+    1,
+    1
+   ],
+   "valid": "array"
+  },
+  {
+   "name": "splitOutput",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "delay",
+   "count": 2,
+   "title": "Delay"
+  }
+ ],
+ "script": "# flow:script-v1\n# Flow provides sim (the current design snapshot) and plot().\n# Signals are NOT global variables: read captured signals from run[\"name\"].\nimport numpy as np\n\n# One complex sample per clock, in signal units (this example uses signed Q0.15).\n# Trailing zeros let the pipeline drain.\nx = np.array([0.25+0.125j, -0.5+0.25j, 0.125-0.25j, 0, 0])\n\nrun = sim.simulate({\"x\": x}, units=\"signal\")\n\n# These native plots appear automatically after Run finishes.\nplot(run[\"x\"], title=\"Complex input\")\nplot(run[\"y\"], title=\"Pipeline output\")\n\n# Ordinary Python/NumPy post-processing; no verify() callback is required.\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nplot(np.abs(y), x=run.clock_edges, title=\"Output magnitude\")\n\n# Optional exact hardware checks. Two registers: the first input reaches y at edge 2.\nassert run[\"y\"].raw_real == (0, 8192, -16384, 4096, 0)\nassert run[\"y\"].raw_imag == (0, 4096, 8192, -8192, 0)\nprint(\"Clock edges:\", run.clock_edges)\nprint(\"Output:\", y)\nprint(\"Exact pipeline checks passed\")\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  }
+ ],
+ "docsPath": "reference/modules/complex_pipeline/",
+ "markdown": "A pipeline of delays on a complex (I/Q) signal, with a configurable number of registers per stage and an optional split into real and imaginary outputs. Mostly useful as a small example of a generated module.\n\n**Library:** Building blocks  \n\n**Generator:** `flow.complex_pipeline`\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed complex fixed-point, 16 bits, 15 fraction |\n| `y` | output | signed complex fixed-point, 16 bits, 15 fraction |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `16` | `16` | 2 to 32 |\n| `fractionBits` | `15` | `15` | 0 to 31 |\n| `lanes` | `1` | `1` | 1 to 8 |\n| `stages` | `[1, 1]` | `[1, 1]` | array |\n| `splitOutput` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `2` |\n| `initiationInterval` | `1` |\n| `nodeCount` | `4` |\n| `outputMode` | `complex` |\n\n## How it works\n\nEach stage is a **Delay** block of the configured depth, applied to the whole complex wire.\n\n## Built from\n\n2 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Delay](/flow/reference/primitives/delay/) | 2 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Flow provides sim (the current design snapshot) and plot().\n# Signals are NOT global variables: read captured signals from run[\"name\"].\nimport numpy as np\n\n# One complex sample per clock, in signal units (this example uses signed Q0.15).\n# Trailing zeros let the pipeline drain.\nx = np.array([0.25+0.125j, -0.5+0.25j, 0.125-0.25j, 0, 0])\n\nrun = sim.simulate({\"x\": x}, units=\"signal\")\n\n# These native plots appear automatically after Run finishes.\nplot(run[\"x\"], title=\"Complex input\")\nplot(run[\"y\"], title=\"Pipeline output\")\n\n# Ordinary Python/NumPy post-processing; no verify() callback is required.\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nplot(np.abs(y), x=run.clock_edges, title=\"Output magnitude\")\n\n# Optional exact hardware checks. Two registers: the first input reaches y at edge 2.\nassert run[\"y\"].raw_real == (0, 8192, -16384, 4096, 0)\nassert run[\"y\"].raw_imag == (0, 4096, 8192, -8192, 0)\nprint(\"Clock edges:\", run.clock_edges)\nprint(\"Output:\", y)\nprint(\"Exact pipeline checks passed\")\n```\n\n## See also\n\n[FIR filter](/flow/reference/modules/fir_filter/)"
+}

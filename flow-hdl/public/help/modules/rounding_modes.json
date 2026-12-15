@@ -1,0 +1,61 @@
+{
+ "id": "rounding_modes",
+ "kind": "module",
+ "title": "Rounding modes",
+ "summary": "The four rounding policies side by side.",
+ "library": "Examples",
+ "generator": null,
+ "overview": "One fixed-point input quantized four ways, to show exactly how floor, toward-zero, half-up and nearest-even differ.",
+ "how": "Four **Quantize** blocks fed by the same input.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "UHD round.v and clip.v (oracle)"
+ ],
+ "ports": [
+  {
+   "name": "value",
+   "direction": "input",
+   "type": "signed fixed-point, 8 bits, 4 fraction"
+  },
+  {
+   "name": "floor",
+   "direction": "output",
+   "type": "signed integer, 5 bits"
+  },
+  {
+   "name": "toward_zero",
+   "direction": "output",
+   "type": "signed integer, 5 bits"
+  },
+  {
+   "name": "half_up",
+   "direction": "output",
+   "type": "signed integer, 5 bits"
+  },
+  {
+   "name": "nearest_even",
+   "direction": "output",
+   "type": "signed integer, 5 bits"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 4,
+   "title": "Quantize"
+  }
+ ],
+ "script": "# flow:script-v1\n# Four fixed-point rounding policies on one input. Raw Q4 values (8 bits, 4 fraction bits) are reduced to\n# integers. half_up and nearest_even differ only on exact ties whose lower neighbour is even; half_up is\n# what UHD's round.v implements, nearest_even is the unbiased IEEE-style choice.\nimport numpy as np\n\nraw = np.arange(-128, 128)\nrun = sim.simulate({'value': raw}, units='raw')\n\nfloor = raw >> 4\ntoward_zero = np.where(raw < 0, -((-raw) >> 4), raw >> 4)\nhalf_up = (raw + 8) >> 4\ntie = (raw % 16) == 8\nnearest_even = np.where(tie & (floor % 2 == 0), floor, half_up)\n\nfor name, expected in [('floor', floor), ('toward_zero', toward_zero), ('half_up', half_up), ('nearest_even', nearest_even)]:\n    assert list(run[name].raw_real) == [int(v) for v in expected], name\nassert set(np.flatnonzero(half_up != nearest_even)) == set(np.flatnonzero(tie & (floor % 2 == 0)))\n\nplot({'floor': floor, 'toward zero': toward_zero, 'half up': half_up, 'nearest even': nearest_even},\n     x=raw / 16, title='Rounding policies on a Q4 ramp', xlabel='Input value', ylabel='Rounded integer')\nplot((half_up - nearest_even).astype(float), x=raw / 16, title='half_up minus nearest_even (ties only)',\n     xlabel='Input value', ylabel='Difference')\nprint('Passed: four policies match exact integer references; %d tie inputs separate half_up from nearest_even.' % int((half_up != nearest_even).sum()))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "phase_to_complex",
+   "title": "Phase to complex"
+  }
+ ],
+ "docsPath": "reference/modules/rounding_modes/",
+ "markdown": "One fixed-point input quantized four ways, to show exactly how floor, toward-zero, half-up and nearest-even differ.\n\n**Library:** Examples  \n\n**Verified against:** UHD round.v and clip.v (oracle)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `value` | input | signed fixed-point, 8 bits, 4 fraction |\n| `floor` | output | signed integer, 5 bits |\n| `toward_zero` | output | signed integer, 5 bits |\n| `half_up` | output | signed integer, 5 bits |\n| `nearest_even` | output | signed integer, 5 bits |\n\n## How it works\n\nFour **Quantize** blocks fed by the same input.\n\n## Built from\n\n4 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 4 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Four fixed-point rounding policies on one input. Raw Q4 values (8 bits, 4 fraction bits) are reduced to\n# integers. half_up and nearest_even differ only on exact ties whose lower neighbour is even; half_up is\n# what UHD's round.v implements, nearest_even is the unbiased IEEE-style choice.\nimport numpy as np\n\nraw = np.arange(-128, 128)\nrun = sim.simulate({'value': raw}, units='raw')\n\nfloor = raw >> 4\ntoward_zero = np.where(raw < 0, -((-raw) >> 4), raw >> 4)\nhalf_up = (raw + 8) >> 4\ntie = (raw % 16) == 8\nnearest_even = np.where(tie & (floor % 2 == 0), floor, half_up)\n\nfor name, expected in [('floor', floor), ('toward_zero', toward_zero), ('half_up', half_up), ('nearest_even', nearest_even)]:\n    assert list(run[name].raw_real) == [int(v) for v in expected], name\nassert set(np.flatnonzero(half_up != nearest_even)) == set(np.flatnonzero(tie & (floor % 2 == 0)))\n\nplot({'floor': floor, 'toward zero': toward_zero, 'half up': half_up, 'nearest even': nearest_even},\n     x=raw / 16, title='Rounding policies on a Q4 ramp', xlabel='Input value', ylabel='Rounded integer')\nplot((half_up - nearest_even).astype(float), x=raw / 16, title='half_up minus nearest_even (ties only)',\n     xlabel='Input value', ylabel='Difference')\nprint('Passed: four policies match exact integer references; %d tie inputs separate half_up from nearest_even.' % int((half_up != nearest_even).sum()))\n```\n\n## See also\n\n[Phase to complex](/flow/reference/modules/phase_to_complex/)"
+}

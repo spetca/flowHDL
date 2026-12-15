@@ -1,0 +1,14 @@
+{
+  "project": "https://gitlab.com/surfer-project/surfer",
+  "commit": "db1ca915a989860f11c440b0a932b1f5fbce71b2",
+  "source": "https://gitlab.com/surfer-project/surfer/-/archive/db1ca915a989860f11c440b0a932b1f5fbce71b2/surfer-db1ca915a989860f11c440b0a932b1f5fbce71b2.tar.gz",
+  "artifact": "https://gitlab.com/surfer-project/surfer/-/jobs/16306168193/artifacts/download",
+  "artifact_sha256": "ea32994c2e9b32f4de42f3a0c95b7e8079ba4d49ac5b69885808ca0f05c92a92",
+  "license": "EUPL-1.2",
+  "modifications": "None to upstream JavaScript or WebAssembly; Flow supplies a separate HTML shell and adapter.",
+  "sha256": {
+    "surfer.js": "b2b56c17bec8250932166ea7163ac94d7e4526c8b699b255452dceca7715eb28",
+    "surfer_bg.wasm": "7e096f8dd731f9952777ef509c997780bb3062724e3222ec96442881e3383415",
+    "LICENSE-EUPL-1.2.txt": "6fc9e709ccbfe0d77fbffa2427a983282be2eb88e47b1cdb49f21a83b4d1e665"
+  }
+}

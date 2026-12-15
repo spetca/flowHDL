@@ -1,0 +1,100 @@
+{
+ "id": "integer_sqrt",
+ "kind": "module",
+ "title": "Square root",
+ "summary": "Integer square root by digit recurrence.",
+ "library": "Arithmetic",
+ "generator": "flow.sqrt",
+ "overview": "Computes floor(sqrt(x)) and the remainder x - root squared, taking two input bits per iteration from the top. Exact for every input.",
+ "how": "Each step brings down two bits, subtracts 4 x root + 1 when it fits, and sets the next root bit. *Pipelined* registers each step.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "math.isqrt (exhaustive to 16 bits)",
+  "book section 3.6 digit recurrence"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "unsigned integer, 12 bits"
+  },
+  {
+   "name": "root",
+   "direction": "output",
+   "type": "unsigned integer, 6 bits"
+  },
+  {
+   "name": "remainder",
+   "direction": "output",
+   "type": "unsigned integer, 7 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "inputBits",
+   "bundled": 12,
+   "default": 16,
+   "valid": "2 to 64"
+  },
+  {
+   "name": "pipelined",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 19,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 17,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 6,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "compare",
+   "count": 6,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 6,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "mux2",
+   "count": 6,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 6,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  }
+ ],
+ "script": "# flow:script-v1\n# Digit-recurrence integer square root: two input bits per iteration, MSB first. root = floor(sqrt(x)),\n# remainder = x - root^2. Checked for every 12-bit input.\nimport numpy as np\n\nx = np.arange(4096)\nrun = sim.simulate({'x': x}, units='raw')\nroot, rem = np.array(run['root'].raw_real), np.array(run['remainder'].raw_real)\nassert (root == np.floor(np.sqrt(x)).astype(int)).all() and (rem == x - root ** 2).all()\nassert (rem <= 2 * root).all(), 'the remainder is at most 2*root'\nplot({'root': root.astype(float)}, x=x.astype(float), title='floor(sqrt(x)), 12-bit input', xlabel='x', ylabel='root')\nprint('Passed: all 4096 inputs match math.isqrt.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "divider_restoring",
+   "title": "Divider"
+  }
+ ],
+ "docsPath": "reference/modules/integer_sqrt/",
+ "markdown": "Computes floor(sqrt(x)) and the remainder x - root squared, taking two input bits per iteration from the top. Exact for every input.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.sqrt`\n\n**Verified against:** math.isqrt (exhaustive to 16 bits); book section 3.6 digit recurrence\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | unsigned integer, 12 bits |\n| `root` | output | unsigned integer, 6 bits |\n| `remainder` | output | unsigned integer, 7 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `inputBits` | `12` | `16` | 2 to 64 |\n| `pipelined` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `0` |\n| `iterations` | `6` |\n| `rootBits` | `6` |\n| `remainderBits` | `7` |\n| `nodeCount` | `72` |\n\n## How it works\n\nEach step brings down two bits, subtracts 4 x root + 1 when it fits, and sets the next root bit. *Pipelined* registers each step.\n\n## Built from\n\n69 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 19 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 17 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 6 |\n| [Compare](/flow/reference/primitives/compare/) | 6 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 6 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 6 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 6 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Digit-recurrence integer square root: two input bits per iteration, MSB first. root = floor(sqrt(x)),\n# remainder = x - root^2. Checked for every 12-bit input.\nimport numpy as np\n\nx = np.arange(4096)\nrun = sim.simulate({'x': x}, units='raw')\nroot, rem = np.array(run['root'].raw_real), np.array(run['remainder'].raw_real)\nassert (root == np.floor(np.sqrt(x)).astype(int)).all() and (rem == x - root ** 2).all()\nassert (rem <= 2 * root).all(), 'the remainder is at most 2*root'\nplot({'root': root.astype(float)}, x=x.astype(float), title='floor(sqrt(x)), 12-bit input', xlabel='x', ylabel='root')\nprint('Passed: all 4096 inputs match math.isqrt.')\n```\n\n## See also\n\n[Divider](/flow/reference/modules/divider_restoring/)"
+}

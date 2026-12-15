@@ -1,0 +1,113 @@
+{
+ "id": "cic_decimator",
+ "kind": "module",
+ "title": "CIC decimator",
+ "summary": "Cascaded integrator-comb decimator for power-of-two rates.",
+ "library": "Filters",
+ "generator": "flow.cic_decimator",
+ "overview": "Lowers the sample rate by 2^k with no multipliers: N integrators run at the full rate, then N differencers run once per output sample. The output is full precision; its gain is `(2^k)^N`, so scale it with **Quantize**.",
+ "how": "A free-running counter raises `strobe` once every 2^k clocks. The integrators are accumulators. The comb stages are clock-enabled delays and subtractors that only advance on the strobe. `valid` marks the clocks where a new sample appears.",
+ "stages": [],
+ "notes": [
+  "Rates must be powers of two in this version."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "UHD cic_decim (oracle)",
+  "exact CIC response"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 21 bits"
+  },
+  {
+   "name": "valid",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "strobe",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 12,
+   "default": 16,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "stages",
+   "bundled": 3,
+   "default": 4,
+   "valid": "1 to 8"
+  },
+  {
+   "name": "rateLog2",
+   "bundled": 3,
+   "default": 3,
+   "valid": "1 to 10"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "delay",
+   "count": 8,
+   "title": "Delay"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 4,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "quantize",
+   "count": 4,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 3,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 1,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "constant",
+   "count": 1,
+   "title": "Constant"
+  }
+ ],
+ "script": "# flow:script-v1\n# Three-stage CIC decimator by 8 on the existing clock (no generated clock). `valid` marks the clocks where a\n# decimated sample appears, and the output is checked against the exact CIC impulse response.\nimport numpy as np\n\nWIDTH, STAGES, LOG2_RATE = 12, 3, 3\nRATE = 1 << LOG2_RATE\n\n# Impulse, a tone and a full-scale step: the CIC is linear, so superposition checks all three.\nn = np.arange(RATE * 40)\ntone = np.rint(900 * np.sin(2 * np.pi * 0.01 * n)).astype(int)\nx = tone.copy()\nx[0] += 1\nx[RATE * 28:] += 1000\nx = np.clip(x, -2048, 2047)\n\nrun = sim.simulate({'x': x}, units='raw')\nvalid = np.array(run['valid'].raw_real, dtype=int)\ny = np.array(run['y'].raw_real, dtype=object)\ndecimated = [int(v) for v, flag in zip(y, valid) if flag]\n\n# N boxcars of length RATE give the CIC response; the sampling phase is fixed by the strobe counter.\nkernel = np.ones(1, dtype=object)\nfor _ in range(STAGES):\n    kernel = np.convolve(kernel, np.ones(RATE, dtype=object))\nexact = np.convolve(x.astype(object), kernel)\nphase = (RATE - 1 - STAGES) % RATE\nexpected = [int(v) for v in exact[phase::RATE][:len(decimated) - STAGES]]\nassert decimated[:STAGES] == [0] * STAGES          # sampler and comb registers fill first\nassert decimated[STAGES:] == expected\nassert valid.sum() == len(x) // RATE\ngain = RATE ** STAGES\nprint('DC gain', gain, '= 2^%d, so divide by it to recover the input scale' % (STAGES * LOG2_RATE))\n\nplot(run['x'], title='Input at full rate')\nplot(np.array(decimated[STAGES:], dtype=float) / gain, title='Decimated output, scaled by the CIC gain',\n     xlabel='Output sample', ylabel='Amplitude')\nplot({'strobe': np.array(run['strobe'].raw_real, dtype=float)[:48], 'valid': np.array(valid, dtype=float)[:48]},\n     title='Decimation strobe and valid', xlabel='Clock edge', ylabel='Level')\nprint('Passed: %d decimated samples match the exact %d-stage CIC response.' % (len(expected), STAGES))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "halfband_filter",
+   "title": "Halfband filter"
+  },
+  {
+   "kind": "module",
+   "id": "boxcar_moving_sum",
+   "title": "Boxcar moving sum"
+  }
+ ],
+ "docsPath": "reference/modules/cic_decimator/",
+ "markdown": "Lowers the sample rate by 2^k with no multipliers: N integrators run at the full rate, then N differencers run once per output sample. The output is full precision; its gain is `(2^k)^N`, so scale it with **Quantize**.\n\n**Library:** Filters  \n\n**Generator:** `flow.cic_decimator`\n\n**Verified against:** UHD cic_decim (oracle); exact CIC response\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 12 bits |\n| `y` | output | signed integer, 21 bits |\n| `valid` | output | unsigned integer, 1 bit |\n| `strobe` | output | unsigned integer, 1 bit |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `12` | `16` | 2 to 32 |\n| `stages` | `3` | `4` | 1 to 8 |\n| `rateLog2` | `3` | `3` | 1 to 10 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `0` |\n| `initiationInterval` | `1` |\n| `decimation` | `8` |\n| `stages` | `3` |\n| `outputWidth` | `21` |\n| `dcGain` | `512` |\n| `nodeCount` | `26` |\n\n## How it works\n\nA free-running counter raises `strobe` once every 2^k clocks. The integrators are accumulators. The comb stages are clock-enabled delays and subtractors that only advance on the strobe. `valid` marks the clocks where a new sample appears.\n\n## Notes\n\n- Rates must be powers of two in this version.\n\n## Built from\n\n22 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Delay](/flow/reference/primitives/delay/) | 8 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 4 |\n| [Quantize](/flow/reference/primitives/quantize/) | 4 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 3 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 1 |\n| [Constant](/flow/reference/primitives/constant/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Three-stage CIC decimator by 8 on the existing clock (no generated clock). `valid` marks the clocks where a\n# decimated sample appears, and the output is checked against the exact CIC impulse response.\nimport numpy as np\n\nWIDTH, STAGES, LOG2_RATE = 12, 3, 3\nRATE = 1 << LOG2_RATE\n\n# Impulse, a tone and a full-scale step: the CIC is linear, so superposition checks all three.\nn = np.arange(RATE * 40)\ntone = np.rint(900 * np.sin(2 * np.pi * 0.01 * n)).astype(int)\nx = tone.copy()\nx[0] += 1\nx[RATE * 28:] += 1000\nx = np.clip(x, -2048, 2047)\n\nrun = sim.simulate({'x': x}, units='raw')\nvalid = np.array(run['valid'].raw_real, dtype=int)\ny = np.array(run['y'].raw_real, dtype=object)\ndecimated = [int(v) for v, flag in zip(y, valid) if flag]\n\n# N boxcars of length RATE give the CIC response; the sampling phase is fixed by the strobe counter.\nkernel = np.ones(1, dtype=object)\nfor _ in range(STAGES):\n    kernel = np.convolve(kernel, np.ones(RATE, dtype=object))\nexact = np.convolve(x.astype(object), kernel)\nphase = (RATE - 1 - STAGES) % RATE\nexpected = [int(v) for v in exact[phase::RATE][:len(decimated) - STAGES]]\nassert decimated[:STAGES] == [0] * STAGES          # sampler and comb registers fill first\nassert decimated[STAGES:] == expected\nassert valid.sum() == len(x) // RATE\ngain = RATE ** STAGES\nprint('DC gain', gain, '= 2^%d, so divide by it to recover the input scale' % (STAGES * LOG2_RATE))\n\nplot(run['x'], title='Input at full rate')\nplot(np.array(decimated[STAGES:], dtype=float) / gain, title='Decimated output, scaled by the CIC gain',\n     xlabel='Output sample', ylabel='Amplitude')\nplot({'strobe': np.array(run['strobe'].raw_real, dtype=float)[:48], 'valid': np.array(valid, dtype=float)[:48]},\n     title='Decimation strobe and valid', xlabel='Clock edge', ylabel='Level')\nprint('Passed: %d decimated samples match the exact %d-stage CIC response.' % (len(expected), STAGES))\n```\n\n## See also\n\n[Halfband filter](/flow/reference/modules/halfband_filter/), [Boxcar moving sum](/flow/reference/modules/boxcar_moving_sum/)"
+}

@@ -1,0 +1,67 @@
+{
+ "id": "trueDualRAM",
+ "kind": "primitive",
+ "title": "True dual-port RAM",
+ "summary": "RAM (true dual port).",
+ "library": "State and memory",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+ "ports": [
+  {
+   "name": "(see parameters)",
+   "direction": "in",
+   "description": "Ports follow the RAM family: address, data and write enable per port."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "depth",
+   "type": "integer",
+   "default": "0",
+   "valid": "0 to 65536",
+   "description": ""
+  },
+  {
+   "name": "words",
+   "type": "integerList",
+   "default": "0,0,0,0",
+   "valid": "1 to 65536 integers, comma separated",
+   "description": ""
+  },
+  {
+   "name": "modeA",
+   "type": "enum",
+   "default": "read_first",
+   "valid": "read_first / write_first / no_change",
+   "description": ""
+  },
+  {
+   "name": "modeB",
+   "type": "enum",
+   "default": "read_first",
+   "valid": "read_first / write_first / no_change",
+   "description": ""
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "own:the `test_*ram*` suites",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "rom",
+   "title": "ROM"
+  },
+  {
+   "kind": "primitive",
+   "id": "delay",
+   "title": "Delay"
+  }
+ ],
+ "docsPath": "reference/primitives/truedualram/",
+ "markdown": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.\n\n**Library:** State and memory  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Ports follow the RAM family: address, data and write enable per port. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `depth` | integer | `0` | 0 to 65536 |  |\n| `words` | integerList | `0,0,0,0` | 1 to 65536 integers, comma separated |  |\n| `modeA` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n| `modeB` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n\n## Verification\n\nCovered by the `test_*ram*` suites.\n\n## See also\n\n[ROM](/flow/reference/primitives/rom/), [Delay](/flow/reference/primitives/delay/)"
+}

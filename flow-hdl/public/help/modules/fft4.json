@@ -1,0 +1,83 @@
+{
+ "id": "fft4",
+ "kind": "module",
+ "title": "4-point FFT",
+ "summary": "Four-point FFT from adders and subtractors.",
+ "library": "Examples",
+ "generator": null,
+ "overview": "A four-point decimation-in-time FFT of real input, drawn from primitives.",
+ "how": "Butterflies of adders and subtractors.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x0",
+   "direction": "input",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "x1",
+   "direction": "input",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "x2",
+   "direction": "input",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "x3",
+   "direction": "input",
+   "type": "signed fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "X0",
+   "direction": "output",
+   "type": "signed fixed-point, 18 bits, 15 fraction"
+  },
+  {
+   "name": "X1_re",
+   "direction": "output",
+   "type": "signed fixed-point, 17 bits, 15 fraction"
+  },
+  {
+   "name": "X1_im",
+   "direction": "output",
+   "type": "signed fixed-point, 17 bits, 15 fraction"
+  },
+  {
+   "name": "X2",
+   "direction": "output",
+   "type": "signed fixed-point, 18 bits, 15 fraction"
+  },
+  {
+   "name": "X3_re",
+   "direction": "output",
+   "type": "signed fixed-point, 17 bits, 15 fraction"
+  },
+  {
+   "name": "X3_im",
+   "direction": "output",
+   "type": "signed fixed-point, 17 bits, 15 fraction"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "subtractor",
+   "count": 4,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "adder",
+   "count": 3,
+   "title": "Adder"
+  }
+ ],
+ "script": "# 4-point DIT FFT testbench \u2014 compare against numpy.fft.fft\n# exec() scope: variables defined here are NOT visible inside verify().\n# vectors is redefined inside verify() to avoid NameError.\n\nQ = 32768  # sQ1.15 scale\n\n# Hardcoded input vectors for the batch simulation\ninputs = {\n    \"x0\": [16384,  8192,  8192, 16384,     0],\n    \"x1\": [    0,  8192, -8192,     0, 16384],\n    \"x2\": [-16384, 8192,  8192,     0,     0],\n    \"x3\": [    0,  8192, -8192,     0,     0],\n}\n\ndef verify(signals):\n    # Redefine here \u2014 exec() closures can't see outer local namespace\n    Q = 32768\n    vectors = [\n        [16384,  0,     -16384,  0],   # cosine:   [0.5, 0, -0.5, 0]\n        [8192,   8192,   8192,   8192], # DC:       [0.25, 0.25, 0.25, 0.25]\n        [8192,  -8192,   8192,  -8192], # Nyquist:  [0.25, -0.25, 0.25, -0.25]\n        [16384,  0,      0,      0],   # impulse n=0\n        [0,      16384,  0,      0],   # impulse n=1\n    ]\n    TOLERANCE = 2\n    errors = []\n\n    for tick, vec in enumerate(vectors):\n        x = np.array([v / Q for v in vec])\n        X = np.fft.fft(x)\n\n        def chk(name, got_raw, expected_float, _tick=tick):\n            expected_raw = int(round(expected_float * Q))\n            diff = abs(int(got_raw) - expected_raw)\n            if diff > TOLERANCE:\n                errors.append(\n                    f\"tick {_tick} {name}: got {int(got_raw)}, \"\n                    f\"expected {expected_raw} ({expected_float:.4f}Q), diff={diff}\"\n                )\n\n        chk(\"X0\",    signals[\"X0\"][tick],    X[0].real)\n        chk(\"X1_re\", signals[\"X1_re\"][tick], X[1].real)\n        chk(\"X1_im\", signals[\"X1_im\"][tick], X[1].imag)\n        chk(\"X2\",    signals[\"X2\"][tick],    X[2].real)\n        # X3_re shares the same wire as X1_re (both = x0-x2), no separate signal\n        chk(\"X3_re(=X1_re)\", signals[\"X1_re\"][tick], X[3].real)\n        chk(\"X3_im\", signals[\"X3_im\"][tick], X[3].imag)\n\n    if errors:\n        raise AssertionError(\"\\n\".join(errors))\n\n    return {\"vectors\": len(vectors), \"tolerance\": TOLERANCE}\n",
+ "see": [],
+ "docsPath": "reference/modules/fft4/",
+ "markdown": "A four-point decimation-in-time FFT of real input, drawn from primitives.\n\n**Library:** Examples  \n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x0` | input | signed fixed-point, 16 bits, 15 fraction |\n| `x1` | input | signed fixed-point, 16 bits, 15 fraction |\n| `x2` | input | signed fixed-point, 16 bits, 15 fraction |\n| `x3` | input | signed fixed-point, 16 bits, 15 fraction |\n| `X0` | output | signed fixed-point, 18 bits, 15 fraction |\n| `X1_re` | output | signed fixed-point, 17 bits, 15 fraction |\n| `X1_im` | output | signed fixed-point, 17 bits, 15 fraction |\n| `X2` | output | signed fixed-point, 18 bits, 15 fraction |\n| `X3_re` | output | signed fixed-point, 17 bits, 15 fraction |\n| `X3_im` | output | signed fixed-point, 17 bits, 15 fraction |\n\n## How it works\n\nButterflies of adders and subtractors.\n\n## Built from\n\n7 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 4 |\n| [Adder](/flow/reference/primitives/adder/) | 3 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# 4-point DIT FFT testbench \u2014 compare against numpy.fft.fft\n# exec() scope: variables defined here are NOT visible inside verify().\n# vectors is redefined inside verify() to avoid NameError.\n\nQ = 32768  # sQ1.15 scale\n\n# Hardcoded input vectors for the batch simulation\ninputs = {\n    \"x0\": [16384,  8192,  8192, 16384,     0],\n    \"x1\": [    0,  8192, -8192,     0, 16384],\n    \"x2\": [-16384, 8192,  8192,     0,     0],\n    \"x3\": [    0,  8192, -8192,     0,     0],\n}\n\ndef verify(signals):\n    # Redefine here \u2014 exec() closures can't see outer local namespace\n    Q = 32768\n    vectors = [\n        [16384,  0,     -16384,  0],   # cosine:   [0.5, 0, -0.5, 0]\n        [8192,   8192,   8192,   8192], # DC:       [0.25, 0.25, 0.25, 0.25]\n        [8192,  -8192,   8192,  -8192], # Nyquist:  [0.25, -0.25, 0.25, -0.25]\n        [16384,  0,      0,      0],   # impulse n=0\n        [0,      16384,  0,      0],   # impulse n=1\n    ]\n    TOLERANCE = 2\n    errors = []\n\n    for tick, vec in enumerate(vectors):\n        x = np.array([v / Q for v in vec])\n        X = np.fft.fft(x)\n\n        def chk(name, got_raw, expected_float, _tick=tick):\n            expected_raw = int(round(expected_float * Q))\n            diff = abs(int(got_raw) - expected_raw)\n            if diff > TOLERANCE:\n                errors.append(\n                    f\"tick {_tick} {name}: got {int(got_raw)}, \"\n                    f\"expected {expected_raw} ({expected_float:.4f}Q), diff={diff}\"\n                )\n\n        chk(\"X0\",    signals[\"X0\"][tick],    X[0].real)\n        chk(\"X1_re\", signals[\"X1_re\"][tick], X[1].real)\n        chk(\"X1_im\", signals[\"X1_im\"][tick], X[1].imag)\n        chk(\"X2\",    signals[\"X2\"][tick],    X[2].real)\n        # X3_re shares the same wire as X1_re (both = x0-x2), no separate signal\n        chk(\"X3_re(=X1_re)\", signals[\"X1_re\"][tick], X[3].real)\n        chk(\"X3_im\", signals[\"X3_im\"][tick], X[3].imag)\n\n    if errors:\n        raise AssertionError(\"\\n\".join(errors))\n\n    return {\"vectors\": len(vectors), \"tolerance\": TOLERANCE}\n```"
+}

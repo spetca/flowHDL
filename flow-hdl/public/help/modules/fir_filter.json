@@ -1,0 +1,169 @@
+{
+ "id": "fir_filter",
+ "kind": "module",
+ "title": "FIR filter",
+ "summary": "Configurable fixed-point FIR filter, real or complex.",
+ "library": "Filters",
+ "generator": "flow.fir",
+ "overview": "A finite impulse response filter built from visible primitives. You give a coefficient list; it detects symmetry (and shares multipliers for symmetric filters), pipelines the multipliers and adder tree, and quantizes the result to the output format.",
+ "how": "`y[n] = sum_k h[k] x[n-k]`. The input flows through a delay line; each tap multiplies by its coefficient; an adder tree sums the products; a **Quantize** block applies the output rounding and overflow policy. Coefficients are rounded to their fixed-point format at build time.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "coefficients",
+   "bundled": "0.25,0.5,0.25",
+   "default": "0.25,0.5,0.25",
+   "valid": "string"
+  },
+  {
+   "name": "coefficientWidth",
+   "bundled": 18,
+   "default": 18,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "coefficientFractionBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "0 to 31"
+  },
+  {
+   "name": "width",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 128"
+  },
+  {
+   "name": "fractionBits",
+   "bundled": 15,
+   "default": 15,
+   "valid": "0 to 127"
+  },
+  {
+   "name": "complexInput",
+   "bundled": true,
+   "default": true,
+   "valid": "boolean"
+  },
+  {
+   "name": "outputWidth",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 128"
+  },
+  {
+   "name": "outputFractionBits",
+   "bundled": 15,
+   "default": 15,
+   "valid": "0 to 127"
+  },
+  {
+   "name": "preAddRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "productRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "sumRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "outputRegisters",
+   "bundled": 1,
+   "default": 1,
+   "valid": "1 to 4"
+  },
+  {
+   "name": "rounding",
+   "bundled": "nearest_even",
+   "default": "nearest_even",
+   "valid": "floor / toward_zero / half_up / nearest_even"
+  },
+  {
+   "name": "overflow",
+   "bundled": "saturate",
+   "default": "saturate",
+   "valid": "wrap / saturate"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "adder",
+   "count": 4,
+   "title": "Adder"
+  },
+  {
+   "primitive": "delay",
+   "count": 4,
+   "title": "Delay"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 4,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "complexToRealImag",
+   "count": 3,
+   "title": "Complex to Real/Imag"
+  },
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "quantize",
+   "count": 2,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "realImagToComplex",
+   "count": 1,
+   "title": "Real/Imag to Complex"
+  }
+ ],
+ "script": "",
+ "see": [
+  {
+   "kind": "module",
+   "id": "halfband_filter",
+   "title": "Halfband filter"
+  },
+  {
+   "kind": "module",
+   "id": "boxcar_moving_sum",
+   "title": "Boxcar moving sum"
+  },
+  {
+   "kind": "module",
+   "id": "channel_fir30",
+   "title": "30-tap channel filter"
+  }
+ ],
+ "docsPath": "reference/modules/fir_filter/",
+ "markdown": "A finite impulse response filter built from visible primitives. You give a coefficient list; it detects symmetry (and shares multipliers for symmetric filters), pipelines the multipliers and adder tree, and quantizes the result to the output format.\n\n**Library:** Filters  \n\n**Generator:** `flow.fir`\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed complex fixed-point, 16 bits, 15 fraction |\n| `y` | output | signed complex fixed-point, 16 bits, 15 fraction |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `coefficients` | `0.25,0.5,0.25` | `0.25,0.5,0.25` | string |\n| `coefficientWidth` | `18` | `18` | 2 to 32 |\n| `coefficientFractionBits` | `16` | `16` | 0 to 31 |\n| `width` | `16` | `16` | 2 to 128 |\n| `fractionBits` | `15` | `15` | 0 to 127 |\n| `complexInput` | `True` | `True` | boolean |\n| `outputWidth` | `16` | `16` | 2 to 128 |\n| `outputFractionBits` | `15` | `15` | 0 to 127 |\n| `preAddRegisters` | `0` | `0` | 0 to 4 |\n| `productRegisters` | `0` | `0` | 0 to 4 |\n| `sumRegisters` | `0` | `0` | 0 to 4 |\n| `outputRegisters` | `1` | `1` | 1 to 4 |\n| `rounding` | `nearest_even` | `nearest_even` | `floor` / `toward_zero` / `half_up` / `nearest_even` |\n| `overflow` | `saturate` | `saturate` | `wrap` / `saturate` |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `1` |\n| `initiationInterval` | `1` |\n| `tapCount` | `3` |\n| `symmetric` | `True` |\n| `multiplierNodes` | `4` |\n| `sumLevels` | `1` |\n| `nodeCount` | `22` |\n\n## How it works\n\n`y[n] = sum_k h[k] x[n-k]`. The input flows through a delay line; each tap multiplies by its coefficient; an adder tree sums the products; a **Quantize** block applies the output rounding and overflow policy. Coefficients are rounded to their fixed-point format at build time.\n\n## Built from\n\n20 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Adder](/flow/reference/primitives/adder/) | 4 |\n| [Delay](/flow/reference/primitives/delay/) | 4 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 4 |\n| [Complex to Real/Imag](/flow/reference/primitives/complextorealimag/) | 3 |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [Quantize](/flow/reference/primitives/quantize/) | 2 |\n| [Real/Imag to Complex](/flow/reference/primitives/realimagtocomplex/) | 1 |\n\n## See also\n\n[Halfband filter](/flow/reference/modules/halfband_filter/), [Boxcar moving sum](/flow/reference/modules/boxcar_moving_sum/), [30-tap channel filter](/flow/reference/modules/channel_fir30/)"
+}

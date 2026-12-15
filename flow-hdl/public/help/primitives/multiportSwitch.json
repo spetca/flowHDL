@@ -1,0 +1,46 @@
+{
+ "id": "multiportSwitch",
+ "kind": "primitive",
+ "title": "Multiport Switch",
+ "summary": "Route one of N inputs to the output by index.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Selects one of N inputs using the `sel` index.",
+ "ports": [
+  {
+   "name": "sel",
+   "direction": "in",
+   "description": "Index."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Selected input."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "numInputs",
+   "type": "integer",
+   "default": "4",
+   "valid": "2 to 16",
+   "description": "Number of data inputs (2\u201316)"
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "muxN",
+   "title": "Mux N"
+  }
+ ],
+ "docsPath": "reference/primitives/multiportswitch/",
+ "markdown": "Selects one of N inputs using the `sel` index.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | Index. |\n| `dout_0` | out | Selected input. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `numInputs` | integer | `4` | 2 to 16 | Number of data inputs (2\u201316) |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Mux N](/flow/reference/primitives/muxn/)"
+}

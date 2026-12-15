@@ -1,0 +1,8 @@
+{
+ "id": "verification",
+ "kind": "concept",
+ "title": "How blocks are verified",
+ "summary": "What \"verified against\" means, and how much to trust it.",
+ "markdown": "Flow treats correctness as something you can check rather than something we assert.\n\n## Three layers\n\n1. **Primitive sweeps.** Each primitive is swept over widths, signedness, fraction bits and its own parameters, and compared with an exact-integer reference written from the block's definition. Parameter sweeps have found real bugs (adder fraction alignment, rotate direction, concat ordering past ten inputs).\n2. **Independent reference designs.** Each module is run against an independent implementation, usually third-party HDL executed in a separate simulator. The two must match **bit for bit on every output of every clock**, not approximately.\n3. **Hardware parity.** The simulated hardware model and the exported Verilog are compared; a design whose Verilog differs from its simulation fails.\n\n## What a reference match does and does not prove\n\nA match proves that the module reproduces that implementation for the stimulus tested, including edge cases such as full-scale steps, enable gaps and quadrant boundaries. It does not prove the reference itself is right, and several references have turned out to have defects. When Flow disagrees with a reference, the module's page records which one was right and why.\n\n## Where the third-party code lives\n\nReference designs run locally as test oracles. They are not copied into Flow and not shipped with it.",
+ "docsPath": "concepts/verification/"
+}

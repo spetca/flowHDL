@@ -1,0 +1,59 @@
+{
+ "id": "circular_buffer",
+ "kind": "module",
+ "title": "Circular buffer",
+ "summary": "An eight-word RAM used as a circular history buffer.",
+ "library": "Examples",
+ "generator": null,
+ "overview": "A RAM addressed by a wrapping counter keeps the last eight samples; read-first behavior returns the old word as the new one is written.",
+ "how": "An accumulator counts 0..7 and wraps; the RAM is read and written at that address each clock.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "address",
+   "direction": "output",
+   "type": "unsigned integer, 3 bits"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "ram",
+   "count": 1,
+   "title": "Single-port RAM"
+  }
+ ],
+ "script": "# flow:script-v1\n# Eight-word circular history buffer: one new sample each clock.\n# The unsigned 3-bit accumulator wraps the address in hardware.\n# RAM read_first returns the sample from the previous trip around the ring.\nimport numpy as np\n\nsamples = np.rint(12000 * np.sin(2 * np.pi * np.arange(32) / 13)).astype(int)\nstimulus = samples.tolist() + [0] * 8  # drain the last eight samples\nrun = sim.simulate({\"x\": stimulus})\nexpected = [0] * 8 + samples.tolist()\n\nassert run[\"y\"].raw_real == tuple(expected), \"Circular buffer is not an exact eight-sample delay\"\nassert run[\"address\"].raw_real == tuple((i + 1) % 8 for i in range(len(stimulus)))\nplot(run[\"x\"], units=\"raw\", title=\"Input samples\")\nplot(run[\"y\"], units=\"raw\", title=\"Eight-sample circular history\")\nplot(run[\"address\"], units=\"raw\", title=\"Next address (post-edge)\")\nprint(\"Passed: 40 clocks, five address wraps, exact eight-sample history.\")\n# Every capture also includes VCD for native Timing inspection.\n# Address shown after an edge is the NEXT address; RAM used the pre-edge value.\n# Hardware reset resets the pointer/output, but does not erase stored samples.\n",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "delay",
+   "title": "Delay"
+  }
+ ],
+ "docsPath": "reference/modules/circular_buffer/",
+ "markdown": "A RAM addressed by a wrapping counter keeps the last eight samples; read-first behavior returns the old word as the new one is written.\n\n**Library:** Examples  \n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 16 bits |\n| `y` | output | signed integer, 16 bits |\n| `address` | output | unsigned integer, 3 bits |\n\n## How it works\n\nAn accumulator counts 0..7 and wraps; the RAM is read and written at that address each clock.\n\n## Built from\n\n4 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Single-port RAM](/flow/reference/primitives/ram/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Eight-word circular history buffer: one new sample each clock.\n# The unsigned 3-bit accumulator wraps the address in hardware.\n# RAM read_first returns the sample from the previous trip around the ring.\nimport numpy as np\n\nsamples = np.rint(12000 * np.sin(2 * np.pi * np.arange(32) / 13)).astype(int)\nstimulus = samples.tolist() + [0] * 8  # drain the last eight samples\nrun = sim.simulate({\"x\": stimulus})\nexpected = [0] * 8 + samples.tolist()\n\nassert run[\"y\"].raw_real == tuple(expected), \"Circular buffer is not an exact eight-sample delay\"\nassert run[\"address\"].raw_real == tuple((i + 1) % 8 for i in range(len(stimulus)))\nplot(run[\"x\"], units=\"raw\", title=\"Input samples\")\nplot(run[\"y\"], units=\"raw\", title=\"Eight-sample circular history\")\nplot(run[\"address\"], units=\"raw\", title=\"Next address (post-edge)\")\nprint(\"Passed: 40 clocks, five address wraps, exact eight-sample history.\")\n# Every capture also includes VCD for native Timing inspection.\n# Address shown after an edge is the NEXT address; RAM used the pre-edge value.\n# Hardware reset resets the pointer/output, but does not erase stored samples.\n```\n\n## See also\n\n[Delay](/flow/reference/primitives/delay/)"
+}

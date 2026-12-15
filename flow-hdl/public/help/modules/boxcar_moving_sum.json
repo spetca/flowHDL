@@ -1,0 +1,86 @@
+{
+ "id": "boxcar_moving_sum",
+ "kind": "module",
+ "title": "Boxcar moving sum",
+ "summary": "Exact moving sum (and, scaled, moving average) of the last N samples.",
+ "library": "Filters",
+ "generator": "flow.boxcar",
+ "overview": "Adds the last N input samples. It is computed recursively, so the cost does not grow with N.",
+ "how": "`y[n] = y[n-1] + x[n] - x[n-N]`: a delay of N, a subtractor and one accumulator. The output has enough guard bits that it can never wrap, and unsigned input is converted to signed first so a falling input subtracts correctly.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "dspfilters boxcar (oracle)",
+  "exact moving sum"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 12 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 8,
+   "default": 16,
+   "valid": "1 to 64"
+  },
+  {
+   "name": "length",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 1024"
+  },
+  {
+   "name": "signed",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "delay",
+   "count": 1,
+   "title": "Delay"
+  },
+  {
+   "primitive": "quantize",
+   "count": 1,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Boxcar moving sum: y[n] = x[n] + x[n-1] + ... + x[n-7], computed recursively in hardware as\n# y[n] = y[n-1] + x[n] - x[n-8]. Unsigned 8-bit input; the output keeps log2(8) guard bits plus a\n# sign bit, so it can never wrap. Rising AND falling input are both exact.\nimport numpy as np\n\nLENGTH = 8\nrng = np.random.default_rng(1)\nx = np.concatenate([np.full(12, 255), np.zeros(12, dtype=int), rng.integers(0, 256, 40), np.zeros(10, dtype=int)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nexact = [int(x[max(0, n - LENGTH + 1): n + 1].sum()) for n in range(len(x))]\nassert list(run['y'].raw_real) == exact, 'hardware moving sum differs from the exact sum'\nassert max(exact) == 255 * LENGTH\n\nplot(run['x'], title='Input (unsigned 8-bit)')\nplot(run['y'], title='Moving sum of 8 samples')\nplot({'hardware': np.asarray(run['y'].raw_real, dtype=float), 'exact': np.asarray(exact, dtype=float)},\n     x=run.clock_edges, title='Hardware vs exact sum', xlabel='Clock edge', ylabel='Sum')\nprint('Passed: exact 8-sample moving sum, including full-scale steps up and down.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "iir_average",
+   "title": "IIR average"
+  },
+  {
+   "kind": "module",
+   "id": "cic_decimator",
+   "title": "CIC decimator"
+  }
+ ],
+ "docsPath": "reference/modules/boxcar_moving_sum/",
+ "markdown": "Adds the last N input samples. It is computed recursively, so the cost does not grow with N.\n\n**Library:** Filters  \n\n**Generator:** `flow.boxcar`\n\n**Verified against:** dspfilters boxcar (oracle); exact moving sum\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | unsigned integer, 8 bits |\n| `y` | output | signed integer, 12 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `8` | `16` | 1 to 64 |\n| `length` | `8` | `8` | 2 to 1024 |\n| `signed` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `0` |\n| `initiationInterval` | `1` |\n| `length` | `8` |\n| `outputWidth` | `12` |\n| `nodeCount` | `6` |\n\n## How it works\n\n`y[n] = y[n-1] + x[n] - x[n-N]`: a delay of N, a subtractor and one accumulator. The output has enough guard bits that it can never wrap, and unsigned input is converted to signed first so a falling input subtracts correctly.\n\n## Built from\n\n4 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Delay](/flow/reference/primitives/delay/) | 1 |\n| [Quantize](/flow/reference/primitives/quantize/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Boxcar moving sum: y[n] = x[n] + x[n-1] + ... + x[n-7], computed recursively in hardware as\n# y[n] = y[n-1] + x[n] - x[n-8]. Unsigned 8-bit input; the output keeps log2(8) guard bits plus a\n# sign bit, so it can never wrap. Rising AND falling input are both exact.\nimport numpy as np\n\nLENGTH = 8\nrng = np.random.default_rng(1)\nx = np.concatenate([np.full(12, 255), np.zeros(12, dtype=int), rng.integers(0, 256, 40), np.zeros(10, dtype=int)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nexact = [int(x[max(0, n - LENGTH + 1): n + 1].sum()) for n in range(len(x))]\nassert list(run['y'].raw_real) == exact, 'hardware moving sum differs from the exact sum'\nassert max(exact) == 255 * LENGTH\n\nplot(run['x'], title='Input (unsigned 8-bit)')\nplot(run['y'], title='Moving sum of 8 samples')\nplot({'hardware': np.asarray(run['y'].raw_real, dtype=float), 'exact': np.asarray(exact, dtype=float)},\n     x=run.clock_edges, title='Hardware vs exact sum', xlabel='Clock edge', ylabel='Sum')\nprint('Passed: exact 8-sample moving sum, including full-scale steps up and down.')\n```\n\n## See also\n\n[IIR average](/flow/reference/modules/iir_average/), [CIC decimator](/flow/reference/modules/cic_decimator/)"
+}

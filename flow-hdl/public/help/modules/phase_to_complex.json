@@ -1,0 +1,142 @@
+{
+ "id": "phase_to_complex",
+ "kind": "module",
+ "title": "Phase to complex",
+ "summary": "Turn a phase value into a sine/cosine pair.",
+ "library": "Oscillators and phase",
+ "generator": "flow.phase_to_complex",
+ "overview": "Converts a **phase** (an unsigned number where the full range is one turn of the circle) into the matching cosine and sine. It does not generate a frequency by itself: the input is a phase, not a tuning word. Feed it from a phase accumulator to make an oscillator (that is what *NCO* does).",
+ "how": "Only the first quarter of the sine wave is stored, in two small ROMs. The top two phase bits say which quarter the phase is in; the next bits address the ROM, mirrored in the second and fourth quarters. Cosine is read from the same table with the address reflected. The sign is restored afterwards from the quadrant bits, so storing one quarter of the wave is enough (65 words per ROM at the default settings).",
+ "stages": [
+  "Split the phase into quadrant bits and a quarter-wave offset.",
+  "Reflect the offset for quadrants 2 and 4 (`range - offset`).",
+  "Look up sine and cosine in the quarter-wave ROMs.",
+  "Re-apply the sign for quadrants 3 and 4 (cosine: quadrants 2 and 3).",
+  "Register the outputs (the number of address and output registers are parameters)."
+ ],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "phase",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "phaseWidth",
+   "bundled": 32,
+   "default": 32,
+   "valid": "4 to 128"
+  },
+  {
+   "name": "addressBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "4 to 12"
+  },
+  {
+   "name": "amplitudeWidth",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 24"
+  },
+  {
+   "name": "addressRegisters",
+   "bundled": 1,
+   "default": 1,
+   "valid": "0 to 8"
+  },
+  {
+   "name": "outputRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 8"
+  },
+  {
+   "name": "splitOutput",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "delay",
+   "count": 8,
+   "title": "Delay"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 4,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "mux2",
+   "count": 4,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "gain",
+   "count": 2,
+   "title": "Gain"
+  },
+  {
+   "primitive": "rom",
+   "count": 2,
+   "title": "ROM"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 1,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "logicalXor",
+   "count": 1,
+   "title": "Logical Xor"
+  },
+  {
+   "primitive": "realImagToComplex",
+   "count": 1,
+   "title": "Real/Imag to Complex"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "",
+ "see": [
+  {
+   "kind": "module",
+   "id": "nco_address",
+   "title": "NCO address decoder"
+  },
+  {
+   "kind": "module",
+   "id": "nco_complex",
+   "title": "NCO (complex output)"
+  },
+  {
+   "kind": "module",
+   "id": "dds_synthesizer",
+   "title": "DDS synthesizer"
+  }
+ ],
+ "docsPath": "reference/modules/phase_to_complex/",
+ "markdown": "Converts a **phase** (an unsigned number where the full range is one turn of the circle) into the matching cosine and sine. It does not generate a frequency by itself: the input is a phase, not a tuning word. Feed it from a phase accumulator to make an oscillator (that is what *NCO* does).\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.phase_to_complex`\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `phase` | input | unsigned integer, 32 bits |\n| `y` | output | signed complex fixed-point, 16 bits, 15 fraction |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `phaseWidth` | `32` | `32` | 4 to 128 |\n| `addressBits` | `8` | `8` | 4 to 12 |\n| `amplitudeWidth` | `16` | `16` | 2 to 24 |\n| `addressRegisters` | `1` | `1` | 0 to 8 |\n| `outputRegisters` | `0` | `0` | 0 to 8 |\n| `splitOutput` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `2` |\n| `initiationInterval` | `1` |\n| `nodeCount` | `28` |\n| `romReadLatency` | `1` |\n| `quarterWaveDepth` | `65` |\n| `romCopies` | `2` |\n\n## How it works\n\nOnly the first quarter of the sine wave is stored, in two small ROMs. The top two phase bits say which quarter the phase is in; the next bits address the ROM, mirrored in the second and fourth quarters. Cosine is read from the same table with the address reflected. The sign is restored afterwards from the quadrant bits, so storing one quarter of the wave is enough (65 words per ROM at the default settings).\n\n1. Split the phase into quadrant bits and a quarter-wave offset.\n2. Reflect the offset for quadrants 2 and 4 (`range - offset`).\n3. Look up sine and cosine in the quarter-wave ROMs.\n4. Re-apply the sign for quadrants 3 and 4 (cosine: quadrants 2 and 3).\n5. Register the outputs (the number of address and output registers are parameters).\n\n\nSmaller than a full-circle table and a good example of how a hierarchical module is just primitives wired together: open it and you will see bit slices, a subtractor, multiplexers, ROMs and delays.\n\n## Built from\n\n26 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Delay](/flow/reference/primitives/delay/) | 8 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 4 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 4 |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [Gain](/flow/reference/primitives/gain/) | 2 |\n| [ROM](/flow/reference/primitives/rom/) | 2 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 1 |\n| [Logical Xor](/flow/reference/primitives/logicalxor/) | 1 |\n| [Real/Imag to Complex](/flow/reference/primitives/realimagtocomplex/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## See also\n\n[NCO address decoder](/flow/reference/modules/nco_address/), [NCO (complex output)](/flow/reference/modules/nco_complex/), [DDS synthesizer](/flow/reference/modules/dds_synthesizer/)"
+}

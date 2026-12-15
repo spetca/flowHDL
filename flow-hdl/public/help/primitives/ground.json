@@ -1,0 +1,38 @@
+{
+ "id": "ground",
+ "kind": "primitive",
+ "title": "Ground",
+ "summary": "Constant zero.",
+ "library": "Sources and sinks",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Drives zero. Use it to tie off an input you do not need.",
+ "ports": [
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Always 0."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "`dout_0 = 0`",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "constant",
+   "title": "Constant"
+  },
+  {
+   "kind": "primitive",
+   "id": "terminate",
+   "title": "Terminate"
+  }
+ ],
+ "docsPath": "reference/primitives/ground/",
+ "markdown": "Drives zero. Use it to tie off an input you do not need.\n\n**Library:** Sources and sinks  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `dout_0` | out | Always 0. |\n\n## Algorithm\n\n`dout_0 = 0`\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Constant](/flow/reference/primitives/constant/), [Terminate](/flow/reference/primitives/terminate/)"
+}

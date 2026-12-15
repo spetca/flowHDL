@@ -1,0 +1,2833 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "quadrature_oscillator",
+  "name": "quadrature_oscillator",
+  "description": "Recursive sine/cosine oscillator with zero-crossing resynchronization, rebuilt from primitives; verified bit for bit against the OpenCores quadrature_oscillator core.",
+  "icon": "OSC",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "en",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "en",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "cos_constant",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 200
+        },
+        "data": {
+          "id": "constant",
+          "name": "cos_constant",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 32703
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sin_constant",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 320
+        },
+        "data": {
+          "id": "constant",
+          "name": "sin_constant",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 2058
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sin_const_x_cosine",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 200
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "sin_const_x_cosine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cos_const_x_sine",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 320
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "cos_const_x_sine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cos_const_x_cosine",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 440
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "cos_const_x_cosine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sin_const_x_sine",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 560
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "sin_const_x_sine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_sum",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 260
+        },
+        "data": {
+          "id": "adder",
+          "name": "sine_sum",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_difference",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 500
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "cosine_difference",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_sop",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 260
+        },
+        "data": {
+          "id": "quantize",
+          "name": "sine_sop",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_sop",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 500
+        },
+        "data": {
+          "id": "quantize",
+          "name": "cosine_sop",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_next_bits",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 260
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "sine_next_bits",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 30
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 15
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_next",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 260
+        },
+        "data": {
+          "id": "quantize",
+          "name": "sine_next",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_next_bits",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 500
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "cosine_next_bits",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 30
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 15
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_next",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 500
+        },
+        "data": {
+          "id": "quantize",
+          "name": "cosine_next",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_register",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 260
+        },
+        "data": {
+          "id": "delay",
+          "name": "sine_register",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "next_sine_sign",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 700
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "next_sine_sign",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 30
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 30
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sine_sign",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 820
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "sine_sign",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 15
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 15
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "next_sine_nonnegative",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 700
+        },
+        "data": {
+          "id": "logicalNot",
+          "name": "next_sine_nonnegative",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "logicalNot",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalNot",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resync",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 760
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "resync",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "amplitude_value",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 900
+        },
+        "data": {
+          "id": "constant",
+          "name": "amplitude_value",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 30000
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_hold",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 500
+        },
+        "data": {
+          "id": "mux2",
+          "name": "cosine_hold",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "mux2",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_choice",
+        "type": "defaultNode",
+        "position": {
+          "x": 1680,
+          "y": 560
+        },
+        "data": {
+          "id": "mux2",
+          "name": "cosine_choice",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "mux2",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cosine_register",
+        "type": "defaultNode",
+        "position": {
+          "x": 1920,
+          "y": 560
+        },
+        "data": {
+          "id": "delay",
+          "name": "cosine_register",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 30000
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sine",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 260
+        },
+        "data": {
+          "id": "outPort",
+          "name": "sine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "cosine",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 560
+        },
+        "data": {
+          "id": "outPort",
+          "name": "cosine",
+          "type": "defaultNode",
+          "description": "Generated quadrature oscillator",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "sin_constant_dout_0__sin_const_x_cosine_din_0",
+        "type": "default",
+        "source": "sin_constant",
+        "sourceHandle": "dout_0",
+        "target": "sin_const_x_cosine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_register_dout_0__sin_const_x_cosine_din_1",
+        "type": "default",
+        "source": "cosine_register",
+        "sourceHandle": "dout_0",
+        "target": "sin_const_x_cosine",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "cos_constant_dout_0__cos_const_x_sine_din_0",
+        "type": "default",
+        "source": "cos_constant",
+        "sourceHandle": "dout_0",
+        "target": "cos_const_x_sine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_register_dout_0__cos_const_x_sine_din_1",
+        "type": "default",
+        "source": "sine_register",
+        "sourceHandle": "dout_0",
+        "target": "cos_const_x_sine",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "cos_constant_dout_0__cos_const_x_cosine_din_0",
+        "type": "default",
+        "source": "cos_constant",
+        "sourceHandle": "dout_0",
+        "target": "cos_const_x_cosine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_register_dout_0__cos_const_x_cosine_din_1",
+        "type": "default",
+        "source": "cosine_register",
+        "sourceHandle": "dout_0",
+        "target": "cos_const_x_cosine",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sin_constant_dout_0__sin_const_x_sine_din_0",
+        "type": "default",
+        "source": "sin_constant",
+        "sourceHandle": "dout_0",
+        "target": "sin_const_x_sine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_register_dout_0__sin_const_x_sine_din_1",
+        "type": "default",
+        "source": "sine_register",
+        "sourceHandle": "dout_0",
+        "target": "sin_const_x_sine",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sin_const_x_cosine_dout_0__sine_sum_din_0",
+        "type": "default",
+        "source": "sin_const_x_cosine",
+        "sourceHandle": "dout_0",
+        "target": "sine_sum",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cos_const_x_sine_dout_0__sine_sum_din_1",
+        "type": "default",
+        "source": "cos_const_x_sine",
+        "sourceHandle": "dout_0",
+        "target": "sine_sum",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "cos_const_x_cosine_dout_0__cosine_difference_din_0",
+        "type": "default",
+        "source": "cos_const_x_cosine",
+        "sourceHandle": "dout_0",
+        "target": "cosine_difference",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sin_const_x_sine_dout_0__cosine_difference_din_1",
+        "type": "default",
+        "source": "sin_const_x_sine",
+        "sourceHandle": "dout_0",
+        "target": "cosine_difference",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sine_sum_dout_0__sine_sop_din_0",
+        "type": "default",
+        "source": "sine_sum",
+        "sourceHandle": "dout_0",
+        "target": "sine_sop",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_difference_dout_0__cosine_sop_din_0",
+        "type": "default",
+        "source": "cosine_difference",
+        "sourceHandle": "dout_0",
+        "target": "cosine_sop",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_sop_dout_0__sine_next_bits_din_0",
+        "type": "default",
+        "source": "sine_sop",
+        "sourceHandle": "dout_0",
+        "target": "sine_next_bits",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_next_bits_dout_0__sine_next_din_0",
+        "type": "default",
+        "source": "sine_next_bits",
+        "sourceHandle": "dout_0",
+        "target": "sine_next",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_sop_dout_0__cosine_next_bits_din_0",
+        "type": "default",
+        "source": "cosine_sop",
+        "sourceHandle": "dout_0",
+        "target": "cosine_next_bits",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_next_bits_dout_0__cosine_next_din_0",
+        "type": "default",
+        "source": "cosine_next_bits",
+        "sourceHandle": "dout_0",
+        "target": "cosine_next",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_next_dout_0__sine_register_din_0",
+        "type": "default",
+        "source": "sine_next",
+        "sourceHandle": "dout_0",
+        "target": "sine_register",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "en_dout_0__sine_register_enable",
+        "type": "default",
+        "source": "en",
+        "sourceHandle": "dout_0",
+        "target": "sine_register",
+        "targetHandle": "enable"
+      },
+      {
+        "id": "sine_sop_dout_0__next_sine_sign_din_0",
+        "type": "default",
+        "source": "sine_sop",
+        "sourceHandle": "dout_0",
+        "target": "next_sine_sign",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_register_dout_0__sine_sign_din_0",
+        "type": "default",
+        "source": "sine_register",
+        "sourceHandle": "dout_0",
+        "target": "sine_sign",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "next_sine_sign_dout_0__next_sine_nonnegative_din_0",
+        "type": "default",
+        "source": "next_sine_sign",
+        "sourceHandle": "dout_0",
+        "target": "next_sine_nonnegative",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "next_sine_nonnegative_dout_0__resync_din_0",
+        "type": "default",
+        "source": "next_sine_nonnegative",
+        "sourceHandle": "dout_0",
+        "target": "resync",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_sign_dout_0__resync_din_1",
+        "type": "default",
+        "source": "sine_sign",
+        "sourceHandle": "dout_0",
+        "target": "resync",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "en_dout_0__cosine_hold_sel",
+        "type": "default",
+        "source": "en",
+        "sourceHandle": "dout_0",
+        "target": "cosine_hold",
+        "targetHandle": "sel"
+      },
+      {
+        "id": "cosine_next_dout_0__cosine_hold_din_0",
+        "type": "default",
+        "source": "cosine_next",
+        "sourceHandle": "dout_0",
+        "target": "cosine_hold",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_register_dout_0__cosine_hold_din_1",
+        "type": "default",
+        "source": "cosine_register",
+        "sourceHandle": "dout_0",
+        "target": "cosine_hold",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "resync_dout_0__cosine_choice_sel",
+        "type": "default",
+        "source": "resync",
+        "sourceHandle": "dout_0",
+        "target": "cosine_choice",
+        "targetHandle": "sel"
+      },
+      {
+        "id": "amplitude_value_dout_0__cosine_choice_din_0",
+        "type": "default",
+        "source": "amplitude_value",
+        "sourceHandle": "dout_0",
+        "target": "cosine_choice",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_hold_dout_0__cosine_choice_din_1",
+        "type": "default",
+        "source": "cosine_hold",
+        "sourceHandle": "dout_0",
+        "target": "cosine_choice",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "cosine_choice_dout_0__cosine_register_din_0",
+        "type": "default",
+        "source": "cosine_choice",
+        "sourceHandle": "dout_0",
+        "target": "cosine_register",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sine_register_dout_0__sine_din_0",
+        "type": "default",
+        "source": "sine_register",
+        "sourceHandle": "dout_0",
+        "target": "sine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cosine_register_dout_0__cosine_din_0",
+        "type": "default",
+        "source": "cosine_register",
+        "sourceHandle": "dout_0",
+        "target": "cosine",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.quadrature_oscillator",
+    "state": "linked",
+    "revision": "sha256:7542f2be1b0bdb195ef3cb4110073bb62283271f01377de12a35c6f8472413ea",
+    "generator": {
+      "id": "flow.quadrature_oscillator",
+      "version": "1.0.0",
+      "parameters": {
+        "amplitudeBits": 16,
+        "amplitudeValue": 30000,
+        "samplesPerCycle": 100
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "quadrature_oscillator",
+      "name": "quadrature_oscillator",
+      "script": "# flow:script-v1\n# Recursive quadrature oscillator: each enabled clock rotates (cos, sin) by 2*pi/100 using fixed-point\n# multiplies. The cosine is re-seeded at each sine zero crossing, which stops numerical drift.\nimport numpy as np\n\nBITS, VALUE, PERIOD = 16, 30000, 100\nSCALE = 2 ** (BITS - 1)\naway = lambda x: int(np.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)\nC, S = away(np.cos(2 * np.pi / PERIOD) * SCALE), away(np.sin(2 * np.pi / PERIOD) * SCALE)\n\nn = 800\nenable = np.ones(n, dtype=int)\nenable[300:320] = 0                                    # the oscillator freezes while disabled\nrun = sim.simulate({'en': enable}, units='raw')\nsine, cosine = np.array(run['sine'].raw_real), np.array(run['cosine'].raw_real)\n\nsin_state, cos_state, model = 0, VALUE, []\nfor k in range(n):\n    s_next = ((S * cos_state + C * sin_state) << 1) >> BITS\n    c_next = ((C * cos_state - S * sin_state) << 1) >> BITS\n    resync = s_next >= 0 and sin_state < 0\n    if enable[k]:\n        sin_state, cos_state = s_next, c_next\n    if resync:\n        cos_state = VALUE\n    model.append((sin_state, cos_state))\nmodel = np.array(model)\nassert sine.tolist() == model[:, 0].tolist() and cosine.tolist() == model[:, 1].tolist()\nassert len(set(sine[300:320].tolist())) == 1, 'frozen while disabled'\n\nradius = np.hypot(sine, cosine)\nassert radius.max() / radius.min() < 1.01, 'the amplitude stays within 1% (no drift)'\nperiod = np.diff(np.flatnonzero((sine[:-1] < 0) & (sine[1:] >= 0)))\nassert period.min() >= PERIOD and period.max() <= PERIOD + 25     # the hold stretches one cycle\n\nplot({'sine': sine.astype(float), 'cosine': cosine.astype(float)}, x=run.clock_edges, title='Quadrature oscillator',\n     xlabel='Clock edge', ylabel='Amplitude')\nplot(cosine.astype(float), x=sine.astype(float), kind='scatter', title='Sine vs cosine (a circle)')\nprint('Passed: matches the fixed-point recurrence; radius varies %.3f%%.' % (100 * (radius.max() / radius.min() - 1)))\n"
+    }
+  ]
+}

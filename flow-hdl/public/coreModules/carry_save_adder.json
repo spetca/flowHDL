@@ -1,0 +1,4717 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "carry_save_adder",
+  "name": "carry_save_adder",
+  "description": "Five-operand carry-save adder: 3:2 compressors leave a sum word and a carry word.",
+  "icon": "CSA",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "a0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "a0",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "resize_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_1",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "a1",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "a1",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "resize_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_2",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "a2",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "a2",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "resize_3",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_3",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "a3",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "a3",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "resize_4",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_4",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "a4",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "a4",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "resize_5",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_5",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_6",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_6",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_7",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_7",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_8",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_8",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_9",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_9",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_10",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_10",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_11",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_11",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_12",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_12",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "slice_13",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "slice_13",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 9
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "const_14",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_14",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_15",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_15",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_16",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_16",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_17",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_17",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_18",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_18",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_19",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_19",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_20",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_20",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_21",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_21",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_22",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_22",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "slice_23",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "slice_23",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 9
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_24",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_24",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_25",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_25",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalXor_26",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "logicalXor_26",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalXor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_27",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_27",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_28",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_28",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalAnd_29",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_29",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalAnd",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_30",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_30",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "logicalOr_31",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_31",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalOr",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "slice_32",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "slice_32",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 9
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_33",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_33",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sum_word",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "sum_word",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "carry_word",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "carry_word",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "adder_34",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_34",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_35",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_35",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "total",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "total",
+          "type": "defaultNode",
+          "description": "Generated carry-save adder",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 11,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 11
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "a0_dout_0__resize_1_din_0",
+        "type": "default",
+        "source": "a0",
+        "sourceHandle": "dout_0",
+        "target": "resize_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "a1_dout_0__resize_2_din_0",
+        "type": "default",
+        "source": "a1",
+        "sourceHandle": "dout_0",
+        "target": "resize_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "a2_dout_0__resize_3_din_0",
+        "type": "default",
+        "source": "a2",
+        "sourceHandle": "dout_0",
+        "target": "resize_3",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "a3_dout_0__resize_4_din_0",
+        "type": "default",
+        "source": "a3",
+        "sourceHandle": "dout_0",
+        "target": "resize_4",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "a4_dout_0__resize_5_din_0",
+        "type": "default",
+        "source": "a4",
+        "sourceHandle": "dout_0",
+        "target": "resize_5",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_1_dout_0__logicalXor_6_din_0",
+        "type": "default",
+        "source": "resize_1",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_6",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_2_dout_0__logicalXor_6_din_1",
+        "type": "default",
+        "source": "resize_2",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_6",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_6_dout_0__logicalXor_7_din_0",
+        "type": "default",
+        "source": "logicalXor_6",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_7",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_3_dout_0__logicalXor_7_din_1",
+        "type": "default",
+        "source": "resize_3",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_7",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "resize_1_dout_0__logicalAnd_8_din_0",
+        "type": "default",
+        "source": "resize_1",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_8",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_2_dout_0__logicalAnd_8_din_1",
+        "type": "default",
+        "source": "resize_2",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_8",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "resize_1_dout_0__logicalAnd_9_din_0",
+        "type": "default",
+        "source": "resize_1",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_9",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_3_dout_0__logicalAnd_9_din_1",
+        "type": "default",
+        "source": "resize_3",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_9",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "resize_2_dout_0__logicalAnd_10_din_0",
+        "type": "default",
+        "source": "resize_2",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_10",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_3_dout_0__logicalAnd_10_din_1",
+        "type": "default",
+        "source": "resize_3",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_10",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalAnd_8_dout_0__logicalOr_11_din_0",
+        "type": "default",
+        "source": "logicalAnd_8",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_11",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_9_dout_0__logicalOr_11_din_1",
+        "type": "default",
+        "source": "logicalAnd_9",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_11",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_11_dout_0__logicalOr_12_din_0",
+        "type": "default",
+        "source": "logicalOr_11",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_12",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_10_dout_0__logicalOr_12_din_1",
+        "type": "default",
+        "source": "logicalAnd_10",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_12",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_12_dout_0__slice_13_din_0",
+        "type": "default",
+        "source": "logicalOr_12",
+        "sourceHandle": "dout_0",
+        "target": "slice_13",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "slice_13_dout_0__concat_15_din_0",
+        "type": "default",
+        "source": "slice_13",
+        "sourceHandle": "dout_0",
+        "target": "concat_15",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_14_dout_0__concat_15_din_1",
+        "type": "default",
+        "source": "const_14",
+        "sourceHandle": "dout_0",
+        "target": "concat_15",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_7_dout_0__logicalXor_16_din_0",
+        "type": "default",
+        "source": "logicalXor_7",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_16",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_15_dout_0__logicalXor_16_din_1",
+        "type": "default",
+        "source": "concat_15",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_16",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_16_dout_0__logicalXor_17_din_0",
+        "type": "default",
+        "source": "logicalXor_16",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_17",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_4_dout_0__logicalXor_17_din_1",
+        "type": "default",
+        "source": "resize_4",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_17",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_7_dout_0__logicalAnd_18_din_0",
+        "type": "default",
+        "source": "logicalXor_7",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_18",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_15_dout_0__logicalAnd_18_din_1",
+        "type": "default",
+        "source": "concat_15",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_18",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_7_dout_0__logicalAnd_19_din_0",
+        "type": "default",
+        "source": "logicalXor_7",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_19",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_4_dout_0__logicalAnd_19_din_1",
+        "type": "default",
+        "source": "resize_4",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_19",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "concat_15_dout_0__logicalAnd_20_din_0",
+        "type": "default",
+        "source": "concat_15",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_20",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_4_dout_0__logicalAnd_20_din_1",
+        "type": "default",
+        "source": "resize_4",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_20",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalAnd_18_dout_0__logicalOr_21_din_0",
+        "type": "default",
+        "source": "logicalAnd_18",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_21",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_19_dout_0__logicalOr_21_din_1",
+        "type": "default",
+        "source": "logicalAnd_19",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_21",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_21_dout_0__logicalOr_22_din_0",
+        "type": "default",
+        "source": "logicalOr_21",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_22",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_20_dout_0__logicalOr_22_din_1",
+        "type": "default",
+        "source": "logicalAnd_20",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_22",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_22_dout_0__slice_23_din_0",
+        "type": "default",
+        "source": "logicalOr_22",
+        "sourceHandle": "dout_0",
+        "target": "slice_23",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "slice_23_dout_0__concat_24_din_0",
+        "type": "default",
+        "source": "slice_23",
+        "sourceHandle": "dout_0",
+        "target": "concat_24",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_14_dout_0__concat_24_din_1",
+        "type": "default",
+        "source": "const_14",
+        "sourceHandle": "dout_0",
+        "target": "concat_24",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_17_dout_0__logicalXor_25_din_0",
+        "type": "default",
+        "source": "logicalXor_17",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_25",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_24_dout_0__logicalXor_25_din_1",
+        "type": "default",
+        "source": "concat_24",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_25",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_25_dout_0__logicalXor_26_din_0",
+        "type": "default",
+        "source": "logicalXor_25",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_26",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_5_dout_0__logicalXor_26_din_1",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "logicalXor_26",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_17_dout_0__logicalAnd_27_din_0",
+        "type": "default",
+        "source": "logicalXor_17",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_27",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_24_dout_0__logicalAnd_27_din_1",
+        "type": "default",
+        "source": "concat_24",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_27",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_17_dout_0__logicalAnd_28_din_0",
+        "type": "default",
+        "source": "logicalXor_17",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_28",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_5_dout_0__logicalAnd_28_din_1",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_28",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "concat_24_dout_0__logicalAnd_29_din_0",
+        "type": "default",
+        "source": "concat_24",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_29",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_5_dout_0__logicalAnd_29_din_1",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_29",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalAnd_27_dout_0__logicalOr_30_din_0",
+        "type": "default",
+        "source": "logicalAnd_27",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_30",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_28_dout_0__logicalOr_30_din_1",
+        "type": "default",
+        "source": "logicalAnd_28",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_30",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_30_dout_0__logicalOr_31_din_0",
+        "type": "default",
+        "source": "logicalOr_30",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_31",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalAnd_29_dout_0__logicalOr_31_din_1",
+        "type": "default",
+        "source": "logicalAnd_29",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_31",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalOr_31_dout_0__slice_32_din_0",
+        "type": "default",
+        "source": "logicalOr_31",
+        "sourceHandle": "dout_0",
+        "target": "slice_32",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "slice_32_dout_0__concat_33_din_0",
+        "type": "default",
+        "source": "slice_32",
+        "sourceHandle": "dout_0",
+        "target": "concat_33",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_14_dout_0__concat_33_din_1",
+        "type": "default",
+        "source": "const_14",
+        "sourceHandle": "dout_0",
+        "target": "concat_33",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "logicalXor_26_dout_0__sum_word_din_0",
+        "type": "default",
+        "source": "logicalXor_26",
+        "sourceHandle": "dout_0",
+        "target": "sum_word",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_33_dout_0__carry_word_din_0",
+        "type": "default",
+        "source": "concat_33",
+        "sourceHandle": "dout_0",
+        "target": "carry_word",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "logicalXor_26_dout_0__adder_34_din_0",
+        "type": "default",
+        "source": "logicalXor_26",
+        "sourceHandle": "dout_0",
+        "target": "adder_34",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "concat_33_dout_0__adder_34_din_1",
+        "type": "default",
+        "source": "concat_33",
+        "sourceHandle": "dout_0",
+        "target": "adder_34",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "adder_34_dout_0__resize_35_din_0",
+        "type": "default",
+        "source": "adder_34",
+        "sourceHandle": "dout_0",
+        "target": "resize_35",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_35_dout_0__total_din_0",
+        "type": "default",
+        "source": "resize_35",
+        "sourceHandle": "dout_0",
+        "target": "total",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.carry_save_adder",
+    "state": "linked",
+    "revision": "sha256:684e0d7f8ca57c4672940e848aa533ee15636c07734eb185a99b3b9fd044fe67",
+    "generator": {
+      "id": "flow.carry_save_adder",
+      "version": "1.0.0",
+      "parameters": {
+        "operands": 5,
+        "width": 8
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "carry_save_adder",
+      "name": "carry_save_adder",
+      "script": "# flow:script-v1\n# Carry-save adder: five 8-bit words are compressed by three 3:2 compressors into a sum word and a carry word whose\n# ordinary sum is the total (book eqs. 3.5 and 3.6 on whole words). Only the final add propagates a carry.\nimport numpy as np\n\nrng = np.random.default_rng(1)\nn = 400\nwords = rng.integers(0, 256, (n, 5))\nwords[0], words[1] = 0, 255\nrun = sim.simulate({f'a{i}': words[:, i] for i in range(5)}, units='raw')\ns, c, total = (np.array(run[k].raw_real) for k in ('sum_word', 'carry_word', 'total'))\nassert (total == words.sum(axis=1)).all() and ((s + c) == total).all()\nplot({'sum word': s.astype(float), 'carry word': c.astype(float)}, x=run.clock_edges, title='Carry-save words', xlabel='Sample', ylabel='Value')\nprint('Passed: sum word + carry word equals the total for %d input sets.' % n)\n"
+    }
+  ]
+}

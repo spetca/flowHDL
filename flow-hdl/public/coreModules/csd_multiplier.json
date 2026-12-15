@@ -1,0 +1,2359 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "csd_multiplier",
+  "name": "csd_multiplier",
+  "description": "Multiply by -45 with shifts and adders from canonical signed digits; no multiplier block.",
+  "icon": "CSD",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "x",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "const_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_1",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 2,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 2
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_2",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_3",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_3",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 2,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 2
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_4",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_4",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 10,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "const_5",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_5",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 4,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_6",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_6",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_7",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_7",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 4,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_8",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_8",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "adder_9",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_9",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_10",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_10",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_11",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_11",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "subtractor_12",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "subtractor_12",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_13",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_13",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "const_14",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_14",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 6,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 6
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_15",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_15",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "concat_16",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "concat_16",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "bitConcat",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 6,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 6
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 14,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 14
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_17",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_17",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 14,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 14
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "subtractor_18",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "subtractor_18",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "resize_19",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_19",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "y",
+          "type": "defaultNode",
+          "description": "Generated constant multiplier",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 15,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "x_dout_0__resize_2_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "resize_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_2_dout_0__concat_3_din_0",
+        "type": "default",
+        "source": "resize_2",
+        "sourceHandle": "dout_0",
+        "target": "concat_3",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_1_dout_0__concat_3_din_1",
+        "type": "default",
+        "source": "const_1",
+        "sourceHandle": "dout_0",
+        "target": "concat_3",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "concat_3_dout_0__resize_4_din_0",
+        "type": "default",
+        "source": "concat_3",
+        "sourceHandle": "dout_0",
+        "target": "resize_4",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "x_dout_0__resize_6_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "resize_6",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_6_dout_0__concat_7_din_0",
+        "type": "default",
+        "source": "resize_6",
+        "sourceHandle": "dout_0",
+        "target": "concat_7",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_5_dout_0__concat_7_din_1",
+        "type": "default",
+        "source": "const_5",
+        "sourceHandle": "dout_0",
+        "target": "concat_7",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "concat_7_dout_0__resize_8_din_0",
+        "type": "default",
+        "source": "concat_7",
+        "sourceHandle": "dout_0",
+        "target": "resize_8",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_4_dout_0__adder_9_din_0",
+        "type": "default",
+        "source": "resize_4",
+        "sourceHandle": "dout_0",
+        "target": "adder_9",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_8_dout_0__adder_9_din_1",
+        "type": "default",
+        "source": "resize_8",
+        "sourceHandle": "dout_0",
+        "target": "adder_9",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "adder_9_dout_0__resize_10_din_0",
+        "type": "default",
+        "source": "adder_9",
+        "sourceHandle": "dout_0",
+        "target": "resize_10",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "x_dout_0__resize_11_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "resize_11",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_10_dout_0__subtractor_12_din_0",
+        "type": "default",
+        "source": "resize_10",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_12",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_11_dout_0__subtractor_12_din_1",
+        "type": "default",
+        "source": "resize_11",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_12",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "subtractor_12_dout_0__resize_13_din_0",
+        "type": "default",
+        "source": "subtractor_12",
+        "sourceHandle": "dout_0",
+        "target": "resize_13",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "x_dout_0__resize_15_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "resize_15",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_15_dout_0__concat_16_din_0",
+        "type": "default",
+        "source": "resize_15",
+        "sourceHandle": "dout_0",
+        "target": "concat_16",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "const_14_dout_0__concat_16_din_1",
+        "type": "default",
+        "source": "const_14",
+        "sourceHandle": "dout_0",
+        "target": "concat_16",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "concat_16_dout_0__resize_17_din_0",
+        "type": "default",
+        "source": "concat_16",
+        "sourceHandle": "dout_0",
+        "target": "resize_17",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_13_dout_0__subtractor_18_din_0",
+        "type": "default",
+        "source": "resize_13",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_18",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_17_dout_0__subtractor_18_din_1",
+        "type": "default",
+        "source": "resize_17",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_18",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "subtractor_18_dout_0__resize_19_din_0",
+        "type": "default",
+        "source": "subtractor_18",
+        "sourceHandle": "dout_0",
+        "target": "resize_19",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "resize_19_dout_0__y_din_0",
+        "type": "default",
+        "source": "resize_19",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.csd_multiplier",
+    "state": "linked",
+    "revision": "sha256:3f55cf8e649b17166ff1d90aae6972eb893241ab16e5e0ff1f447ffbb7634de4",
+    "generator": {
+      "id": "flow.csd_multiplier",
+      "version": "1.0.0",
+      "parameters": {
+        "constant": -45,
+        "dataBits": 8
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "csd_multiplier",
+      "name": "csd_multiplier",
+      "script": "# flow:script-v1\n# Multiply by the constant -45 with shifts and adders from its canonical signed digits: -45 = -1 + 4 + 16 - 64,\n# four terms and three adders, with no multiplier block. Checked for every signed 8-bit input.\nimport numpy as np\n\nx = np.arange(-128, 128)\nrun = sim.simulate({'x': x}, units='raw')\ny = np.array(run['y'].raw_real)\nassert (y == -45 * x).all()\nplot({'y = -45 x': y.astype(float)}, x=x.astype(float), title='Constant multiplier by -45', xlabel='x', ylabel='y')\nprint('Passed: -45 * x exact for all 256 inputs.')\n"
+    }
+  ]
+}

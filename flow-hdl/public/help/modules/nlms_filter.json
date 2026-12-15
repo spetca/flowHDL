@@ -1,0 +1,225 @@
+{
+ "id": "nlms_filter",
+ "kind": "module",
+ "title": "Normalized LMS",
+ "summary": "LMS whose step size follows the input power.",
+ "library": "Adaptive filters",
+ "generator": "flow.lms",
+ "overview": "Plain LMS needs a step size tuned to the input level: too big and it diverges on loud input, too small and it never converges on quiet input. Normalized LMS divides the step by eps + the energy in the filter window, so one setting works at any level. The *epsilonBits* parameter sets eps = 2^epsilonBits (in raw units) so silence cannot divide by zero.",
+ "how": "A register keeps the window energy exactly (add the new sample squared, subtract the departing one). One long division per sample forms 2^q / (eps + energy); the error is scaled by it, then each tap updates as usual. Verified bit for bit against an integer model and against a floating-point NLMS.",
+ "stages": [],
+ "notes": [
+  "The divider is a long combinational chain (one stage per quotient bit); it is exact but not fast in hardware at wide widths.",
+  "muShift 0 is a step of 1; the usual range is 0 to 2."
+ ],
+ "timing": "Combinational through the divider; outputs are one register after the input like the LMS.",
+ "verifiedAgainst": [
+  "Flow integer model (bit exact)",
+  "floating-point NLMS",
+  "amplitude-invariant convergence"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "d",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "enable",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "e",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "w0_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w1_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w2_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w3_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "taps",
+   "bundled": 4,
+   "default": 8,
+   "valid": "2 to 64"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "dataFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 31"
+  },
+  {
+   "name": "weightBits",
+   "bundled": 24,
+   "default": 24,
+   "valid": "4 to 40"
+  },
+  {
+   "name": "weightFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 38"
+  },
+  {
+   "name": "muShift",
+   "bundled": 1,
+   "default": 6,
+   "valid": "0 to 24"
+  },
+  {
+   "name": "variant",
+   "bundled": "nlms",
+   "default": "lms",
+   "valid": "lms / sign_error / sign_data / sign_sign / nlms"
+  },
+  {
+   "name": "complex",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  },
+  {
+   "name": "epsilonBits",
+   "bundled": 10,
+   "default": 16,
+   "valid": "0 to 60"
+  },
+  {
+   "name": "normPrecision",
+   "bundled": 10,
+   "default": 10,
+   "valid": "4 to 24"
+  },
+  {
+   "name": "rounding",
+   "bundled": "half_up",
+   "default": "half_up",
+   "valid": "floor / half_up"
+  },
+  {
+   "name": "initialWeights",
+   "bundled": "",
+   "default": "",
+   "valid": "string"
+  },
+  {
+   "name": "exposeWeights",
+   "bundled": true,
+   "default": true,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 142,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 52,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 50,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 48,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "compare",
+   "count": 46,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 46,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "mux2",
+   "count": 46,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "adder",
+   "count": 14,
+   "title": "Adder"
+  },
+  {
+   "primitive": "delay",
+   "count": 11,
+   "title": "Delay"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 11,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "constant",
+   "count": 6,
+   "title": "Constant"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 1,
+   "title": "Logical And"
+  }
+ ],
+ "script": "# flow:script-v1\n# Normalized LMS: the step is divided by eps + the energy of the data in the window, w += mu * e * x / (eps + sum x^2).\n# The input here is very quiet (about 3% of full scale), where a plain LMS with a fixed step would barely move; NLMS\n# converges anyway because the step scales with 1 / input power. One long division per sample forms the normalizer.\nimport numpy as np\n\nTAPS, WEIGHT_FRACTION = 4, 22\nrng = np.random.default_rng(8)\nunknown = np.array([0.4, -0.25, 0.15, 0.08])\nn = 100\nx = np.round(rng.uniform(-1, 1, n) * 0.03 * 32768).astype(int)\nd = np.round(np.convolve(x, unknown)[:n]).astype(int)\n\nrun = sim.simulate({'x': x, 'd': d, 'enable': np.ones(n, dtype=int)}, units='raw')\ne = np.array(run['e'].raw_real)\nweights = np.array([run[f'w{k}_out'].raw_real for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\nfinal_error = np.abs(weights[:, -1] - unknown).max()\nassert final_error < 0.01, 'NLMS identifies the system from a very quiet input'\nassert np.abs(e[-20:]).mean() < 0.1 * max(1.0, np.abs(e[:20]).mean())\n\nplot({f'w{k}': weights[k] for k in range(TAPS)}, x=run.clock_edges, title='NLMS weights (quiet input)', xlabel='Clock edge', ylabel='Weight')\nprint('Passed: weights within %.4f of the unknown system at 3%% of full-scale input.' % final_error)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "lms_filter",
+   "title": "LMS adaptive filter"
+  },
+  {
+   "kind": "module",
+   "id": "complex_lms",
+   "title": "Complex LMS"
+  }
+ ],
+ "docsPath": "reference/modules/nlms_filter/",
+ "markdown": "Plain LMS needs a step size tuned to the input level: too big and it diverges on loud input, too small and it never converges on quiet input. Normalized LMS divides the step by eps + the energy in the filter window, so one setting works at any level. The *epsilonBits* parameter sets eps = 2^epsilonBits (in raw units) so silence cannot divide by zero.\n\n**Library:** Adaptive filters  \n\n**Generator:** `flow.lms`\n\n**Verified against:** Flow integer model (bit exact); floating-point NLMS; amplitude-invariant convergence\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 16 bits |\n| `d` | input | signed integer, 16 bits |\n| `enable` | input | unsigned integer, 1 bit |\n| `y` | output | signed integer, 16 bits |\n| `e` | output | signed integer, 16 bits |\n| `w0_out` | output | signed integer, 24 bits |\n| `w1_out` | output | signed integer, 24 bits |\n| `w2_out` | output | signed integer, 24 bits |\n| `w3_out` | output | signed integer, 24 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `taps` | `4` | `8` | 2 to 64 |\n| `dataBits` | `16` | `16` | 4 to 32 |\n| `dataFraction` | `-1` | `-1` | -1 to 31 |\n| `weightBits` | `24` | `24` | 4 to 40 |\n| `weightFraction` | `-1` | `-1` | -1 to 38 |\n| `muShift` | `1` | `6` | 0 to 24 |\n| `variant` | `nlms` | `lms` | `lms` / `sign_error` / `sign_data` / `sign_sign` / `nlms` |\n| `complex` | `False` | `False` | boolean |\n| `epsilonBits` | `10` | `16` | 0 to 60 |\n| `normPrecision` | `10` | `10` | 4 to 24 |\n| `rounding` | `half_up` | `half_up` | `floor` / `half_up` |\n| `initialWeights` | `` | `` | string |\n| `exposeWeights` | `True` | `True` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `taps` | `4` |\n| `variant` | `nlms` |\n| `complex` | `False` |\n| `mu` | `0.5` |\n| `multipliers` | `8` |\n| `latency` | `1` |\n| `energyBits` | `35` |\n| `normalizerFractionBits` | `45` |\n| `nodeCount` | `482` |\n\n## How it works\n\nA register keeps the window energy exactly (add the new sample squared, subtract the departing one). One long division per sample forms 2^q / (eps + energy); the error is scaled by it, then each tap updates as usual. Verified bit for bit against an integer model and against a floating-point NLMS.\n\n## Timing\n\nCombinational through the divider; outputs are one register after the input like the LMS.\n\n## Notes\n\n- The divider is a long combinational chain (one stage per quotient bit); it is exact but not fast in hardware at wide widths.\n- muShift 0 is a step of 1; the usual range is 0 to 2.\n\n## Built from\n\n473 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 142 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 52 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 50 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 48 |\n| [Compare](/flow/reference/primitives/compare/) | 46 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 46 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 46 |\n| [Adder](/flow/reference/primitives/adder/) | 14 |\n| [Delay](/flow/reference/primitives/delay/) | 11 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 11 |\n| [Constant](/flow/reference/primitives/constant/) | 6 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Normalized LMS: the step is divided by eps + the energy of the data in the window, w += mu * e * x / (eps + sum x^2).\n# The input here is very quiet (about 3% of full scale), where a plain LMS with a fixed step would barely move; NLMS\n# converges anyway because the step scales with 1 / input power. One long division per sample forms the normalizer.\nimport numpy as np\n\nTAPS, WEIGHT_FRACTION = 4, 22\nrng = np.random.default_rng(8)\nunknown = np.array([0.4, -0.25, 0.15, 0.08])\nn = 100\nx = np.round(rng.uniform(-1, 1, n) * 0.03 * 32768).astype(int)\nd = np.round(np.convolve(x, unknown)[:n]).astype(int)\n\nrun = sim.simulate({'x': x, 'd': d, 'enable': np.ones(n, dtype=int)}, units='raw')\ne = np.array(run['e'].raw_real)\nweights = np.array([run[f'w{k}_out'].raw_real for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\nfinal_error = np.abs(weights[:, -1] - unknown).max()\nassert final_error < 0.01, 'NLMS identifies the system from a very quiet input'\nassert np.abs(e[-20:]).mean() < 0.1 * max(1.0, np.abs(e[:20]).mean())\n\nplot({f'w{k}': weights[k] for k in range(TAPS)}, x=run.clock_edges, title='NLMS weights (quiet input)', xlabel='Clock edge', ylabel='Weight')\nprint('Passed: weights within %.4f of the unknown system at 3%% of full-scale input.' % final_error)\n```\n\n## See also\n\n[LMS adaptive filter](/flow/reference/modules/lms_filter/), [Complex LMS](/flow/reference/modules/complex_lms/)"
+}

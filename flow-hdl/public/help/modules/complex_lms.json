@@ -1,0 +1,234 @@
+{
+ "id": "complex_lms",
+ "kind": "module",
+ "title": "Complex LMS",
+ "summary": "LMS for complex (I/Q) signals.",
+ "library": "Adaptive filters",
+ "generator": "flow.lms",
+ "overview": "The same adaptive filter for complex data. The output is y = sum w x with complex weights, the error is d - y, and each weight moves by mu * e * conj(x). Real and imaginary parts are separate signals. The *variant* can also be NLMS.",
+ "how": "Each tap has four multipliers for the output and four for the update. Verified bit for bit against an integer model and by identifying an unknown complex channel.",
+ "stages": [],
+ "notes": [
+  "Complex mode supports the lms and nlms variants."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "Flow integer model (bit exact)",
+  "floating-point complex LMS",
+  "complex system identification"
+ ],
+ "ports": [
+  {
+   "name": "x_re",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "x_im",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "d_re",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "d_im",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "enable",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "y_re",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "y_im",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "e_re",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "e_im",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "w0_re_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w0_im_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w1_re_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w1_im_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w2_re_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w2_im_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "taps",
+   "bundled": 3,
+   "default": 8,
+   "valid": "2 to 64"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "dataFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 31"
+  },
+  {
+   "name": "weightBits",
+   "bundled": 24,
+   "default": 24,
+   "valid": "4 to 40"
+  },
+  {
+   "name": "weightFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 38"
+  },
+  {
+   "name": "muShift",
+   "bundled": 2,
+   "default": 6,
+   "valid": "0 to 24"
+  },
+  {
+   "name": "variant",
+   "bundled": "lms",
+   "default": "lms",
+   "valid": "lms / sign_error / sign_data / sign_sign / nlms"
+  },
+  {
+   "name": "complex",
+   "bundled": true,
+   "default": false,
+   "valid": "boolean"
+  },
+  {
+   "name": "epsilonBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "0 to 60"
+  },
+  {
+   "name": "normPrecision",
+   "bundled": 10,
+   "default": 10,
+   "valid": "4 to 24"
+  },
+  {
+   "name": "rounding",
+   "bundled": "half_up",
+   "default": "half_up",
+   "valid": "floor / half_up"
+  },
+  {
+   "name": "initialWeights",
+   "bundled": "",
+   "default": "",
+   "valid": "string"
+  },
+  {
+   "name": "exposeWeights",
+   "bundled": true,
+   "default": true,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 104,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "adder",
+   "count": 24,
+   "title": "Adder"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 24,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "delay",
+   "count": 15,
+   "title": "Delay"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 8,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 8,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 1,
+   "title": "Logical And"
+  }
+ ],
+ "script": "# flow:script-v1\n# Complex LMS: y = sum w x with complex weights, e = d - y, and w += mu * e * conj(x). Identifies an unknown 3-tap complex\n# channel from complex white noise; real and imaginary parts are separate signals.\nimport numpy as np\n\nTAPS, WEIGHT_FRACTION = 3, 22\nrng = np.random.default_rng(13)\nunknown = np.array([0.4 + 0.2j, -0.25 + 0.3j, 0.1 - 0.15j])\nn = 500\nx = (rng.uniform(-1, 1, n) + 1j * rng.uniform(-1, 1, n)) * 0.3 * 32768\nx = np.round(x.real) + 1j * np.round(x.imag)\nd = np.convolve(x, unknown)[:n]\nd = np.round(d.real) + 1j * np.round(d.imag)\n\nrun = sim.simulate({'x_re': x.real.astype(int), 'x_im': x.imag.astype(int), 'd_re': d.real.astype(int), 'd_im': d.imag.astype(int),\n                    'enable': np.ones(n, dtype=int)}, units='raw')\nweights = np.array([np.array(run[f'w{k}_re_out'].raw_real) + 1j * np.array(run[f'w{k}_im_out'].raw_real) for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\nerror = np.abs(weights[:, -1] - unknown).max()\nassert error < 0.02, 'the complex weights reach the unknown channel'\ne = np.hypot(np.array(run['e_re'].raw_real), np.array(run['e_im'].raw_real))\nassert e[-50:].mean() < 0.05 * e[:50].mean()\n\nplot({f'|w{k}|': np.abs(weights[k]) for k in range(TAPS)}, x=run.clock_edges, title='Complex LMS weight magnitudes', xlabel='Clock edge', ylabel='|w|')\nplot({'|e|': e}, x=run.clock_edges, title='Error magnitude')\nprint('Passed: complex weights within %.4f of the unknown channel.' % error)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "lms_filter",
+   "title": "LMS adaptive filter"
+  },
+  {
+   "kind": "module",
+   "id": "nlms_filter",
+   "title": "Normalized LMS"
+  }
+ ],
+ "docsPath": "reference/modules/complex_lms/",
+ "markdown": "The same adaptive filter for complex data. The output is y = sum w x with complex weights, the error is d - y, and each weight moves by mu * e * conj(x). Real and imaginary parts are separate signals. The *variant* can also be NLMS.\n\n**Library:** Adaptive filters  \n\n**Generator:** `flow.lms`\n\n**Verified against:** Flow integer model (bit exact); floating-point complex LMS; complex system identification\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x_re` | input | signed integer, 16 bits |\n| `x_im` | input | signed integer, 16 bits |\n| `d_re` | input | signed integer, 16 bits |\n| `d_im` | input | signed integer, 16 bits |\n| `enable` | input | unsigned integer, 1 bit |\n| `y_re` | output | signed integer, 16 bits |\n| `y_im` | output | signed integer, 16 bits |\n| `e_re` | output | signed integer, 16 bits |\n| `e_im` | output | signed integer, 16 bits |\n| `w0_re_out` | output | signed integer, 24 bits |\n| `w0_im_out` | output | signed integer, 24 bits |\n| `w1_re_out` | output | signed integer, 24 bits |\n| `w1_im_out` | output | signed integer, 24 bits |\n| `w2_re_out` | output | signed integer, 24 bits |\n| `w2_im_out` | output | signed integer, 24 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `taps` | `3` | `8` | 2 to 64 |\n| `dataBits` | `16` | `16` | 4 to 32 |\n| `dataFraction` | `-1` | `-1` | -1 to 31 |\n| `weightBits` | `24` | `24` | 4 to 40 |\n| `weightFraction` | `-1` | `-1` | -1 to 38 |\n| `muShift` | `2` | `6` | 0 to 24 |\n| `variant` | `lms` | `lms` | `lms` / `sign_error` / `sign_data` / `sign_sign` / `nlms` |\n| `complex` | `True` | `False` | boolean |\n| `epsilonBits` | `16` | `16` | 0 to 60 |\n| `normPrecision` | `10` | `10` | 4 to 24 |\n| `rounding` | `half_up` | `half_up` | `floor` / `half_up` |\n| `initialWeights` | `` | `` | string |\n| `exposeWeights` | `True` | `True` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `taps` | `3` |\n| `variant` | `lms` |\n| `complex` | `True` |\n| `mu` | `0.25` |\n| `multipliers` | `24` |\n| `latency` | `1` |\n| `energyBits` | `0` |\n| `normalizerFractionBits` | `0` |\n| `nodeCount` | `202` |\n\n## How it works\n\nEach tap has four multipliers for the output and four for the update. Verified bit for bit against an integer model and by identifying an unknown complex channel.\n\n## Notes\n\n- Complex mode supports the lms and nlms variants.\n\n## Built from\n\n187 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 104 |\n| [Adder](/flow/reference/primitives/adder/) | 24 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 24 |\n| [Delay](/flow/reference/primitives/delay/) | 15 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 8 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 8 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Complex LMS: y = sum w x with complex weights, e = d - y, and w += mu * e * conj(x). Identifies an unknown 3-tap complex\n# channel from complex white noise; real and imaginary parts are separate signals.\nimport numpy as np\n\nTAPS, WEIGHT_FRACTION = 3, 22\nrng = np.random.default_rng(13)\nunknown = np.array([0.4 + 0.2j, -0.25 + 0.3j, 0.1 - 0.15j])\nn = 500\nx = (rng.uniform(-1, 1, n) + 1j * rng.uniform(-1, 1, n)) * 0.3 * 32768\nx = np.round(x.real) + 1j * np.round(x.imag)\nd = np.convolve(x, unknown)[:n]\nd = np.round(d.real) + 1j * np.round(d.imag)\n\nrun = sim.simulate({'x_re': x.real.astype(int), 'x_im': x.imag.astype(int), 'd_re': d.real.astype(int), 'd_im': d.imag.astype(int),\n                    'enable': np.ones(n, dtype=int)}, units='raw')\nweights = np.array([np.array(run[f'w{k}_re_out'].raw_real) + 1j * np.array(run[f'w{k}_im_out'].raw_real) for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\nerror = np.abs(weights[:, -1] - unknown).max()\nassert error < 0.02, 'the complex weights reach the unknown channel'\ne = np.hypot(np.array(run['e_re'].raw_real), np.array(run['e_im'].raw_real))\nassert e[-50:].mean() < 0.05 * e[:50].mean()\n\nplot({f'|w{k}|': np.abs(weights[k]) for k in range(TAPS)}, x=run.clock_edges, title='Complex LMS weight magnitudes', xlabel='Clock edge', ylabel='|w|')\nplot({'|e|': e}, x=run.clock_edges, title='Error magnitude')\nprint('Passed: complex weights within %.4f of the unknown channel.' % error)\n```\n\n## See also\n\n[LMS adaptive filter](/flow/reference/modules/lms_filter/), [Normalized LMS](/flow/reference/modules/nlms_filter/)"
+}

@@ -1,0 +1,93 @@
+{
+ "id": "mux2",
+ "kind": "primitive",
+ "title": "Mux 2",
+ "summary": "Choose between two inputs.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Passes `din_0` when `sel` is 1 and `din_1` when `sel` is 0.",
+ "ports": [
+  {
+   "name": "sel",
+   "direction": "in",
+   "description": "One-bit select."
+  },
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Chosen when sel = 1."
+  },
+  {
+   "name": "din_1",
+   "direction": "in",
+   "description": "Chosen when sel = 0."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The selected input."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "`dout_0 = sel ? din_0 : din_1`",
+ "dataTypes": "",
+ "notes": [
+  "**Convention:** `sel = 1` picks `din_0`. This is the opposite order from some other tools; check it when porting designs."
+ ],
+ "examples": [
+  {
+   "title": "Select between two 8-bit values",
+   "parameters": {},
+   "headers": [
+    "sel",
+    "din_0",
+    "din_1",
+    "y"
+   ],
+   "rows": [
+    [
+     "1",
+     "10",
+     "-1",
+     "10"
+    ],
+    [
+     "0",
+     "20",
+     "-2",
+     "-2"
+    ],
+    [
+     "1",
+     "30",
+     "-3",
+     "30"
+    ],
+    [
+     "0",
+     "40",
+     "-4",
+     "-4"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "muxN",
+   "title": "Mux N"
+  },
+  {
+   "kind": "primitive",
+   "id": "compare",
+   "title": "Compare"
+  }
+ ],
+ "docsPath": "reference/primitives/mux2/",
+ "markdown": "Passes `din_0` when `sel` is 1 and `din_1` when `sel` is 0.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | One-bit select. |\n| `din_0` | in | Chosen when sel = 1. |\n| `din_1` | in | Chosen when sel = 0. |\n| `dout_0` | out | The selected input. |\n\n## Algorithm\n\n`dout_0 = sel ? din_0 : din_1`\n\n## Notes\n\n- **Convention:** `sel = 1` picks `din_0`. This is the opposite order from some other tools; check it when porting designs.\n\n## Example 1: Select between two 8-bit values\n\n| sel | din_0 | din_1 | y |\n| --- | --- | --- | --- |\n| 1 | 10 | -1 | 10 |\n| 0 | 20 | -2 | -2 |\n| 1 | 30 | -3 | 30 |\n| 0 | 40 | -4 | -4 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Mux N](/flow/reference/primitives/muxn/), [Compare](/flow/reference/primitives/compare/)"
+}

@@ -1,0 +1,44 @@
+{
+ "id": "constant",
+ "kind": "primitive",
+ "title": "Constant",
+ "summary": "Emit a fixed value every clock.",
+ "library": "Sources and sinks",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Drives its output with the integer in **Value**. The value is a raw integer for the output format, so for a fixed-point output with 4 fraction bits the value `24` means 1.5.",
+ "ports": [
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The constant."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "value",
+   "type": "integer",
+   "default": "0",
+   "valid": "",
+   "description": "Constant integer value"
+  }
+ ],
+ "algorithm": "`dout_0 = Value`",
+ "dataTypes": "",
+ "notes": [
+  "The output format is set on the output port. A value that does not fit the format is wrapped to it.",
+  "Constants cost no hardware beyond wiring."
+ ],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "ground",
+   "title": "Ground"
+  }
+ ],
+ "docsPath": "reference/primitives/constant/",
+ "markdown": "Drives its output with the integer in **Value**. The value is a raw integer for the output format, so for a fixed-point output with 4 fraction bits the value `24` means 1.5.\n\n**Library:** Sources and sinks  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `dout_0` | out | The constant. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `value` | integer | `0` |  | Constant integer value |\n\n## Algorithm\n\n`dout_0 = Value`\n\n## Notes\n\n- The output format is set on the output port. A value that does not fit the format is wrapped to it.\n- Constants cost no hardware beyond wiring.\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Ground](/flow/reference/primitives/ground/)"
+}

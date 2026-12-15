@@ -1,0 +1,101 @@
+{
+ "id": "muxN",
+ "kind": "primitive",
+ "title": "Mux N",
+ "summary": "Choose one of N inputs by index.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Passes input number `sel` (counting from 0). An index that does not name an input outputs zero.",
+ "ports": [
+  {
+   "name": "sel",
+   "direction": "in",
+   "description": "Index of the input to pass."
+  },
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input 0."
+  },
+  {
+   "name": "din_N",
+   "direction": "in",
+   "description": "Further inputs."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The selected input, or 0 if `sel` is out of range."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "numInputs",
+   "type": "integer",
+   "default": "4",
+   "valid": "2 to 16",
+   "description": "Number of data inputs (2\u201316)"
+  }
+ ],
+ "algorithm": "`dout_0 = din[sel]`, or 0 when `sel >= N`.",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [
+  {
+   "title": "Three inputs, with an out-of-range index",
+   "parameters": {
+    "numInputs": 3
+   },
+   "headers": [
+    "sel",
+    "din_0",
+    "din_1",
+    "din_2",
+    "y"
+   ],
+   "rows": [
+    [
+     "0",
+     "10",
+     "20",
+     "30",
+     "10"
+    ],
+    [
+     "1",
+     "10",
+     "20",
+     "30",
+     "20"
+    ],
+    [
+     "2",
+     "10",
+     "20",
+     "30",
+     "30"
+    ],
+    [
+     "3",
+     "10",
+     "20",
+     "30",
+     "0"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "mux2",
+   "title": "Mux 2"
+  }
+ ],
+ "docsPath": "reference/primitives/muxn/",
+ "markdown": "Passes input number `sel` (counting from 0). An index that does not name an input outputs zero.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | Index of the input to pass. |\n| `din_0` | in | Input 0. |\n| `din_N` | in | Further inputs. |\n| `dout_0` | out | The selected input, or 0 if `sel` is out of range. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `numInputs` | integer | `4` | 2 to 16 | Number of data inputs (2\u201316) |\n\n## Algorithm\n\n`dout_0 = din[sel]`, or 0 when `sel >= N`.\n\n## Example 1: Three inputs, with an out-of-range index\n\nParameters: numInputs = 3.\n\n| sel | din_0 | din_1 | din_2 | y |\n| --- | --- | --- | --- | --- |\n| 0 | 10 | 20 | 30 | 10 |\n| 1 | 10 | 20 | 30 | 20 |\n| 2 | 10 | 20 | 30 | 30 |\n| 3 | 10 | 20 | 30 | 0 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Mux 2](/flow/reference/primitives/mux2/)"
+}

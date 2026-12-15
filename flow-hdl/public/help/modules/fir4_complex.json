@@ -1,0 +1,64 @@
+{
+ "id": "fir4_complex",
+ "kind": "module",
+ "title": "8-tap complex FIR (hand built)",
+ "summary": "Eight-tap complex FIR drawn by hand from primitives.",
+ "library": "Examples",
+ "generator": null,
+ "overview": "A hand-built Parks-McClellan lowpass for I/Q data (multipliers, delays and an adder tree). Compare it with the generated **FIR filter** module.",
+ "how": "Each tap multiplies a delayed sample by a Q12 coefficient; the products are summed in a tree and shifted.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "x_in",
+   "direction": "input",
+   "type": "signed complex integer, 16 bits"
+  },
+  {
+   "name": "y_out",
+   "direction": "output",
+   "type": "signed complex integer, 35 bits"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "constant",
+   "count": 8,
+   "title": "Constant"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 8,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "adder",
+   "count": 7,
+   "title": "Adder"
+  },
+  {
+   "primitive": "delay",
+   "count": 7,
+   "title": "Delay"
+  },
+  {
+   "primitive": "bitShiftRight",
+   "count": 1,
+   "title": "Bit Shift Right"
+  }
+ ],
+ "script": "import numpy as np\n\nN_FFT = 128\nN_SETTLE = 20\nN_SIM = N_SETTLE + N_FFT\nSCALE = 32767\nBIN_IN = 12     # in-band:  F = 12/128 = 0.094 fs (passband)\nBIN_STOP = 35   # stop-band: F = 35/128 = 0.273 fs (above 0.20 fs cutoff)\nH_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\nQ = 12\n\nt = np.arange(N_SIM)\nsig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\nsig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\n\ninputs = {\n    \"x_in_re\": sig_re.tolist(),\n    \"x_in_im\": sig_im.tolist(),\n}\n\ndef verify(outputs, metadata):\n    import numpy as np\n    N_FFT = 128\n    N_SETTLE = 20\n    SCALE = 32767\n    BIN_IN = 12\n    BIN_STOP = 35\n    H_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\n    Q = 12\n    N_SIM = N_SETTLE + N_FFT\n\n    y_re = np.array(outputs[\"y_out_re\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n    y_im = np.array(outputs[\"y_out_im\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n\n    t = np.arange(N_SIM)\n    sig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    sig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    x_cplx = (sig_re + 1j * sig_im)[N_SETTLE:N_SETTLE + N_FFT]\n    y_cplx = y_re + 1j * y_im\n\n    Y = np.fft.fftshift(np.fft.fft(y_cplx))\n    X = np.fft.fftshift(np.fft.fft(x_cplx))\n    ref = N_FFT * SCALE\n    Y_db = 20 * np.log10(np.abs(Y) / ref + 1e-12)\n    X_db = 20 * np.log10(np.abs(X) / ref + 1e-12)\n\n    h_q = np.array(H_INT) / 2**Q\n    H_db = np.fft.fftshift(20 * np.log10(np.abs(np.fft.fft(h_q, n=N_FFT)) + 1e-10))\n\n    freq = np.fft.fftshift(np.fft.fftfreq(N_FFT))\n    xrange = [float(freq[0]), float(freq[-1])]\n\n    in_idx  = (BIN_IN   + N_FFT // 2) % N_FFT\n    stp_idx = (BIN_STOP + N_FFT // 2) % N_FFT\n    atten = X_db[stp_idx] - Y_db[stp_idx]\n    assert atten > 8, f\"Stop-band attenuation only {atten:.1f} dB (need > 8 dB)\"\n    assert Y_db[in_idx] > -6, f\"In-band tone attenuated too much: {Y_db[in_idx]:.1f} dBFS\"\n\n    return {\"plots\": [{\n        \"type\": \"stem\",\n        \"title\": \"Two-Tone FFT (rectangular window)\",\n        \"xlabel\": \"Frequency (normalised fs)\",\n        \"ylabel\": \"dBFS\",\n        \"xrange\": xrange,\n        \"series\": [\n            {\"label\": \"Input\",  \"data\": X_db.tolist(), \"color\": \"#4a5568\"},\n            {\"label\": \"Output\", \"data\": Y_db.tolist(), \"color\": \"#00e5ff\"},\n            {\"label\": \"H(f)\",   \"data\": H_db.tolist(), \"color\": \"#f59e0b\", \"seriesType\": \"line\"},\n        ]\n    }]}\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  }
+ ],
+ "docsPath": "reference/modules/fir4_complex/",
+ "markdown": "A hand-built Parks-McClellan lowpass for I/Q data (multipliers, delays and an adder tree). Compare it with the generated **FIR filter** module.\n\n**Library:** Examples  \n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x_in` | input | signed complex integer, 16 bits |\n| `y_out` | output | signed complex integer, 35 bits |\n\n## How it works\n\nEach tap multiplies a delayed sample by a Q12 coefficient; the products are summed in a tree and shifted.\n\n## Built from\n\n31 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Constant](/flow/reference/primitives/constant/) | 8 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 8 |\n| [Adder](/flow/reference/primitives/adder/) | 7 |\n| [Delay](/flow/reference/primitives/delay/) | 7 |\n| [Bit Shift Right](/flow/reference/primitives/bitshiftright/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\nimport numpy as np\n\nN_FFT = 128\nN_SETTLE = 20\nN_SIM = N_SETTLE + N_FFT\nSCALE = 32767\nBIN_IN = 12     # in-band:  F = 12/128 = 0.094 fs (passband)\nBIN_STOP = 35   # stop-band: F = 35/128 = 0.273 fs (above 0.20 fs cutoff)\nH_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\nQ = 12\n\nt = np.arange(N_SIM)\nsig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\nsig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                          + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767)\n\ninputs = {\n    \"x_in_re\": sig_re.tolist(),\n    \"x_in_im\": sig_im.tolist(),\n}\n\ndef verify(outputs, metadata):\n    import numpy as np\n    N_FFT = 128\n    N_SETTLE = 20\n    SCALE = 32767\n    BIN_IN = 12\n    BIN_STOP = 35\n    H_INT = [-322, 380, 819, 1171, 1171, 819, 380, -322]\n    Q = 12\n    N_SIM = N_SETTLE + N_FFT\n\n    y_re = np.array(outputs[\"y_out_re\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n    y_im = np.array(outputs[\"y_out_im\"][N_SETTLE:N_SETTLE + N_FFT], dtype=float)\n\n    t = np.arange(N_SIM)\n    sig_re = np.clip((SCALE * (np.cos(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.cos(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    sig_im = np.clip((SCALE * (np.sin(2*np.pi*BIN_IN/N_FFT * t)\n                              + np.sin(2*np.pi*BIN_STOP/N_FFT * t))).astype(int), -32768, 32767).astype(float)\n    x_cplx = (sig_re + 1j * sig_im)[N_SETTLE:N_SETTLE + N_FFT]\n    y_cplx = y_re + 1j * y_im\n\n    Y = np.fft.fftshift(np.fft.fft(y_cplx))\n    X = np.fft.fftshift(np.fft.fft(x_cplx))\n    ref = N_FFT * SCALE\n    Y_db = 20 * np.log10(np.abs(Y) / ref + 1e-12)\n    X_db = 20 * np.log10(np.abs(X) / ref + 1e-12)\n\n    h_q = np.array(H_INT) / 2**Q\n    H_db = np.fft.fftshift(20 * np.log10(np.abs(np.fft.fft(h_q, n=N_FFT)) + 1e-10))\n\n    freq = np.fft.fftshift(np.fft.fftfreq(N_FFT))\n    xrange = [float(freq[0]), float(freq[-1])]\n\n    in_idx  = (BIN_IN   + N_FFT // 2) % N_FFT\n    stp_idx = (BIN_STOP + N_FFT // 2) % N_FFT\n    atten = X_db[stp_idx] - Y_db[stp_idx]\n    assert atten > 8, f\"Stop-band attenuation only {atten:.1f} dB (need > 8 dB)\"\n    assert Y_db[in_idx] > -6, f\"In-band tone attenuated too much: {Y_db[in_idx]:.1f} dBFS\"\n\n    return {\"plots\": [{\n        \"type\": \"stem\",\n        \"title\": \"Two-Tone FFT (rectangular window)\",\n        \"xlabel\": \"Frequency (normalised fs)\",\n        \"ylabel\": \"dBFS\",\n        \"xrange\": xrange,\n        \"series\": [\n            {\"label\": \"Input\",  \"data\": X_db.tolist(), \"color\": \"#4a5568\"},\n            {\"label\": \"Output\", \"data\": Y_db.tolist(), \"color\": \"#00e5ff\"},\n            {\"label\": \"H(f)\",   \"data\": H_db.tolist(), \"color\": \"#f59e0b\", \"seriesType\": \"line\"},\n        ]\n    }]}\n```\n\n## See also\n\n[FIR filter](/flow/reference/modules/fir_filter/)"
+}

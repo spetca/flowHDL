@@ -1,0 +1,88 @@
+{
+ "id": "bitShiftRight",
+ "kind": "primitive",
+ "title": "Bit Shift Right",
+ "summary": "Shift bits toward the least significant end.",
+ "library": "Bit operations",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Divides by a power of two. With **Arithmetic** enabled and a **signed** input the sign bit is replicated (rounding toward negative infinity); otherwise zeros are shifted in.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Shifted value."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "amount",
+   "type": "integer",
+   "default": "1",
+   "valid": "0 to 511",
+   "description": "Number of bits to shift right"
+  },
+  {
+   "name": "arithmetic",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Sign-extending arithmetic shift (vs logical)"
+  }
+ ],
+ "algorithm": "Logical: `dout_0 = din_0 >> Amount` filling with 0. Arithmetic (signed input): fills with the sign bit.",
+ "dataTypes": "",
+ "notes": [
+  "An unsigned value has no sign bit, so **Arithmetic is ignored for unsigned inputs** and the shift is logical."
+ ],
+ "examples": [
+  {
+   "title": "Logical versus arithmetic, signed input, shift by 2",
+   "parameters": {},
+   "headers": [
+    "din_0",
+    "logical",
+    "arithmetic"
+   ],
+   "rows": [
+    [
+     "64",
+     "16",
+     "16"
+    ],
+    [
+     "-64",
+     "48",
+     "-16"
+    ],
+    [
+     "-1",
+     "63",
+     "-1"
+    ],
+    [
+     "100",
+     "25",
+     "25"
+    ]
+   ],
+   "note": "Logical shifts treat the bits as unsigned, so `-64` becomes a large positive number."
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "bitShiftLeft",
+   "title": "Bit Shift Left"
+  }
+ ],
+ "docsPath": "reference/primitives/bitshiftright/",
+ "markdown": "Divides by a power of two. With **Arithmetic** enabled and a **signed** input the sign bit is replicated (rounding toward negative infinity); otherwise zeros are shifted in.\n\n**Library:** Bit operations  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Shifted value. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `amount` | integer | `1` | 0 to 511 | Number of bits to shift right |\n| `arithmetic` | boolean | `False` |  | Sign-extending arithmetic shift (vs logical) |\n\n## Algorithm\n\nLogical: `dout_0 = din_0 >> Amount` filling with 0. Arithmetic (signed input): fills with the sign bit.\n\n## Notes\n\n- An unsigned value has no sign bit, so **Arithmetic is ignored for unsigned inputs** and the shift is logical.\n\n## Example 1: Logical versus arithmetic, signed input, shift by 2\n\n| din_0 | logical | arithmetic |\n| --- | --- | --- |\n| 64 | 16 | 16 |\n| -64 | 48 | -16 |\n| -1 | 63 | -1 |\n| 100 | 25 | 25 |\n\nLogical shifts treat the bits as unsigned, so `-64` becomes a large positive number.\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Bit Shift Left](/flow/reference/primitives/bitshiftleft/)"
+}

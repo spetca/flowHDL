@@ -1,0 +1,126 @@
+{
+ "id": "booth_multiplier",
+ "kind": "module",
+ "title": "Booth multiplier",
+ "summary": "Radix-4 modified Booth multiplier.",
+ "library": "Arithmetic",
+ "generator": "flow.booth_multiplier",
+ "overview": "A multiplier that looks at three multiplier bits at a time and adds 0, plus or minus the multiplicand, or plus or minus twice it, so it needs about half as many partial products as shift-and-add. Exact for signed or unsigned operands.",
+ "how": "Table 3.4 of the book: the triplet (b2, b1, b0) selects the action; partial products are shifted by two bits each and added in a tree.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "exact integer product",
+  "book Table 3.4"
+ ],
+ "ports": [
+  {
+   "name": "multiplier",
+   "direction": "input",
+   "type": "signed integer, 8 bits"
+  },
+  {
+   "name": "multiplicand",
+   "direction": "input",
+   "type": "signed integer, 8 bits"
+  },
+  {
+   "name": "product",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "multiplierBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "multiplicandBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "signed",
+   "bundled": true,
+   "default": true,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 25,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 24,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 16,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "mux2",
+   "count": 12,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 8,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 7,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "constant",
+   "count": 5,
+   "title": "Constant"
+  },
+  {
+   "primitive": "logicalOr",
+   "count": 4,
+   "title": "Logical Or"
+  },
+  {
+   "primitive": "logicalXor",
+   "count": 4,
+   "title": "Logical Xor"
+  },
+  {
+   "primitive": "negate",
+   "count": 4,
+   "title": "Negate"
+  },
+  {
+   "primitive": "adder",
+   "count": 3,
+   "title": "Adder"
+  }
+ ],
+ "script": "# flow:script-v1\n# Radix-4 modified Booth multiplier (book Table 3.4): each overlapping bit triplet of the multiplier picks 0, +-MD or\n# +-2MD, so an 8-bit multiplier needs four partial products instead of eight. Checked on random pairs plus the extremes\n# (the unit tests check every pair of small widths).\nimport numpy as np\n\nrng = np.random.default_rng(3)\npairs = np.concatenate([rng.integers(-128, 128, (500, 2)), [(-128, -128), (-128, 127), (127, -128), (127, 127), (0, -128), (1, -1)]])\nrun = sim.simulate({'multiplier': pairs[:, 0], 'multiplicand': pairs[:, 1]}, units='raw')\nproduct = np.array(run['product'].raw_real)\nassert (product == pairs[:, 0] * pairs[:, 1]).all()\nplot({'product': product[:200].astype(float)}, x=np.arange(200).astype(float), title='Booth product (first 200 pairs)', xlabel='Pair', ylabel='Product')\nprint('Passed: %d signed products exact.' % len(pairs))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "csd_multiplier",
+   "title": "Constant multiplier (CSD)"
+  },
+  {
+   "kind": "module",
+   "id": "carry_save_adder",
+   "title": "Carry-save adder"
+  }
+ ],
+ "docsPath": "reference/modules/booth_multiplier/",
+ "markdown": "A multiplier that looks at three multiplier bits at a time and adds 0, plus or minus the multiplicand, or plus or minus twice it, so it needs about half as many partial products as shift-and-add. Exact for signed or unsigned operands.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.booth_multiplier`\n\n**Verified against:** exact integer product; book Table 3.4\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `multiplier` | input | signed integer, 8 bits |\n| `multiplicand` | input | signed integer, 8 bits |\n| `product` | output | signed integer, 16 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `multiplierBits` | `8` | `8` | 2 to 32 |\n| `multiplicandBits` | `8` | `8` | 2 to 32 |\n| `signed` | `True` | `True` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `partialProducts` | `4` |\n| `schoolbookPartialProducts` | `8` |\n| `outputBits` | `16` |\n| `latency` | `0` |\n| `nodeCount` | `115` |\n\n## How it works\n\nTable 3.4 of the book: the triplet (b2, b1, b0) selects the action; partial products are shifted by two bits each and added in a tree.\n\n## Built from\n\n112 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 25 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 24 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 16 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 12 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 8 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 7 |\n| [Constant](/flow/reference/primitives/constant/) | 5 |\n| [Logical Or](/flow/reference/primitives/logicalor/) | 4 |\n| [Logical Xor](/flow/reference/primitives/logicalxor/) | 4 |\n| [Negate](/flow/reference/primitives/negate/) | 4 |\n| [Adder](/flow/reference/primitives/adder/) | 3 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Radix-4 modified Booth multiplier (book Table 3.4): each overlapping bit triplet of the multiplier picks 0, +-MD or\n# +-2MD, so an 8-bit multiplier needs four partial products instead of eight. Checked on random pairs plus the extremes\n# (the unit tests check every pair of small widths).\nimport numpy as np\n\nrng = np.random.default_rng(3)\npairs = np.concatenate([rng.integers(-128, 128, (500, 2)), [(-128, -128), (-128, 127), (127, -128), (127, 127), (0, -128), (1, -1)]])\nrun = sim.simulate({'multiplier': pairs[:, 0], 'multiplicand': pairs[:, 1]}, units='raw')\nproduct = np.array(run['product'].raw_real)\nassert (product == pairs[:, 0] * pairs[:, 1]).all()\nplot({'product': product[:200].astype(float)}, x=np.arange(200).astype(float), title='Booth product (first 200 pairs)', xlabel='Pair', ylabel='Product')\nprint('Passed: %d signed products exact.' % len(pairs))\n```\n\n## See also\n\n[Constant multiplier (CSD)](/flow/reference/modules/csd_multiplier/), [Carry-save adder](/flow/reference/modules/carry_save_adder/)"
+}

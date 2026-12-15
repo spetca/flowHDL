@@ -1,0 +1,56 @@
+{
+ "id": "nco",
+ "kind": "primitive",
+ "title": "NCO",
+ "summary": "Single-block NCO (superseded by the NCO modules).",
+ "library": "Legacy and experimental",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "A one-block numerically controlled oscillator. Prefer the **NCO**, **DDS synthesizer** and **waveform generator** modules.",
+ "ports": [
+  {
+   "name": "(see parameters)",
+   "direction": "in",
+   "description": "Phase increment in; sine and cosine out."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "accum_width",
+   "type": "integer",
+   "default": "32",
+   "valid": "8 to 64",
+   "description": "Phase accumulator bit width. Frequency resolution = f_clk / 2^accum_width"
+  },
+  {
+   "name": "lut_size",
+   "type": "integer",
+   "default": "10",
+   "valid": "4 to 16",
+   "description": "Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 \u2192 256-entry quarter-wave"
+  },
+  {
+   "name": "output_width",
+   "type": "integer",
+   "default": "16",
+   "valid": "4 to 32",
+   "description": "Amplitude bit width of sin/cos outputs (signed). Also sets LUT word width."
+  },
+  {
+   "name": "phase_trunc",
+   "type": "integer",
+   "default": "0",
+   "valid": "0 to 32",
+   "description": "LSBs to drop from accumulator before LUT lookup (phase dither guard). Default 0 uses top lut_size bits of accumulator directly."
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [],
+ "docsPath": "reference/primitives/nco/",
+ "markdown": "A one-block numerically controlled oscillator. Prefer the **NCO**, **DDS synthesizer** and **waveform generator** modules.\n\n**Library:** Legacy and experimental  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Phase increment in; sine and cosine out. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `accum_width` | integer | `32` | 8 to 64 | Phase accumulator bit width. Frequency resolution = f_clk / 2^accum_width |\n| `lut_size` | integer | `10` | 4 to 16 | Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 \u2192 256-entry quarter-wave |\n| `output_width` | integer | `16` | 4 to 32 | Amplitude bit width of sin/cos outputs (signed). Also sets LUT word width. |\n| `phase_trunc` | integer | `0` | 0 to 32 | LSBs to drop from accumulator before LUT lookup (phase dither guard). Default 0 uses top lut_size bits of accumulator directly. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above."
+}

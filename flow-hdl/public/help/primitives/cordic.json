@@ -1,0 +1,42 @@
+{
+ "id": "cordic",
+ "kind": "primitive",
+ "title": "CORDIC",
+ "summary": "Placeholder (not implemented).",
+ "library": "Legacy and experimental",
+ "status": "experimental",
+ "statusText": "Experimental: placeholder, rejected by the compiler.",
+ "timing": "latency set by external logic; initiation interval set by external logic",
+ "description": "This block is a placeholder and **cannot be simulated or exported**. Use the **CORDIC rotator** module.",
+ "ports": [
+  {
+   "name": "(placeholder)",
+   "direction": "in",
+   "description": "Not implemented."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "iterations",
+   "type": "integer",
+   "default": "12",
+   "valid": "1 to 64",
+   "description": "Number of CORDIC iterations"
+  },
+  {
+   "name": "mode",
+   "type": "enum",
+   "default": "rotation",
+   "valid": "rotation / vectoring",
+   "description": "CORDIC Mode (Rotation/Vectoring)"
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [],
+ "docsPath": "reference/primitives/cordic/",
+ "markdown": "This block is a placeholder and **cannot be simulated or exported**. Use the **CORDIC rotator** module.\n\n**Library:** Legacy and experimental  \n**Status:** Experimental: placeholder, rejected by the compiler.  \n**Timing:** latency set by external logic; initiation interval set by external logic\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(placeholder)` | in | Not implemented. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `iterations` | integer | `12` | 1 to 64 | Number of CORDIC iterations |\n| `mode` | enum | `rotation` | `rotation` / `vectoring` | CORDIC Mode (Rotation/Vectoring) |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above."
+}

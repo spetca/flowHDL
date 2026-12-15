@@ -1,0 +1,95 @@
+{
+ "id": "bcd_converter",
+ "kind": "module",
+ "title": "Binary to BCD",
+ "summary": "Binary to binary-coded decimal.",
+ "library": "Arithmetic",
+ "generator": "flow.number_code",
+ "overview": "Converts a binary number to decimal digits by double dabble: add 3 to any digit that is 5 or more, then shift everything left one bit. Other modes of the same block convert Gray code, sign-magnitude, one's complement, and the two decimal codes of Table 3.1.",
+ "how": "One adjust-and-shift step per input bit.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "book Table 3.1",
+  "exhaustive reference conversion"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "unsigned integer, 12 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "mode",
+   "bundled": "binary_to_bcd",
+   "default": "binary_to_gray",
+   "valid": "binary_to_gray / gray_to_binary / twos_to_sign_magnitude / sign_magnitude_to_twos / twos_to_ones / ones_to_twos / binary_to_bcd / bcd_to_binary / digit_to_2421 / digit_to_decimal_gray"
+  },
+  {
+   "name": "width",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 72,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 48,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 25,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "adder",
+   "count": 24,
+   "title": "Adder"
+  },
+  {
+   "primitive": "compare",
+   "count": 24,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 24,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "mux2",
+   "count": 24,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  }
+ ],
+ "script": "# flow:script-v1\n# Binary to BCD by the double-dabble (shift-and-add-3) algorithm: add 3 to any digit of 5 or more, then shift. Eight-bit\n# input, three BCD digits out. Every output nibble reads as a decimal digit.\nimport numpy as np\n\nx = np.arange(256)\nrun = sim.simulate({'x': x}, units='raw')\nbcd = np.array(run['y'].raw_real)\nassert (bcd == np.array([int(str(v).zfill(3), 16) for v in x])).all()\nassert all(int(format(b, 'x')) == v for b, v in zip(bcd, x))\nplot({'BCD (as hex)': bcd.astype(float)}, x=x.astype(float), title='Binary to BCD', xlabel='Binary value', ylabel='BCD word')\nprint('Passed: all 256 inputs convert to the right decimal digits.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "divider_restoring",
+   "title": "Divider"
+  }
+ ],
+ "docsPath": "reference/modules/bcd_converter/",
+ "markdown": "Converts a binary number to decimal digits by double dabble: add 3 to any digit that is 5 or more, then shift everything left one bit. Other modes of the same block convert Gray code, sign-magnitude, one's complement, and the two decimal codes of Table 3.1.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.number_code`\n\n**Verified against:** book Table 3.1; exhaustive reference conversion\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | unsigned integer, 8 bits |\n| `y` | output | unsigned integer, 12 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `mode` | `binary_to_bcd` | `binary_to_gray` | `binary_to_gray` / `gray_to_binary` / `twos_to_sign_magnitude` / `sign_magnitude_to_twos` / `twos_to_ones` / `ones_to_twos` / `binary_to_bcd` / `bcd_to_binary` / `digit_to_2421` / `digit_to_decimal_gray` |\n| `width` | `8` | `8` | 2 to 32 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `mode` | `binary_to_bcd` |\n| `inputBits` | `8` |\n| `outputBits` | `12` |\n| `nodeCount` | `246` |\n\n## How it works\n\nOne adjust-and-shift step per input bit.\n\n## Built from\n\n244 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 72 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 48 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 25 |\n| [Adder](/flow/reference/primitives/adder/) | 24 |\n| [Compare](/flow/reference/primitives/compare/) | 24 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 24 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 24 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Binary to BCD by the double-dabble (shift-and-add-3) algorithm: add 3 to any digit of 5 or more, then shift. Eight-bit\n# input, three BCD digits out. Every output nibble reads as a decimal digit.\nimport numpy as np\n\nx = np.arange(256)\nrun = sim.simulate({'x': x}, units='raw')\nbcd = np.array(run['y'].raw_real)\nassert (bcd == np.array([int(str(v).zfill(3), 16) for v in x])).all()\nassert all(int(format(b, 'x')) == v for b, v in zip(bcd, x))\nplot({'BCD (as hex)': bcd.astype(float)}, x=x.astype(float), title='Binary to BCD', xlabel='Binary value', ylabel='BCD word')\nprint('Passed: all 256 inputs convert to the right decimal digits.')\n```\n\n## See also\n\n[Divider](/flow/reference/modules/divider_restoring/)"
+}

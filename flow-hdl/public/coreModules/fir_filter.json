@@ -1,0 +1,2446 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "fir_filter",
+  "name": "fir_filter",
+  "description": "Configurable inspectable fixed-point FIR",
+  "icon": "FIR",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "x",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "history_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "history_1",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "history_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "history_2",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "split_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 180
+        },
+        "data": {
+          "id": "complexToRealImag",
+          "name": "split_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "complexToRealImag",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "dout_1",
+              "name": "dout_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "complexToRealImag",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "split_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 180
+        },
+        "data": {
+          "id": "complexToRealImag",
+          "name": "split_1",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "complexToRealImag",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "dout_1",
+              "name": "dout_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "complexToRealImag",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "split_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 180
+        },
+        "data": {
+          "id": "complexToRealImag",
+          "name": "split_2",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "complexToRealImag",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "dout_1",
+              "name": "dout_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "complexToRealImag",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "coefficient_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 360
+        },
+        "data": {
+          "id": "constant",
+          "name": "coefficient_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 16384
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "coefficient_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 360
+        },
+        "data": {
+          "id": "constant",
+          "name": "coefficient_1",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 32768
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_pair_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 540
+        },
+        "data": {
+          "id": "adder",
+          "name": "i_pair_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 17,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_product_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 900
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "i_product_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 17,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 35,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 35,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_product_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 900
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "i_product_1",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 34,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 34,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_sum_0_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 1260
+        },
+        "data": {
+          "id": "adder",
+          "name": "i_sum_0_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 35,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 35,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 34,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 34,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 36,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 36,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_quantize",
+        "type": "defaultNode",
+        "position": {
+          "x": 1020,
+          "y": 540
+        },
+        "data": {
+          "id": "quantize",
+          "name": "i_quantize",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 36,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 36,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "nearest_even"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "i_output_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1320,
+          "y": 540
+        },
+        "data": {
+          "id": "delay",
+          "name": "i_output_pipe",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "q_pair_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 2000
+        },
+        "data": {
+          "id": "adder",
+          "name": "q_pair_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 17,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "q_product_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 2360
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "q_product_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 17,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 35,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 35,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "q_product_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 2360
+        },
+        "data": {
+          "id": "multiplier",
+          "name": "q_product_1",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "multiplier",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 18,
+              "fractionBits": 16,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 34,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 34,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "multiplier",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "q_sum_0_0",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 2720
+        },
+        "data": {
+          "id": "adder",
+          "name": "q_sum_0_0",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 35,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 35,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 34,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 34,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 36,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 36,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "adder",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "q_quantize",
+        "type": "defaultNode",
+        "position": {
+          "x": 1020,
+          "y": 2000
+        },
+        "data": {
+          "id": "quantize",
+          "name": "q_quantize",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 36,
+              "fractionBits": 31,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 36,
+                    "fractionWidth": 31
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "nearest_even"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "q_output_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1320,
+          "y": 2000
+        },
+        "data": {
+          "id": "delay",
+          "name": "q_output_pipe",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "combine",
+        "type": "defaultNode",
+        "position": {
+          "x": 1620,
+          "y": 700
+        },
+        "data": {
+          "id": "realImagToComplex",
+          "name": "combine",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "realImagToComplex",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "realImagToComplex",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 1920,
+          "y": 700
+        },
+        "data": {
+          "id": "outPort",
+          "name": "y",
+          "type": "defaultNode",
+          "description": "Generated FIR stage",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "x_dout_0__history_1_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "history_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "history_1_dout_0__history_2_0",
+        "type": "default",
+        "source": "history_1",
+        "sourceHandle": "dout_0",
+        "target": "history_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "x_dout_0__split_0_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "split_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "history_1_dout_0__split_1_0",
+        "type": "default",
+        "source": "history_1",
+        "sourceHandle": "dout_0",
+        "target": "split_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "history_2_dout_0__split_2_0",
+        "type": "default",
+        "source": "history_2",
+        "sourceHandle": "dout_0",
+        "target": "split_2",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "split_0_dout_0__i_pair_0_0",
+        "type": "default",
+        "source": "split_0",
+        "sourceHandle": "dout_0",
+        "target": "i_pair_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "split_2_dout_0__i_pair_0_1",
+        "type": "default",
+        "source": "split_2",
+        "sourceHandle": "dout_0",
+        "target": "i_pair_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "i_pair_0_dout_0__i_product_0_0",
+        "type": "default",
+        "source": "i_pair_0",
+        "sourceHandle": "dout_0",
+        "target": "i_product_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "coefficient_0_dout_0__i_product_0_1",
+        "type": "default",
+        "source": "coefficient_0",
+        "sourceHandle": "dout_0",
+        "target": "i_product_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "split_1_dout_0__i_product_1_0",
+        "type": "default",
+        "source": "split_1",
+        "sourceHandle": "dout_0",
+        "target": "i_product_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "coefficient_1_dout_0__i_product_1_1",
+        "type": "default",
+        "source": "coefficient_1",
+        "sourceHandle": "dout_0",
+        "target": "i_product_1",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "i_product_0_dout_0__i_sum_0_0_0",
+        "type": "default",
+        "source": "i_product_0",
+        "sourceHandle": "dout_0",
+        "target": "i_sum_0_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "i_product_1_dout_0__i_sum_0_0_1",
+        "type": "default",
+        "source": "i_product_1",
+        "sourceHandle": "dout_0",
+        "target": "i_sum_0_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "i_sum_0_0_dout_0__i_quantize_0",
+        "type": "default",
+        "source": "i_sum_0_0",
+        "sourceHandle": "dout_0",
+        "target": "i_quantize",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "i_quantize_dout_0__i_output_pipe_0",
+        "type": "default",
+        "source": "i_quantize",
+        "sourceHandle": "dout_0",
+        "target": "i_output_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "split_0_dout_1__q_pair_0_0",
+        "type": "default",
+        "source": "split_0",
+        "sourceHandle": "dout_1",
+        "target": "q_pair_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "split_2_dout_1__q_pair_0_1",
+        "type": "default",
+        "source": "split_2",
+        "sourceHandle": "dout_1",
+        "target": "q_pair_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "q_pair_0_dout_0__q_product_0_0",
+        "type": "default",
+        "source": "q_pair_0",
+        "sourceHandle": "dout_0",
+        "target": "q_product_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "coefficient_0_dout_0__q_product_0_1",
+        "type": "default",
+        "source": "coefficient_0",
+        "sourceHandle": "dout_0",
+        "target": "q_product_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "split_1_dout_1__q_product_1_0",
+        "type": "default",
+        "source": "split_1",
+        "sourceHandle": "dout_1",
+        "target": "q_product_1",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "coefficient_1_dout_0__q_product_1_1",
+        "type": "default",
+        "source": "coefficient_1",
+        "sourceHandle": "dout_0",
+        "target": "q_product_1",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "q_product_0_dout_0__q_sum_0_0_0",
+        "type": "default",
+        "source": "q_product_0",
+        "sourceHandle": "dout_0",
+        "target": "q_sum_0_0",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "q_product_1_dout_0__q_sum_0_0_1",
+        "type": "default",
+        "source": "q_product_1",
+        "sourceHandle": "dout_0",
+        "target": "q_sum_0_0",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "q_sum_0_0_dout_0__q_quantize_0",
+        "type": "default",
+        "source": "q_sum_0_0",
+        "sourceHandle": "dout_0",
+        "target": "q_quantize",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "q_quantize_dout_0__q_output_pipe_0",
+        "type": "default",
+        "source": "q_quantize",
+        "sourceHandle": "dout_0",
+        "target": "q_output_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "i_output_pipe_dout_0__combine_0",
+        "type": "default",
+        "source": "i_output_pipe",
+        "sourceHandle": "dout_0",
+        "target": "combine",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "q_output_pipe_dout_0__combine_1",
+        "type": "default",
+        "source": "q_output_pipe",
+        "sourceHandle": "dout_0",
+        "target": "combine",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "combine_dout_0__y_0",
+        "type": "default",
+        "source": "combine",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.fir",
+    "state": "linked",
+    "revision": "sha256:244cbd024bcad6782119c783dc7a60b63c595810d08f39d2964d7251d8e75eff",
+    "generator": {
+      "id": "flow.fir",
+      "version": "1.0.0",
+      "parameters": {
+        "coefficients": "0.25,0.5,0.25",
+        "coefficientWidth": 18,
+        "coefficientFractionBits": 16,
+        "width": 16,
+        "fractionBits": 15,
+        "complexInput": true,
+        "outputWidth": 16,
+        "outputFractionBits": 15,
+        "preAddRegisters": 0,
+        "productRegisters": 0,
+        "sumRegisters": 0,
+        "outputRegisters": 1,
+        "rounding": "nearest_even",
+        "overflow": "saturate"
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+ "id": "waveform_generator",
+ "kind": "module",
+ "title": "Waveform generator",
+ "summary": "NCO with sine, cosine, square and sawtooth outputs and a clock enable.",
+ "library": "Oscillators and phase",
+ "generator": "flow.waveform_generator",
+ "overview": "A numerically controlled oscillator that produces four waveforms at once. A clock enable pauses everything: when `en` is low the accumulator and every output hold. Verified bit for bit against the OpenCores `waveform_gen`.",
+ "how": "A 32-bit phase accumulator advances by `phase_inc` while `en` is high. The top 12 bits address two full-wave ROMs (sine and cosine). Square is full-scale positive for the first half of the cycle and negative for the second; sawtooth is the raw 12-bit address.",
+ "stages": [],
+ "notes": [],
+ "timing": "Outputs advance one enabled edge after the accumulator sampled the phase.",
+ "verifiedAgainst": [
+  "OpenCores waveform_gen (VHDL, oracle)"
+ ],
+ "ports": [
+  {
+   "name": "en",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "phase_inc",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "sine",
+   "direction": "output",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "cosine",
+   "direction": "output",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "square",
+   "direction": "output",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "sawtooth",
+   "direction": "output",
+   "type": "unsigned integer, 12 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "accumulatorWidth",
+   "bundled": 32,
+   "default": 32,
+   "valid": "4 to 48"
+  },
+  {
+   "name": "tableBits",
+   "bundled": 12,
+   "default": 12,
+   "valid": "3 to 14"
+  },
+  {
+   "name": "amplitudeWidth",
+   "bundled": 12,
+   "default": 12,
+   "valid": "3 to 18"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 2,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "rom",
+   "count": 2,
+   "title": "ROM"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "delay",
+   "count": 1,
+   "title": "Delay"
+  },
+  {
+   "primitive": "mux2",
+   "count": 1,
+   "title": "Mux 2"
+  }
+ ],
+ "script": "# flow:script-v1\n# NCO waveform generator: a 32-bit phase accumulator with a clock enable drives full-wave sine and\n# cosine ROMs plus square and sawtooth outputs. Everything is checked against NumPy, including holds.\nimport numpy as np\n\nACC_BITS, TABLE_BITS, AMPL_BITS = 32, 12, 12\nPEAK = 2 ** (AMPL_BITS - 1) - 1\nSIZE = 2 ** TABLE_BITS\nrng = np.random.default_rng(3)\n\nn = 600\nincrement = np.full(n, int(round(0.013 * 2 ** ACC_BITS)))      # 0.013 cycles per enabled clock\nenable = (rng.random(n) < 0.75).astype(int)\nenable[0] = 1\nenable[200:240] = 0                                              # a long hold: every output must freeze\nrun = sim.simulate({'en': enable, 'phase_inc': increment}, units='raw')\nsine, cosine = np.array(run['sine'].raw_real), np.array(run['cosine'].raw_real)\nsquare, saw = np.array(run['square'].raw_real), np.array(run['sawtooth'].raw_real)\n\n# Model: the accumulator advances on enabled edges; outputs capture the pre-edge address on those edges.\nphase, address, outputs = 0, 0, []\nstate = (0, 0, -2048, 0)\nfor k in range(n):\n    if enable[k]:\n        address = phase >> (ACC_BITS - TABLE_BITS)\n        theta = 2 * np.pi * address / SIZE\n        half = address >> (TABLE_BITS - 1)\n        state = (int(np.floor(PEAK * np.sin(theta) + 0.5)), int(np.floor(PEAK * np.cos(theta) + 0.5)),\n                 PEAK if half else -2 ** (AMPL_BITS - 1), address)\n        phase = (phase + int(increment[k])) % 2 ** ACC_BITS\n    outputs.append(state)\nexpected = np.array(outputs)\nassert sine.tolist() == expected[:, 0].tolist()\nassert cosine.tolist() == expected[:, 1].tolist()\nassert square.tolist() == expected[:, 2].tolist()\nassert saw.tolist() == expected[:, 3].tolist()\nassert len(set(sine[200:240].tolist())) == 1, 'outputs hold while en is low'\nassert np.abs(np.hypot(sine, cosine) - PEAK).max() < 2, 'sine and cosine stay on the unit circle'\n\nplot({'sine': sine.astype(float), 'cosine': cosine.astype(float)}, x=run.clock_edges, title='Quadrature outputs (gaps are enable holds)',\n     xlabel='Clock edge', ylabel='Amplitude')\nplot(cosine.astype(float), x=sine.astype(float), kind='scatter', title='Sine vs cosine')\nplot({'square': square.astype(float), 'sawtooth': saw.astype(float)}, x=run.clock_edges, title='Square and sawtooth',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: all four outputs match the model, including holds while disabled.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "dds_synthesizer",
+   "title": "DDS synthesizer"
+  },
+  {
+   "kind": "module",
+   "id": "quadrature_oscillator",
+   "title": "Quadrature oscillator"
+  }
+ ],
+ "docsPath": "reference/modules/waveform_generator/",
+ "markdown": "A numerically controlled oscillator that produces four waveforms at once. A clock enable pauses everything: when `en` is low the accumulator and every output hold. Verified bit for bit against the OpenCores `waveform_gen`.\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.waveform_generator`\n\n**Verified against:** OpenCores waveform_gen (VHDL, oracle)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `en` | input | unsigned integer, 1 bit |\n| `phase_inc` | input | unsigned integer, 32 bits |\n| `sine` | output | signed integer, 12 bits |\n| `cosine` | output | signed integer, 12 bits |\n| `square` | output | signed integer, 12 bits |\n| `sawtooth` | output | unsigned integer, 12 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `accumulatorWidth` | `32` | `32` | 4 to 48 |\n| `tableBits` | `12` | `12` | 3 to 14 |\n| `amplitudeWidth` | `12` | `12` | 3 to 18 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `1` |\n| `initiationInterval` | `1` |\n| `tableLength` | `4096` |\n| `amplitudeWidth` | `12` |\n| `nodeCount` | `15` |\n\n## How it works\n\nA 32-bit phase accumulator advances by `phase_inc` while `en` is high. The top 12 bits address two full-wave ROMs (sine and cosine). Square is full-scale positive for the first half of the cycle and negative for the second; sawtooth is the raw 12-bit address.\n\n## Timing\n\nOutputs advance one enabled edge after the accumulator sampled the phase.\n\n## Built from\n\n9 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 2 |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [ROM](/flow/reference/primitives/rom/) | 2 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Delay](/flow/reference/primitives/delay/) | 1 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# NCO waveform generator: a 32-bit phase accumulator with a clock enable drives full-wave sine and\n# cosine ROMs plus square and sawtooth outputs. Everything is checked against NumPy, including holds.\nimport numpy as np\n\nACC_BITS, TABLE_BITS, AMPL_BITS = 32, 12, 12\nPEAK = 2 ** (AMPL_BITS - 1) - 1\nSIZE = 2 ** TABLE_BITS\nrng = np.random.default_rng(3)\n\nn = 600\nincrement = np.full(n, int(round(0.013 * 2 ** ACC_BITS)))      # 0.013 cycles per enabled clock\nenable = (rng.random(n) < 0.75).astype(int)\nenable[0] = 1\nenable[200:240] = 0                                              # a long hold: every output must freeze\nrun = sim.simulate({'en': enable, 'phase_inc': increment}, units='raw')\nsine, cosine = np.array(run['sine'].raw_real), np.array(run['cosine'].raw_real)\nsquare, saw = np.array(run['square'].raw_real), np.array(run['sawtooth'].raw_real)\n\n# Model: the accumulator advances on enabled edges; outputs capture the pre-edge address on those edges.\nphase, address, outputs = 0, 0, []\nstate = (0, 0, -2048, 0)\nfor k in range(n):\n    if enable[k]:\n        address = phase >> (ACC_BITS - TABLE_BITS)\n        theta = 2 * np.pi * address / SIZE\n        half = address >> (TABLE_BITS - 1)\n        state = (int(np.floor(PEAK * np.sin(theta) + 0.5)), int(np.floor(PEAK * np.cos(theta) + 0.5)),\n                 PEAK if half else -2 ** (AMPL_BITS - 1), address)\n        phase = (phase + int(increment[k])) % 2 ** ACC_BITS\n    outputs.append(state)\nexpected = np.array(outputs)\nassert sine.tolist() == expected[:, 0].tolist()\nassert cosine.tolist() == expected[:, 1].tolist()\nassert square.tolist() == expected[:, 2].tolist()\nassert saw.tolist() == expected[:, 3].tolist()\nassert len(set(sine[200:240].tolist())) == 1, 'outputs hold while en is low'\nassert np.abs(np.hypot(sine, cosine) - PEAK).max() < 2, 'sine and cosine stay on the unit circle'\n\nplot({'sine': sine.astype(float), 'cosine': cosine.astype(float)}, x=run.clock_edges, title='Quadrature outputs (gaps are enable holds)',\n     xlabel='Clock edge', ylabel='Amplitude')\nplot(cosine.astype(float), x=sine.astype(float), kind='scatter', title='Sine vs cosine')\nplot({'square': square.astype(float), 'sawtooth': saw.astype(float)}, x=run.clock_edges, title='Square and sawtooth',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: all four outputs match the model, including holds while disabled.')\n```\n\n## See also\n\n[DDS synthesizer](/flow/reference/modules/dds_synthesizer/), [Quadrature oscillator](/flow/reference/modules/quadrature_oscillator/)"
+}

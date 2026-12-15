@@ -1,0 +1,108 @@
+{
+ "id": "nco_address",
+ "kind": "module",
+ "title": "NCO address decoder",
+ "summary": "Decode a phase into quarter-wave ROM addresses and sign flags.",
+ "library": "Oscillators and phase",
+ "generator": "flow.nco_address",
+ "overview": "The front half of *Phase to complex*: it only computes **addresses and signs**, with no ROM inside. Use it when you want to supply your own table (for example a different amplitude resolution or a shared ROM).",
+ "how": "Splits the phase into quadrant and offset, mirrors the offset in quadrants 2 and 4, and outputs a sine address, a cosine address and two sign flags, each delayed by the same number of registers so they stay aligned.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "phase",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "sin_addr",
+   "direction": "output",
+   "type": "unsigned integer, 9 bits"
+  },
+  {
+   "name": "cos_addr",
+   "direction": "output",
+   "type": "unsigned integer, 9 bits"
+  },
+  {
+   "name": "sin_negative",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "cos_negative",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "phaseWidth",
+   "bundled": 32,
+   "default": 32,
+   "valid": "4 to 128"
+  },
+  {
+   "name": "addressBits",
+   "bundled": 10,
+   "default": 10,
+   "valid": "4 to 16"
+  },
+  {
+   "name": "registers",
+   "bundled": 1,
+   "default": 1,
+   "valid": "0 to 8"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 4,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "delay",
+   "count": 4,
+   "title": "Delay"
+  },
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "mux2",
+   "count": 2,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 1,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "logicalXor",
+   "count": 1,
+   "title": "Logical Xor"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "",
+ "see": [
+  {
+   "kind": "module",
+   "id": "phase_to_complex",
+   "title": "Phase to complex"
+  }
+ ],
+ "docsPath": "reference/modules/nco_address/",
+ "markdown": "The front half of *Phase to complex*: it only computes **addresses and signs**, with no ROM inside. Use it when you want to supply your own table (for example a different amplitude resolution or a shared ROM).\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.nco_address`\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `phase` | input | unsigned integer, 32 bits |\n| `sin_addr` | output | unsigned integer, 9 bits |\n| `cos_addr` | output | unsigned integer, 9 bits |\n| `sin_negative` | output | unsigned integer, 1 bit |\n| `cos_negative` | output | unsigned integer, 1 bit |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `phaseWidth` | `32` | `32` | 4 to 128 |\n| `addressBits` | `10` | `10` | 4 to 16 |\n| `registers` | `1` | `1` | 0 to 8 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `1` |\n| `initiationInterval` | `1` |\n| `nodeCount` | `20` |\n| `quarterWaveDepth` | `257` |\n\n## How it works\n\nSplits the phase into quadrant and offset, mirrors the offset in quadrants 2 and 4, and outputs a sine address, a cosine address and two sign flags, each delayed by the same number of registers so they stay aligned.\n\n## Built from\n\n15 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 4 |\n| [Delay](/flow/reference/primitives/delay/) | 4 |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 2 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 1 |\n| [Logical Xor](/flow/reference/primitives/logicalxor/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## See also\n\n[Phase to complex](/flow/reference/modules/phase_to_complex/)"
+}

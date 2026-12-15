@@ -1,0 +1,62 @@
+{
+ "id": "logicalNot",
+ "kind": "primitive",
+ "title": "Logical Not",
+ "summary": "Bitwise NOT.",
+ "library": "Logic and comparison",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Inverts every bit of the input.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Bitwise complement."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "`dout_0 = ~din_0`",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [
+  {
+   "title": "NOT of a 4-bit word",
+   "parameters": {},
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "12",
+     "3"
+    ],
+    [
+     "0",
+     "15"
+    ],
+    [
+     "15",
+     "0"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "logicalAnd",
+   "title": "Logical And"
+  }
+ ],
+ "docsPath": "reference/primitives/logicalnot/",
+ "markdown": "Inverts every bit of the input.\n\n**Library:** Logic and comparison  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Bitwise complement. |\n\n## Algorithm\n\n`dout_0 = ~din_0`\n\n## Example 1: NOT of a 4-bit word\n\n| din_0 | y |\n| --- | --- |\n| 12 | 3 |\n| 0 | 15 |\n| 15 | 0 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Logical And](/flow/reference/primitives/logicaland/)"
+}

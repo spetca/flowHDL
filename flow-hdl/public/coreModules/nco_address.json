@@ -1,0 +1,1959 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "nco_address",
+  "name": "nco_address",
+  "description": "Quarter-wave NCO address/sign decoder; not a complete oscillator",
+  "icon": "DDS",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "phase",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "phase",
+          "type": "defaultNode",
+          "icon": "inPort",
+          "description": "Generated NCO address stage",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "offset",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 0
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "offset",
+          "type": "defaultNode",
+          "icon": "bitSlice",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 22
+            },
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 29
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "quadrant_low",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 120
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "quadrant_low",
+          "type": "defaultNode",
+          "icon": "bitSlice",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 30
+            },
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 30
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "quadrant_high",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 240
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "quadrant_high",
+          "type": "defaultNode",
+          "icon": "bitSlice",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 31
+            },
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 31
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "zero",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": -120
+        },
+        "data": {
+          "id": "constant",
+          "name": "zero",
+          "type": "defaultNode",
+          "icon": "constant",
+          "description": "Generated NCO address stage",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "endpoint",
+        "type": "defaultNode",
+        "position": {
+          "x": 360,
+          "y": -120
+        },
+        "data": {
+          "id": "constant",
+          "name": "endpoint",
+          "type": "defaultNode",
+          "icon": "constant",
+          "description": "Generated NCO address stage",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 256
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "constant",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "wide_offset",
+        "type": "defaultNode",
+        "position": {
+          "x": 360,
+          "y": 0
+        },
+        "data": {
+          "id": "bitConcat",
+          "name": "wide_offset",
+          "type": "defaultNode",
+          "icon": "bitConcat",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 8,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 8
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "numInputs",
+              "name": "numInputs",
+              "value": 2
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitConcat",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "reflect",
+        "type": "defaultNode",
+        "position": {
+          "x": 540,
+          "y": 0
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "reflect",
+          "type": "defaultNode",
+          "icon": "subtractor",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 10,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "reflected_address",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "reflected_address",
+          "type": "defaultNode",
+          "icon": "bitSlice",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 10,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 10
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            },
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 8
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitSlice",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sin_address",
+        "type": "defaultNode",
+        "position": {
+          "x": 900,
+          "y": 0
+        },
+        "data": {
+          "id": "mux2",
+          "name": "sin_address",
+          "type": "defaultNode",
+          "icon": "mux2",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "mux2",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cos_address",
+        "type": "defaultNode",
+        "position": {
+          "x": 900,
+          "y": 120
+        },
+        "data": {
+          "id": "mux2",
+          "name": "cos_address",
+          "type": "defaultNode",
+          "icon": "mux2",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "mux2",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "cos_sign",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 240
+        },
+        "data": {
+          "id": "logicalXor",
+          "name": "cos_sign",
+          "type": "defaultNode",
+          "icon": "logicalXor",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "logicalXor",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "sin_addr_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1080,
+          "y": 0
+        },
+        "data": {
+          "id": "delay",
+          "name": "sin_addr_pipe",
+          "type": "defaultNode",
+          "icon": "delay",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sin_addr",
+        "type": "defaultNode",
+        "position": {
+          "x": 1260,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "sin_addr",
+          "type": "defaultNode",
+          "icon": "outPort",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "cos_addr_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1080,
+          "y": 120
+        },
+        "data": {
+          "id": "delay",
+          "name": "cos_addr_pipe",
+          "type": "defaultNode",
+          "icon": "delay",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "cos_addr",
+        "type": "defaultNode",
+        "position": {
+          "x": 1260,
+          "y": 120
+        },
+        "data": {
+          "id": "outPort",
+          "name": "cos_addr",
+          "type": "defaultNode",
+          "icon": "outPort",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 9,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 9
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "sin_negative_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1080,
+          "y": 240
+        },
+        "data": {
+          "id": "delay",
+          "name": "sin_negative_pipe",
+          "type": "defaultNode",
+          "icon": "delay",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "sin_negative",
+        "type": "defaultNode",
+        "position": {
+          "x": 1260,
+          "y": 240
+        },
+        "data": {
+          "id": "outPort",
+          "name": "sin_negative",
+          "type": "defaultNode",
+          "icon": "outPort",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "cos_negative_pipe",
+        "type": "defaultNode",
+        "position": {
+          "x": 1080,
+          "y": 360
+        },
+        "data": {
+          "id": "delay",
+          "name": "cos_negative_pipe",
+          "type": "defaultNode",
+          "icon": "delay",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "cos_negative",
+        "type": "defaultNode",
+        "position": {
+          "x": 1260,
+          "y": 360
+        },
+        "data": {
+          "id": "outPort",
+          "name": "cos_negative",
+          "type": "defaultNode",
+          "icon": "outPort",
+          "description": "Generated NCO address stage",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "phase__offset__din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "offset",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "phase__quadrant_low__din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "quadrant_low",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "phase__quadrant_high__din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "quadrant_high",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "zero__wide_offset__din_0",
+        "type": "default",
+        "source": "zero",
+        "sourceHandle": "dout_0",
+        "target": "wide_offset",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "offset__wide_offset__din_1",
+        "type": "default",
+        "source": "offset",
+        "sourceHandle": "dout_0",
+        "target": "wide_offset",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "endpoint__reflect__din_0",
+        "type": "default",
+        "source": "endpoint",
+        "sourceHandle": "dout_0",
+        "target": "reflect",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "wide_offset__reflect__din_1",
+        "type": "default",
+        "source": "wide_offset",
+        "sourceHandle": "dout_0",
+        "target": "reflect",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "reflect__reflected_address__din_0",
+        "type": "default",
+        "source": "reflect",
+        "sourceHandle": "dout_0",
+        "target": "reflected_address",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quadrant_low__sin_address__sel",
+        "type": "default",
+        "source": "quadrant_low",
+        "sourceHandle": "dout_0",
+        "target": "sin_address",
+        "targetHandle": "sel"
+      },
+      {
+        "id": "reflected_address__sin_address__din_0",
+        "type": "default",
+        "source": "reflected_address",
+        "sourceHandle": "dout_0",
+        "target": "sin_address",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "wide_offset__sin_address__din_1",
+        "type": "default",
+        "source": "wide_offset",
+        "sourceHandle": "dout_0",
+        "target": "sin_address",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "quadrant_low__cos_address__sel",
+        "type": "default",
+        "source": "quadrant_low",
+        "sourceHandle": "dout_0",
+        "target": "cos_address",
+        "targetHandle": "sel"
+      },
+      {
+        "id": "wide_offset__cos_address__din_0",
+        "type": "default",
+        "source": "wide_offset",
+        "sourceHandle": "dout_0",
+        "target": "cos_address",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "reflected_address__cos_address__din_1",
+        "type": "default",
+        "source": "reflected_address",
+        "sourceHandle": "dout_0",
+        "target": "cos_address",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "quadrant_high__cos_sign__din_0",
+        "type": "default",
+        "source": "quadrant_high",
+        "sourceHandle": "dout_0",
+        "target": "cos_sign",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quadrant_low__cos_sign__din_1",
+        "type": "default",
+        "source": "quadrant_low",
+        "sourceHandle": "dout_0",
+        "target": "cos_sign",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "sin_address__sin_addr_pipe__din_0",
+        "type": "default",
+        "source": "sin_address",
+        "sourceHandle": "dout_0",
+        "target": "sin_addr_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sin_addr_pipe__sin_addr__din_0",
+        "type": "default",
+        "source": "sin_addr_pipe",
+        "sourceHandle": "dout_0",
+        "target": "sin_addr",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cos_address__cos_addr_pipe__din_0",
+        "type": "default",
+        "source": "cos_address",
+        "sourceHandle": "dout_0",
+        "target": "cos_addr_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cos_addr_pipe__cos_addr__din_0",
+        "type": "default",
+        "source": "cos_addr_pipe",
+        "sourceHandle": "dout_0",
+        "target": "cos_addr",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quadrant_high__sin_negative_pipe__din_0",
+        "type": "default",
+        "source": "quadrant_high",
+        "sourceHandle": "dout_0",
+        "target": "sin_negative_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "sin_negative_pipe__sin_negative__din_0",
+        "type": "default",
+        "source": "sin_negative_pipe",
+        "sourceHandle": "dout_0",
+        "target": "sin_negative",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cos_sign__cos_negative_pipe__din_0",
+        "type": "default",
+        "source": "cos_sign",
+        "sourceHandle": "dout_0",
+        "target": "cos_negative_pipe",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "cos_negative_pipe__cos_negative__din_0",
+        "type": "default",
+        "source": "cos_negative_pipe",
+        "sourceHandle": "dout_0",
+        "target": "cos_negative",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.nco_address",
+    "state": "linked",
+    "revision": "sha256:ac5db2a367139798b71a26b2cc331840ee9674b4f289a90ba2a15656b373ddc7",
+    "generator": {
+      "id": "flow.nco_address",
+      "version": "1.0.0",
+      "parameters": {
+        "phaseWidth": 32,
+        "addressBits": 10,
+        "registers": 1
+      }
+    }
+  }
+}

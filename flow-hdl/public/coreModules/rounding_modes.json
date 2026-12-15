@@ -1,0 +1,841 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "rounding_modes",
+  "name": "rounding_modes",
+  "description": "Floor, toward-zero, half-up and nearest-even on one Q4 input; half_up matches UHD round.v, nearest_even is unbiased.",
+  "icon": "Q",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "value",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "value",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 8,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 8,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "quantize_floor",
+        "type": "defaultNode",
+        "position": {
+          "x": 300,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "quantize_floor",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 8,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "floor",
+        "type": "defaultNode",
+        "position": {
+          "x": 600,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "floor",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "quantize_toward_zero",
+        "type": "defaultNode",
+        "position": {
+          "x": 300,
+          "y": 180
+        },
+        "data": {
+          "id": "quantize",
+          "name": "quantize_toward_zero",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 8,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "toward_zero"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "toward_zero",
+        "type": "defaultNode",
+        "position": {
+          "x": 600,
+          "y": 180
+        },
+        "data": {
+          "id": "outPort",
+          "name": "toward_zero",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "quantize_half_up",
+        "type": "defaultNode",
+        "position": {
+          "x": 300,
+          "y": 360
+        },
+        "data": {
+          "id": "quantize",
+          "name": "quantize_half_up",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 8,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "half_up"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "half_up",
+        "type": "defaultNode",
+        "position": {
+          "x": 600,
+          "y": 360
+        },
+        "data": {
+          "id": "outPort",
+          "name": "half_up",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "quantize_nearest_even",
+        "type": "defaultNode",
+        "position": {
+          "x": 300,
+          "y": 540
+        },
+        "data": {
+          "id": "quantize",
+          "name": "quantize_nearest_even",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 8,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 8,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "nearest_even"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "saturate"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "nearest_even",
+        "type": "defaultNode",
+        "position": {
+          "x": 600,
+          "y": 540
+        },
+        "data": {
+          "id": "outPort",
+          "name": "nearest_even",
+          "type": "defaultNode",
+          "description": "Four rounding policies on one Q4 input",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 5,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 5
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "value_dout_0__quantize_floor_din_0",
+        "type": "default",
+        "source": "value",
+        "sourceHandle": "dout_0",
+        "target": "quantize_floor",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quantize_floor_dout_0__floor_din_0",
+        "type": "default",
+        "source": "quantize_floor",
+        "sourceHandle": "dout_0",
+        "target": "floor",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "value_dout_0__quantize_toward_zero_din_0",
+        "type": "default",
+        "source": "value",
+        "sourceHandle": "dout_0",
+        "target": "quantize_toward_zero",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quantize_toward_zero_dout_0__toward_zero_din_0",
+        "type": "default",
+        "source": "quantize_toward_zero",
+        "sourceHandle": "dout_0",
+        "target": "toward_zero",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "value_dout_0__quantize_half_up_din_0",
+        "type": "default",
+        "source": "value",
+        "sourceHandle": "dout_0",
+        "target": "quantize_half_up",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quantize_half_up_dout_0__half_up_din_0",
+        "type": "default",
+        "source": "quantize_half_up",
+        "sourceHandle": "dout_0",
+        "target": "half_up",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "value_dout_0__quantize_nearest_even_din_0",
+        "type": "default",
+        "source": "value",
+        "sourceHandle": "dout_0",
+        "target": "quantize_nearest_even",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "quantize_nearest_even_dout_0__nearest_even_din_0",
+        "type": "default",
+        "source": "quantize_nearest_even",
+        "sourceHandle": "dout_0",
+        "target": "nearest_even",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "tests": [
+    {
+      "id": "rounding_modes",
+      "name": "rounding_modes",
+      "script": "# flow:script-v1\n# Four fixed-point rounding policies on one input. Raw Q4 values (8 bits, 4 fraction bits) are reduced to\n# integers. half_up and nearest_even differ only on exact ties whose lower neighbour is even; half_up is\n# what UHD's round.v implements, nearest_even is the unbiased IEEE-style choice.\nimport numpy as np\n\nraw = np.arange(-128, 128)\nrun = sim.simulate({'value': raw}, units='raw')\n\nfloor = raw >> 4\ntoward_zero = np.where(raw < 0, -((-raw) >> 4), raw >> 4)\nhalf_up = (raw + 8) >> 4\ntie = (raw % 16) == 8\nnearest_even = np.where(tie & (floor % 2 == 0), floor, half_up)\n\nfor name, expected in [('floor', floor), ('toward_zero', toward_zero), ('half_up', half_up), ('nearest_even', nearest_even)]:\n    assert list(run[name].raw_real) == [int(v) for v in expected], name\nassert set(np.flatnonzero(half_up != nearest_even)) == set(np.flatnonzero(tie & (floor % 2 == 0)))\n\nplot({'floor': floor, 'toward zero': toward_zero, 'half up': half_up, 'nearest even': nearest_even},\n     x=raw / 16, title='Rounding policies on a Q4 ramp', xlabel='Input value', ylabel='Rounded integer')\nplot((half_up - nearest_even).astype(float), x=raw / 16, title='half_up minus nearest_even (ties only)',\n     xlabel='Input value', ylabel='Difference')\nprint('Passed: four policies match exact integer references; %d tie inputs separate half_up from nearest_even.' % int((half_up != nearest_even).sum()))\n"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Optional Python driver. Install the selected HDL simulator separately.
+cocotb==2.0.1

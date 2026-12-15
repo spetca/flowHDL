@@ -1,0 +1,136 @@
+{
+ "id": "reciprocal_newton",
+ "kind": "module",
+ "title": "Reciprocal",
+ "summary": "1/b for b in [1, 2) from a table and Newton-Raphson.",
+ "library": "Arithmetic",
+ "generator": "flow.reciprocal",
+ "overview": "A ROM gives a first guess good to about m bits; each Newton-Raphson step x = x (2 - b x) roughly doubles the number of correct bits. Dividing is then multiplying by the reciprocal.",
+ "how": "The table follows the book's construction (m address bits, g guard bits, precision at least m + 1 - log2(1 + 2^-(g+1))).",
+ "stages": [],
+ "notes": [
+  "The input must be normalized so its top bit is set."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "book Table 3.8 precision bound",
+  "quadratic convergence (Figure 3.11)"
+ ],
+ "ports": [
+  {
+   "name": "b",
+   "direction": "input",
+   "type": "unsigned integer, 12 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "unsigned integer, 15 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "inputBits",
+   "bundled": 12,
+   "default": 12,
+   "valid": "4 to 24"
+  },
+  {
+   "name": "tableBits",
+   "bundled": 6,
+   "default": 6,
+   "valid": "2 to 10"
+  },
+  {
+   "name": "guardBits",
+   "bundled": 2,
+   "default": 2,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "iterations",
+   "bundled": 1,
+   "default": 1,
+   "valid": "0 to 4"
+  },
+  {
+   "name": "outputFraction",
+   "bundled": 14,
+   "default": 14,
+   "valid": "4 to 30"
+  },
+  {
+   "name": "rounding",
+   "bundled": "half_up",
+   "default": "half_up",
+   "valid": "floor / half_up"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 8,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "constant",
+   "count": 5,
+   "title": "Constant"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 3,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "adder",
+   "count": 2,
+   "title": "Adder"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 2,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 1,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "compare",
+   "count": 1,
+   "title": "Compare"
+  },
+  {
+   "primitive": "delay",
+   "count": 1,
+   "title": "Delay"
+  },
+  {
+   "primitive": "mux2",
+   "count": 1,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "rom",
+   "count": 1,
+   "title": "ROM"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Reciprocal of a normalized number b in [1, 2): a 64-entry ROM seed, then one Newton-Raphson step x <- x (2 - b x).\n# The seed is good to ~7 bits and the step roughly doubles that.\nimport numpy as np\n\nB = 12\nb_raw = np.arange(1 << (B - 1), 1 << B)\nrun = sim.simulate({'b': b_raw}, units='raw')\ny = np.array(run['y'].raw_real) / 2.0 ** 14\nb = b_raw / 2.0 ** (B - 1)\nerror = np.abs(y * b - 1)\nassert error.max() < 2.0 ** -11, 'about 12 correct bits after one iteration'\nplot({'1/b': y}, x=b, title='Reciprocal (table + 1 Newton-Raphson step)', xlabel='b', ylabel='1/b')\nprint('Passed: max relative error %.2e (%.1f bits).' % (error.max(), -np.log2(error.max())))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "divider_restoring",
+   "title": "Divider"
+  }
+ ],
+ "docsPath": "reference/modules/reciprocal_newton/",
+ "markdown": "A ROM gives a first guess good to about m bits; each Newton-Raphson step x = x (2 - b x) roughly doubles the number of correct bits. Dividing is then multiplying by the reciprocal.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.reciprocal`\n\n**Verified against:** book Table 3.8 precision bound; quadratic convergence (Figure 3.11)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `b` | input | unsigned integer, 12 bits |\n| `y` | output | unsigned integer, 15 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `inputBits` | `12` | `12` | 4 to 24 |\n| `tableBits` | `6` | `6` | 2 to 10 |\n| `guardBits` | `2` | `2` | 0 to 4 |\n| `iterations` | `1` | `1` | 0 to 4 |\n| `outputFraction` | `14` | `14` | 4 to 30 |\n| `rounding` | `half_up` | `half_up` | `floor` / `half_up` |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `tableWords` | `64` |\n| `tableBits` | `9` |\n| `iterations` | `1` |\n| `multipliers` | `2` |\n| `outputBits` | `15` |\n| `latency` | `1` |\n| `seedPrecisionBits` | `6.830074998557688` |\n| `nodeCount` | `28` |\n\n## How it works\n\nThe table follows the book's construction (m address bits, g guard bits, precision at least m + 1 - log2(1 + 2^-(g+1))).\n\n## Notes\n\n- The input must be normalized so its top bit is set.\n\n## Built from\n\n26 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 8 |\n| [Constant](/flow/reference/primitives/constant/) | 5 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 3 |\n| [Adder](/flow/reference/primitives/adder/) | 2 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 2 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 1 |\n| [Compare](/flow/reference/primitives/compare/) | 1 |\n| [Delay](/flow/reference/primitives/delay/) | 1 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 1 |\n| [ROM](/flow/reference/primitives/rom/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Reciprocal of a normalized number b in [1, 2): a 64-entry ROM seed, then one Newton-Raphson step x <- x (2 - b x).\n# The seed is good to ~7 bits and the step roughly doubles that.\nimport numpy as np\n\nB = 12\nb_raw = np.arange(1 << (B - 1), 1 << B)\nrun = sim.simulate({'b': b_raw}, units='raw')\ny = np.array(run['y'].raw_real) / 2.0 ** 14\nb = b_raw / 2.0 ** (B - 1)\nerror = np.abs(y * b - 1)\nassert error.max() < 2.0 ** -11, 'about 12 correct bits after one iteration'\nplot({'1/b': y}, x=b, title='Reciprocal (table + 1 Newton-Raphson step)', xlabel='b', ylabel='1/b')\nprint('Passed: max relative error %.2e (%.1f bits).' % (error.max(), -np.log2(error.max())))\n```\n\n## See also\n\n[Divider](/flow/reference/modules/divider_restoring/)"
+}

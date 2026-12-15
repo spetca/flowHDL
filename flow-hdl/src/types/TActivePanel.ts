@@ -1,0 +1,1 @@
+export type TActivePanel = "shortcuts" | "modules" | "library" | null

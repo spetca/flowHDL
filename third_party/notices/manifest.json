@@ -1,0 +1,26 @@
+{
+  "format": "flow-supplemental-notices",
+  "version": 1,
+  "entries": [
+    {
+      "ecosystem": "python",
+      "packages": [{"name": "flask-cors", "version": "6.0.2"}],
+      "license": "MIT",
+      "file": "flask-cors-6.0.2-LICENSE.txt",
+      "sha256": "134a20d852c0cf9e0f3c228767921b76f4bfc4af4a2fc7c4cc90f6b4fd407b5c",
+      "source": "https://raw.githubusercontent.com/corydolphin/flask-cors/fa55dcbec68b3524a39e5057c35c29c221a27d64/LICENSE",
+      "commit": "fa55dcbec68b3524a39e5057c35c29c221a27d64",
+      "releaseTags": ["6.0.2"]
+    },
+    {
+      "ecosystem": "npm",
+      "packages": [{"name": "@headless-tree/core", "version": "1.7.0"}, {"name": "@headless-tree/react", "version": "1.7.0"}],
+      "license": "MIT",
+      "file": "headless-tree-1.7.0-LICENSE.txt",
+      "sha256": "cac45d63b6a0bf68f7aba2219c0d74470135ead032a0872e533476492abb2559",
+      "source": "https://raw.githubusercontent.com/lukasbach/headless-tree/11b0bb0859c4a0e6bc7c41f74aa3a5096c1a69df/LICENSE",
+      "commit": "11b0bb0859c4a0e6bc7c41f74aa3a5096c1a69df",
+      "releaseTags": ["@headless-tree/core@1.7.0", "@headless-tree/react@1.7.0"]
+    }
+  ]
+}

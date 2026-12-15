@@ -1,0 +1,27 @@
+{
+ "id": "module",
+ "kind": "primitive",
+ "title": "Subsystem",
+ "summary": "A subsystem: a design used as a block.",
+ "library": "Hierarchy and external",
+ "status": "hierarchy",
+ "statusText": "Hierarchy: structural subsystem boundary.",
+ "timing": "latency graph; initiation interval graph",
+ "description": "Any design with input and output ports can be placed inside another as one block, and opened to inspect or edit. This is how **modules** are built: a module is a design wrapped as a block. Library modules stay linked to their source; **Break library link** turns an instance into your own editable copy.",
+ "ports": [
+  {
+   "name": "(its ports)",
+   "direction": "in",
+   "description": "One input per inPort and one output per outPort of the inner design."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [],
+ "docsPath": "reference/primitives/module/",
+ "markdown": "Any design with input and output ports can be placed inside another as one block, and opened to inspect or edit. This is how **modules** are built: a module is a design wrapped as a block. Library modules stay linked to their source; **Break library link** turns an instance into your own editable copy.\n\n**Library:** Hierarchy and external  \n**Status:** Hierarchy: structural subsystem boundary.  \n**Timing:** latency graph; initiation interval graph\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(its ports)` | in | One input per inPort and one output per outPort of the inner design. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above."
+}

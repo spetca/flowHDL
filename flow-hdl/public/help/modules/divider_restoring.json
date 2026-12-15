@@ -1,0 +1,124 @@
+{
+ "id": "divider_restoring",
+ "kind": "module",
+ "title": "Divider",
+ "summary": "Unsigned divider, one digit-recurrence step per dividend bit.",
+ "library": "Arithmetic",
+ "generator": "flow.divider",
+ "overview": "Divides two unsigned numbers and gives the quotient and the remainder. Each step shifts the next dividend bit into the partial remainder and tries to subtract the divisor; if the result is not negative it is kept and the quotient bit is 1. A non-restoring option avoids the \"restore\" by adding the divisor back on the next step instead. Both are exact. Dividing by zero gives an all-ones quotient in the restoring form.",
+ "how": "The textbook pencil-and-paper method in binary, unrolled: one compare, subtract and select per dividend bit. Turn *pipelined* on to register every step (one result per clock, latency one less than the dividend width).",
+ "stages": [],
+ "notes": [
+  "Divide by zero is not trapped; check the divisor if it can be zero."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "Python integer division (exhaustive at 4-8 bits)",
+  "book section 3.5 recurrence"
+ ],
+ "ports": [
+  {
+   "name": "dividend",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "divisor",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "quotient",
+   "direction": "output",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "remainder",
+   "direction": "output",
+   "type": "unsigned integer, 8 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "dividendBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "1 to 32"
+  },
+  {
+   "name": "divisorBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "1 to 32"
+  },
+  {
+   "name": "algorithm",
+   "bundled": "restoring",
+   "default": "restoring",
+   "valid": "restoring / non_restoring"
+  },
+  {
+   "name": "pipelined",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 32,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 9,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 8,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "compare",
+   "count": 8,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 8,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "mux2",
+   "count": 8,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 8,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "constant",
+   "count": 1,
+   "title": "Constant"
+  }
+ ],
+ "script": "# flow:script-v1\n# Restoring digit-recurrence divider: one trial subtraction per dividend bit, MSB first; the quotient bit is whether the\n# subtraction stayed non-negative. Checked against Python integer division for a sweep of operand pairs.\nimport numpy as np\n\nrng = np.random.default_rng(2)\na = np.concatenate([[0, 255, 255, 1, 200], rng.integers(0, 256, 300)])\nb = np.concatenate([[1, 1, 255, 255, 7], rng.integers(1, 256, 300)])\nrun = sim.simulate({'dividend': a, 'divisor': b}, units='raw')\nq, r = np.array(run['quotient'].raw_real), np.array(run['remainder'].raw_real)\nassert (q == a // b).all() and (r == a % b).all()\nassert ((q * b + r) == a).all() and (r < b).all()\nplot({'quotient': q.astype(float), 'remainder': r.astype(float)}, x=run.clock_edges, title='Divider outputs', xlabel='Sample', ylabel='Value')\nprint('Passed: %d divisions exact (quotient * divisor + remainder = dividend).' % len(a))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "integer_sqrt",
+   "title": "Square root"
+  },
+  {
+   "kind": "module",
+   "id": "reciprocal_newton",
+   "title": "Reciprocal"
+  }
+ ],
+ "docsPath": "reference/modules/divider_restoring/",
+ "markdown": "Divides two unsigned numbers and gives the quotient and the remainder. Each step shifts the next dividend bit into the partial remainder and tries to subtract the divisor; if the result is not negative it is kept and the quotient bit is 1. A non-restoring option avoids the \"restore\" by adding the divisor back on the next step instead. Both are exact. Dividing by zero gives an all-ones quotient in the restoring form.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.divider`\n\n**Verified against:** Python integer division (exhaustive at 4-8 bits); book section 3.5 recurrence\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `dividend` | input | unsigned integer, 8 bits |\n| `divisor` | input | unsigned integer, 8 bits |\n| `quotient` | output | unsigned integer, 8 bits |\n| `remainder` | output | unsigned integer, 8 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `dividendBits` | `8` | `8` | 1 to 32 |\n| `divisorBits` | `8` | `8` | 1 to 32 |\n| `algorithm` | `restoring` | `restoring` | `restoring` / `non_restoring` |\n| `pipelined` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `0` |\n| `iterations` | `8` |\n| `quotientBits` | `8` |\n| `remainderBits` | `8` |\n| `algorithm` | `restoring` |\n| `nodeCount` | `86` |\n| `divideByZero` | `quotient is all ones; remainder holds the dividend modulo 2**divisorBits` |\n\n## How it works\n\nThe textbook pencil-and-paper method in binary, unrolled: one compare, subtract and select per dividend bit. Turn *pipelined* on to register every step (one result per clock, latency one less than the dividend width).\n\n## Notes\n\n- Divide by zero is not trapped; check the divisor if it can be zero.\n\n## Built from\n\n82 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 32 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 9 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 8 |\n| [Compare](/flow/reference/primitives/compare/) | 8 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 8 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 8 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 8 |\n| [Constant](/flow/reference/primitives/constant/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Restoring digit-recurrence divider: one trial subtraction per dividend bit, MSB first; the quotient bit is whether the\n# subtraction stayed non-negative. Checked against Python integer division for a sweep of operand pairs.\nimport numpy as np\n\nrng = np.random.default_rng(2)\na = np.concatenate([[0, 255, 255, 1, 200], rng.integers(0, 256, 300)])\nb = np.concatenate([[1, 1, 255, 255, 7], rng.integers(1, 256, 300)])\nrun = sim.simulate({'dividend': a, 'divisor': b}, units='raw')\nq, r = np.array(run['quotient'].raw_real), np.array(run['remainder'].raw_real)\nassert (q == a // b).all() and (r == a % b).all()\nassert ((q * b + r) == a).all() and (r < b).all()\nplot({'quotient': q.astype(float), 'remainder': r.astype(float)}, x=run.clock_edges, title='Divider outputs', xlabel='Sample', ylabel='Value')\nprint('Passed: %d divisions exact (quotient * divisor + remainder = dividend).' % len(a))\n```\n\n## See also\n\n[Square root](/flow/reference/modules/integer_sqrt/), [Reciprocal](/flow/reference/modules/reciprocal_newton/)"
+}

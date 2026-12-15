@@ -1,0 +1,43 @@
+{
+ "id": "complexToRealImag",
+ "kind": "primitive",
+ "title": "Complex to Real/Imag",
+ "summary": "Split a complex signal into real and imaginary parts.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "The inverse of **Real/Imag to Complex**. Wiring only; no hardware.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Complex signal."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Real part."
+  },
+  {
+   "name": "dout_1",
+   "direction": "out",
+   "description": "Imaginary part."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "realImagToComplex",
+   "title": "Real/Imag to Complex"
+  }
+ ],
+ "docsPath": "reference/primitives/complextorealimag/",
+ "markdown": "The inverse of **Real/Imag to Complex**. Wiring only; no hardware.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Complex signal. |\n| `dout_0` | out | Real part. |\n| `dout_1` | out | Imaginary part. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Real/Imag to Complex](/flow/reference/primitives/realimagtocomplex/)"
+}

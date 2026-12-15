@@ -1,0 +1,48 @@
+{
+ "id": "demux2",
+ "kind": "primitive",
+ "title": "Demux 2",
+ "summary": "Route one input to one of two outputs.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Sends `din_0` to `dout_0` when `sel` is 0 and to `dout_1` when `sel` is 1.",
+ "ports": [
+  {
+   "name": "sel",
+   "direction": "in",
+   "description": "One-bit select."
+  },
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Receives din_0 when sel = 0."
+  },
+  {
+   "name": "dout_1",
+   "direction": "out",
+   "description": "Receives din_0 when sel = 1."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "mux2",
+   "title": "Mux 2"
+  }
+ ],
+ "docsPath": "reference/primitives/demux2/",
+ "markdown": "Sends `din_0` to `dout_0` when `sel` is 0 and to `dout_1` when `sel` is 1.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | One-bit select. |\n| `din_0` | in | Input. |\n| `dout_0` | out | Receives din_0 when sel = 0. |\n| `dout_1` | out | Receives din_0 when sel = 1. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Mux 2](/flow/reference/primitives/mux2/)"
+}

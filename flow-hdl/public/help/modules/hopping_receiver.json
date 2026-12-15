@@ -1,0 +1,119 @@
+{
+ "id": "hopping_receiver",
+ "kind": "module",
+ "title": "Hopping receiver",
+ "summary": "Five-channel RAM-programmed hopping downconverter.",
+ "library": "Systems",
+ "generator": null,
+ "overview": "A larger demonstration: a 100 MS/s complex input is mixed by a RAM-programmed NCO that hops between five channels, filtered and averaged. It makes no decimation or timing-closure claim.",
+ "how": "A scheduler steps through the channels; an NCO module is retuned from RAM; a mixer and moving averages filter each channel.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "din",
+   "direction": "input",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "cfg_address",
+   "direction": "input",
+   "type": "unsigned integer, 3 bits"
+  },
+  {
+   "name": "cfg_tuning",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "cfg_write",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "restart",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "phase_offset",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "baseband",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "mixed",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "channel",
+   "direction": "output",
+   "type": "unsigned integer, 3 bits"
+  },
+  {
+   "name": "tuning_word",
+   "direction": "output",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "lo",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  }
+ ],
+ "parameters": [],
+ "composition": [
+  {
+   "primitive": "module",
+   "count": 5,
+   "title": "Subsystem"
+  },
+  {
+   "primitive": "delay",
+   "count": 1,
+   "title": "Delay"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 1,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "quantize",
+   "count": 1,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "simpleDualRAM",
+   "count": 1,
+   "title": "Simple dual-port RAM"
+  }
+ ],
+ "script": "# flow:script-v1\n# One complex sample per clock. 100 MS/s is the DSP interpretation, not proven FPGA timing.\nimport numpy as np\nfrom scipy.signal import freqz, lfilter\n\nFS = 100_000_000\nDWELL = 512\nPROGRAM = 8\nNFFT = 256\nTONE_BINS = np.array([-82, -44, -8, 36, 79])\nCENTERS = TONE_BINS * FS / NFFT\nLEVELS_DBFS = np.array([-36, -30, -24, -18, -12])\nAMPLITUDES = 10.0**(LEVELS_DBFS/20)\nSETTLE = 180\nassert SETTLE + NFFT <= DWELL\nassert np.sum(AMPLITUDES) < 0.5  # Bound the sum, not just each individual tone.\ncount = PROGRAM + 5 * DWELL + 180\nn = np.arange(count)\ntime = n / FS\n\n# Pure, bin-coherent tones. Adjacent channels rise by exactly 6 dB (not exactly 2x).\ndin = sum(amplitude * np.exp(2j*np.pi*tone_bin*n/NFFT)\n          for tone_bin, amplitude in zip(TONE_BINS, AMPLITUDES))\ndin[:PROGRAM] = 0\nassert 2**32 % NFFT == 0\ntuning = [(-int(tone_bin) * (2**32//NFFT)) % 2**32 for tone_bin in TONE_BINS]\naddress = np.zeros(count, dtype=int)\nwords = np.zeros(count, dtype=np.int64)\nwrite = np.zeros(count, dtype=int)\naddress[:5] = np.arange(5)\nwords[:5] = tuning\nwrite[:5] = 1\nrestart = np.zeros(count, dtype=int)\nrestart[:PROGRAM] = 1\n\n# These writes program real HDL RAM. Python does not select the channel on each hop.\nrun = sim.simulate({'din': din, 'cfg_address': address, 'cfg_tuning': words,\n                    'cfg_write': write, 'restart': restart, 'phase_offset': np.zeros(count, dtype=int)},\n                   units='signal')\n\ndef complex_values(name):\n    return np.asarray(run[name].real, dtype=float) + 1j*np.asarray(run[name].imag, dtype=float)\n\nchannel = np.asarray(run['channel'].raw_real)\nexpected_channel = np.maximum(n-PROGRAM+1, 0)//DWELL % 5\nnp.testing.assert_array_equal(channel, expected_channel)\n# RAM captures the pre-edge address; the visible counter is the post-edge address.\nram_words = np.asarray(run['tuning_word'].raw_real, dtype=np.int64)\nnp.testing.assert_array_equal(ram_words[PROGRAM:], np.asarray(tuning)[expected_channel[PROGRAM-1:-1]])\n\n# Check every filtered sample against SciPy using the actual quantized mixer trace.\n# A downstream register consumes the preceding edge's upstream value.\ndef shift(values):\n    return np.r_[0.0, values[:-1]]\n\ninput_i = np.asarray(run['din'].raw_real, dtype=float)\ninput_q = np.asarray(run['din'].raw_imag, dtype=float)\nlo_i = shift(np.asarray(run['lo'].raw_real, dtype=float))\nlo_q = shift(np.asarray(run['lo'].raw_imag, dtype=float))\nfor component, product in [('raw_real', input_i*lo_i-input_q*lo_q),\n                           ('raw_imag', input_i*lo_q+input_q*lo_i)]:\n    np.testing.assert_array_equal(getattr(run['mixed'], component), np.clip(np.floor(product/32768), -32768, 32767).astype(int))\n\nfor component in ('raw_real', 'raw_imag'):\n    mixed_raw = np.asarray(getattr(run['mixed'], component), dtype=float)\n    expected = np.floor(lfilter([0.25, 0.5, 0.25], [1], shift(mixed_raw)))\n    for stage in range(2):\n        expected = np.floor(lfilter(np.ones(64)/64, [1], shift(expected)))\n    np.testing.assert_array_equal(getattr(run['baseband'], component), expected.astype(int))\n\nbaseband = complex_values('baseband')\nlo = complex_values('lo')\nplot(run['din'], title='100 MS/s complex input: five bin-coherent tones, 6 dB steps')\nplot(run['channel'], units='raw', title='Hardware-selected channel: 0 through 4')\nplot(20*np.log10(np.maximum(np.abs(baseband), 1e-8)), x=time*1e6,\n     title='Baseband level including hop transients', label='dBFS',\n     xlabel='Time (microseconds)', ylabel='Level (dBFS)', ylim=(-60, 0))\n\n# Two 64-sample averages plus a small configurable FIR. Show the actual response.\nh = np.convolve(np.convolve(np.ones(64)/64, np.ones(64)/64), [0.25, 0.5, 0.25])\nfrequency, response = freqz(h, worN=65536, fs=FS)\ndb = 20*np.log10(np.maximum(np.abs(response), 1e-12))\nbandwidth = 2*frequency[np.flatnonzero(db <= -3)[0]]\nassert 0.95e6 < bandwidth < 1.05e6\nplot(db[:4000], x=frequency[:4000]/1e6, title='Filter response; not a brick-wall filter', label='dB',\n     xlabel='Frequency (MHz)', ylabel='Gain (dB)', xlim=(0, 3), ylim=(-100, 5))\n\n# Exactly NFFT settled samples: no window is needed for these coherent pure tones.\n# Complex two-sided FFT / NFFT: amplitude 1 corresponds to 0 dBFS. No factor of two.\ndef spectrum(values):\n    assert len(values) == NFFT\n    return 20*np.log10(np.maximum(np.abs(np.fft.fftshift(np.fft.fft(values)))/NFFT, 1e-10))\n\nbins = np.fft.fftshift(np.fft.fftfreq(NFFT, 1/FS))/1e6\nsegment = slice(PROGRAM+SETTLE, PROGRAM+SETTLE+NFFT)\ninput_spectrum = spectrum(complex_values('din')[segment])\nnp.testing.assert_allclose(input_spectrum[TONE_BINS+NFFT//2], LEVELS_DBFS, atol=0.02, rtol=0)\n# Axis bounds change only the view, not the FFT or the assertions.\n# For a closer baseband view, change xlim to (-2, 2). Lower ylim to inspect small spurs.\n# stem_base='min' draws upward from the visible floor, not downward from zero dB.\nspectrum_axes = dict(xlabel='Frequency (MHz)', ylabel='Amplitude (dBFS)',\n                     xlim=(-50, 50), ylim=(-100, 0), stem_base='min')\nplot(input_spectrum, x=bins, title='Coherent input FFT: 6 dB tone steps', label='dBFS', kind='stem', **spectrum_axes)\n\n# Measure only after RAM/NCO pipeline and FIR history have settled.\nmeasured_levels = []\nfor index in range(5):\n    start = PROGRAM + index*DWELL + SETTLE\n    stop = start + NFFT\n    selected = baseband[start:stop]\n    measured_lo = np.mean(np.angle(lo[start+1:stop] * np.conj(lo[start:stop-1]))) * FS/(2*np.pi)\n    assert abs(measured_lo + CENTERS[index]) < 10_000, f'Channel {index} has the wrong mixer frequency'\n    selected_spectrum = spectrum(selected)\n    assert np.argmax(selected_spectrum) == NFFT//2, f'Channel {index} did not reach DC'\n    measured = selected_spectrum[NFFT//2]\n    measured_levels.append(measured)\n    assert abs(measured-LEVELS_DBFS[index]) < 0.15, f'Channel {index}: wrong selected amplitude ({measured:.3f} dBFS)'\n    plot(selected_spectrum, x=bins, title=f'Channel {index} at DC: expected {LEVELS_DBFS[index]} dBFS',\n         label='dBFS', kind='stem', **spectrum_axes)\n    print(f'Channel {index}: bin {TONE_BINS[index]}, RF {CENTERS[index]/1e6:g} MHz, expected {LEVELS_DBFS[index]} dBFS, measured {measured:.3f} dBFS')\n\nnp.testing.assert_allclose(np.diff(measured_levels), 6, atol=0.2, rtol=0)\nplot(measured_levels, x=np.arange(5), title='Selected channel levels: expected -36, -30, -24, -18, -12 dBFS',\n     label='dBFS', xlabel='Channel index', ylabel='Amplitude (dBFS)', xlim=(0, 4), ylim=(-42, -6))\nprint('Passed: coherent FFT bins, channel-specific levels within 0.15 dB, adjacent steps within 0.2 dB of 6 dB.')\nprint(f'Passed: RAM programming, five-channel schedule, wrap, exact fixed-point FIR reference. Total -3 dB bandwidth: {bandwidth/1e6:.3f} MHz.')\nprint('Output remains 100 MS/s. Filter transients are shown, not automatically marked invalid. No decimation or FPGA timing closure is claimed.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "nco_complex",
+   "title": "NCO (complex output)"
+  },
+  {
+   "kind": "module",
+   "id": "boxcar_moving_sum",
+   "title": "Boxcar moving sum"
+  },
+  {
+   "kind": "module",
+   "id": "channel_fir30",
+   "title": "30-tap channel filter"
+  }
+ ],
+ "docsPath": "reference/modules/hopping_receiver/",
+ "markdown": "A larger demonstration: a 100 MS/s complex input is mixed by a RAM-programmed NCO that hops between five channels, filtered and averaged. It makes no decimation or timing-closure claim.\n\n**Library:** Systems  \n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `din` | input | signed complex fixed-point, 16 bits, 15 fraction |\n| `cfg_address` | input | unsigned integer, 3 bits |\n| `cfg_tuning` | input | unsigned integer, 32 bits |\n| `cfg_write` | input | unsigned integer, 1 bit |\n| `restart` | input | unsigned integer, 1 bit |\n| `phase_offset` | input | unsigned integer, 32 bits |\n| `baseband` | output | signed complex fixed-point, 16 bits, 15 fraction |\n| `mixed` | output | signed complex fixed-point, 16 bits, 15 fraction |\n| `channel` | output | unsigned integer, 3 bits |\n| `tuning_word` | output | unsigned integer, 32 bits |\n| `lo` | output | signed complex fixed-point, 16 bits, 15 fraction |\n\n## How it works\n\nA scheduler steps through the channels; an NCO module is retuned from RAM; a mixer and moving averages filter each channel.\n\n## Built from\n\n9 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Subsystem](/flow/reference/primitives/module/) | 5 |\n| [Delay](/flow/reference/primitives/delay/) | 1 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 1 |\n| [Quantize](/flow/reference/primitives/quantize/) | 1 |\n| [Simple dual-port RAM](/flow/reference/primitives/simpledualram/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# One complex sample per clock. 100 MS/s is the DSP interpretation, not proven FPGA timing.\nimport numpy as np\nfrom scipy.signal import freqz, lfilter\n\nFS = 100_000_000\nDWELL = 512\nPROGRAM = 8\nNFFT = 256\nTONE_BINS = np.array([-82, -44, -8, 36, 79])\nCENTERS = TONE_BINS * FS / NFFT\nLEVELS_DBFS = np.array([-36, -30, -24, -18, -12])\nAMPLITUDES = 10.0**(LEVELS_DBFS/20)\nSETTLE = 180\nassert SETTLE + NFFT <= DWELL\nassert np.sum(AMPLITUDES) < 0.5  # Bound the sum, not just each individual tone.\ncount = PROGRAM + 5 * DWELL + 180\nn = np.arange(count)\ntime = n / FS\n\n# Pure, bin-coherent tones. Adjacent channels rise by exactly 6 dB (not exactly 2x).\ndin = sum(amplitude * np.exp(2j*np.pi*tone_bin*n/NFFT)\n          for tone_bin, amplitude in zip(TONE_BINS, AMPLITUDES))\ndin[:PROGRAM] = 0\nassert 2**32 % NFFT == 0\ntuning = [(-int(tone_bin) * (2**32//NFFT)) % 2**32 for tone_bin in TONE_BINS]\naddress = np.zeros(count, dtype=int)\nwords = np.zeros(count, dtype=np.int64)\nwrite = np.zeros(count, dtype=int)\naddress[:5] = np.arange(5)\nwords[:5] = tuning\nwrite[:5] = 1\nrestart = np.zeros(count, dtype=int)\nrestart[:PROGRAM] = 1\n\n# These writes program real HDL RAM. Python does not select the channel on each hop.\nrun = sim.simulate({'din': din, 'cfg_address': address, 'cfg_tuning': words,\n                    'cfg_write': write, 'restart': restart, 'phase_offset': np.zeros(count, dtype=int)},\n                   units='signal')\n\ndef complex_values(name):\n    return np.asarray(run[name].real, dtype=float) + 1j*np.asarray(run[name].imag, dtype=float)\n\nchannel = np.asarray(run['channel'].raw_real)\nexpected_channel = np.maximum(n-PROGRAM+1, 0)//DWELL % 5\nnp.testing.assert_array_equal(channel, expected_channel)\n# RAM captures the pre-edge address; the visible counter is the post-edge address.\nram_words = np.asarray(run['tuning_word'].raw_real, dtype=np.int64)\nnp.testing.assert_array_equal(ram_words[PROGRAM:], np.asarray(tuning)[expected_channel[PROGRAM-1:-1]])\n\n# Check every filtered sample against SciPy using the actual quantized mixer trace.\n# A downstream register consumes the preceding edge's upstream value.\ndef shift(values):\n    return np.r_[0.0, values[:-1]]\n\ninput_i = np.asarray(run['din'].raw_real, dtype=float)\ninput_q = np.asarray(run['din'].raw_imag, dtype=float)\nlo_i = shift(np.asarray(run['lo'].raw_real, dtype=float))\nlo_q = shift(np.asarray(run['lo'].raw_imag, dtype=float))\nfor component, product in [('raw_real', input_i*lo_i-input_q*lo_q),\n                           ('raw_imag', input_i*lo_q+input_q*lo_i)]:\n    np.testing.assert_array_equal(getattr(run['mixed'], component), np.clip(np.floor(product/32768), -32768, 32767).astype(int))\n\nfor component in ('raw_real', 'raw_imag'):\n    mixed_raw = np.asarray(getattr(run['mixed'], component), dtype=float)\n    expected = np.floor(lfilter([0.25, 0.5, 0.25], [1], shift(mixed_raw)))\n    for stage in range(2):\n        expected = np.floor(lfilter(np.ones(64)/64, [1], shift(expected)))\n    np.testing.assert_array_equal(getattr(run['baseband'], component), expected.astype(int))\n\nbaseband = complex_values('baseband')\nlo = complex_values('lo')\nplot(run['din'], title='100 MS/s complex input: five bin-coherent tones, 6 dB steps')\nplot(run['channel'], units='raw', title='Hardware-selected channel: 0 through 4')\nplot(20*np.log10(np.maximum(np.abs(baseband), 1e-8)), x=time*1e6,\n     title='Baseband level including hop transients', label='dBFS',\n     xlabel='Time (microseconds)', ylabel='Level (dBFS)', ylim=(-60, 0))\n\n# Two 64-sample averages plus a small configurable FIR. Show the actual response.\nh = np.convolve(np.convolve(np.ones(64)/64, np.ones(64)/64), [0.25, 0.5, 0.25])\nfrequency, response = freqz(h, worN=65536, fs=FS)\ndb = 20*np.log10(np.maximum(np.abs(response), 1e-12))\nbandwidth = 2*frequency[np.flatnonzero(db <= -3)[0]]\nassert 0.95e6 < bandwidth < 1.05e6\nplot(db[:4000], x=frequency[:4000]/1e6, title='Filter response; not a brick-wall filter', label='dB',\n     xlabel='Frequency (MHz)', ylabel='Gain (dB)', xlim=(0, 3), ylim=(-100, 5))\n\n# Exactly NFFT settled samples: no window is needed for these coherent pure tones.\n# Complex two-sided FFT / NFFT: amplitude 1 corresponds to 0 dBFS. No factor of two.\ndef spectrum(values):\n    assert len(values) == NFFT\n    return 20*np.log10(np.maximum(np.abs(np.fft.fftshift(np.fft.fft(values)))/NFFT, 1e-10))\n\nbins = np.fft.fftshift(np.fft.fftfreq(NFFT, 1/FS))/1e6\nsegment = slice(PROGRAM+SETTLE, PROGRAM+SETTLE+NFFT)\ninput_spectrum = spectrum(complex_values('din')[segment])\nnp.testing.assert_allclose(input_spectrum[TONE_BINS+NFFT//2], LEVELS_DBFS, atol=0.02, rtol=0)\n# Axis bounds change only the view, not the FFT or the assertions.\n# For a closer baseband view, change xlim to (-2, 2). Lower ylim to inspect small spurs.\n# stem_base='min' draws upward from the visible floor, not downward from zero dB.\nspectrum_axes = dict(xlabel='Frequency (MHz)', ylabel='Amplitude (dBFS)',\n                     xlim=(-50, 50), ylim=(-100, 0), stem_base='min')\nplot(input_spectrum, x=bins, title='Coherent input FFT: 6 dB tone steps', label='dBFS', kind='stem', **spectrum_axes)\n\n# Measure only after RAM/NCO pipeline and FIR history have settled.\nmeasured_levels = []\nfor index in range(5):\n    start = PROGRAM + index*DWELL + SETTLE\n    stop = start + NFFT\n    selected = baseband[start:stop]\n    measured_lo = np.mean(np.angle(lo[start+1:stop] * np.conj(lo[start:stop-1]))) * FS/(2*np.pi)\n    assert abs(measured_lo + CENTERS[index]) < 10_000, f'Channel {index} has the wrong mixer frequency'\n    selected_spectrum = spectrum(selected)\n    assert np.argmax(selected_spectrum) == NFFT//2, f'Channel {index} did not reach DC'\n    measured = selected_spectrum[NFFT//2]\n    measured_levels.append(measured)\n    assert abs(measured-LEVELS_DBFS[index]) < 0.15, f'Channel {index}: wrong selected amplitude ({measured:.3f} dBFS)'\n    plot(selected_spectrum, x=bins, title=f'Channel {index} at DC: expected {LEVELS_DBFS[index]} dBFS',\n         label='dBFS', kind='stem', **spectrum_axes)\n    print(f'Channel {index}: bin {TONE_BINS[index]}, RF {CENTERS[index]/1e6:g} MHz, expected {LEVELS_DBFS[index]} dBFS, measured {measured:.3f} dBFS')\n\nnp.testing.assert_allclose(np.diff(measured_levels), 6, atol=0.2, rtol=0)\nplot(measured_levels, x=np.arange(5), title='Selected channel levels: expected -36, -30, -24, -18, -12 dBFS',\n     label='dBFS', xlabel='Channel index', ylabel='Amplitude (dBFS)', xlim=(0, 4), ylim=(-42, -6))\nprint('Passed: coherent FFT bins, channel-specific levels within 0.15 dB, adjacent steps within 0.2 dB of 6 dB.')\nprint(f'Passed: RAM programming, five-channel schedule, wrap, exact fixed-point FIR reference. Total -3 dB bandwidth: {bandwidth/1e6:.3f} MHz.')\nprint('Output remains 100 MS/s. Filter transients are shown, not automatically marked invalid. No decimation or FPGA timing closure is claimed.')\n```\n\n## See also\n\n[NCO (complex output)](/flow/reference/modules/nco_complex/), [Boxcar moving sum](/flow/reference/modules/boxcar_moving_sum/), [30-tap channel filter](/flow/reference/modules/channel_fir30/)"
+}

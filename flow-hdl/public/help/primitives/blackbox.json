@@ -1,0 +1,51 @@
+{
+ "id": "blackbox",
+ "kind": "primitive",
+ "title": "Black Box",
+ "summary": "External HDL (not simulated today).",
+ "library": "Hierarchy and external",
+ "status": "external",
+ "statusText": "External: depends on HDL you supply; not simulated.",
+ "timing": "latency set by external logic; initiation interval set by external logic",
+ "description": "Marks a block whose implementation is HDL you supply. It exports to Verilog as an instance, but cannot yet be simulated inside Flow, so a design containing one cannot be run from a script.",
+ "ports": [
+  {
+   "name": "(declared by you)",
+   "direction": "in",
+   "description": "Ports follow the HDL module you describe."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "module_name",
+   "type": "string",
+   "default": "my_module",
+   "valid": "",
+   "description": "Name of the HDL module (must match the definition)"
+  },
+  {
+   "name": "hdl_language",
+   "type": "enum",
+   "default": "verilog",
+   "valid": "verilog / systemverilog / vhdl / amaranth",
+   "description": "verilog, systemverilog, vhdl, or amaranth"
+  },
+  {
+   "name": "hdl_content",
+   "type": "string",
+   "default": "",
+   "valid": "",
+   "description": "Full module definition"
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [
+  "Contract status: **external**; hardware simulation is not available."
+ ],
+ "examples": [],
+ "verification": "none",
+ "see": [],
+ "docsPath": "reference/primitives/blackbox/",
+ "markdown": "Marks a block whose implementation is HDL you supply. It exports to Verilog as an instance, but cannot yet be simulated inside Flow, so a design containing one cannot be run from a script.\n\n**Library:** Hierarchy and external  \n**Status:** External: depends on HDL you supply; not simulated.  \n**Timing:** latency set by external logic; initiation interval set by external logic\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(declared by you)` | in | Ports follow the HDL module you describe. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `module_name` | string | `my_module` |  | Name of the HDL module (must match the definition) |\n| `hdl_language` | enum | `verilog` | `verilog` / `systemverilog` / `vhdl` / `amaranth` | verilog, systemverilog, vhdl, or amaranth |\n| `hdl_content` | string | `` |  | Full module definition |\n\n## Notes\n\n- Contract status: **external**; hardware simulation is not available.\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above."
+}

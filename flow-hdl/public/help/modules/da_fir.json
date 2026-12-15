@@ -1,0 +1,100 @@
+{
+ "id": "da_fir",
+ "kind": "module",
+ "title": "Distributed-arithmetic FIR",
+ "summary": "FIR filter with no multipliers.",
+ "library": "Filters",
+ "generator": "flow.fir_distributed",
+ "overview": "Distributed arithmetic: because the coefficients are fixed, the sum of coefficients selected by one bit of each tap can be looked up in a ROM. One lookup per input bit, shifted and added, gives the filter output. Exact.",
+ "how": "The sign bit is weighted negatively (two's complement). ROM words = data bits x 2^taps, so it suits short filters.",
+ "stages": [],
+ "notes": [],
+ "timing": "Two registers: the input and the ROM output.",
+ "verifiedAgainst": [
+  "exact convolution",
+  "book section 6.5"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 8 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 14 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "coefficients",
+   "bundled": "3,-5,7,11",
+   "default": "3,-5,7,11",
+   "valid": "string"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 24"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 32,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "quantize",
+   "count": 30,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 15,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "rom",
+   "count": 8,
+   "title": "ROM"
+  },
+  {
+   "primitive": "adder",
+   "count": 7,
+   "title": "Adder"
+  },
+  {
+   "primitive": "constant",
+   "count": 7,
+   "title": "Constant"
+  },
+  {
+   "primitive": "delay",
+   "count": 4,
+   "title": "Delay"
+  },
+  {
+   "primitive": "negate",
+   "count": 1,
+   "title": "Negate"
+  }
+ ],
+ "script": "# flow:script-v1\n# Distributed-arithmetic FIR: no multipliers. Each bit position of the input history addresses a ROM of coefficient sums,\n# and the words are added with shifts (sign bit weighted negatively). Four taps, 8-bit data; compared with convolution.\nimport numpy as np\n\ncoefficients = [3, -5, 7, 11]\nrng = np.random.default_rng(5)\nx = np.concatenate([rng.integers(-128, 128, 300), [-128, 127, -128, 127, 0, 0, 0, 0]])\nrun = sim.simulate({'x': x}, units='raw')\ny = np.array(run['y'].raw_real)\nexact = np.convolve(x, coefficients)[:len(x)]\nassert y[1:].tolist() == exact[:len(x) - 1].tolist(), 'one clock of latency (input register and ROM register)'\nplot({'y': y.astype(float)}, x=run.clock_edges, title='Distributed-arithmetic FIR output', xlabel='Clock edge', ylabel='Output')\nprint('Passed: output equals the convolution with no multipliers.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "programmable_fir",
+   "title": "Programmable FIR"
+  },
+  {
+   "kind": "module",
+   "id": "csd_multiplier",
+   "title": "Constant multiplier (CSD)"
+  }
+ ],
+ "docsPath": "reference/modules/da_fir/",
+ "markdown": "Distributed arithmetic: because the coefficients are fixed, the sum of coefficients selected by one bit of each tap can be looked up in a ROM. One lookup per input bit, shifted and added, gives the filter output. Exact.\n\n**Library:** Filters  \n\n**Generator:** `flow.fir_distributed`\n\n**Verified against:** exact convolution; book section 6.5\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 8 bits |\n| `y` | output | signed integer, 14 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `coefficients` | `3,-5,7,11` | `3,-5,7,11` | string |\n| `dataBits` | `8` | `8` | 2 to 24 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `taps` | `4` |\n| `romWords` | `128` |\n| `romBits` | `768` |\n| `outputBits` | `14` |\n| `latency` | `2` |\n| `multipliers` | `0` |\n| `nodeCount` | `106` |\n\n## How it works\n\nThe sign bit is weighted negatively (two's complement). ROM words = data bits x 2^taps, so it suits short filters.\n\n## Timing\n\nTwo registers: the input and the ROM output.\n\n## Built from\n\n104 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 32 |\n| [Quantize](/flow/reference/primitives/quantize/) | 30 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 15 |\n| [ROM](/flow/reference/primitives/rom/) | 8 |\n| [Adder](/flow/reference/primitives/adder/) | 7 |\n| [Constant](/flow/reference/primitives/constant/) | 7 |\n| [Delay](/flow/reference/primitives/delay/) | 4 |\n| [Negate](/flow/reference/primitives/negate/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Distributed-arithmetic FIR: no multipliers. Each bit position of the input history addresses a ROM of coefficient sums,\n# and the words are added with shifts (sign bit weighted negatively). Four taps, 8-bit data; compared with convolution.\nimport numpy as np\n\ncoefficients = [3, -5, 7, 11]\nrng = np.random.default_rng(5)\nx = np.concatenate([rng.integers(-128, 128, 300), [-128, 127, -128, 127, 0, 0, 0, 0]])\nrun = sim.simulate({'x': x}, units='raw')\ny = np.array(run['y'].raw_real)\nexact = np.convolve(x, coefficients)[:len(x)]\nassert y[1:].tolist() == exact[:len(x) - 1].tolist(), 'one clock of latency (input register and ROM register)'\nplot({'y': y.astype(float)}, x=run.clock_edges, title='Distributed-arithmetic FIR output', xlabel='Clock edge', ylabel='Output')\nprint('Passed: output equals the convolution with no multipliers.')\n```\n\n## See also\n\n[Programmable FIR](/flow/reference/modules/programmable_fir/), [Constant multiplier (CSD)](/flow/reference/modules/csd_multiplier/)"
+}

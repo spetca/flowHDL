@@ -1,0 +1,195 @@
+{
+ "id": "fft_64",
+ "kind": "module",
+ "title": "Streaming FFT",
+ "summary": "Streaming radix-2 FFT, 4 to 4096 points, one complex sample per clock.",
+ "library": "Transforms",
+ "generator": "flow.fft",
+ "overview": "A pipelined FFT that accepts one complex sample on every enabled clock and produces one spectrum sample per clock, with no gaps between frames. The *points* parameter can be any power of two from 4 to 4096. Output order is selectable: **bit reversed** (the native order, no extra memory) or **natural** (a ping-pong reorder RAM and one extra frame of latency). Scaling is *half* (every stage divides by two, so the result is FFT / N) or *none* (one extra bit per stage). Setting *inverse* gives the inverse transform. Verified bit for bit against Flow's integer model, and within fixed-point error of numpy's FFT, at 4 to 4096 points.",
+ "how": "Single-path delay feedback, decimation in frequency. Each of the log2 N stages has a feedback delay line (shift registers when short, a RAM when long), one butterfly, and a twiddle multiplier fed from a ROM. Pulse `sync` with the first sample of a frame; frames then repeat every N enabled samples. `valid` marks real output and `index` is the output position. All registers obey `enable`.",
+ "stages": [],
+ "notes": [
+  "Inputs and outputs are separate real and imaginary signals.",
+  "With *half* scaling an FFT/N result keeps the data width, so small signals lose precision as N grows; use *none* for exactness.",
+  "At 4096 points a full frame takes minutes to simulate in the browser; the design itself is a few hundred blocks."
+ ],
+ "timing": "The first output appears about N + log2 N clocks after the first input (plus N more for natural order).",
+ "verifiedAgainst": [
+  "Flow integer model (bit exact)",
+  "numpy.fft (SQNR bound)"
+ ],
+ "ports": [
+  {
+   "name": "x_re",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "x_im",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "enable",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "sync",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "y_re",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "y_im",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "valid",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "index",
+   "direction": "output",
+   "type": "unsigned integer, 6 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "points",
+   "bundled": 64,
+   "default": 64,
+   "valid": "4 to 4096"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "twiddleBits",
+   "bundled": 18,
+   "default": 18,
+   "valid": "4 to 24"
+  },
+  {
+   "name": "scaling",
+   "bundled": "half",
+   "default": "half",
+   "valid": "half / none"
+  },
+  {
+   "name": "rounding",
+   "bundled": "half_up",
+   "default": "half_up",
+   "valid": "floor / half_up"
+  },
+  {
+   "name": "outputOrder",
+   "bundled": "natural",
+   "default": "natural",
+   "valid": "bit_reversed / natural"
+  },
+  {
+   "name": "inverse",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  },
+  {
+   "name": "ramDelayThreshold",
+   "bundled": 32,
+   "default": 32,
+   "valid": "2 to 4096"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 153,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "adder",
+   "count": 58,
+   "title": "Adder"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 49,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "mux2",
+   "count": 27,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "delay",
+   "count": 25,
+   "title": "Delay"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 20,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "constant",
+   "count": 17,
+   "title": "Constant"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 17,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "rom",
+   "count": 10,
+   "title": "ROM"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 4,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "simpleDualRAM",
+   "count": 2,
+   "title": "Simple dual-port RAM"
+  },
+  {
+   "primitive": "compare",
+   "count": 1,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 1,
+   "title": "Logical Not"
+  }
+ ],
+ "script": "# flow:script-v1\n# Streaming 64-point FFT, natural output order. One complex sample enters per clock; two tones plus a little noise go\n# in, and the spectrum of the second frame comes out. Verified bit for bit against Flow's integer model and, for\n# accuracy, against numpy's floating-point FFT (scaling 'half', so the result is FFT / N).\nimport numpy as np\n\nN = 64\nrng = np.random.default_rng(4)\nt = np.arange(N)\nframe = 6000 * np.exp(2j * np.pi * 5 * t / N) + 3000 * np.exp(2j * np.pi * 17 * t / N) + rng.normal(0, 40, N) + 1j * rng.normal(0, 40, N)\nframes = 2\nsamples = np.tile(np.round(frame), frames)\ntail = 4 * N                                          # flush the pipeline and the reorder RAM\nx = np.concatenate([samples, np.zeros(tail)])\nn = len(x)\nsync = np.zeros(n, dtype=int)\nsync[0] = 1\nrun = sim.simulate({'x_re': np.round(x.real).astype(int), 'x_im': np.round(x.imag).astype(int),\n                    'enable': np.ones(n, dtype=int), 'sync': sync}, units='raw')\nre, im = np.array(run['y_re'].raw_real), np.array(run['y_im'].raw_real)\nvalid, index = np.array(run['valid'].raw_real), np.array(run['index'].raw_real)\n\nstart = int(np.flatnonzero(valid)[0])\nspectrum = (re + 1j * im)[start:start + N]\nassert index[start:start + N].tolist() == list(range(N)), 'output index counts 0..N-1'\nreference = np.fft.fft(np.round(frame)) / N\nerror = np.abs(spectrum - reference)\nsqnr = 10 * np.log10((np.abs(reference) ** 2).mean() / (error ** 2).mean())\nassert sqnr > 45, sqnr\nassert np.argmax(np.abs(spectrum)) == 5 and np.argsort(np.abs(spectrum))[-2] in (17, 64 - 5, 64 - 17)\n\nplot({'|X[k]|': np.abs(spectrum)}, x=np.arange(N), title='64-point FFT magnitude (FFT / N)', xlabel='Bin', ylabel='Magnitude')\nplot({'real': re.astype(float), 'imag': im.astype(float)}, x=run.clock_edges, title='Streaming output')\nprint('Passed: 64-point FFT matches numpy; SQNR %.1f dB, peak at bin 5.' % sqnr)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "cic_decimator",
+   "title": "CIC decimator"
+  },
+  {
+   "kind": "module",
+   "id": "serial_fir",
+   "title": "Serial FIR"
+  }
+ ],
+ "docsPath": "reference/modules/fft_64/",
+ "markdown": "A pipelined FFT that accepts one complex sample on every enabled clock and produces one spectrum sample per clock, with no gaps between frames. The *points* parameter can be any power of two from 4 to 4096. Output order is selectable: **bit reversed** (the native order, no extra memory) or **natural** (a ping-pong reorder RAM and one extra frame of latency). Scaling is *half* (every stage divides by two, so the result is FFT / N) or *none* (one extra bit per stage). Setting *inverse* gives the inverse transform. Verified bit for bit against Flow's integer model, and within fixed-point error of numpy's FFT, at 4 to 4096 points.\n\n**Library:** Transforms  \n\n**Generator:** `flow.fft`\n\n**Verified against:** Flow integer model (bit exact); numpy.fft (SQNR bound)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x_re` | input | signed integer, 16 bits |\n| `x_im` | input | signed integer, 16 bits |\n| `enable` | input | unsigned integer, 1 bit |\n| `sync` | input | unsigned integer, 1 bit |\n| `y_re` | output | signed integer, 16 bits |\n| `y_im` | output | signed integer, 16 bits |\n| `valid` | output | unsigned integer, 1 bit |\n| `index` | output | unsigned integer, 6 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `points` | `64` | `64` | 4 to 4096 |\n| `dataBits` | `16` | `16` | 4 to 32 |\n| `twiddleBits` | `18` | `18` | 4 to 24 |\n| `scaling` | `half` | `half` | `half` / `none` |\n| `rounding` | `half_up` | `half_up` | `floor` / `half_up` |\n| `outputOrder` | `natural` | `natural` | `bit_reversed` / `natural` |\n| `inverse` | `False` | `False` | boolean |\n| `ramDelayThreshold` | `32` | `32` | 2 to 4096 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `points` | `64` |\n| `stages` | `6` |\n| `latencyToFirstOutput` | `134` |\n| `pipelineLatency` | `69` |\n| `outputWidth` | `16` |\n| `feedbackWords` | `63` |\n| `twiddleWords` | `63` |\n| `multipliers` | `20` |\n| `ramDelayLines` | `1` |\n| `scaling` | `half` |\n| `outputOrder` | `natural` |\n| `nodeCount` | `392` |\n\n## How it works\n\nSingle-path delay feedback, decimation in frequency. Each of the log2 N stages has a feedback delay line (shift registers when short, a RAM when long), one butterfly, and a twiddle multiplier fed from a ROM. Pulse `sync` with the first sample of a frame; frames then repeat every N enabled samples. `valid` marks real output and `index` is the output position. All registers obey `enable`.\n\n## Timing\n\nThe first output appears about N + log2 N clocks after the first input (plus N more for natural order).\n\n## Notes\n\n- Inputs and outputs are separate real and imaginary signals.\n- With *half* scaling an FFT/N result keeps the data width, so small signals lose precision as N grows; use *none* for exactness.\n- At 4096 points a full frame takes minutes to simulate in the browser; the design itself is a few hundred blocks.\n\n## Built from\n\n384 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 153 |\n| [Adder](/flow/reference/primitives/adder/) | 58 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 49 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 27 |\n| [Delay](/flow/reference/primitives/delay/) | 25 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 20 |\n| [Constant](/flow/reference/primitives/constant/) | 17 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 17 |\n| [ROM](/flow/reference/primitives/rom/) | 10 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 4 |\n| [Simple dual-port RAM](/flow/reference/primitives/simpledualram/) | 2 |\n| [Compare](/flow/reference/primitives/compare/) | 1 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Streaming 64-point FFT, natural output order. One complex sample enters per clock; two tones plus a little noise go\n# in, and the spectrum of the second frame comes out. Verified bit for bit against Flow's integer model and, for\n# accuracy, against numpy's floating-point FFT (scaling 'half', so the result is FFT / N).\nimport numpy as np\n\nN = 64\nrng = np.random.default_rng(4)\nt = np.arange(N)\nframe = 6000 * np.exp(2j * np.pi * 5 * t / N) + 3000 * np.exp(2j * np.pi * 17 * t / N) + rng.normal(0, 40, N) + 1j * rng.normal(0, 40, N)\nframes = 2\nsamples = np.tile(np.round(frame), frames)\ntail = 4 * N                                          # flush the pipeline and the reorder RAM\nx = np.concatenate([samples, np.zeros(tail)])\nn = len(x)\nsync = np.zeros(n, dtype=int)\nsync[0] = 1\nrun = sim.simulate({'x_re': np.round(x.real).astype(int), 'x_im': np.round(x.imag).astype(int),\n                    'enable': np.ones(n, dtype=int), 'sync': sync}, units='raw')\nre, im = np.array(run['y_re'].raw_real), np.array(run['y_im'].raw_real)\nvalid, index = np.array(run['valid'].raw_real), np.array(run['index'].raw_real)\n\nstart = int(np.flatnonzero(valid)[0])\nspectrum = (re + 1j * im)[start:start + N]\nassert index[start:start + N].tolist() == list(range(N)), 'output index counts 0..N-1'\nreference = np.fft.fft(np.round(frame)) / N\nerror = np.abs(spectrum - reference)\nsqnr = 10 * np.log10((np.abs(reference) ** 2).mean() / (error ** 2).mean())\nassert sqnr > 45, sqnr\nassert np.argmax(np.abs(spectrum)) == 5 and np.argsort(np.abs(spectrum))[-2] in (17, 64 - 5, 64 - 17)\n\nplot({'|X[k]|': np.abs(spectrum)}, x=np.arange(N), title='64-point FFT magnitude (FFT / N)', xlabel='Bin', ylabel='Magnitude')\nplot({'real': re.astype(float), 'imag': im.astype(float)}, x=run.clock_edges, title='Streaming output')\nprint('Passed: 64-point FFT matches numpy; SQNR %.1f dB, peak at bin 5.' % sqnr)\n```\n\n## See also\n\n[CIC decimator](/flow/reference/modules/cic_decimator/), [Serial FIR](/flow/reference/modules/serial_fir/)"
+}

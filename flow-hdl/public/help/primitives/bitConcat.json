@@ -1,0 +1,81 @@
+{
+ "id": "bitConcat",
+ "kind": "primitive",
+ "title": "Bit Concatenate",
+ "summary": "Join bit fields into one word.",
+ "library": "Bit operations",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Concatenates 2 to 16 inputs. **`din_0` is the most significant field**, the highest-numbered input the least.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Most significant field."
+  },
+  {
+   "name": "din_N",
+   "direction": "in",
+   "description": "Further fields, in order."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The joined word, unsigned."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "numInputs",
+   "type": "integer",
+   "default": "2",
+   "valid": "2 to 16",
+   "description": "Number of inputs to concatenate (2\u201316)"
+  }
+ ],
+ "algorithm": "`dout_0 = din_0 : din_1 : ... : din_(N-1)` (most significant first).",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [
+  {
+   "title": "Two 4-bit fields",
+   "parameters": {
+    "numInputs": 2
+   },
+   "headers": [
+    "din_0",
+    "din_1",
+    "y"
+   ],
+   "rows": [
+    [
+     "10",
+     "5",
+     "165"
+    ],
+    [
+     "1",
+     "2",
+     "18"
+    ],
+    [
+     "15",
+     "0",
+     "240"
+    ]
+   ],
+   "note": "`0xA : 0x5` is `0xA5` = 165."
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "bitSlice",
+   "title": "Bit Slice"
+  }
+ ],
+ "docsPath": "reference/primitives/bitconcat/",
+ "markdown": "Concatenates 2 to 16 inputs. **`din_0` is the most significant field**, the highest-numbered input the least.\n\n**Library:** Bit operations  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Most significant field. |\n| `din_N` | in | Further fields, in order. |\n| `dout_0` | out | The joined word, unsigned. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `numInputs` | integer | `2` | 2 to 16 | Number of inputs to concatenate (2\u201316) |\n\n## Algorithm\n\n`dout_0 = din_0 : din_1 : ... : din_(N-1)` (most significant first).\n\n## Example 1: Two 4-bit fields\n\nParameters: numInputs = 2.\n\n| din_0 | din_1 | y |\n| --- | --- | --- |\n| 10 | 5 | 165 |\n| 1 | 2 | 18 |\n| 15 | 0 | 240 |\n\n`0xA : 0x5` is `0xA5` = 165.\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Bit Slice](/flow/reference/primitives/bitslice/)"
+}

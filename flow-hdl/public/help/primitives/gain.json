@@ -1,0 +1,78 @@
+{
+ "id": "gain",
+ "kind": "primitive",
+ "title": "Gain",
+ "summary": "Multiply by a fixed integer.",
+ "library": "Math",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Multiplies the input by the integer **Gain**.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Input times the gain."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "gain",
+   "type": "integer",
+   "default": "1",
+   "valid": "-1000000 to 1000000",
+   "description": "Integer multiplier constant"
+  }
+ ],
+ "algorithm": "`dout_0 = din_0 * Gain`",
+ "dataTypes": "",
+ "notes": [
+  "Choose an output width large enough for `max|input| * |Gain|`; the block does not saturate."
+ ],
+ "examples": [
+  {
+   "title": "Gain of -7",
+   "parameters": {
+    "gain": -7
+   },
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "1",
+     "-7"
+    ],
+    [
+     "-3",
+     "21"
+    ],
+    [
+     "31",
+     "-217"
+    ],
+    [
+     "-32",
+     "224"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "multiplier",
+   "title": "Multiplier"
+  }
+ ],
+ "docsPath": "reference/primitives/gain/",
+ "markdown": "Multiplies the input by the integer **Gain**.\n\n**Library:** Math  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Input times the gain. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `gain` | integer | `1` | -1000000 to 1000000 | Integer multiplier constant |\n\n## Algorithm\n\n`dout_0 = din_0 * Gain`\n\n## Notes\n\n- Choose an output width large enough for `max|input| * |Gain|`; the block does not saturate.\n\n## Example 1: Gain of -7\n\nParameters: gain = -7.\n\n| din_0 | y |\n| --- | --- |\n| 1 | -7 |\n| -3 | 21 |\n| 31 | -217 |\n| -32 | 224 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Multiplier](/flow/reference/primitives/multiplier/)"
+}

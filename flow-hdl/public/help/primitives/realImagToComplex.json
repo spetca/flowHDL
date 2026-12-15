@@ -1,0 +1,43 @@
+{
+ "id": "realImagToComplex",
+ "kind": "primitive",
+ "title": "Real/Imag to Complex",
+ "summary": "Combine two real signals into one complex signal.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Packs a real part (`din_0`) and an imaginary part (`din_1`) into one logical complex wire. In the generated hardware the two components stay separate signals, so this costs nothing.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Real part."
+  },
+  {
+   "name": "din_1",
+   "direction": "in",
+   "description": "Imaginary part."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Complex signal."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "complexToRealImag",
+   "title": "Complex to Real/Imag"
+  }
+ ],
+ "docsPath": "reference/primitives/realimagtocomplex/",
+ "markdown": "Packs a real part (`din_0`) and an imaginary part (`din_1`) into one logical complex wire. In the generated hardware the two components stay separate signals, so this costs nothing.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Real part. |\n| `din_1` | in | Imaginary part. |\n| `dout_0` | out | Complex signal. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Complex to Real/Imag](/flow/reference/primitives/complextorealimag/)"
+}

@@ -1,0 +1,512 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "circular_buffer",
+  "name": "circular_buffer",
+  "description": "Eight-word RAM circular history: wrapping hardware pointer, read-first old data, Python assertions, plots and VCD.",
+  "icon": "z^{-8}",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "tests": [
+    {
+      "id": "circular-history",
+      "name": "drive_sim_plot",
+      "script": "# flow:script-v1\n# Eight-word circular history buffer: one new sample each clock.\n# The unsigned 3-bit accumulator wraps the address in hardware.\n# RAM read_first returns the sample from the previous trip around the ring.\nimport numpy as np\n\nsamples = np.rint(12000 * np.sin(2 * np.pi * np.arange(32) / 13)).astype(int)\nstimulus = samples.tolist() + [0] * 8  # drain the last eight samples\nrun = sim.simulate({\"x\": stimulus})\nexpected = [0] * 8 + samples.tolist()\n\nassert run[\"y\"].raw_real == tuple(expected), \"Circular buffer is not an exact eight-sample delay\"\nassert run[\"address\"].raw_real == tuple((i + 1) % 8 for i in range(len(stimulus)))\nplot(run[\"x\"], units=\"raw\", title=\"Input samples\")\nplot(run[\"y\"], units=\"raw\", title=\"Eight-sample circular history\")\nplot(run[\"address\"], units=\"raw\", title=\"Next address (post-edge)\")\nprint(\"Passed: 40 clocks, five address wraps, exact eight-sample history.\")\n# Every capture also includes VCD for native Timing inspection.\n# Address shown after an edge is the NEXT address; RAM used the pre-edge value.\n# Hardware reset resets the pointer/output, but does not erase stored samples.\n"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "step",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "constant",
+          "type": "defaultNode",
+          "name": "step",
+          "icon": "1",
+          "description": "",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 3,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "pointer",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 0
+        },
+        "data": {
+          "id": "accumulator",
+          "type": "defaultNode",
+          "name": "pointer",
+          "icon": "\\Sigma",
+          "description": "",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 3,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 3,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "Reset value",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "Use clock enable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "Use local reset",
+              "value": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 160
+        },
+        "data": {
+          "id": "inPort",
+          "type": "defaultNode",
+          "name": "x",
+          "icon": "",
+          "description": "",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "write_always",
+        "type": "defaultNode",
+        "position": {
+          "x": 180,
+          "y": 250
+        },
+        "data": {
+          "id": "constant",
+          "type": "defaultNode",
+          "name": "write_always",
+          "icon": "1",
+          "description": "",
+          "combinatorial": true,
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "Value",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "history",
+        "type": "defaultNode",
+        "position": {
+          "x": 450,
+          "y": 30
+        },
+        "data": {
+          "id": "ram",
+          "type": "defaultNode",
+          "name": "history",
+          "icon": "RAM",
+          "description": "",
+          "combinatorial": false,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 3,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "we",
+              "name": "we",
+              "widthValue": 1,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "depth",
+              "name": "Depth (words)",
+              "value": 8
+            },
+            {
+              "id": "words",
+              "name": "Initial words",
+              "value": "0"
+            },
+            {
+              "id": "mode",
+              "name": "Read during write",
+              "value": "read_first"
+            }
+          ]
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 760,
+          "y": 60
+        },
+        "data": {
+          "id": "outPort",
+          "type": "defaultNode",
+          "name": "y",
+          "icon": "",
+          "description": "",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "signed": true,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      },
+      {
+        "id": "address",
+        "type": "defaultNode",
+        "position": {
+          "x": 450,
+          "y": -90
+        },
+        "data": {
+          "id": "outPort",
+          "type": "defaultNode",
+          "name": "address",
+          "icon": "",
+          "description": "",
+          "combinatorial": true,
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 3,
+              "signed": false,
+              "dataType": "int",
+              "fractionBits": 0,
+              "parallelization": 1,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 3
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "wire_0",
+        "source": "step",
+        "sourceHandle": "dout_0",
+        "target": "pointer",
+        "targetHandle": "din_0",
+        "type": "default"
+      },
+      {
+        "id": "wire_1",
+        "source": "pointer",
+        "sourceHandle": "dout_0",
+        "target": "history",
+        "targetHandle": "din_0",
+        "type": "default"
+      },
+      {
+        "id": "wire_2",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "history",
+        "targetHandle": "din_1",
+        "type": "default"
+      },
+      {
+        "id": "wire_3",
+        "source": "write_always",
+        "sourceHandle": "dout_0",
+        "target": "history",
+        "targetHandle": "we",
+        "type": "default"
+      },
+      {
+        "id": "wire_4",
+        "source": "history",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0",
+        "type": "default"
+      },
+      {
+        "id": "wire_5",
+        "source": "pointer",
+        "sourceHandle": "dout_0",
+        "target": "address",
+        "targetHandle": "din_0",
+        "type": "default"
+      }
+    ]
+  }
+}

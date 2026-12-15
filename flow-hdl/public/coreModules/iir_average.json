@@ -1,0 +1,751 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "iir_average",
+  "name": "iir_average",
+  "description": "Single-pole exponential average, alpha 1/16, with four extra fraction bits. Exact integer-recurrence check.",
+  "icon": "IIR",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "type": "defaultNode",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "id": "inPort",
+          "name": "x",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "inPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      },
+      {
+        "id": "align",
+        "type": "defaultNode",
+        "position": {
+          "x": 240,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "align",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 12,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 12
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "difference",
+        "type": "defaultNode",
+        "position": {
+          "x": 480,
+          "y": 0
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "difference",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 17,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "subtractor",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "step",
+        "type": "defaultNode",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "data": {
+          "id": "bitShiftRight",
+          "name": "step",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "bitShiftRight",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 17,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 17,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "amount",
+              "name": "amount",
+              "value": 4
+            },
+            {
+              "id": "arithmetic",
+              "name": "arithmetic",
+              "value": true
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "bitShiftRight",
+            "status": "implemented"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "step_wrap",
+        "type": "defaultNode",
+        "position": {
+          "x": 960,
+          "y": 0
+        },
+        "data": {
+          "id": "quantize",
+          "name": "step_wrap",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 17,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "quantize",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": true
+        }
+      },
+      {
+        "id": "average",
+        "type": "defaultNode",
+        "position": {
+          "x": 1200,
+          "y": 0
+        },
+        "data": {
+          "id": "accumulator",
+          "name": "average",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "accumulator",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": false
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "accumulator",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 1,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
+      },
+      {
+        "id": "y",
+        "type": "defaultNode",
+        "position": {
+          "x": 1440,
+          "y": 0
+        },
+        "data": {
+          "id": "outPort",
+          "name": "y",
+          "type": "defaultNode",
+          "description": "Generated single-pole IIR averager",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 4,
+              "dataType": "fixed",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 4
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": [],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "outPort",
+            "status": "boundary"
+          },
+          "timing": {
+            "latency": 0,
+            "latencyKind": "fixed",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "x_dout_0__align_din_0",
+        "type": "default",
+        "source": "x",
+        "sourceHandle": "dout_0",
+        "target": "align",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "align_dout_0__difference_din_0",
+        "type": "default",
+        "source": "align",
+        "sourceHandle": "dout_0",
+        "target": "difference",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "average_dout_0__difference_din_1",
+        "type": "default",
+        "source": "average",
+        "sourceHandle": "dout_0",
+        "target": "difference",
+        "targetHandle": "din_1"
+      },
+      {
+        "id": "difference_dout_0__step_din_0",
+        "type": "default",
+        "source": "difference",
+        "sourceHandle": "dout_0",
+        "target": "step",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "step_dout_0__step_wrap_din_0",
+        "type": "default",
+        "source": "step",
+        "sourceHandle": "dout_0",
+        "target": "step_wrap",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "step_wrap_dout_0__average_din_0",
+        "type": "default",
+        "source": "step_wrap",
+        "sourceHandle": "dout_0",
+        "target": "average",
+        "targetHandle": "din_0"
+      },
+      {
+        "id": "average_dout_0__y_din_0",
+        "type": "default",
+        "source": "average",
+        "sourceHandle": "dout_0",
+        "target": "y",
+        "targetHandle": "din_0"
+      }
+    ]
+  },
+  "libraryLink": {
+    "formatVersion": 1,
+    "libraryId": "flow.iir_average",
+    "state": "linked",
+    "revision": "sha256:0f332a87db7905f67ca04f274d880b4a9847a86b700f9728c143dd415b13c412",
+    "generator": {
+      "id": "flow.iir_average",
+      "version": "1.0.0",
+      "parameters": {
+        "width": 12,
+        "outputWidth": 16,
+        "lgAlpha": 4
+      }
+    }
+  },
+  "tests": [
+    {
+      "id": "iir_average",
+      "name": "iir_average",
+      "script": "# flow:script-v1\n# Single-pole IIR average with alpha = 1/16: avg += (x - avg) >> 4, with 4 extra fraction bits.\n# The hardware is compared with an exact integer model of the same recurrence.\nimport numpy as np\n\nWIDTH, OUT_WIDTH, LG_ALPHA = 12, 16, 4\nSHIFT = OUT_WIDTH - WIDTH\nrng = np.random.default_rng(7)\nx = np.concatenate([np.zeros(32, dtype=int), np.full(160, 1000) + rng.integers(-200, 201, 160), np.full(160, -600)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nstate, model = 0, []\nfor value in x:\n    state += ((int(value) << SHIFT) - state) >> LG_ALPHA\n    model.append(state)\nassert list(run['y'].raw_real) == model\n\naverage = np.asarray(run['y'].raw_real, dtype=float) / 2**SHIFT\nassert abs(average[191] - np.mean(x[100:192])) < 80, 'the average tracks the noisy level'\nassert abs(average[-1] + 600) < 2\n\nplot({'input': x.astype(float), 'average': average}, x=run.clock_edges, title='IIR average (time constant 16 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: bit-exact against the integer recurrence; settles to %.2f' % average[-1])\n"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+ "id": "laneUnpack",
+ "kind": "primitive",
+ "title": "Lane Demux (Unpack)",
+ "summary": "Split a parallel signal into its lanes.",
+ "library": "Routing",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "The inverse of **Lane Pack**.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Parallel signal."
+  },
+  {
+   "name": "dout_N",
+   "direction": "out",
+   "description": "One output per lane."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "count",
+   "type": "integer",
+   "default": "2",
+   "valid": "2 to 32",
+   "description": ""
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "lanePack",
+   "title": "Lane Mux (Pack)"
+  }
+ ],
+ "docsPath": "reference/primitives/laneunpack/",
+ "markdown": "The inverse of **Lane Pack**.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Parallel signal. |\n| `dout_N` | out | One output per lane. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `count` | integer | `2` | 2 to 32 |  |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Lane Mux (Pack)](/flow/reference/primitives/lanepack/)"
+}

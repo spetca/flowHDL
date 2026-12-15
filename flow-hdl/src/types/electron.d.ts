@@ -1,0 +1,63 @@
+export interface AppPreferences {
+    synthesisYosysPath?: string
+    backendMode?: 'local' | 'remote'
+    localBackendPath?: string
+    localBackendPort?: number | 'auto'
+    remoteUrl?: string
+    remoteAuthToken?: string
+    recentProjects?: string[]
+    theme?: 'dark' | 'light'
+}
+
+export interface ElectronAPI {
+    terminal?:import("./Terminal.ts").TerminalBridge
+    apiBase: string
+    platform: 'darwin' | 'win32' | 'linux'
+
+    // Filesystem
+    projectGitHash(project:string):Promise<string|null>
+    listSavedRuns(project: string): Promise<Array<{path: string; name: string; meta?:import('../lib/TestMeta.ts').TestMeta; testId?: string; date: string; outcome: string; error?: string}>>
+    readSavedRun(directory: string): Promise<Record<string, string>>
+    createExampleProject(name: string, content: string): Promise<string | null>
+    saveProjectRun(project: string, testId: string, files: Record<string, string>): Promise<string>
+    saveScriptRun(files: Record<string, string>): Promise<string | null>
+    listProjectEntries(root: string, relative: string): Promise<Array<{name: string; directory: boolean}>>
+    readProjectText(root: string, relative: string): Promise<string>
+    explorerOperation(root:string, operation:import('./ExplorerOperation').ExplorerOperation, protectedPaths:string[]):Promise<import('./ExplorerOperation').ExplorerHistory>
+    readFile(path: string): Promise<string>
+    writeFile(path: string, content: string): Promise<void>
+    listDirectory(path: string): Promise<string[]>
+    ensureDirectory(path: string): Promise<void>
+    deleteFile(path: string): Promise<void>
+
+    // Dialogs
+    openProjectDialog(): Promise<string | null>
+    openDirectoryDialog(initialPath?: string): Promise<string | null>
+    openFileDialog(options?: { filters?: Array<{ name: string; extensions: string[] }> }): Promise<string | null>
+    saveFileDialog(defaultName: string): Promise<string | null>
+    confirm(message: string): Promise<boolean>
+
+    // Backend log
+    getBackendLog(): Promise<string>
+    onBackendLog(callback: (line: string) => void): () => void
+
+    // Preferences
+    getPreferences(): Promise<AppPreferences>
+    setPreferences(partial: Partial<AppPreferences>): Promise<void>
+
+    // Backend restart
+    restartBackend(): Promise<number>
+
+    // System
+    getAppVersion(): Promise<string>
+    getPlatform(): Promise<'darwin' | 'win32' | 'linux'>
+    openExternal(url: string): Promise<void>
+}
+
+declare global {
+    interface Window {
+        electronAPI?: ElectronAPI
+    }
+}
+
+export type { AppPreferences, ElectronAPI }

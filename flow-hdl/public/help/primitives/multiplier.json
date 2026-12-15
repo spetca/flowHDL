@@ -1,0 +1,125 @@
+{
+ "id": "multiplier",
+ "kind": "primitive",
+ "title": "Multiplier",
+ "summary": "Multiply two values exactly.",
+ "library": "Math",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Multiplies two numbers with a full-precision product: the widths add and the fraction widths add, so no rounding or overflow can occur.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "First factor."
+  },
+  {
+   "name": "din_1",
+   "direction": "in",
+   "description": "Second factor."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The product."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "type": "integer",
+   "default": "8",
+   "valid": "1 to 32",
+   "description": ""
+  },
+  {
+   "name": "signed",
+   "type": "boolean",
+   "default": "True",
+   "valid": "",
+   "description": ""
+  }
+ ],
+ "algorithm": "`dout_0 = din_0 * din_1`",
+ "dataTypes": "Width = sum of widths. Fraction = sum of fractions. Signed if either input is signed.",
+ "notes": [
+  "Combinational (latency 0). On FPGAs a wide multiplier maps to DSP blocks; add pipeline **Delay** blocks after it to meet timing."
+ ],
+ "examples": [
+  {
+   "title": "Signed product",
+   "parameters": {},
+   "headers": [
+    "din_0",
+    "din_1",
+    "y"
+   ],
+   "rows": [
+    [
+     "5",
+     "4",
+     "20"
+    ],
+    [
+     "-32",
+     "-32",
+     "1024"
+    ],
+    [
+     "31",
+     "31",
+     "961"
+    ],
+    [
+     "-7",
+     "6",
+     "-42"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "title": "Fixed-point product",
+   "parameters": {},
+   "headers": [
+    "din_0",
+    "din_1",
+    "y"
+   ],
+   "rows": [
+    [
+     "24 (1.5)",
+     "24 (1.5)",
+     "576 (2.25)"
+    ],
+    [
+     "-16 (-1)",
+     "16 (1)",
+     "-256 (-1)"
+    ],
+    [
+     "40 (2.5)",
+     "8 (0.5)",
+     "320 (1.25)"
+    ]
+   ],
+   "note": "1.5 x 1.5 = 2.25; the product has 8 fraction bits (`576 / 256 = 2.25`)."
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "gain",
+   "title": "Gain"
+  },
+  {
+   "kind": "primitive",
+   "id": "quantize",
+   "title": "Quantize"
+  }
+ ],
+ "docsPath": "reference/primitives/multiplier/",
+ "markdown": "Multiplies two numbers with a full-precision product: the widths add and the fraction widths add, so no rounding or overflow can occur.\n\n**Library:** Math  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | First factor. |\n| `din_1` | in | Second factor. |\n| `dout_0` | out | The product. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `width` | integer | `8` | 1 to 32 |  |\n| `signed` | boolean | `True` |  |  |\n\n## Algorithm\n\n`dout_0 = din_0 * din_1`\n\n## Data types\n\nWidth = sum of widths. Fraction = sum of fractions. Signed if either input is signed.\n\n## Notes\n\n- Combinational (latency 0). On FPGAs a wide multiplier maps to DSP blocks; add pipeline **Delay** blocks after it to meet timing.\n\n## Example 1: Signed product\n\n| din_0 | din_1 | y |\n| --- | --- | --- |\n| 5 | 4 | 20 |\n| -32 | -32 | 1024 |\n| 31 | 31 | 961 |\n| -7 | 6 | -42 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Example 2: Fixed-point product\n\n| din_0 (raw, value) | din_1 (raw, value) | y (raw, value) |\n| --- | --- | --- |\n| 24 (1.5) | 24 (1.5) | 576 (2.25) |\n| -16 (-1) | 16 (1) | -256 (-1) |\n| 40 (2.5) | 8 (0.5) | 320 (1.25) |\n\n1.5 x 1.5 = 2.25; the product has 8 fraction bits (`576 / 256 = 2.25`).\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Gain](/flow/reference/primitives/gain/), [Quantize](/flow/reference/primitives/quantize/)"
+}

@@ -1,0 +1,75 @@
+{
+ "id": "ram",
+ "kind": "primitive",
+ "title": "Single-port RAM",
+ "summary": "RAM (single port).",
+ "library": "State and memory",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Address."
+  },
+  {
+   "name": "din_1",
+   "direction": "in",
+   "description": "Write data."
+  },
+  {
+   "name": "we",
+   "direction": "in",
+   "description": "Write enable."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Read data."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "depth",
+   "type": "integer",
+   "default": "0",
+   "valid": "0 to 65536",
+   "description": ""
+  },
+  {
+   "name": "words",
+   "type": "integerList",
+   "default": "0,0,0,0",
+   "valid": "1 to 65536 integers, comma separated",
+   "description": "Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled"
+  },
+  {
+   "name": "mode",
+   "type": "enum",
+   "default": "read_first",
+   "valid": "read_first / write_first / no_change",
+   "description": "read_first: old word; write_first: new word; no_change: hold output"
+  }
+ ],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "own:the `test_*ram*` suites",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "rom",
+   "title": "ROM"
+  },
+  {
+   "kind": "primitive",
+   "id": "delay",
+   "title": "Delay"
+  }
+ ],
+ "docsPath": "reference/primitives/ram/",
+ "markdown": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.\n\n**Library:** State and memory  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Address. |\n| `din_1` | in | Write data. |\n| `we` | in | Write enable. |\n| `dout_0` | out | Read data. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `depth` | integer | `0` | 0 to 65536 |  |\n| `words` | integerList | `0,0,0,0` | 1 to 65536 integers, comma separated | Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled |\n| `mode` | enum | `read_first` | `read_first` / `write_first` / `no_change` | read_first: old word; write_first: new word; no_change: hold output |\n\n## Verification\n\nCovered by the `test_*ram*` suites.\n\n## See also\n\n[ROM](/flow/reference/primitives/rom/), [Delay](/flow/reference/primitives/delay/)"
+}

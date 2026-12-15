@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verilog Simulator</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      textarea,
+      input[type="file"] {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      button {
+        background-color: #0066cc;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      #output,
+      #vcd-output {
+        background-color: #f5f5f5;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        height: 200px;
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Verilog Simulator</h1>
+
+    <div>
+      <h3>Upload Design Files</h3>
+      <input type="file" id="designFiles" multiple accept=".v" />
+    </div>
+
+    <div>
+      <h3>Testbench</h3>
+      <textarea
+        id="testbench"
+        placeholder="Paste your testbench code here..."
+      ></textarea>
+    </div>
+
+    <button id="runBtn" onclick="runSimulation()">Run Simulation</button>
+
+    <h3>Simulation Output</h3>
+    <div id="output">Simulation output will appear here...</div>
+
+    <h3>VCD Output</h3>
+    <div id="vcd-output">VCD data will appear here...</div>
+
+    <script>
+      async function runSimulation() {
+        const designFiles = document.getElementById("designFiles").files;
+        const testbench = document.getElementById("testbench").value;
+        const output = document.getElementById("output");
+        const vcdOutput = document.getElementById("vcd-output");
+        const runBtn = document.getElementById("runBtn");
+
+        // Clear previous results
+        output.textContent = "Running simulation...";
+        vcdOutput.textContent = "";
+        runBtn.disabled = true;
+
+        // Prepare design files
+        const designFilesArray = [];
+        for (const file of designFiles) {
+          const content = await file.text();
+          designFilesArray.push({ filename: file.name, content: content });
+        }
+
+        // Prepare the payload
+        const payload = {
+          simulator: "iverilog",
+          design_files: designFilesArray,
+          testbench: { filename: "testbench.v", content: testbench },
+        };
+
+        try {
+          const response = await fetch("/api/simulate/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            output.textContent = `Simulation Output:\n${data.simulation_output}`;
+            vcdOutput.textContent = data.vcd || "No VCD data generated.";
+          } else {
+            output.textContent = `Error: ${data.error}`;
+          }
+        } catch (err) {
+          output.textContent = `Error: ${err.message}`;
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+    </script>
+  </body>
+</html>

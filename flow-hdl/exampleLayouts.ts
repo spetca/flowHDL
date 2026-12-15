@@ -1,0 +1,153 @@
+import ELK, {type ElkNode} from 'elkjs/lib/elk.bundled.js'
+import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {join} from 'node:path'
+import type {Plugin} from 'vite'
+import type {TModuleGraph} from './src/types/TModuleConfig.ts'
+import {fitBoundaryNodeSize, fitNodeSize, portRows, terminalRow} from './src/lib/NodeLayout.ts'
+import {portDisplayName} from './src/lib/BlockPresentation.ts'
+import {formatPortType} from './src/lib/PortType.ts'
+import {snapBend, type Point} from './src/lib/WireRouting.ts'
+import {withCanonicalSignalsFromLegacy} from './src/lib/SignalMigration.ts'
+import type {ExampleLayout} from './src/lib/ExampleLayout.ts'
+
+const elk = new ELK()
+export function geometry(node: TModuleGraph['nodes'][number]) {
+    const {id, name, inputPorts, outputPorts, graph, params} = node.data
+    const boundary = id === 'inPort' || id === 'outPort'
+    const labels = [...inputPorts.map((p,i) => portDisplayName(id,p,'input',i,graph)),
+        ...outputPorts.map((p,i) => portDisplayName(id,p,'output',i,graph))]
+    const labeled = !boundary && node.type === 'defaultNode' && labels.some(Boolean)
+    const count = Math.max(inputPorts.length,outputPorts.length)
+    const rows = portRows(count,labeled,node.style)
+    const size = boundary ? fitBoundaryNodeSize(name) : fitNodeSize(120, rows.height,
+        node.type === 'defaultNode' ? 70 : 80, labeled ? labels : [], [...inputPorts,...outputPorts].map(formatPortType), params?.length ?? 0)
+    const width = Math.max(size.width, Number(node.style?.width) || 0)
+    const height = Math.max(size.height, Number(node.style?.height) || 0)
+    const ports = (side: 'WEST'|'EAST', list: typeof inputPorts) => list.map((p,i) => ({
+        id: JSON.stringify([node.id,side,p.id]), width:0, height:0, x:side === 'WEST' ? 0 : width,
+        y:boundary ? Math.round(height/20)*10 : rows.y(i),
+        layoutOptions:{'elk.port.side':side}
+    }))
+    // Reserve the caption below the body and leave space for branch channels.
+    return {id:node.id, width, height:height+30, ports:[...ports('WEST',inputPorts),...ports('EAST',outputPorts)],
+        layoutOptions:{'elk.portConstraints':'FIXED_POS'}}
+}
+
+export async function layoutGraph(graph:TModuleGraph):Promise<ExampleLayout> {
+    // Match the port spacing to adjacent stacks of independent terminals.
+    const types = new Map(graph.nodes.map(n => [n.id,n.data.id]))
+    const incoming = new Map<string,number>(), outgoing = new Map<string,number>()
+    const fanout = new Map<string,number>()
+    for (const {source} of graph.edges) fanout.set(source,(fanout.get(source) ?? 0)+1)
+    for (const {source,target} of graph.edges) {
+        if (types.get(source)==='inPort' && fanout.get(source)===1)
+            incoming.set(target,(incoming.get(target) ?? 0)+1)
+        if (types.get(target)==='outPort') outgoing.set(source,(outgoing.get(source) ?? 0)+1)
+    }
+    const spread = graph.nodes.filter(n => Math.max(n.data.inputPorts.length,n.data.outputPorts.length)<=5 &&
+        Math.max(incoming.get(n.id) ?? 0,outgoing.get(n.id) ?? 0)>=2).map(n => n.id)
+    let layout = await routeGraph(graph,spread,'1')
+    const score = routingScore(layout.routes)
+    // Try another deterministic ordering without sacrificing existing straight runs.
+    if (score.crossings) {
+        const alternative = await routeGraph(graph,spread,'42')
+        const other = routingScore(alternative.routes)
+        if (other.straight >= score.straight && other.crossings <= score.crossings &&
+            (other.crossings < score.crossings || other.straight > score.straight || other.bends < score.bends))
+            layout = alternative
+    }
+    for (const n of graph.nodes) if (n.data.graph) layout.nested[n.id] = await layoutGraph(n.data.graph)
+    return layout
+}
+
+export function routingScore(routes: Record<string,Point[]>) {
+    const horizontal: Array<[number,number,number]> = []
+    const vertical: Array<[number,number,number]> = []
+    let bends = 0, straight = 0
+    for (const points of Object.values(routes)) {
+        bends += points.length - 2
+        if (points.length === 2) straight++
+        for (let i = 1; i < points.length; i++) {
+            const a = points[i-1], b = points[i]
+            if (a.y === b.y) horizontal.push([a.y,Math.min(a.x,b.x),Math.max(a.x,b.x)])
+            else vertical.push([a.x,Math.min(a.y,b.y),Math.max(a.y,b.y)])
+        }
+    }
+    // Shared runs and T junctions do not cross through each other.
+    const crossings = new Set<string>()
+    for (const [y,left,right] of horizontal) for (const [x,top,bottom] of vertical) {
+        if (x>left && x<right && y>top && y<bottom) crossings.add(x+','+y)
+    }
+    return {crossings:crossings.size,bends,straight}
+}
+
+async function routeGraph(graph:TModuleGraph,spread:string[],seed:string) {
+    const children = graph.nodes.map(n => geometry(spread.includes(n.id) ? {...n,style:{...n.style,...terminalRow}} : n))
+    const result:ElkNode = await elk.layout({id:'$root',children,
+        edges:graph.edges.map((e,i)=>({id:'edge:'+i, sources:[JSON.stringify([e.source,'EAST',e.sourceHandle])],
+            targets:[JSON.stringify([e.target,'WEST',e.targetHandle])]})),
+        layoutOptions:{
+            'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL',
+            'elk.spacing.nodeNode':'50','elk.spacing.edgeNode':'30','elk.spacing.edgeEdge':'20',
+            'elk.layered.spacing.nodeNodeBetweenLayers':'110','elk.layered.spacing.edgeNodeBetweenLayers':'40',
+            'elk.layered.spacing.edgeEdgeBetweenLayers':'20','elk.layered.nodePlacement.favorStraightEdges':'true',
+            'elk.randomSeed':seed, 'elk.layered.thoroughness':'12','elk.layered.feedbackEdges':'true'
+        }})
+    const layout:ExampleLayout = {positions:{},routes:{},nested:{},spread}
+    for (const n of result.children!) layout.positions[n.id] = snapBend({x:n.x!,y:n.y!})
+    for (const edge of result.edges!) {
+        const section = edge.sections![0]
+        const original = graph.edges[Number(edge.id.slice(5))]
+        layout.routes[original.id] = [section.startPoint,...section.bendPoints ?? [],section.endPoint].map(p=>snapBend(p))
+    }
+    return layout
+}
+
+// Compute once in Vite. Neither ELK nor its worker is shipped to the renderer.
+export function exampleLayouts():Plugin {
+    const id = 'virtual:example-layouts'
+    let cacheDir: string | undefined
+    let dependencies: string[] = []
+    return {name:'example-layouts',resolveId(source){if(source===id) return '\0'+id},
+        configResolved(config) {
+            if (config.command !== 'serve') return
+            cacheDir = config.cacheDir
+            // Vite bundles the layout code and its local imports into the config.
+            dependencies = [...config.configFileDependencies, join(config.root,'package-lock.json')]
+        },
+        async load(source) {
+            if(source!=='\0'+id) return
+            const directory = join(process.cwd(),'public/coreModules')
+            const inputs = new Map<string,string>()
+            for (const file of (await readdir(directory)).sort()) {
+                if(!file.endsWith('.json')) continue
+                const path = join(directory,file)
+                this.addWatchFile(path)
+                inputs.set(file,await readFile(path,'utf8'))
+            }
+            const cache = cacheDir && join(cacheDir,'flow-layouts.json')
+            let key: string | undefined
+            if (cache) {
+                try {
+                    const hash = createHash('sha256').update(JSON.stringify([...inputs]))
+                    for (const file of dependencies) hash.update(await readFile(file))
+                    key = hash.digest('hex')
+                    const saved = JSON.parse(await readFile(cache,'utf8'))
+                    if (saved.key === key && saved.layouts) return 'export default '+JSON.stringify(saved.layouts)
+                } catch { /* First launch or unreadable cache. Rebuild from source. */ }
+            }
+            const layouts:Record<string,ExampleLayout> = {}
+            for (const [file, contents] of inputs) {
+                const {graph} = JSON.parse(contents)
+                if(graph) layouts[file] = await layoutGraph(withCanonicalSignalsFromLegacy(graph))
+            }
+            if (cacheDir && cache && key) {
+                try {
+                    await mkdir(cacheDir,{recursive:true})
+                    await writeFile(cache,JSON.stringify({key,layouts}))
+                } catch { this.warn('Could not cache example layouts. The editor will rebuild them next launch.') }
+            }
+            return 'export default '+JSON.stringify(layouts)
+        }}
+}

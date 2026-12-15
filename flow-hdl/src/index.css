@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keyboard focus must remain visible across the dark DSP workspace. */
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.dsp-sim-panel :is(button, input, label, span, td, p) {
+    font-size: max(11px, 0.6875rem);
+}
+.dsp-sim-panel :is(.text-gray-600, .text-gray-700) { color: var(--muted); }
+.dsp-sim-panel button { min-height: 28px; }
+.dsp-sim-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
+.dsp-inspector :is(input, label, span, p) { font-size: 11px; }
+.dsp-inspector :is(.text-gray-600, .text-gray-700) { color: var(--muted); }
+.dsp-inspector input:not([type="checkbox"]) { min-height: 30px; }
+.dsp-waveforms :is(button, span, input) { font-size: 11px; }
+.dsp-waveforms text { font-size: 11px; }
+.dsp-waveforms :is(.text-gray-600, .text-gray-700) { color: var(--muted); }
+.dsp-waveforms text[fill="var(--muted)"] { fill: var(--muted); }
+
+:root {
+    background-color: var(--canvas);
+    color: var(--text);
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--canvas);
+}
+
+/* Tactical Grid Background */
+.bg-grid {
+    background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--canvas);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--grid);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #333333;
+}
+
+/* ReactFlow Controls Overrides */
+.react-flow__controls {
+    @apply !bg-panel !border-border !shadow-2xl;
+}
+
+.react-flow__controls-button {
+    @apply !bg-transparent !border-b-border !border-r-border !fill-gray-400 hover:!bg-white/5 transition-colors !rounded-none;
+}
+
+.react-flow__controls-button:last-child {
+    @apply !border-none;
+}
+
+.react-flow__controls-button svg {
+    @apply !max-w-[12px] !max-h-[12px];
+}
+
+/* Tactical Input Utility */
+.tactical-input {
+    @apply bg-black/40 border border-border rounded-sm px-2 py-1 text-xs font-mono text-cyan placeholder:text-gray-700 focus:outline-none focus:border-cyan/40 transition-all uppercase tracking-widest;
+}
+
+/* Edge Label Overrides */
+.react-flow__edge-text {
+    @apply !fill-cyan !font-mono !text-[9px] uppercase tracking-widest;
+}
+
+.react-flow__edge-textbg {
+    @apply !fill-black/80 !stroke-border !stroke-[0.5px];
+}

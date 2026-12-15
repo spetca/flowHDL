@@ -1,0 +1,136 @@
+{
+ "id": "cordic_rotator",
+ "kind": "module",
+ "title": "CORDIC rotator",
+ "summary": "Pipelined CORDIC that rotates a vector by an angle.",
+ "library": "Math functions",
+ "generator": "flow.cordic_rotator",
+ "overview": "Rotates the point `(x, y)` by an angle using only shifts and adds. Gain is about 0.8234 (a fixed constant), so scale the input if you need unity gain. Verified bit for bit against an independent CORDIC.",
+ "how": "The angle first folds into +-90 degrees by negating `(x, y)` in the outer quadrants. Then each of the 20 stages rotates by a smaller angle `atan(2^-i)` in whichever direction reduces the remaining angle, using `x -+ (y >> i)` and `y +- (x >> i)`.",
+ "stages": [],
+ "notes": [],
+ "timing": "One register stage per iteration plus one for the quadrant fold.",
+ "verifiedAgainst": [
+  "UHD cordic_z24 (oracle)",
+  "floating-point rotation"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "y",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "angle",
+   "direction": "input",
+   "type": "unsigned integer, 24 bits"
+  },
+  {
+   "name": "x_out",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "y_out",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "angle_residual_out",
+   "direction": "output",
+   "type": "unsigned integer, 23 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "angleWidth",
+   "bundled": 24,
+   "default": 24,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "stages",
+   "bundled": 20,
+   "default": 20,
+   "valid": "1 to 24"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 63,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "delay",
+   "count": 63,
+   "title": "Delay"
+  },
+  {
+   "primitive": "mux2",
+   "count": 62,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "adder",
+   "count": 60,
+   "title": "Adder"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 60,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "quantize",
+   "count": 46,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitShiftRight",
+   "count": 40,
+   "title": "Bit Shift Right"
+  },
+  {
+   "primitive": "constant",
+   "count": 20,
+   "title": "Constant"
+  },
+  {
+   "primitive": "negate",
+   "count": 2,
+   "title": "Negate"
+  },
+  {
+   "primitive": "logicalXor",
+   "count": 1,
+   "title": "Logical Xor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Pipelined CORDIC rotator, 16-bit data, 20 iterations. The 24-bit angle input uses 2^23 = pi radians.\n# The hardware gain is K/2 (about 0.8234), which the script divides out before comparing with NumPy.\nimport numpy as np\n\nWIDTH, STAGES, ANGLE_BITS = 16, 20, 24\nLATENCY = STAGES + 1\nGAIN = 0.8234  # K/2 for 20 iterations\n\nmagnitude = 20000\ntheta = np.linspace(-np.pi, np.pi, 64, endpoint=False)\nangle_words = np.rint(theta / np.pi * 2**(ANGLE_BITS - 1)).astype(np.int64) % 2**ANGLE_BITS\npad = np.zeros(LATENCY, dtype=np.int64)\nx = np.concatenate([np.full(len(theta), magnitude), pad])\ny = np.concatenate([np.zeros(len(theta), dtype=np.int64), pad])\nangle = np.concatenate([angle_words, pad])\n\nrun = sim.simulate({'x': x, 'y': y, 'angle': angle}, units='raw')\nout_x = np.array(run['x_out'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + len(theta)]\nout_y = np.array(run['y_out'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + len(theta)]\n\nideal_x, ideal_y = GAIN * magnitude * np.cos(theta), GAIN * magnitude * np.sin(theta)\nerror = max(np.abs(out_x - ideal_x).max(), np.abs(out_y - ideal_y).max())\nassert error < 12, 'rotation error %.2f LSB exceeds the iteration/truncation bound' % error\n\nplot(out_y, x=out_x, kind='scatter', title='Rotated vector locus (a circle of radius %.0f)' % (GAIN * magnitude))\nplot({'hardware x': out_x, 'ideal x': ideal_x}, x=np.degrees(theta), title='Cosine channel',\n     xlabel='Angle (degrees)', ylabel='Amplitude')\nprint('Passed: 64 rotations within %.2f LSB of NumPy after removing the CORDIC gain.' % error)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "phase_to_complex",
+   "title": "Phase to complex"
+  },
+  {
+   "kind": "module",
+   "id": "quadrature_oscillator",
+   "title": "Quadrature oscillator"
+  }
+ ],
+ "docsPath": "reference/modules/cordic_rotator/",
+ "markdown": "Rotates the point `(x, y)` by an angle using only shifts and adds. Gain is about 0.8234 (a fixed constant), so scale the input if you need unity gain. Verified bit for bit against an independent CORDIC.\n\n**Library:** Math functions  \n\n**Generator:** `flow.cordic_rotator`\n\n**Verified against:** UHD cordic_z24 (oracle); floating-point rotation\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 16 bits |\n| `y` | input | signed integer, 16 bits |\n| `angle` | input | unsigned integer, 24 bits |\n| `x_out` | output | signed integer, 16 bits |\n| `y_out` | output | signed integer, 16 bits |\n| `angle_residual_out` | output | unsigned integer, 23 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `16` | `16` | 2 to 32 |\n| `angleWidth` | `24` | `24` | 4 to 32 |\n| `stages` | `20` | `20` | 1 to 24 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `21` |\n| `initiationInterval` | `1` |\n| `stages` | `20` |\n| `gain` | `0.8233801290600335` |\n| `workingWidth` | `18` |\n| `nodeCount` | `423` |\n\n## How it works\n\nThe angle first folds into +-90 degrees by negating `(x, y)` in the outer quadrants. Then each of the 20 stages rotates by a smaller angle `atan(2^-i)` in whichever direction reduces the remaining angle, using `x -+ (y >> i)` and `y +- (x >> i)`.\n\n## Timing\n\nOne register stage per iteration plus one for the quadrant fold.\n\n## Built from\n\n417 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 63 |\n| [Delay](/flow/reference/primitives/delay/) | 63 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 62 |\n| [Adder](/flow/reference/primitives/adder/) | 60 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 60 |\n| [Quantize](/flow/reference/primitives/quantize/) | 46 |\n| [Bit Shift Right](/flow/reference/primitives/bitshiftright/) | 40 |\n| [Constant](/flow/reference/primitives/constant/) | 20 |\n| [Negate](/flow/reference/primitives/negate/) | 2 |\n| [Logical Xor](/flow/reference/primitives/logicalxor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Pipelined CORDIC rotator, 16-bit data, 20 iterations. The 24-bit angle input uses 2^23 = pi radians.\n# The hardware gain is K/2 (about 0.8234), which the script divides out before comparing with NumPy.\nimport numpy as np\n\nWIDTH, STAGES, ANGLE_BITS = 16, 20, 24\nLATENCY = STAGES + 1\nGAIN = 0.8234  # K/2 for 20 iterations\n\nmagnitude = 20000\ntheta = np.linspace(-np.pi, np.pi, 64, endpoint=False)\nangle_words = np.rint(theta / np.pi * 2**(ANGLE_BITS - 1)).astype(np.int64) % 2**ANGLE_BITS\npad = np.zeros(LATENCY, dtype=np.int64)\nx = np.concatenate([np.full(len(theta), magnitude), pad])\ny = np.concatenate([np.zeros(len(theta), dtype=np.int64), pad])\nangle = np.concatenate([angle_words, pad])\n\nrun = sim.simulate({'x': x, 'y': y, 'angle': angle}, units='raw')\nout_x = np.array(run['x_out'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + len(theta)]\nout_y = np.array(run['y_out'].raw_real, dtype=float)[LATENCY - 1:LATENCY - 1 + len(theta)]\n\nideal_x, ideal_y = GAIN * magnitude * np.cos(theta), GAIN * magnitude * np.sin(theta)\nerror = max(np.abs(out_x - ideal_x).max(), np.abs(out_y - ideal_y).max())\nassert error < 12, 'rotation error %.2f LSB exceeds the iteration/truncation bound' % error\n\nplot(out_y, x=out_x, kind='scatter', title='Rotated vector locus (a circle of radius %.0f)' % (GAIN * magnitude))\nplot({'hardware x': out_x, 'ideal x': ideal_x}, x=np.degrees(theta), title='Cosine channel',\n     xlabel='Angle (degrees)', ylabel='Amplitude')\nprint('Passed: 64 rotations within %.2f LSB of NumPy after removing the CORDIC gain.' % error)\n```\n\n## See also\n\n[Phase to complex](/flow/reference/modules/phase_to_complex/), [Quadrature oscillator](/flow/reference/modules/quadrature_oscillator/)"
+}

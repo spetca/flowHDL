@@ -1,0 +1,215 @@
+{
+ "id": "lms_filter",
+ "kind": "module",
+ "title": "LMS adaptive filter",
+ "summary": "Real-valued LMS adaptive filter with selectable update rule.",
+ "library": "Adaptive filters",
+ "generator": "flow.lms",
+ "overview": "A transversal filter that adjusts its own weights. Each clock it forms `y = w . x`, the error `e = d - y`, and updates every weight by `mu * e * x` with `mu = 2^-muShift` (Widrow-Hoff). Variants replace the error, the data, or both by their sign, which removes multipliers. Weights saturate rather than wrap. The weights are exposed as outputs so you can watch them converge.",
+ "how": "`y = sum w_k x(n-k)`, `e = d - y`, `w_k <- w_k + mu e x(n-k)`. Data is registered on entry, so outputs show the result for the sample just accepted. Verified bit for bit against an integer model, against a floating-point LMS, and by system identification.",
+ "stages": [],
+ "notes": [
+  "Choose mu small enough for stability; a larger *muShift* is slower but safer.",
+  "The sign of zero counts as positive in the sign variants."
+ ],
+ "timing": "One sample per enabled clock; outputs are one register after the input.",
+ "verifiedAgainst": [
+  "Flow integer model (bit exact)",
+  "book eq. 2.35 floating-point LMS",
+  "system identification"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "d",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "enable",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "e",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "w0_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w1_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w2_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w3_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w4_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  },
+  {
+   "name": "w5_out",
+   "direction": "output",
+   "type": "signed integer, 24 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "taps",
+   "bundled": 6,
+   "default": 8,
+   "valid": "2 to 64"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "dataFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 31"
+  },
+  {
+   "name": "weightBits",
+   "bundled": 24,
+   "default": 24,
+   "valid": "4 to 40"
+  },
+  {
+   "name": "weightFraction",
+   "bundled": -1,
+   "default": -1,
+   "valid": "-1 to 38"
+  },
+  {
+   "name": "muShift",
+   "bundled": 2,
+   "default": 6,
+   "valid": "0 to 24"
+  },
+  {
+   "name": "variant",
+   "bundled": "lms",
+   "default": "lms",
+   "valid": "lms / sign_error / sign_data / sign_sign / nlms"
+  },
+  {
+   "name": "complex",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  },
+  {
+   "name": "epsilonBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "0 to 60"
+  },
+  {
+   "name": "normPrecision",
+   "bundled": 10,
+   "default": 10,
+   "valid": "4 to 24"
+  },
+  {
+   "name": "rounding",
+   "bundled": "half_up",
+   "default": "half_up",
+   "valid": "floor / half_up"
+  },
+  {
+   "name": "initialWeights",
+   "bundled": "",
+   "default": "",
+   "valid": "string"
+  },
+  {
+   "name": "exposeWeights",
+   "bundled": true,
+   "default": true,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 64,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "adder",
+   "count": 18,
+   "title": "Adder"
+  },
+  {
+   "primitive": "delay",
+   "count": 14,
+   "title": "Delay"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 12,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 8,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 1,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# LMS adaptive filter identifying an unknown system. White noise drives both the unknown 6-tap FIR and the filter;\n# the filter sees only the unknown system's output as its desired signal. w(n+1) = w(n) + mu * e(n) * x(n), mu = 2^-2.\nimport numpy as np\n\nTAPS, FRACTION, WEIGHT_FRACTION = 6, 15, 22\nrng = np.random.default_rng(6)\nunknown = np.array([0.45, -0.3, 0.2, 0.12, -0.08, 0.05])\nn = 1200\nx = np.round(rng.uniform(-1, 1, n) * 0.25 * (1 << FRACTION)).astype(int)\nd = np.round(np.convolve(x, unknown)[:n]).astype(int)\n\nrun = sim.simulate({'x': x, 'd': d, 'enable': np.ones(n, dtype=int)}, units='raw')\ne = np.array(run['e'].raw_real)\nweights = np.array([run[f'w{k}_out'].raw_real for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\n\nassert np.abs(weights[:, -1] - unknown).max() < 0.02, 'the weights reach the unknown system'\nassert np.abs(e[-200:]).mean() < 0.02 * np.abs(e[:200]).mean(), 'the error collapses'\n\nplot({f'w{k}': weights[k] for k in range(TAPS)}, x=run.clock_edges, title='LMS weights converge', xlabel='Clock edge', ylabel='Weight')\nplot({'|e|': np.abs(e).astype(float)}, x=run.clock_edges, title='Error magnitude')\nprint('Passed: weights converge to the unknown system (max error %.4f).' % np.abs(weights[:, -1] - unknown).max())\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  },
+  {
+   "kind": "module",
+   "id": "programmable_fir",
+   "title": "Programmable FIR"
+  }
+ ],
+ "docsPath": "reference/modules/lms_filter/",
+ "markdown": "A transversal filter that adjusts its own weights. Each clock it forms `y = w . x`, the error `e = d - y`, and updates every weight by `mu * e * x` with `mu = 2^-muShift` (Widrow-Hoff). Variants replace the error, the data, or both by their sign, which removes multipliers. Weights saturate rather than wrap. The weights are exposed as outputs so you can watch them converge.\n\n**Library:** Adaptive filters  \n\n**Generator:** `flow.lms`\n\n**Verified against:** Flow integer model (bit exact); book eq. 2.35 floating-point LMS; system identification\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 16 bits |\n| `d` | input | signed integer, 16 bits |\n| `enable` | input | unsigned integer, 1 bit |\n| `y` | output | signed integer, 16 bits |\n| `e` | output | signed integer, 16 bits |\n| `w0_out` | output | signed integer, 24 bits |\n| `w1_out` | output | signed integer, 24 bits |\n| `w2_out` | output | signed integer, 24 bits |\n| `w3_out` | output | signed integer, 24 bits |\n| `w4_out` | output | signed integer, 24 bits |\n| `w5_out` | output | signed integer, 24 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `taps` | `6` | `8` | 2 to 64 |\n| `dataBits` | `16` | `16` | 4 to 32 |\n| `dataFraction` | `-1` | `-1` | -1 to 31 |\n| `weightBits` | `24` | `24` | 4 to 40 |\n| `weightFraction` | `-1` | `-1` | -1 to 38 |\n| `muShift` | `2` | `6` | 0 to 24 |\n| `variant` | `lms` | `lms` | `lms` / `sign_error` / `sign_data` / `sign_sign` / `nlms` |\n| `complex` | `False` | `False` | boolean |\n| `epsilonBits` | `16` | `16` | 0 to 60 |\n| `normPrecision` | `10` | `10` | 4 to 24 |\n| `rounding` | `half_up` | `half_up` | `floor` / `half_up` |\n| `initialWeights` | `` | `` | string |\n| `exposeWeights` | `True` | `True` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `taps` | `6` |\n| `variant` | `lms` |\n| `complex` | `False` |\n| `mu` | `0.25` |\n| `multipliers` | `12` |\n| `latency` | `1` |\n| `energyBits` | `0` |\n| `normalizerFractionBits` | `0` |\n| `nodeCount` | `132` |\n\n## How it works\n\n`y = sum w_k x(n-k)`, `e = d - y`, `w_k <- w_k + mu e x(n-k)`. Data is registered on entry, so outputs show the result for the sample just accepted. Verified bit for bit against an integer model, against a floating-point LMS, and by system identification.\n\n## Timing\n\nOne sample per enabled clock; outputs are one register after the input.\n\n## Notes\n\n- Choose mu small enough for stability; a larger *muShift* is slower but safer.\n- The sign of zero counts as positive in the sign variants.\n\n## Built from\n\n121 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 64 |\n| [Adder](/flow/reference/primitives/adder/) | 18 |\n| [Delay](/flow/reference/primitives/delay/) | 14 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 12 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 8 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# LMS adaptive filter identifying an unknown system. White noise drives both the unknown 6-tap FIR and the filter;\n# the filter sees only the unknown system's output as its desired signal. w(n+1) = w(n) + mu * e(n) * x(n), mu = 2^-2.\nimport numpy as np\n\nTAPS, FRACTION, WEIGHT_FRACTION = 6, 15, 22\nrng = np.random.default_rng(6)\nunknown = np.array([0.45, -0.3, 0.2, 0.12, -0.08, 0.05])\nn = 1200\nx = np.round(rng.uniform(-1, 1, n) * 0.25 * (1 << FRACTION)).astype(int)\nd = np.round(np.convolve(x, unknown)[:n]).astype(int)\n\nrun = sim.simulate({'x': x, 'd': d, 'enable': np.ones(n, dtype=int)}, units='raw')\ne = np.array(run['e'].raw_real)\nweights = np.array([run[f'w{k}_out'].raw_real for k in range(TAPS)]) / (1 << WEIGHT_FRACTION)\n\nassert np.abs(weights[:, -1] - unknown).max() < 0.02, 'the weights reach the unknown system'\nassert np.abs(e[-200:]).mean() < 0.02 * np.abs(e[:200]).mean(), 'the error collapses'\n\nplot({f'w{k}': weights[k] for k in range(TAPS)}, x=run.clock_edges, title='LMS weights converge', xlabel='Clock edge', ylabel='Weight')\nplot({'|e|': np.abs(e).astype(float)}, x=run.clock_edges, title='Error magnitude')\nprint('Passed: weights converge to the unknown system (max error %.4f).' % np.abs(weights[:, -1] - unknown).max())\n```\n\n## See also\n\n[FIR filter](/flow/reference/modules/fir_filter/), [Programmable FIR](/flow/reference/modules/programmable_fir/)"
+}

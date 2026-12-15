@@ -1,0 +1,107 @@
+{
+ "id": "accumulator",
+ "kind": "primitive",
+ "title": "Accumulator",
+ "summary": "Running sum.",
+ "library": "State and memory",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "A registered adder that feeds back on itself: each clock it adds the input to its stored total. It wraps at its declared width. Use it for counters, phase accumulators and integrators.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Value to add each clock."
+  },
+  {
+   "name": "enable",
+   "direction": "in",
+   "description": "Only with Use Clock Enable."
+  },
+  {
+   "name": "reset",
+   "direction": "in",
+   "description": "Only with Use Local Reset: reloads the initial value."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The running total."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "initialValue",
+   "type": "integer",
+   "default": "0",
+   "valid": "",
+   "description": "Value loaded by reset"
+  },
+  {
+   "name": "useClockEnable",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose enable; low holds the accumulator"
+  },
+  {
+   "name": "useLocalReset",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose a synchronous active-high local reset"
+  }
+ ],
+ "algorithm": "`y[n] = y[n-1] + din_0[n]` (modulo the output width), starting from **Initial Value**.",
+ "dataTypes": "",
+ "notes": [
+  "The output is the register itself, so the total includes the current input in the same capture.",
+  "An accumulator whose input is the constant 1 is a counter; wrapping is what makes a phase accumulator."
+ ],
+ "examples": [
+  {
+   "title": "4-bit unsigned accumulation wraps at 16",
+   "parameters": {
+    "initialValue": 0
+   },
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "5",
+     "5"
+    ],
+    [
+     "5",
+     "10"
+    ],
+    [
+     "5",
+     "15"
+    ],
+    [
+     "5",
+     "4"
+    ],
+    [
+     "5",
+     "9"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "delay",
+   "title": "Delay"
+  }
+ ],
+ "docsPath": "reference/primitives/accumulator/",
+ "markdown": "A registered adder that feeds back on itself: each clock it adds the input to its stored total. It wraps at its declared width. Use it for counters, phase accumulators and integrators.\n\n**Library:** State and memory  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Value to add each clock. |\n| `enable` | in | Only with Use Clock Enable. |\n| `reset` | in | Only with Use Local Reset: reloads the initial value. |\n| `dout_0` | out | The running total. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `initialValue` | integer | `0` |  | Value loaded by reset |\n| `useClockEnable` | boolean | `False` |  | Expose enable; low holds the accumulator |\n| `useLocalReset` | boolean | `False` |  | Expose a synchronous active-high local reset |\n\n## Algorithm\n\n`y[n] = y[n-1] + din_0[n]` (modulo the output width), starting from **Initial Value**.\n\n## Notes\n\n- The output is the register itself, so the total includes the current input in the same capture.\n- An accumulator whose input is the constant 1 is a counter; wrapping is what makes a phase accumulator.\n\n## Example 1: 4-bit unsigned accumulation wraps at 16\n\nParameters: initialValue = 0.\n\n| din_0 | y |\n| --- | --- |\n| 5 | 5 |\n| 5 | 10 |\n| 5 | 15 |\n| 5 | 4 |\n| 5 | 9 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Delay](/flow/reference/primitives/delay/)"
+}

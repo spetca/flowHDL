@@ -1,0 +1,85 @@
+{
+ "id": "csd_multiplier",
+ "kind": "module",
+ "title": "Constant multiplier (CSD)",
+ "summary": "Multiply by a constant using shifts and adders.",
+ "library": "Arithmetic",
+ "generator": "flow.csd_multiplier",
+ "overview": "Rewrites a constant as a sum of signed powers of two with no two adjacent non-zero digits (canonical signed digit form), which has the fewest terms possible. A 127 multiply is 128 - 1: one adder.",
+ "how": "One shifted copy of the input per digit, added or subtracted. No multiplier block is used.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "exact integer product",
+  "brute-force minimal signed-digit weight"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 8 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 15 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "constant",
+   "bundled": -45,
+   "default": 45,
+   "valid": "-1073741824 to 1073741824"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 10,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 3,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 2,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  }
+ ],
+ "script": "# flow:script-v1\n# Multiply by the constant -45 with shifts and adders from its canonical signed digits: -45 = -1 + 4 + 16 - 64,\n# four terms and three adders, with no multiplier block. Checked for every signed 8-bit input.\nimport numpy as np\n\nx = np.arange(-128, 128)\nrun = sim.simulate({'x': x}, units='raw')\ny = np.array(run['y'].raw_real)\nassert (y == -45 * x).all()\nplot({'y = -45 x': y.astype(float)}, x=x.astype(float), title='Constant multiplier by -45', xlabel='x', ylabel='y')\nprint('Passed: -45 * x exact for all 256 inputs.')\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "booth_multiplier",
+   "title": "Booth multiplier"
+  },
+  {
+   "kind": "module",
+   "id": "da_fir",
+   "title": "Distributed-arithmetic FIR"
+  }
+ ],
+ "docsPath": "reference/modules/csd_multiplier/",
+ "markdown": "Rewrites a constant as a sum of signed powers of two with no two adjacent non-zero digits (canonical signed digit form), which has the fewest terms possible. A 127 multiply is 128 - 1: one adder.\n\n**Library:** Arithmetic  \n\n**Generator:** `flow.csd_multiplier`\n\n**Verified against:** exact integer product; brute-force minimal signed-digit weight\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 8 bits |\n| `y` | output | signed integer, 15 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `constant` | `-45` | `45` | -1073741824 to 1073741824 |\n| `dataBits` | `8` | `8` | 2 to 32 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `adders` | `3` |\n| `binaryAdders` | `3` |\n| `outputBits` | `15` |\n| `nodeCount` | `21` |\n\n## How it works\n\nOne shifted copy of the input per digit, added or subtracted. No multiplier block is used.\n\n## Built from\n\n19 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 10 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 3 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 2 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Multiply by the constant -45 with shifts and adders from its canonical signed digits: -45 = -1 + 4 + 16 - 64,\n# four terms and three adders, with no multiplier block. Checked for every signed 8-bit input.\nimport numpy as np\n\nx = np.arange(-128, 128)\nrun = sim.simulate({'x': x}, units='raw')\ny = np.array(run['y'].raw_real)\nassert (y == -45 * x).all()\nplot({'y = -45 x': y.astype(float)}, x=x.astype(float), title='Constant multiplier by -45', xlabel='x', ylabel='y')\nprint('Passed: -45 * x exact for all 256 inputs.')\n```\n\n## See also\n\n[Booth multiplier](/flow/reference/modules/booth_multiplier/), [Distributed-arithmetic FIR](/flow/reference/modules/da_fir/)"
+}

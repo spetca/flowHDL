@@ -1,0 +1,14 @@
+FlowHDL
+
+Except where a file or bundled component states otherwise, FlowHDL's
+project-owned source code is subject to the Mozilla Public License, v. 2.0.
+If a copy of the MPL was not distributed with this file, you can obtain one
+at https://mozilla.org/MPL/2.0/.
+
+Third-party components retain their respective licenses, copyright notices
+and source-availability requirements. The project license does not replace
+those terms. See the notices distributed with each component.
+
+FlowHDL does not claim ownership of users' input designs or generated HDL.
+Using FlowHDL alone does not apply its source-code license to a user's design.
+Any included third-party IP or copied source remains subject to its own terms.

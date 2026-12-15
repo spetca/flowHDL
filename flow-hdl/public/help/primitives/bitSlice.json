@@ -1,0 +1,86 @@
+{
+ "id": "bitSlice",
+ "kind": "primitive",
+ "title": "Bit Slice",
+ "summary": "Extract a range of bits.",
+ "library": "Bit operations",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Outputs bits **Lo** through **Hi** inclusive of the input, as an unsigned number whose width is `Hi - Lo + 1`. Bit 0 is the least significant bit.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The selected bits, unsigned."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "hi",
+   "type": "integer",
+   "default": "7",
+   "valid": "0 to 511",
+   "description": "Most significant bit index (inclusive)"
+  },
+  {
+   "name": "lo",
+   "type": "integer",
+   "default": "0",
+   "valid": "0 to 511",
+   "description": "Least significant bit index (inclusive)"
+  }
+ ],
+ "algorithm": "`dout_0 = (din_0 >> Lo) & (2^(Hi-Lo+1) - 1)`",
+ "dataTypes": "",
+ "notes": [
+  "Slicing a single bit (`Hi = Lo`) gives a 1-bit flag, e.g. the sign bit of a signed value."
+ ],
+ "examples": [
+  {
+   "title": "Bits 5..2 of an 8-bit value",
+   "parameters": {
+    "hi": 5,
+    "lo": 2
+   },
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "180",
+     "13"
+    ],
+    [
+     "255",
+     "15"
+    ],
+    [
+     "60",
+     "15"
+    ],
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "note": ""
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "bitConcat",
+   "title": "Bit Concatenate"
+  }
+ ],
+ "docsPath": "reference/primitives/bitslice/",
+ "markdown": "Outputs bits **Lo** through **Hi** inclusive of the input, as an unsigned number whose width is `Hi - Lo + 1`. Bit 0 is the least significant bit.\n\n**Library:** Bit operations  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | The selected bits, unsigned. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `hi` | integer | `7` | 0 to 511 | Most significant bit index (inclusive) |\n| `lo` | integer | `0` | 0 to 511 | Least significant bit index (inclusive) |\n\n## Algorithm\n\n`dout_0 = (din_0 >> Lo) & (2^(Hi-Lo+1) - 1)`\n\n## Notes\n\n- Slicing a single bit (`Hi = Lo`) gives a 1-bit flag, e.g. the sign bit of a signed value.\n\n## Example 1: Bits 5..2 of an 8-bit value\n\nParameters: hi = 5, lo = 2.\n\n| din_0 | y |\n| --- | --- |\n| 180 | 13 |\n| 255 | 15 |\n| 60 | 15 |\n| 1 | 0 |\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Bit Concatenate](/flow/reference/primitives/bitconcat/)"
+}

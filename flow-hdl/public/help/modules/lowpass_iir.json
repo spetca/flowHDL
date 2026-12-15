@@ -1,0 +1,130 @@
+{
+ "id": "lowpass_iir",
+ "kind": "module",
+ "title": "Low-pass IIR",
+ "summary": "Time-multiplexed low-pass IIR with a cutoff word and a built-in coefficient calculator.",
+ "library": "Filters",
+ "generator": "flow.lowpass_iir",
+ "overview": "A low-pass filter of up to eight first-order sections that all run on one shared datapath. An eight-phase counter steers three multipliers and a set of FIFOs that hold each section's state, so the area is small and the output updates once every eight clocks. Pulse `ef` with a 12-bit cutoff word on `freq` and a small state machine computes the coefficients. Rebuilt from primitives and verified bit for bit against the OpenCores low-pass IIR core.",
+ "how": "The cutoff word picks one of four ranges (`SH`); each range fixes how many sections are active and which phases use the programmed coefficients rather than the defaults. Word widths are fixed and arithmetic wraps exactly like the reference, which is what makes the match bit exact.",
+ "stages": [],
+ "notes": [
+  "The input is 16-bit signed; there is no saturation, so full-scale input at low cutoff can wrap."
+ ],
+ "timing": "A step reaches the output after the data has passed through the section FIFOs (several hundred clocks in the slowest range); `y` is held for eight clocks between updates.",
+ "verifiedAgainst": [
+  "OpenCores low-pass_iir_filter (VHDL, oracle)"
+ ],
+ "ports": [
+  {
+   "name": "di",
+   "direction": "input",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "ef",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "freq",
+   "direction": "input",
+   "type": "unsigned integer, 12 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "debugProbes",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "delay",
+   "count": 58,
+   "title": "Delay"
+  },
+  {
+   "primitive": "logicalOr",
+   "count": 55,
+   "title": "Logical Or"
+  },
+  {
+   "primitive": "constant",
+   "count": 39,
+   "title": "Constant"
+  },
+  {
+   "primitive": "quantize",
+   "count": 33,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "mux2",
+   "count": 32,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 31,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "compare",
+   "count": 26,
+   "title": "Compare"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 14,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "adder",
+   "count": 11,
+   "title": "Adder"
+  },
+  {
+   "primitive": "bitConcat",
+   "count": 7,
+   "title": "Bit Concatenate"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 6,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 5,
+   "title": "Subtractor"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 3,
+   "title": "Multiplier"
+  }
+ ],
+ "script": "# flow:script-v1\n# Time-multiplexed low-pass IIR: one datapath on an eight-phase counter, three shared multipliers and a coefficient\n# calculator. Pulse `ef` with a cutoff word on `freq` to reprogram it. Verified bit for bit against the OpenCores\n# low-pass IIR core; here we check the filter's behaviour: a step settles to its input and the output updates once\n# per eight-clock frame.\nimport numpy as np\n\nn = 2400\ndi = np.full(n, 8000)\ndi[1200:] = -4000                                      # a second step, downward\nef = np.zeros(n, dtype=int)\nef[3] = 1                                             # program the coefficients from freq at the start\nfreq = np.full(n, 0xA00)\n\nrun = sim.simulate({'di': di, 'ef': ef, 'freq': freq}, units='raw')\ny = np.array(run['y'].raw_real)\n\nsettled_up, settled_down = y[1150:1200], y[2300:]\nassert abs(settled_up.mean() - 8000) < 80, 'the first step settles to its input'\nassert abs(settled_down.mean() + 4000) < 80, 'the downward step settles too'\nassert y[:100].max() == 0, 'no output before the data has propagated through the section FIFOs'\nchanges = np.flatnonzero(np.diff(y)) + 1\nassert len(set((changes % 8).tolist())) == 1, 'the output only changes once per eight-clock frame'\n\nplot({'di': di.astype(float), 'y': y.astype(float)}, x=run.clock_edges, title='Low-pass IIR step response',\n     xlabel='Clock edge', ylabel='Sample')\nprint('Passed: steps settle to %.0f and %.0f; output updates once every 8 clocks.' % (settled_up.mean(), settled_down.mean()))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "programmable_fir",
+   "title": "Programmable FIR"
+  },
+  {
+   "kind": "module",
+   "id": "iir_average",
+   "title": "IIR average"
+  }
+ ],
+ "docsPath": "reference/modules/lowpass_iir/",
+ "markdown": "A low-pass filter of up to eight first-order sections that all run on one shared datapath. An eight-phase counter steers three multipliers and a set of FIFOs that hold each section's state, so the area is small and the output updates once every eight clocks. Pulse `ef` with a 12-bit cutoff word on `freq` and a small state machine computes the coefficients. Rebuilt from primitives and verified bit for bit against the OpenCores low-pass IIR core.\n\n**Library:** Filters  \n\n**Generator:** `flow.lowpass_iir`\n\n**Verified against:** OpenCores low-pass_iir_filter (VHDL, oracle)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `di` | input | signed integer, 16 bits |\n| `ef` | input | unsigned integer, 1 bit |\n| `freq` | input | unsigned integer, 12 bits |\n| `y` | output | signed integer, 16 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `debugProbes` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `about 70 clocks to settle; DO updates every 8th clock` |\n| `initiationInterval` | `8` |\n| `multipliers` | `3` |\n| `nodeCount` | `324` |\n\n## How it works\n\nThe cutoff word picks one of four ranges (`SH`); each range fixes how many sections are active and which phases use the programmed coefficients rather than the defaults. Word widths are fixed and arithmetic wraps exactly like the reference, which is what makes the match bit exact.\n\n## Timing\n\nA step reaches the output after the data has passed through the section FIFOs (several hundred clocks in the slowest range); `y` is held for eight clocks between updates.\n\n## Notes\n\n- The input is 16-bit signed; there is no saturation, so full-scale input at low cutoff can wrap.\n\n## Built from\n\n320 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Delay](/flow/reference/primitives/delay/) | 58 |\n| [Logical Or](/flow/reference/primitives/logicalor/) | 55 |\n| [Constant](/flow/reference/primitives/constant/) | 39 |\n| [Quantize](/flow/reference/primitives/quantize/) | 33 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 32 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 31 |\n| [Compare](/flow/reference/primitives/compare/) | 26 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 14 |\n| [Adder](/flow/reference/primitives/adder/) | 11 |\n| [Bit Concatenate](/flow/reference/primitives/bitconcat/) | 7 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 6 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 5 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 3 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Time-multiplexed low-pass IIR: one datapath on an eight-phase counter, three shared multipliers and a coefficient\n# calculator. Pulse `ef` with a cutoff word on `freq` to reprogram it. Verified bit for bit against the OpenCores\n# low-pass IIR core; here we check the filter's behaviour: a step settles to its input and the output updates once\n# per eight-clock frame.\nimport numpy as np\n\nn = 2400\ndi = np.full(n, 8000)\ndi[1200:] = -4000                                      # a second step, downward\nef = np.zeros(n, dtype=int)\nef[3] = 1                                             # program the coefficients from freq at the start\nfreq = np.full(n, 0xA00)\n\nrun = sim.simulate({'di': di, 'ef': ef, 'freq': freq}, units='raw')\ny = np.array(run['y'].raw_real)\n\nsettled_up, settled_down = y[1150:1200], y[2300:]\nassert abs(settled_up.mean() - 8000) < 80, 'the first step settles to its input'\nassert abs(settled_down.mean() + 4000) < 80, 'the downward step settles too'\nassert y[:100].max() == 0, 'no output before the data has propagated through the section FIFOs'\nchanges = np.flatnonzero(np.diff(y)) + 1\nassert len(set((changes % 8).tolist())) == 1, 'the output only changes once per eight-clock frame'\n\nplot({'di': di.astype(float), 'y': y.astype(float)}, x=run.clock_edges, title='Low-pass IIR step response',\n     xlabel='Clock edge', ylabel='Sample')\nprint('Passed: steps settle to %.0f and %.0f; output updates once every 8 clocks.' % (settled_up.mean(), settled_down.mean()))\n```\n\n## See also\n\n[Programmable FIR](/flow/reference/modules/programmable_fir/), [IIR average](/flow/reference/modules/iir_average/)"
+}

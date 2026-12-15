@@ -1,0 +1,131 @@
+{
+ "id": "nco_complex",
+ "kind": "module",
+ "title": "NCO (complex output)",
+ "summary": "Numerically controlled oscillator with tuning word, phase offset and reset.",
+ "library": "Oscillators and phase",
+ "generator": "flow.nco",
+ "overview": "A complete oscillator: a **tuning word** sets the frequency, an optional **phase offset** shifts the output, and a synchronous **phase reset** restarts it. It produces a complex exponential `cos + j sin`.",
+ "how": "A phase accumulator adds the tuning word each clock. The accumulated phase plus the offset feeds *Phase to complex*, which returns the cosine and sine. Output frequency = tuning word / 2^accumulator width x clock rate.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [],
+ "ports": [
+  {
+   "name": "tuning",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed complex fixed-point, 16 bits, 15 fraction"
+  },
+  {
+   "name": "phase_offset",
+   "direction": "input",
+   "type": "unsigned integer, 32 bits"
+  },
+  {
+   "name": "phase_reset",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "phaseWidth",
+   "bundled": 32,
+   "default": 32,
+   "valid": "4 to 128"
+  },
+  {
+   "name": "addressBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "4 to 12"
+  },
+  {
+   "name": "amplitudeWidth",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 24"
+  },
+  {
+   "name": "addressRegisters",
+   "bundled": 1,
+   "default": 1,
+   "valid": "0 to 8"
+  },
+  {
+   "name": "outputRegisters",
+   "bundled": 0,
+   "default": 0,
+   "valid": "0 to 8"
+  },
+  {
+   "name": "splitOutput",
+   "bundled": false,
+   "default": false,
+   "valid": "boolean"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "constant",
+   "count": 2,
+   "title": "Constant"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  },
+  {
+   "primitive": "bitSlice",
+   "count": 1,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "delay",
+   "count": 1,
+   "title": "Delay"
+  },
+  {
+   "primitive": "module",
+   "count": 1,
+   "title": "Subsystem"
+  },
+  {
+   "primitive": "mux2",
+   "count": 1,
+   "title": "Mux 2"
+  }
+ ],
+ "script": "",
+ "see": [
+  {
+   "kind": "module",
+   "id": "phase_to_complex",
+   "title": "Phase to complex"
+  },
+  {
+   "kind": "module",
+   "id": "dds_synthesizer",
+   "title": "DDS synthesizer"
+  },
+  {
+   "kind": "module",
+   "id": "waveform_generator",
+   "title": "Waveform generator"
+  }
+ ],
+ "docsPath": "reference/modules/nco_complex/",
+ "markdown": "A complete oscillator: a **tuning word** sets the frequency, an optional **phase offset** shifts the output, and a synchronous **phase reset** restarts it. It produces a complex exponential `cos + j sin`.\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.nco`\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `tuning` | input | unsigned integer, 32 bits |\n| `y` | output | signed complex fixed-point, 16 bits, 15 fraction |\n| `phase_offset` | input | unsigned integer, 32 bits |\n| `phase_reset` | input | unsigned integer, 1 bit |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `phaseWidth` | `32` | `32` | 4 to 128 |\n| `addressBits` | `8` | `8` | 4 to 12 |\n| `amplitudeWidth` | `16` | `16` | 2 to 24 |\n| `addressRegisters` | `1` | `1` | 0 to 8 |\n| `outputRegisters` | `0` | `0` | 0 to 8 |\n| `splitOutput` | `False` | `False` | boolean |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `3` |\n| `phaseToOutputLatency` | `2` |\n| `initiationInterval` | `1` |\n| `nodeCount` | `12` |\n| `quarterWaveDepth` | `65` |\n| `romCopies` | `2` |\n| `clockEnable` | `False` |\n| `phaseConvention` | `convert pre-edge phase plus current offset modulo 2^phaseWidth, then accumulate` |\n| `localReset` | `True` |\n| `phaseOffset` | `True` |\n| `resetOutput` | `zero until phase pipeline refills` |\n\n## How it works\n\nA phase accumulator adds the tuning word each clock. The accumulated phase plus the offset feeds *Phase to complex*, which returns the cosine and sine. Output frequency = tuning word / 2^accumulator width x clock rate.\n\n## Built from\n\n8 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Constant](/flow/reference/primitives/constant/) | 2 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 1 |\n| [Delay](/flow/reference/primitives/delay/) | 1 |\n| [Subsystem](/flow/reference/primitives/module/) | 1 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 1 |\n\n## See also\n\n[Phase to complex](/flow/reference/modules/phase_to_complex/), [DDS synthesizer](/flow/reference/modules/dds_synthesizer/), [Waveform generator](/flow/reference/modules/waveform_generator/)"
+}

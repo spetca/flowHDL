@@ -1,0 +1,33 @@
+{
+ "id": "outPort",
+ "kind": "primitive",
+ "title": "Output Port",
+ "summary": "Output of a design or module.",
+ "library": "Sources and sinks",
+ "status": "boundary",
+ "statusText": "Boundary: structural, not an ordinary primitive.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Declares an output of the enclosing design. Its name is the key you read from a simulation result (`run[\"y\"]`) and the name of the Verilog port.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "The value to publish."
+  }
+ ],
+ "parameters": [],
+ "algorithm": "",
+ "dataTypes": "",
+ "notes": [],
+ "examples": [],
+ "verification": "none",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "inPort",
+   "title": "Input Port"
+  }
+ ],
+ "docsPath": "reference/primitives/outport/",
+ "markdown": "Declares an output of the enclosing design. Its name is the key you read from a simulation result (`run[\"y\"]`) and the name of the Verilog port.\n\n**Library:** Sources and sinks  \n**Status:** Boundary: structural, not an ordinary primitive.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | The value to publish. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Input Port](/flow/reference/primitives/inport/)"
+}

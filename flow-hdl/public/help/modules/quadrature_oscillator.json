@@ -1,0 +1,122 @@
+{
+ "id": "quadrature_oscillator",
+ "kind": "module",
+ "title": "Quadrature oscillator",
+ "summary": "Recursive sine/cosine oscillator that needs no table.",
+ "library": "Oscillators and phase",
+ "generator": "flow.quadrature_oscillator",
+ "overview": "Generates sine and cosine by rotating a vector a fixed angle every clock, using only multiplies and adds. The angle is `2 pi / samples per cycle`. The cosine is re-seeded each time the sine crosses zero upward, which stops rounding errors from growing. There is **no saturation**: choose an amplitude below full scale.",
+ "how": "`sin' = S cos + C sin` and `cos' = C cos - S sin`, with `C` and `S` fixed-point constants, keeping the upper half of the double-width product. Verified bit for bit against the OpenCores `quadrature_oscillator`.",
+ "stages": [],
+ "notes": [
+  "The OpenCores default settings (16 bits, 5000 samples per cycle) overflow a constant and do not oscillate. This module refuses such settings with an error."
+ ],
+ "timing": "",
+ "verifiedAgainst": [
+  "OpenCores quadrature_oscillator (VHDL, oracle)"
+ ],
+ "ports": [
+  {
+   "name": "en",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "sine",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  },
+  {
+   "name": "cosine",
+   "direction": "output",
+   "type": "signed integer, 16 bits"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "amplitudeBits",
+   "bundled": 16,
+   "default": 16,
+   "valid": "4 to 32"
+  },
+  {
+   "name": "amplitudeValue",
+   "bundled": 30000,
+   "default": 30000,
+   "valid": "1 to 2147483647"
+  },
+  {
+   "name": "samplesPerCycle",
+   "bundled": 100,
+   "default": 100,
+   "valid": "4 to 100000"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "bitSlice",
+   "count": 4,
+   "title": "Bit Slice"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 4,
+   "title": "Multiplier"
+  },
+  {
+   "primitive": "quantize",
+   "count": 4,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "constant",
+   "count": 3,
+   "title": "Constant"
+  },
+  {
+   "primitive": "delay",
+   "count": 2,
+   "title": "Delay"
+  },
+  {
+   "primitive": "mux2",
+   "count": 2,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "adder",
+   "count": 1,
+   "title": "Adder"
+  },
+  {
+   "primitive": "logicalAnd",
+   "count": 1,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "logicalNot",
+   "count": 1,
+   "title": "Logical Not"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Recursive quadrature oscillator: each enabled clock rotates (cos, sin) by 2*pi/100 using fixed-point\n# multiplies. The cosine is re-seeded at each sine zero crossing, which stops numerical drift.\nimport numpy as np\n\nBITS, VALUE, PERIOD = 16, 30000, 100\nSCALE = 2 ** (BITS - 1)\naway = lambda x: int(np.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)\nC, S = away(np.cos(2 * np.pi / PERIOD) * SCALE), away(np.sin(2 * np.pi / PERIOD) * SCALE)\n\nn = 800\nenable = np.ones(n, dtype=int)\nenable[300:320] = 0                                    # the oscillator freezes while disabled\nrun = sim.simulate({'en': enable}, units='raw')\nsine, cosine = np.array(run['sine'].raw_real), np.array(run['cosine'].raw_real)\n\nsin_state, cos_state, model = 0, VALUE, []\nfor k in range(n):\n    s_next = ((S * cos_state + C * sin_state) << 1) >> BITS\n    c_next = ((C * cos_state - S * sin_state) << 1) >> BITS\n    resync = s_next >= 0 and sin_state < 0\n    if enable[k]:\n        sin_state, cos_state = s_next, c_next\n    if resync:\n        cos_state = VALUE\n    model.append((sin_state, cos_state))\nmodel = np.array(model)\nassert sine.tolist() == model[:, 0].tolist() and cosine.tolist() == model[:, 1].tolist()\nassert len(set(sine[300:320].tolist())) == 1, 'frozen while disabled'\n\nradius = np.hypot(sine, cosine)\nassert radius.max() / radius.min() < 1.01, 'the amplitude stays within 1% (no drift)'\nperiod = np.diff(np.flatnonzero((sine[:-1] < 0) & (sine[1:] >= 0)))\nassert period.min() >= PERIOD and period.max() <= PERIOD + 25     # the hold stretches one cycle\n\nplot({'sine': sine.astype(float), 'cosine': cosine.astype(float)}, x=run.clock_edges, title='Quadrature oscillator',\n     xlabel='Clock edge', ylabel='Amplitude')\nplot(cosine.astype(float), x=sine.astype(float), kind='scatter', title='Sine vs cosine (a circle)')\nprint('Passed: matches the fixed-point recurrence; radius varies %.3f%%.' % (100 * (radius.max() / radius.min() - 1)))\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "waveform_generator",
+   "title": "Waveform generator"
+  },
+  {
+   "kind": "module",
+   "id": "dds_synthesizer",
+   "title": "DDS synthesizer"
+  }
+ ],
+ "docsPath": "reference/modules/quadrature_oscillator/",
+ "markdown": "Generates sine and cosine by rotating a vector a fixed angle every clock, using only multiplies and adds. The angle is `2 pi / samples per cycle`. The cosine is re-seeded each time the sine crosses zero upward, which stops rounding errors from growing. There is **no saturation**: choose an amplitude below full scale.\n\n**Library:** Oscillators and phase  \n\n**Generator:** `flow.quadrature_oscillator`\n\n**Verified against:** OpenCores quadrature_oscillator (VHDL, oracle)\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `en` | input | unsigned integer, 1 bit |\n| `sine` | output | signed integer, 16 bits |\n| `cosine` | output | signed integer, 16 bits |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `amplitudeBits` | `16` | `16` | 4 to 32 |\n| `amplitudeValue` | `30000` | `30000` | 1 to 2147483647 |\n| `samplesPerCycle` | `100` | `100` | 4 to 100000 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `1` |\n| `initiationInterval` | `1` |\n| `cosineConstant` | `32703` |\n| `sineConstant` | `2058` |\n| `nodeCount` | `26` |\n\n## How it works\n\n`sin' = S cos + C sin` and `cos' = C cos - S sin`, with `C` and `S` fixed-point constants, keeping the upper half of the double-width product. Verified bit for bit against the OpenCores `quadrature_oscillator`.\n\n## Notes\n\n- The OpenCores default settings (16 bits, 5000 samples per cycle) overflow a constant and do not oscillate. This module refuses such settings with an error.\n\n## Built from\n\n23 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Bit Slice](/flow/reference/primitives/bitslice/) | 4 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 4 |\n| [Quantize](/flow/reference/primitives/quantize/) | 4 |\n| [Constant](/flow/reference/primitives/constant/) | 3 |\n| [Delay](/flow/reference/primitives/delay/) | 2 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 2 |\n| [Adder](/flow/reference/primitives/adder/) | 1 |\n| [Logical And](/flow/reference/primitives/logicaland/) | 1 |\n| [Logical Not](/flow/reference/primitives/logicalnot/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Recursive quadrature oscillator: each enabled clock rotates (cos, sin) by 2*pi/100 using fixed-point\n# multiplies. The cosine is re-seeded at each sine zero crossing, which stops numerical drift.\nimport numpy as np\n\nBITS, VALUE, PERIOD = 16, 30000, 100\nSCALE = 2 ** (BITS - 1)\naway = lambda x: int(np.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)\nC, S = away(np.cos(2 * np.pi / PERIOD) * SCALE), away(np.sin(2 * np.pi / PERIOD) * SCALE)\n\nn = 800\nenable = np.ones(n, dtype=int)\nenable[300:320] = 0                                    # the oscillator freezes while disabled\nrun = sim.simulate({'en': enable}, units='raw')\nsine, cosine = np.array(run['sine'].raw_real), np.array(run['cosine'].raw_real)\n\nsin_state, cos_state, model = 0, VALUE, []\nfor k in range(n):\n    s_next = ((S * cos_state + C * sin_state) << 1) >> BITS\n    c_next = ((C * cos_state - S * sin_state) << 1) >> BITS\n    resync = s_next >= 0 and sin_state < 0\n    if enable[k]:\n        sin_state, cos_state = s_next, c_next\n    if resync:\n        cos_state = VALUE\n    model.append((sin_state, cos_state))\nmodel = np.array(model)\nassert sine.tolist() == model[:, 0].tolist() and cosine.tolist() == model[:, 1].tolist()\nassert len(set(sine[300:320].tolist())) == 1, 'frozen while disabled'\n\nradius = np.hypot(sine, cosine)\nassert radius.max() / radius.min() < 1.01, 'the amplitude stays within 1% (no drift)'\nperiod = np.diff(np.flatnonzero((sine[:-1] < 0) & (sine[1:] >= 0)))\nassert period.min() >= PERIOD and period.max() <= PERIOD + 25     # the hold stretches one cycle\n\nplot({'sine': sine.astype(float), 'cosine': cosine.astype(float)}, x=run.clock_edges, title='Quadrature oscillator',\n     xlabel='Clock edge', ylabel='Amplitude')\nplot(cosine.astype(float), x=sine.astype(float), kind='scatter', title='Sine vs cosine (a circle)')\nprint('Passed: matches the fixed-point recurrence; radius varies %.3f%%.' % (100 * (radius.max() / radius.min() - 1)))\n```\n\n## See also\n\n[Waveform generator](/flow/reference/modules/waveform_generator/), [DDS synthesizer](/flow/reference/modules/dds_synthesizer/)"
+}

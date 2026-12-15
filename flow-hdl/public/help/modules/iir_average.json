@@ -1,0 +1,81 @@
+{
+ "id": "iir_average",
+ "kind": "module",
+ "title": "IIR average",
+ "summary": "Single-pole exponential moving average.",
+ "library": "Filters",
+ "generator": "flow.iir_average",
+ "overview": "Smooths a signal with a one-pole filter: each output moves a fraction `1/2^k` of the way to the new input.",
+ "how": "`avg[n] = avg[n-1] + ((x[n] - avg[n-1]) >> k)`, kept with extra fraction bits. The update uses an arithmetic (floor) shift, so the average settles within `2^k` raw units of a constant input.",
+ "stages": [],
+ "notes": [],
+ "timing": "",
+ "verifiedAgainst": [
+  "dspfilters iiravg (oracle)",
+  "exact integer recurrence"
+ ],
+ "ports": [
+  {
+   "name": "x",
+   "direction": "input",
+   "type": "signed integer, 12 bits"
+  },
+  {
+   "name": "y",
+   "direction": "output",
+   "type": "signed fixed-point, 16 bits, 4 fraction"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "width",
+   "bundled": 12,
+   "default": 15,
+   "valid": "1 to 64"
+  },
+  {
+   "name": "outputWidth",
+   "bundled": 16,
+   "default": 16,
+   "valid": "2 to 65"
+  },
+  {
+   "name": "lgAlpha",
+   "bundled": 4,
+   "default": 4,
+   "valid": "0 to 32"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "quantize",
+   "count": 2,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "accumulator",
+   "count": 1,
+   "title": "Accumulator"
+  },
+  {
+   "primitive": "bitShiftRight",
+   "count": 1,
+   "title": "Bit Shift Right"
+  },
+  {
+   "primitive": "subtractor",
+   "count": 1,
+   "title": "Subtractor"
+  }
+ ],
+ "script": "# flow:script-v1\n# Single-pole IIR average with alpha = 1/16: avg += (x - avg) >> 4, with 4 extra fraction bits.\n# The hardware is compared with an exact integer model of the same recurrence.\nimport numpy as np\n\nWIDTH, OUT_WIDTH, LG_ALPHA = 12, 16, 4\nSHIFT = OUT_WIDTH - WIDTH\nrng = np.random.default_rng(7)\nx = np.concatenate([np.zeros(32, dtype=int), np.full(160, 1000) + rng.integers(-200, 201, 160), np.full(160, -600)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nstate, model = 0, []\nfor value in x:\n    state += ((int(value) << SHIFT) - state) >> LG_ALPHA\n    model.append(state)\nassert list(run['y'].raw_real) == model\n\naverage = np.asarray(run['y'].raw_real, dtype=float) / 2**SHIFT\nassert abs(average[191] - np.mean(x[100:192])) < 80, 'the average tracks the noisy level'\nassert abs(average[-1] + 600) < 2\n\nplot({'input': x.astype(float), 'average': average}, x=run.clock_edges, title='IIR average (time constant 16 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: bit-exact against the integer recurrence; settles to %.2f' % average[-1])\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "boxcar_moving_sum",
+   "title": "Boxcar moving sum"
+  }
+ ],
+ "docsPath": "reference/modules/iir_average/",
+ "markdown": "Smooths a signal with a one-pole filter: each output moves a fraction `1/2^k` of the way to the new input.\n\n**Library:** Filters  \n\n**Generator:** `flow.iir_average`\n\n**Verified against:** dspfilters iiravg (oracle); exact integer recurrence\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `x` | input | signed integer, 12 bits |\n| `y` | output | signed fixed-point, 16 bits, 4 fraction |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `width` | `12` | `15` | 1 to 64 |\n| `outputWidth` | `16` | `16` | 2 to 65 |\n| `lgAlpha` | `4` | `4` | 0 to 32 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `latency` | `0` |\n| `initiationInterval` | `1` |\n| `alpha` | `0.0625` |\n| `timeConstantSamples` | `16.0` |\n| `fractionBits` | `4` |\n| `nodeCount` | `7` |\n\n## How it works\n\n`avg[n] = avg[n-1] + ((x[n] - avg[n-1]) >> k)`, kept with extra fraction bits. The update uses an arithmetic (floor) shift, so the average settles within `2^k` raw units of a constant input.\n\n## Built from\n\n5 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Quantize](/flow/reference/primitives/quantize/) | 2 |\n| [Accumulator](/flow/reference/primitives/accumulator/) | 1 |\n| [Bit Shift Right](/flow/reference/primitives/bitshiftright/) | 1 |\n| [Subtractor](/flow/reference/primitives/subtractor/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Single-pole IIR average with alpha = 1/16: avg += (x - avg) >> 4, with 4 extra fraction bits.\n# The hardware is compared with an exact integer model of the same recurrence.\nimport numpy as np\n\nWIDTH, OUT_WIDTH, LG_ALPHA = 12, 16, 4\nSHIFT = OUT_WIDTH - WIDTH\nrng = np.random.default_rng(7)\nx = np.concatenate([np.zeros(32, dtype=int), np.full(160, 1000) + rng.integers(-200, 201, 160), np.full(160, -600)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nstate, model = 0, []\nfor value in x:\n    state += ((int(value) << SHIFT) - state) >> LG_ALPHA\n    model.append(state)\nassert list(run['y'].raw_real) == model\n\naverage = np.asarray(run['y'].raw_real, dtype=float) / 2**SHIFT\nassert abs(average[191] - np.mean(x[100:192])) < 80, 'the average tracks the noisy level'\nassert abs(average[-1] + 600) < 2\n\nplot({'input': x.astype(float), 'average': average}, x=run.clock_edges, title='IIR average (time constant 16 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: bit-exact against the integer recurrence; settles to %.2f' % average[-1])\n```\n\n## See also\n\n[Boxcar moving sum](/flow/reference/modules/boxcar_moving_sum/)"
+}

@@ -1,0 +1,119 @@
+{
+ "id": "delay",
+ "kind": "primitive",
+ "title": "Delay",
+ "summary": "Delay a signal by whole clock cycles.",
+ "library": "State and memory",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency the `delay` parameter; initiation interval 1",
+ "description": "A shift register: the output is the input from **Delay** clocks ago. Use it for pipelining, alignment and building filters. Optional **clock enable** freezes the whole delay line, and optional **local reset** clears it.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Input."
+  },
+  {
+   "name": "enable",
+   "direction": "in",
+   "description": "Only with Use Clock Enable. High to advance, low to hold."
+  },
+  {
+   "name": "reset",
+   "direction": "in",
+   "description": "Only with Use Local Reset. High to reload the initial value."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "Delayed input."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "delay",
+   "type": "integer",
+   "default": "1",
+   "valid": "0 to 4096",
+   "description": "Number of clock cycles to delay"
+  },
+  {
+   "name": "initialValue",
+   "type": "integer",
+   "default": "0",
+   "valid": "",
+   "description": "Value loaded into every delay stage by synchronous reset"
+  },
+  {
+   "name": "useClockEnable",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Update delay state only when the enable input is high"
+  },
+  {
+   "name": "useLocalReset",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose a synchronous active-high reset input for this delay"
+  }
+ ],
+ "algorithm": "`dout_0[n] = din_0[n - Delay]`; before enough samples have arrived the output is **Initial Value**.",
+ "dataTypes": "The output has the same format as the input.",
+ "notes": [
+  "Latency equals Delay. Results are captured after each clock edge, so a 1-cycle delay shows the input of the same edge (see *Timing and latency*).",
+  "With Use Clock Enable and enable low, every stage holds. Reset has priority over enable."
+ ],
+ "examples": [
+  {
+   "title": "Delay of 3 with initial value 5",
+   "parameters": {
+    "delay": 3,
+    "initialValue": 5
+   },
+   "headers": [
+    "din_0",
+    "y"
+   ],
+   "rows": [
+    [
+     "10",
+     "5"
+    ],
+    [
+     "20",
+     "5"
+    ],
+    [
+     "30",
+     "10"
+    ],
+    [
+     "40",
+     "20"
+    ],
+    [
+     "50",
+     "30"
+    ],
+    [
+     "60",
+     "40"
+    ]
+   ],
+   "note": "The first outputs show the initial value, then the input arrives 2 captures later."
+  }
+ ],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "accumulator",
+   "title": "Accumulator"
+  }
+ ],
+ "docsPath": "reference/primitives/delay/",
+ "markdown": "A shift register: the output is the input from **Delay** clocks ago. Use it for pipelining, alignment and building filters. Optional **clock enable** freezes the whole delay line, and optional **local reset** clears it.\n\n**Library:** State and memory  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency the `delay` parameter; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `enable` | in | Only with Use Clock Enable. High to advance, low to hold. |\n| `reset` | in | Only with Use Local Reset. High to reload the initial value. |\n| `dout_0` | out | Delayed input. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `delay` | integer | `1` | 0 to 4096 | Number of clock cycles to delay |\n| `initialValue` | integer | `0` |  | Value loaded into every delay stage by synchronous reset |\n| `useClockEnable` | boolean | `False` |  | Update delay state only when the enable input is high |\n| `useLocalReset` | boolean | `False` |  | Expose a synchronous active-high reset input for this delay |\n\n## Algorithm\n\n`dout_0[n] = din_0[n - Delay]`; before enough samples have arrived the output is **Initial Value**.\n\n## Data types\n\nThe output has the same format as the input.\n\n## Notes\n\n- Latency equals Delay. Results are captured after each clock edge, so a 1-cycle delay shows the input of the same edge (see *Timing and latency*).\n- With Use Clock Enable and enable low, every stage holds. Reset has priority over enable.\n\n## Example 1: Delay of 3 with initial value 5\n\nParameters: delay = 3, initialValue = 5.\n\n| din_0 | y |\n| --- | --- |\n| 10 | 5 |\n| 20 | 5 |\n| 30 | 10 |\n| 40 | 20 |\n| 50 | 30 |\n| 60 | 40 |\n\nThe first outputs show the initial value, then the input arrives 2 captures later.\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nSwept over widths, signedness, fractions and parameters in `test_primitive_conformance.py` (parameter sweeps against exact references, with exported-Verilog parity).\n\n## See also\n\n[Accumulator](/flow/reference/primitives/accumulator/)"
+}

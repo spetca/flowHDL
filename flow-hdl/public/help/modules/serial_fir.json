@@ -1,0 +1,170 @@
+{
+ "id": "serial_fir",
+ "kind": "module",
+ "title": "Serial FIR",
+ "summary": "FIR that reuses one multiplier (or a few) over several clocks.",
+ "library": "Filters",
+ "generator": "flow.fir_serial",
+ "overview": "Trades speed for area: one multiplier steps through the coefficients while `data_in` is held, so each sample takes `taps + 1` clocks instead of one. With *multipliers* above one the coefficients are split between that many serial cores whose outputs are added by a pipelined tree. Coefficients are input ports. Verified every clock against the OpenCores generic FIR core.",
+ "how": "A phase counter selects the coefficient for each clock; every output has its own accumulator register, and a second counter says which accumulator takes the new product. Pulse `clken` once per sample and hold `data_in` until the next pulse.",
+ "stages": [],
+ "notes": [
+  "Hold each sample for at least taps/multipliers + 1 clocks. With exactly taps/multipliers clocks the last two taps merge.",
+  "The reference N-serial core adds the coefficients at its first slice boundary into one output and drops one tap of delay; Flow reproduces that bit for bit."
+ ],
+ "timing": "One output per sample, one frame after it; `valid` marks each new output.",
+ "verifiedAgainst": [
+  "OpenCores generic_fir_filter_1 serial and N-serial variants (Verilog, oracle)",
+  "exact convolution"
+ ],
+ "ports": [
+  {
+   "name": "data_in",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "clken",
+   "direction": "input",
+   "type": "unsigned integer, 1 bit"
+  },
+  {
+   "name": "k0",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k1",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k2",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k3",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k4",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k5",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k6",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "k7",
+   "direction": "input",
+   "type": "unsigned integer, 8 bits"
+  },
+  {
+   "name": "data_out",
+   "direction": "output",
+   "type": "unsigned integer, 19 bits"
+  },
+  {
+   "name": "valid",
+   "direction": "output",
+   "type": "unsigned integer, 1 bit"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "order",
+   "bundled": 7,
+   "default": 7,
+   "valid": "1 to 63"
+  },
+  {
+   "name": "coefficientBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "dataBits",
+   "bundled": 8,
+   "default": 8,
+   "valid": "2 to 32"
+  },
+  {
+   "name": "multipliers",
+   "bundled": 1,
+   "default": 1,
+   "valid": "1 to 32"
+  }
+ ],
+ "composition": [
+  {
+   "primitive": "logicalAnd",
+   "count": 80,
+   "title": "Logical And"
+  },
+  {
+   "primitive": "logicalOr",
+   "count": 56,
+   "title": "Logical Or"
+  },
+  {
+   "primitive": "mux2",
+   "count": 45,
+   "title": "Mux 2"
+  },
+  {
+   "primitive": "compare",
+   "count": 16,
+   "title": "Compare"
+  },
+  {
+   "primitive": "delay",
+   "count": 14,
+   "title": "Delay"
+  },
+  {
+   "primitive": "constant",
+   "count": 11,
+   "title": "Constant"
+  },
+  {
+   "primitive": "quantize",
+   "count": 4,
+   "title": "Quantize"
+  },
+  {
+   "primitive": "adder",
+   "count": 3,
+   "title": "Adder"
+  },
+  {
+   "primitive": "multiplier",
+   "count": 1,
+   "title": "Multiplier"
+  }
+ ],
+ "script": "# flow:script-v1\n# Serial FIR: ONE multiplier steps through eight coefficients while data_in is held, so a sample takes nine clocks\n# instead of one. Coefficients are input ports. Verified against the OpenCores generic FIR core; here the output is\n# checked against plain convolution of the held samples.\nimport numpy as np\n\nTAPS, FRAME = 8, 9                                     # one enable pulse per sample, nine clocks per sample\nframes = 40\nrng = np.random.default_rng(5)\nsamples = rng.integers(0, 256, frames)\ncoefficients = [3, 5, 7, 11, 13, 17, 19, 23]\nn = frames * FRAME + 200\nenable = np.zeros(n, dtype=int)\ndata = np.zeros(n, dtype=int)\nfor f in range(frames):\n    enable[f * FRAME] = 1\n    data[f * FRAME:(f + 1) * FRAME] = samples[f]       # the sample is held for the whole frame\ndata[frames * FRAME:] = samples[-1]\ninputs = {'data_in': data, 'clken': enable}\ninputs.update({f'k{i}': np.full(n, coefficients[i]) for i in range(TAPS)})\n\nrun = sim.simulate(inputs, units='raw')\nout, valid = np.array(run['data_out'].raw_real), np.array(run['valid'].raw_real)\n\nproduced = out[valid == 1]\nexact = np.convolve(samples, coefficients)[:frames]\nassert produced[1:frames].tolist() == exact[: frames - 1].tolist(), 'one output per sample, delayed one frame'\nassert valid.sum() >= frames\n\nplot({'data_out': out.astype(float)}, x=run.clock_edges, title='Serial FIR output', xlabel='Clock edge', ylabel='Sum')\nplot({'valid': valid.astype(float), 'clken': enable.astype(float)}, x=run.clock_edges, title='Enable and valid')\nprint('Passed: serial output equals plain convolution (one multiplier, %d clocks per sample).' % FRAME)\n",
+ "see": [
+  {
+   "kind": "module",
+   "id": "programmable_fir",
+   "title": "Programmable FIR"
+  },
+  {
+   "kind": "module",
+   "id": "fir_filter",
+   "title": "FIR filter"
+  }
+ ],
+ "docsPath": "reference/modules/serial_fir/",
+ "markdown": "Trades speed for area: one multiplier steps through the coefficients while `data_in` is held, so each sample takes `taps + 1` clocks instead of one. With *multipliers* above one the coefficients are split between that many serial cores whose outputs are added by a pipelined tree. Coefficients are input ports. Verified every clock against the OpenCores generic FIR core.\n\n**Library:** Filters  \n\n**Generator:** `flow.fir_serial`\n\n**Verified against:** OpenCores generic_fir_filter_1 serial and N-serial variants (Verilog, oracle); exact convolution\n\n## Ports\n\n| Port | Direction | Type |\n| --- | --- | --- |\n| `data_in` | input | unsigned integer, 8 bits |\n| `clken` | input | unsigned integer, 1 bit |\n| `k0` | input | unsigned integer, 8 bits |\n| `k1` | input | unsigned integer, 8 bits |\n| `k2` | input | unsigned integer, 8 bits |\n| `k3` | input | unsigned integer, 8 bits |\n| `k4` | input | unsigned integer, 8 bits |\n| `k5` | input | unsigned integer, 8 bits |\n| `k6` | input | unsigned integer, 8 bits |\n| `k7` | input | unsigned integer, 8 bits |\n| `data_out` | output | unsigned integer, 19 bits |\n| `valid` | output | unsigned integer, 1 bit |\n\n## Parameters\n\nThe bundled example uses the values in the second column; change them in the module's configuration dialog.\n\n| Parameter | Bundled value | Default | Valid values |\n| --- | --- | --- | --- |\n| `order` | `7` | `7` | 1 to 63 |\n| `coefficientBits` | `8` | `8` | 2 to 32 |\n| `dataBits` | `8` | `8` | 2 to 32 |\n| `multipliers` | `1` | `1` | 1 to 32 |\n\n## Derived properties\n\n| Property | Value |\n| --- | --- |\n| `tapCount` | `8` |\n| `multiplierNodes` | `1` |\n| `clocksPerOutput` | `8` |\n| `productWidth` | `16` |\n| `outputWidth` | `19` |\n| `nodeCount` | `242` |\n| `note` | `hold data_in for clocksPerOutput clocks after each enable pulse` |\n\n## How it works\n\nA phase counter selects the coefficient for each clock; every output has its own accumulator register, and a second counter says which accumulator takes the new product. Pulse `clken` once per sample and hold `data_in` until the next pulse.\n\n## Timing\n\nOne output per sample, one frame after it; `valid` marks each new output.\n\n## Notes\n\n- Hold each sample for at least taps/multipliers + 1 clocks. With exactly taps/multipliers clocks the last two taps merge.\n- The reference N-serial core adds the coefficients at its first slice boundary into one output and drops one tap of delay; Flow reproduces that bit for bit.\n\n## Built from\n\n230 primitives. Open the module to inspect them.\n\n| Primitive | Count |\n| --- | --- |\n| [Logical And](/flow/reference/primitives/logicaland/) | 80 |\n| [Logical Or](/flow/reference/primitives/logicalor/) | 56 |\n| [Mux 2](/flow/reference/primitives/mux2/) | 45 |\n| [Compare](/flow/reference/primitives/compare/) | 16 |\n| [Delay](/flow/reference/primitives/delay/) | 14 |\n| [Constant](/flow/reference/primitives/constant/) | 11 |\n| [Quantize](/flow/reference/primitives/quantize/) | 4 |\n| [Adder](/flow/reference/primitives/adder/) | 3 |\n| [Multiplier](/flow/reference/primitives/multiplier/) | 1 |\n\n## Example script\n\nThe Welcome example runs this script on the real hardware model and checks the result:\n\n```python\n# flow:script-v1\n# Serial FIR: ONE multiplier steps through eight coefficients while data_in is held, so a sample takes nine clocks\n# instead of one. Coefficients are input ports. Verified against the OpenCores generic FIR core; here the output is\n# checked against plain convolution of the held samples.\nimport numpy as np\n\nTAPS, FRAME = 8, 9                                     # one enable pulse per sample, nine clocks per sample\nframes = 40\nrng = np.random.default_rng(5)\nsamples = rng.integers(0, 256, frames)\ncoefficients = [3, 5, 7, 11, 13, 17, 19, 23]\nn = frames * FRAME + 200\nenable = np.zeros(n, dtype=int)\ndata = np.zeros(n, dtype=int)\nfor f in range(frames):\n    enable[f * FRAME] = 1\n    data[f * FRAME:(f + 1) * FRAME] = samples[f]       # the sample is held for the whole frame\ndata[frames * FRAME:] = samples[-1]\ninputs = {'data_in': data, 'clken': enable}\ninputs.update({f'k{i}': np.full(n, coefficients[i]) for i in range(TAPS)})\n\nrun = sim.simulate(inputs, units='raw')\nout, valid = np.array(run['data_out'].raw_real), np.array(run['valid'].raw_real)\n\nproduced = out[valid == 1]\nexact = np.convolve(samples, coefficients)[:frames]\nassert produced[1:frames].tolist() == exact[: frames - 1].tolist(), 'one output per sample, delayed one frame'\nassert valid.sum() >= frames\n\nplot({'data_out': out.astype(float)}, x=run.clock_edges, title='Serial FIR output', xlabel='Clock edge', ylabel='Sum')\nplot({'valid': valid.astype(float), 'clken': enable.astype(float)}, x=run.clock_edges, title='Enable and valid')\nprint('Passed: serial output equals plain convolution (one multiplier, %d clocks per sample).' % FRAME)\n```\n\n## See also\n\n[Programmable FIR](/flow/reference/modules/programmable_fir/), [FIR filter](/flow/reference/modules/fir_filter/)"
+}

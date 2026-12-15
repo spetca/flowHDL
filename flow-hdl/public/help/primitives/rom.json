@@ -1,0 +1,111 @@
+{
+ "id": "rom",
+ "kind": "primitive",
+ "title": "ROM",
+ "summary": "Read-only table with a registered read.",
+ "library": "State and memory",
+ "status": "implemented",
+ "statusText": "Implemented: lowering exists; full qualification is incomplete.",
+ "timing": "latency 1; initiation interval 1",
+ "description": "Stores a list of words and returns the one at the address, one clock later. With **Use Clock Enable** the registered output holds while enable is low, like the chip-enable of a block RAM. An address outside the table reads zero.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Unsigned address; width = ceil(log2(words))."
+  },
+  {
+   "name": "enable",
+   "direction": "in",
+   "description": "Only with Use Clock Enable: high to read, low to hold the output."
+  },
+  {
+   "name": "dout_0",
+   "direction": "out",
+   "description": "The word read."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "words",
+   "type": "integerList",
+   "default": "0,1,2,3",
+   "valid": "1 to 65536 integers, comma separated",
+   "description": "Comma-separated raw integers, address 0 first; exact decimal text"
+  },
+  {
+   "name": "useClockEnable",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": ""
+  }
+ ],
+ "algorithm": "`dout_0[n+1] = words[din_0[n]]` when enabled.",
+ "dataTypes": "Data may be signed or unsigned integer or fixed-point.",
+ "notes": [
+  "Latency 1. The contents are part of the design and appear in the exported Verilog."
+ ],
+ "examples": [
+  {
+   "title": "Four words, with enable holding the read",
+   "parameters": {
+    "words": "10,20,30,40",
+    "useClockEnable": true
+   },
+   "headers": [
+    "din_0",
+    "enable",
+    "y"
+   ],
+   "rows": [
+    [
+     "0",
+     "1",
+     "10"
+    ],
+    [
+     "1",
+     "1",
+     "20"
+    ],
+    [
+     "2",
+     "0",
+     "20"
+    ],
+    [
+     "3",
+     "0",
+     "20"
+    ],
+    [
+     "3",
+     "1",
+     "40"
+    ],
+    [
+     "0",
+     "1",
+     "10"
+    ],
+    [
+     "1",
+     "0",
+     "10"
+    ]
+   ],
+   "note": "When `enable` is 0 the output repeats the previous word."
+  }
+ ],
+ "verification": "own:`test_rom_graph.py`, `test_memory_primitives.py` and the waveform generator module",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "ram",
+   "title": "Single-port RAM"
+  }
+ ],
+ "docsPath": "reference/primitives/rom/",
+ "markdown": "Stores a list of words and returns the one at the address, one clock later. With **Use Clock Enable** the registered output holds while enable is low, like the chip-enable of a block RAM. An address outside the table reads zero.\n\n**Library:** State and memory  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Unsigned address; width = ceil(log2(words)). |\n| `enable` | in | Only with Use Clock Enable: high to read, low to hold the output. |\n| `dout_0` | out | The word read. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `words` | integerList | `0,1,2,3` | 1 to 65536 integers, comma separated | Comma-separated raw integers, address 0 first; exact decimal text |\n| `useClockEnable` | boolean | `False` |  |  |\n\n## Algorithm\n\n`dout_0[n+1] = words[din_0[n]]` when enabled.\n\n## Data types\n\nData may be signed or unsigned integer or fixed-point.\n\n## Notes\n\n- Latency 1. The contents are part of the design and appear in the exported Verilog.\n\n## Example 1: Four words, with enable holding the read\n\nParameters: words = 10,20,30,40, useClockEnable = True.\n\n| din_0 | enable | y |\n| --- | --- | --- |\n| 0 | 1 | 10 |\n| 1 | 1 | 20 |\n| 2 | 0 | 20 |\n| 3 | 0 | 20 |\n| 3 | 1 | 40 |\n| 0 | 1 | 10 |\n| 1 | 0 | 10 |\n\nWhen `enable` is 0 the output repeats the previous word.\n\n:::note\nThis table was produced by running the block on the Flow hardware model when this page was generated.\n:::\n\n## Verification\n\nCovered by `test_rom_graph.py`, `test_memory_primitives.py` and the waveform generator module.\n\n## See also\n\n[Single-port RAM](/flow/reference/primitives/ram/)"
+}
