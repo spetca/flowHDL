@@ -19,15 +19,16 @@ header nav a{font-weight:600;color:var(--ink);text-decoration:none}
 header nav a:hover{color:var(--accent);background:none;text-decoration:underline}
 .rule{height:7px;background:radial-gradient(circle at 3.5px 50%,currentColor 3px,transparent 3.5px) left center/7px 7px no-repeat,radial-gradient(circle at 3.5px 50%,currentColor 3px,transparent 3.5px) right center/7px 7px no-repeat,linear-gradient(currentColor,currentColor) center/ calc(100% - 8px) 1px no-repeat;color:#aaa9a5}
 .intro{display:grid;grid-template-columns:36fr 58fr;gap:6%;margin:3.1vw 0 4vw}
+.pipeline{align-self:center;width:100%;min-width:0}
+.pipeline img{display:block;width:100%;height:auto}
+#pipeline{box-shadow:0 8px 22px #33221120}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2%;margin-top:3%}
+.stages button{font:clamp(10px,1vw,14px)/1.4 var(--mono);text-transform:uppercase;color:var(--graphite)}
+.stages img{margin-bottom:.65em}
+.stages button[aria-pressed=true]{color:var(--accent)}
+.stages button[aria-pressed=true] img{outline:2px solid var(--signal);outline-offset:2px}
 .story{display:flex;flex-direction:column;gap:1.45em;align-self:center}
-.grid{position:relative;background:radial-gradient(#57565124 .6px,transparent .85px) 0 0/3px 3px}
 .platforms,footer,dialog button,.tabs,.actions{font:400 12px/1.45 var(--mono);text-transform:uppercase}
-.grid svg{width:100%;display:block;color:var(--accent);overflow:visible}
-.grid text{font-family:var(--mono);font-weight:400;font-size:13px;fill:var(--ink);stroke:none}
-.exploded{align-self:center}
-.exploded a:hover .part,.exploded a:focus-visible .part{transform:translateY(-6px)}
-.exploded .part{transition:transform .25s}
-.exploded a:hover text{text-decoration:underline}
 .actions,.tabs{display:flex;gap:2em;align-items:center;flex-wrap:wrap;font-size:14px}
 .actions a{text-decoration:none}
 .actions a:hover{text-decoration:underline}
@@ -76,10 +77,9 @@ dialog button{position:sticky;top:0;left:0;color:white;background:#171717;paddin
 @media(max-width:760px){
 body{width:90%}header{display:block;padding:32px 0 24px}h1 img{width:min(80%,340px)}.about p{font-size:15px}header nav{justify-content:flex-start;flex-wrap:wrap;margin-top:1em}
 .intro{display:flex;flex-direction:column;gap:24px;margin-block:28px 40px}
-.exploded{width:100%}
 .start,.verify{display:flex;flex-direction:column;gap:2em}.gallery,.start,.verify{padding:36px 0}.heading{margin-bottom:1em}
 .example{font-size:clamp(11px,3.4vw,14px)}
-.tabs,.platforms{font-size:11px;gap:1em}.grid text{font-size:17px}.actions{font-size:13px}
+.tabs,.platforms{font-size:11px;gap:1em}.actions{font-size:13px}
 }
 @media(max-width:380px){header nav{font-size:14px;gap:.7em}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}

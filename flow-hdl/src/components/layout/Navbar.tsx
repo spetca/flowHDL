@@ -48,7 +48,7 @@ const Navbar = ({
                 </button>
 
                 {/* Brand */}
-                <span role="img" aria-label="FlowHDL" className="flow-wordmark" style={{maskImage:'url(./branding/flowhdl.svg)',width:91}} />
+                <img alt="FlowHDL" className="flow-wordmark" src="./branding/flowhdl.svg" width={91} />
                 <div className="w-px h-4 bg-border" />
 
                 {/* Project name */}

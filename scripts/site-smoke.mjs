@@ -52,11 +52,23 @@ try {
     for(const width of [1440,390,768,320]){
         await page("Emulation.setDeviceMetricsOverride",{width,height:width===1440?1000:844,deviceScaleFactor:1,mobile:false});
         await page("Page.navigate",{url:new URL('../site/index.html',import.meta.url).href+'?width='+width});
-        await until("document.readyState==='complete' && !!document.querySelector('#layers a')");
+        await until("document.readyState==='complete' && !!document.querySelector('#pipeline img')");
         await evaluate("document.fonts.ready.then(()=>true)");
         assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
-        assert.equal(await evaluate("document.querySelectorAll('#layers a').length"),2);
+        await evaluate("document.querySelector('#pipeline img').decode().then(()=>true)");
         await screenshot('page'+width);
+        assert.ok(await evaluate(`(async()=>{
+            const buttons=document.querySelectorAll('.stages button');
+            if(buttons.length!==4) return false;
+            for(const button of buttons){
+                button.click();
+                const link=document.querySelector('#pipeline');
+                await link.firstElementChild.decode();
+                if(link.href!==button.firstElementChild.src || link.firstElementChild.src!==link.href ||
+                    button.ariaPressed!=='true' || !link.firstElementChild.alt) return false;
+            }
+            return true;
+        })()`));
         const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
         console.log({width,overflow});
         assert.equal(overflow,0);
@@ -85,7 +97,7 @@ try {
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
         await screenshot('tour'+width);
-        await evaluate("document.querySelector('.zoom').click()");
+        await evaluate("document.querySelector('#shot').click()");
         assert.equal(await evaluate("document.querySelector('dialog').open"),true);
         await evaluate("document.querySelector('dialog button').click();document.querySelector('.story a[href=\"#verify\"]').click()");
         assert.equal(await evaluate("location.hash"),'#verify');

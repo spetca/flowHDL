@@ -13,7 +13,7 @@ const descriptions={
 };
 const features={
     hierarchy:'A single block can contain an entire flowgraph. Here we’ve opened the oscillator inside the frequency translator. Select a module and press ⌘L on Mac or Ctrl+L on Windows and Linux to look inside. Click the parent name above the graph to go back.',
-    graph:'Flow saves each graph as plain JSON in a `.flow` file, making it easy for AI agents to read and edit. You can also debug your circuit directly on the graph, one clock at a time.',
+    graph:'The Flowgraph lets you design hierarchical digital circuits visually. Connect fundamental building blocks to make a circuit, then use that circuit as a module in a larger design. You can step through the graph one clock at a time to inspect signal values. Flow saves each graph as plain JSON in a `.flow` file, so AI agents can edit the design and you can review their changes in Git.',
     vectors:'The Vectors tab lets you quickly check how your circuit behaves at specific input values or under different operating conditions. Enter a short sequence of samples and step through it one clock at a time to see the values on each wire.',
     testbench:'The Testbench tab lets you write and manage individual Python unit tests for your hardware design. In this example, we pass an `inputs` dictionary to `sim.simulate()`. Each key is an input port name from the graph. Flow drives `x` with one value per clock, starting at 0 and ending at 3. After the run, `run["y"]` gives us the samples captured at output port `y`.',
     results:'See which tests passed on their last run and which Git revision each one used. Each result shows how long the test took and how many clocks it simulated. Run all testbenches with co-simulation to compare the exported Verilog against the model. Each row shows when the last comparison ran and whether it’s still current.',
@@ -41,11 +41,13 @@ function view(button){
 tabs.forEach(button=>button.onclick=()=>view(button));
 view(tabs[0]);
 $('#show-results').onclick=()=>view($('[data-view="results"]'));
-for(const link of document.querySelectorAll('#layers a'))link.onclick=event=>{
-    event.preventDefault();
-    view(link.getAttribute('href')==='#rtl'?$('#rtl'):tabs[0]);
-    location.hash='editor';
-    $('#editor').scrollIntoView();
+const stages=document.querySelectorAll('.stages button');
+const preview=$('#pipeline');
+for(const stage of stages)stage.onclick=()=>{
+    const image=stage.querySelector('img');
+    preview.href=preview.firstElementChild.src=image.src;
+    preview.firstElementChild.alt=stage.dataset.description;
+    stages.forEach(button=>button.setAttribute('aria-pressed',button===stage));
 };
 const player=$('#demo');
 $('a[href="#demo"]').onclick=event=>{

@@ -132,7 +132,7 @@ const WelcomeScreen = ({ onNew, onOpen, examples, onExample, onOpenRecent }: Pro
           <div className="min-h-full flex flex-col items-center px-6 py-8">
             {/* Brand */}
             <div className="mb-6 text-center">
-                <span role="img" aria-label="FlowHDL" className="flow-wordmark" style={{maskImage:'url(./branding/flowhdl.svg)',width:180}} />
+                <img alt="FlowHDL" className="flow-wordmark" src="./branding/flowhdl.svg" width={180} />
                 <div className="mt-1.5 text-sm tracking-wide text-gray-600">
                     graph based hdl
                 </div>

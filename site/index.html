@@ -9,7 +9,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 
-<script defer src="diagram.js"></script>
 <script defer src="clock-demo.js"></script>
 <script defer src="cosim-data.js"></script>
 <script defer src="page.js"></script>
@@ -32,8 +31,14 @@
 <p>In short, Flow is an open-source alternative to MATLAB®, Simulink®, and HDL&nbsp;Coder™ for graph-based HDL design and verification. MathWorks, please don’t send us a cease-and-desist letter—we used the ® and the ™.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a><a href="#demo">Watch demo ↗</a></div>
 </div>
-<figure class="exploded grid">
-<svg viewBox="0 0 780 600" id="layers" role="group" aria-label="Frequency translator graph and FPGA"></svg>
+<figure class="pipeline" aria-label="A simple pipeline in Flow">
+<a class="zoom" id="pipeline" href="media/build.png"><img src="media/build.png" width="1264" height="712" alt="Input x connected through a one-clock delay and a gain of two to output y"></a>
+<div class="stages" role="group" aria-label="Pipeline screenshots">
+<button aria-pressed="false" data-description="Dragging a wire from the gain block to output y"><img src="media/wire.png" alt="" width="1264" height="712">Wire</button>
+<button aria-pressed="true" data-description="Input x connected through a one-clock delay and a gain of two to output y"><img src="media/build.png" alt="" width="1264" height="712">Circuit</button>
+<button aria-pressed="false" data-description="At clock three the gain block doubles −3 to −6"><img src="media/step.png" alt="" width="1264" height="712">Vectors</button>
+<button aria-pressed="false" data-description="A Python test checks all six output samples against twice the input"><img src="media/test.png" alt="" width="1264" height="712">Testbench</button>
+</div>
 </figure>
 </section>
 <div class="rule"></div>

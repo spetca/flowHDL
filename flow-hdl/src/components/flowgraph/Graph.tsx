@@ -302,7 +302,7 @@ const Graph = ({
                     {dismissedDiagnostics===diagnosticKey ? <button
                         onClick={() => setDismissedDiagnostics('')}
                         className="rounded border border-border bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] shadow-sm">
-                        {visibleDiagnostics.length} design issues · Show
+                        {visibleDiagnostics.length} design issue{visibleDiagnostics.length === 1 ? '' : 's'} · Show
                     </button> : <div className="rounded border border-[var(--danger)]/60 bg-panel/95 shadow-xl backdrop-blur p-2">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                             <span className="text-xs font-semibold text-[var(--danger)]">
