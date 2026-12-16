@@ -505,7 +505,7 @@ const App = () => {
 
     // Sim always runs against the root (flat) graph — drill-in is just a signal filter view.
     const {
-        simActive, simClock, simSignals, simInterpreted,
+        simActive, beforeEdge, simClock, simSignals, simInterpreted,
         simHistory, simInputs, inputSignals,
         isSimulating, tick, resetSim, setInput,
         runBatch, runTest, runTestbench,
@@ -793,6 +793,7 @@ const App = () => {
                         runTest={runTest}
                         showResult={id=>{selectResult(id);navigateWorkspace('results');}}
                         onOpenTab={openCenterTab}
+                        beforeEdge={beforeEdge}
                         simClock={simClock}
                         simSignals={simSignals}
                         simInterpreted={simInterpreted}

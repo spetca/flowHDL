@@ -26,11 +26,19 @@
     show();
 })();
 
-// Full editor captures after each click on Step 1 clock.
+// Pairs of editor captures from Load inputs and Step 1 clock.
 (() => {
     const link = document.querySelector('.pipeline a');
     const image = link.querySelector('img');
-    const frames = [[2,2,4], [4,4,8], [-3,-3,-6], [6,6,12], [1,1,2], [0,0,0]];
+    const frames = [
+        [2,0,0], [2,2,4],
+        [4,2,4], [4,4,8],
+        [-3,4,8], [-3,-3,-6],
+        [6,-3,-6], [6,6,12],
+        [1,6,12], [1,1,2],
+        [0,1,2], [0,0,0],
+    ];
+    const phase = document.querySelector('#edge-phase');
     const toggle = document.querySelector('#playback-toggle');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let playing = !motion.matches;
@@ -41,12 +49,15 @@
         if (!playing || document.hidden) return;
         const next = (current + 1) % frames.length;
         const frame = new Image();
-        frame.src = 'media/clock-' + (next + 1) + '.png';
+        const before = next % 2 === 0;
+        const edge = Math.floor(next / 2) + 1;
+        frame.src = (before ? 'media/before-' : 'media/clock-') + edge + '.png';
         timer = setTimeout(() => {
             if (frame.complete && frame.naturalWidth) {
                 current = next;
                 const [x, held, y] = frames[current];
-                image.alt = `Flow Vectors at clock ${current + 1}. Input ${x}, delay output ${held}, gain output ${y}.`;
+                phase.textContent = (before ? 'Before' : 'After') + ' edge ' + edge;
+                image.alt = `Flow Vectors ${before ? 'before' : 'after'} rising edge ${edge}. Input ${x}, delay output ${held}, gain output ${y}.`;
                 link.href = image.src = frame.src;
             }
             schedule();

@@ -87,6 +87,16 @@ async function run() {
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired DDS graph', "!!document.querySelector('.react-flow__edge-path')");
+    await button('Vectors', '[aria-label="Workspace"] button');
+    const position = `document.querySelector('[aria-label="Vector position"] strong')?.textContent`;
+    for (const edge of [1, 2]) {
+        await button('Load inputs');
+        await until('settled inputs', position + " === 'Before edge " + edge + "'");
+        await button('Step 1 clock');
+        await until('one rising edge', position + " === 'Clock " + edge + "'");
+    }
+    await button('Restart', '.vector-panel button');
+    await until('clock reset', position + " === 'Clock 0'");
     await button('Testbench', '[aria-label="Workspace"] button');
     await click('[aria-label="Run Python script"]');
     // A test that produces plots opens its plot tab. Return to the results table.

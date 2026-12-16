@@ -21,6 +21,7 @@ header nav a:hover{color:var(--accent);background:none;text-decoration:underline
 .intro{display:grid;grid-template-columns:36fr 58fr;gap:6%;margin:3.1vw 0 4vw}
 .pipeline{align-self:center;width:100%;min-width:0;position:relative;background:#1e1e1e}
 .pipeline img{display:block;width:100%;height:auto}
+#edge-phase{position:absolute;bottom:10px;right:78px;background:var(--paper);color:var(--ink);padding:0 9px;font:12px/30px var(--mono);pointer-events:none}
 #playback-toggle{position:absolute;bottom:10px;right:44px;width:30px;height:30px;background:white;color:var(--accent);font:16px system-ui}
 .pipeline .zoom:after{height:30px;line-height:30px}
 .story{display:flex;flex-direction:column;gap:1.45em;align-self:center}

@@ -50,6 +50,7 @@ type Props = {
     showResult:(id:string)=>void
     onOpenTab: (tab: TCenterTab) => void
     // Sim
+    beforeEdge: boolean
     simClock: number
     simSignals: TSimSignals | null
     simInterpreted: Record<string, number> | null
@@ -156,7 +157,7 @@ const ExplorerTab = ({
 
 const SimTab = (props: Pick<Props,
     "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
-    "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
+    "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
     "isSimulating" | "tick" | "resetSim" | "setInput" |
     "runBatch" | "batchResult" | "isBatchRunning" | "onOpenTab" |
     "tests" | "setTests" | "runTest" | "vectorInputs" | "setVectorInputs" |
@@ -212,10 +213,10 @@ const SimTab = (props: Pick<Props,
         }
     };
 
-    const loadInitialInputs = async () => {
+    const loadInputs = async () => {
         setIsStepping(true);
         try {
-            flushAtIndex(0);
+            flushAtIndex(simClock);
             await tick(0);
         } finally {
             setIsStepping(false);
@@ -318,11 +319,12 @@ const SimTab = (props: Pick<Props,
             <section data-testid="manual-simulation" hidden={!vectorsOpen} className="vector-panel text-xs">
                 <div className="sticky top-0 z-10 border-b border-border bg-[var(--sidebar)] p-3">
                     <div role="status" aria-label="Vector position" className="flex items-center justify-between gap-1 mb-2">
-                        <strong>Clock {simClock}</strong>
+                        <strong>{props.beforeEdge ? "Before edge " + (simClock + 1) : "Clock " + simClock}</strong>
                         <span className="text-[var(--muted)]">{vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
-                            simClock>=vectorLen ? "Holding last values" : "Next "+(simClock+1)+" of "+vectorLen}</span>
+                            simClock>=vectorLen ? "Holding last values" : (props.beforeEdge ? "Loaded " : "Next ")+(simClock+1)+" of "+vectorLen}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <button disabled={busy || vectorErrors} onClick={loadInputs} title="Apply the next sample without advancing the clock">Load inputs</button>
                         <button className="primary" onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step 1 clock</button>
                         <button onClick={handleReset} disabled={busy} title="Clear hardware state and restart at sample 1">Restart</button>
                         <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms">
@@ -379,14 +381,13 @@ const SimTab = (props: Pick<Props,
                     <button disabled={!hasVector || vectorErrors || busy} onClick={()=>addTest(true)}>Create Python testbench</button>
                     <details>
                         <summary className="cursor-pointer text-cyan">Input examples and units</summary>
-                        <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Step applies the next sample. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
+                        <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Load inputs previews the next sample before the rising edge. Step applies that sample and shows the values after the edge. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
                         <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,100,8). For complex inputs use 1+2j, 3-4j.</p>
                         <p className="mt-2">Signal values scale by the fractional bits. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
                     </details>
                     <details>
                         <summary className="cursor-pointer text-cyan">Clock controls and VCD</summary>
                         <div className="flex gap-2 flex-wrap items-center mt-2">
-                            <button disabled={busy || vectorErrors || simClock!==0} onClick={loadInitialInputs} title="Settle inputs without a clock edge">Load inputs</button>
                             <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
                             <input type="number" min="1" max="1000" aria-label="Number of clocks to step" value={tickN} disabled={busy}
                                 onChange={e=>setTickN(e.target.value)} className="w-20 p-1 rounded bg-[var(--surface)] border border-border"/>
@@ -518,6 +519,7 @@ const LeftPanel = (props: Props) => {
                         activeTab={props.activeTab}
                         projectPath={props.projectPath}
                         vectorsOpen={props.vectorsOpen} signalUnits={props.signalUnits} setSignalUnits={props.setSignalUnits}
+                        beforeEdge={props.beforeEdge}
                         simClock={props.simClock}
                         simSignals={props.simSignals}
                         simInterpreted={props.simInterpreted}

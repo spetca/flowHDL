@@ -78,6 +78,7 @@ export const simulationHooks = (
     setSelectedProbeIds: React.Dispatch<React.SetStateAction<string[]>>,
 ) => {
     const [simActive, setSimActive] = useState(false);
+    const [beforeEdge, setBeforeEdge] = useState(false);
     const [simClock, setSimClock] = useState(0);
     const [simSignals, setSimSignals] = useState<TSimSignals | null>(null);
     const [simInterpreted, setSimInterpreted] = useState<Record<string, number> | null>(null);
@@ -170,6 +171,7 @@ export const simulationHooks = (
                 if (!initial) throw new Error("Simulation response contained no pre-edge sample");
                 simStateRef.current = result.sessionState ?? null;
                 setSimState(result.sessionState ?? null);
+                setBeforeEdge(true);
                 setSimSignals(initial.signals);
                 setSimInterpreted(initial.interpreted ?? null);
                 setSimActive(true);
@@ -184,6 +186,7 @@ export const simulationHooks = (
             const newClock = currentClock + clocks;
             simClockRef.current = newClock;
             simStateRef.current = result.sessionState ?? null;
+            setBeforeEdge(false);
             setSimClock(newClock);
             setSimSignals(postEdgeStep.signals);
             setSimInterpreted(postEdgeStep.interpreted ?? null);
@@ -241,6 +244,7 @@ export const simulationHooks = (
         session.current++;
         simClockRef.current = 0;
         setSimActive(false);
+        setBeforeEdge(false);
         setSimClock(0);
         setSimSignals(null);
         setSimInterpreted(null);
@@ -383,6 +387,7 @@ export const simulationHooks = (
 
     return {
         simActive,
+        beforeEdge,
         simClock,
         simSignals,
         simInterpreted,
