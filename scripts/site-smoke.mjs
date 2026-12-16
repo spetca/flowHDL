@@ -100,15 +100,28 @@ try {
                 if (!!snippet.offsetHeight !== (b.dataset.view==='testbench')) return false;
                 if (!img.src.endsWith(b.dataset.view+'.png') || b.ariaPressed!=='true' || !document.querySelector('.tests').textContent) return false;
             }
-            document.querySelector('[data-view=waveforms]').click();
+            document.querySelector('[data-view=graph]').click();
             return true;
         })()`));
         assert.ok(await evaluate("document.querySelector('.actions a:last-child').click();document.querySelector('#demo').open",true));
-        await until("document.querySelector('video').currentTime>0");
+        await until("document.querySelector('#demo video').currentTime>0");
         await evaluate("document.querySelector('#demo').close()");
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
+        for(const key of ['hierarchy','vectors','results','waveforms','verilog']){
+            await evaluate(`document.querySelector('[data-view="${key}"]').click()`);
+            await until(`document.querySelector('#walkthrough').readyState>=2`);
+            assert.ok(await evaluate(`(()=>{
+                const v=document.querySelector('#walkthrough');
+                return v.src.endsWith('/${key}.mp4') && v.videoWidth===1600 && v.videoHeight===900 &&
+                    v.muted && v.controls && v.loop && !v.hidden && document.querySelector('#shot').hidden;
+            })()`));
+            if(width===320)assert.ok(await evaluate("document.querySelector('#walkthrough').paused"));
+            else await until("document.querySelector('#walkthrough').currentTime>0");
+        }
         await screenshot('tour'+width);
+        await evaluate("document.querySelector('[data-view=graph]').click()");
+        assert.ok(await evaluate("document.querySelector('#walkthrough').paused && !document.querySelector('#shot').hidden"));
         await evaluate("document.querySelector('#shot').click()");
         assert.equal(await evaluate("document.querySelector('dialog').open"),true);
         await evaluate("document.querySelector('dialog button').click();document.querySelector('.story a[href=\"#verify\"]').click()");

@@ -41,17 +41,17 @@
 <div class="heading"><h2>Flow Quick Start</h2>
 <div class="tabs" role="group" aria-label="Editor views">
 <button data-view="graph" aria-pressed="true">Flowgraph</button>
-<button data-view="hierarchy" aria-pressed="false">Hierarchy</button>
-<button data-view="vectors" aria-pressed="false">Vectors</button>
+<button data-view="hierarchy" data-clip="media/hierarchy.mp4" aria-pressed="false">Hierarchy</button>
+<button data-view="vectors" data-clip="media/vectors.mp4" aria-pressed="false">Vectors</button>
 <button data-view="testbench" aria-pressed="false">Testbench</button>
-<button data-view="results" aria-pressed="false">Results</button>
+<button data-view="results" data-clip="media/results.mp4" aria-pressed="false">Results</button>
 <button data-view="plots" aria-pressed="false">Plots</button>
 <button data-view="signals" aria-pressed="false">Signals</button>
-<button data-view="waveforms" aria-pressed="false">Waveforms</button>
-<button data-view="verilog" aria-pressed="false" id="rtl">Verilog</button>
+<button data-view="waveforms" data-clip="media/waveforms.mp4" aria-pressed="false">Waveforms</button>
+<button data-view="verilog" data-clip="media/verilog.mp4" aria-pressed="false" id="rtl">Verilog</button>
 <button data-view="synthesis" aria-pressed="false">Synthesis</button>
 </div></div>
-<p class="tests" aria-live="polite"></p>
+<p id="view-description" class="tests" aria-live="polite"></p>
 <pre id="testbench-example" hidden><code>import numpy as np
 
 fs = 1_000_000
@@ -73,7 +73,9 @@ inputs = {
 }
 run = sim.simulate(inputs, units="raw")
 y = run["y"]</code></pre>
-<figure><a href="media/graph.png" class="zoom" id="shot"><img src="media/graph.png" width="3200" height="1800" alt="Frequency translator graph with an oscillator and complex multiplier"></a>
+<figure>
+<video id="walkthrough" controls muted playsinline loop hidden width="1600" height="900" aria-describedby="view-description"></video>
+<a href="media/graph.png" class="zoom" id="shot"><img src="media/graph.png" width="3200" height="1800" alt="Frequency translator graph with an oscillator and complex multiplier"></a>
 </figure>
 </section>
 <div class="rule"></div>

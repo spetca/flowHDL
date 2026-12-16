@@ -6,5 +6,8 @@ export function moduleDoubleClickAction(data: ModuleData, readOnly = false) {
 }
 
 export function isViewLibraryShortcut(event: {key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean}) {
-    return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l';
+    if (event.altKey || event.shiftKey) return false;
+    const key = event.key.toLowerCase();
+    return ((event.metaKey || event.ctrlKey) && key === 'l') ||
+        (event.ctrlKey && !event.metaKey && key === 'm');
 }

@@ -12,18 +12,26 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    hierarchy:'A single block can contain an entire flowgraph. Here we’ve opened the oscillator inside the frequency translator. Select a module and press ⌘L on Mac or Ctrl+L on Windows and Linux to look inside. Click the parent name above the graph to go back.',
+    hierarchy:'Select the oscillator and press `Ctrl+M` to open its flowgraph. Click `frequency_translator` above the circuit to return to the parent graph.',
     graph:'The Flowgraph lets you design hierarchical digital circuits visually. Connect fundamental building blocks to make a circuit, then use that circuit as a module in a larger design. You can step through the graph one clock at a time to inspect signal values. Flow saves each graph as plain JSON in a `.flow` file, so AI agents can edit the design and you can review their changes in Git.',
-    vectors:'Use a short vector to check how a circuit responds to specific inputs. Step 1 clock shows the next input alongside the previous register values. Choose After edge to see what the registers captured on that clock.',
+    vectors:'Click Step 1 clock to advance through the input vector. Sample shows the input with the previous register values. After edge shows what the registers captured on that same clock.',
     testbench:'The Testbench tab lets you write and manage Python tests. Each key in `inputs` names a port on the graph. Here `x` carries a complex tone starting at 30°. The oscillator reads a −62.5 kHz shift from `tuning` and a 45° starting phase from `phase_offset`. Both settings are 32-bit words held constant for 256 clocks. The first sample in `run["y"]` should have a phase of 75°.',
-    results:'See which tests passed on their last run and which Git revision each one used. Each result shows how long the test took and how many clocks it simulated. Run all testbenches with co-simulation to compare the exported Verilog against the model. Each row shows when the last comparison ran and whether it’s still current.',
+    results:'Choose Run all with co-simulation to run all six tests against the model and exported Verilog. Open a row to inspect the measured phase and frequency. Matched · Current means the comparison still applies to this design and test.',
     plots:'Plot input and output samples together. Use Python to compare a signal with a reference or inspect its frequency spectrum.',
     signals:'Search captured signals and pick a clock to inspect exact values. Show that clock on the graph without rerunning the test.',
-    waveforms:'Open a VCD recording in the built-in Surfer viewer. Zoom in on clock edges to see when signals change relative to each other.',
-    verilog:'Generate synthesizable Verilog and view it beside the graph. Select a block to highlight its RTL, or follow a linked line back to the block.',
+    waveforms:'Zoom in on the waveform and click a point on `y_re`. The red cursor marks the selected time. Read the hexadecimal signal values beside the signal names, then click another clock to compare.',
+    verilog:'Click Show HDL to open the generated Verilog beside the graph. Select the mixer to highlight its assignments, then click the oscillator instance in the code to locate it on the graph.',
     synthesis:'Flow uses Yosys to estimate how much of a Xilinx 7-series FPGA your design will use. The report breaks down logic usage by LUTs and registers. It also shows memory and DSP counts.'
 };
 const tabs=[...document.querySelectorAll('[data-view]')];
+const walkthrough=$('#walkthrough');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)walkthrough.pause()});
+walkthrough.onerror=()=>{
+    if(!walkthrough.hasAttribute('src'))return;
+    walkthrough.hidden=true;
+    $('#shot').hidden=false;
+};
 function view(button){
     const key=button.dataset.view;
     $('#testbench-example').hidden=key!=='testbench';
@@ -31,6 +39,19 @@ function view(button){
     const image=$('#shot img');
     image.src=$('#shot').href='media/'+key+'.png';
     image.alt=descriptions[key];
+    const clip=button.dataset.clip;
+    walkthrough.pause();
+    walkthrough.hidden=!clip;
+    $('#shot').hidden=!!clip;
+    if(clip){
+        walkthrough.setAttribute('aria-label',descriptions[key]);
+        walkthrough.poster=image.src;
+        walkthrough.src=clip;
+        if(!reducedMotion.matches)walkthrough.play().catch(()=>{});
+    }else if(walkthrough.hasAttribute('src')){
+        walkthrough.removeAttribute('src');
+        walkthrough.load();
+    }
     $('.tests').replaceChildren(...features[key].split('`').map((part,i)=>{
         if(i%2===0) return part;
         const code=document.createElement('code');
@@ -45,10 +66,10 @@ const player=$('#demo');
 $('a[href="#demo"]').onclick=event=>{
     event.preventDefault();
     player.showModal();
-    $('video').play().catch(()=>{});
+    $('#demo video').play().catch(()=>{});
 };
-player.onclose=()=>$('video').pause();
-player.onclick=event=>{if(event.target!==$('video'))player.close()};
+player.onclose=()=>$('#demo video').pause();
+player.onclick=event=>{if(event.target!==$('#demo video'))player.close()};
 const dialog=$('dialog'),photo=$('dialog img');
 for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
     e.preventDefault();

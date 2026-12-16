@@ -94,3 +94,8 @@ __pycache__/
 !/flow-hdl/check-wires.cjs
 !/scripts/check_layouts.mjs
 !/flow-hdl/public/branding/icon.png
+!/site/media/hierarchy.mp4
+!/site/media/vectors.mp4
+!/site/media/results.mp4
+!/site/media/waveforms.mp4
+!/site/media/verilog.mp4
