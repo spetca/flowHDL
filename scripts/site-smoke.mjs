@@ -92,6 +92,8 @@ try {
         await screenshot('timing'+width);
         await evaluate("document.querySelector('#editor').scrollIntoView()");
         assert.ok(await evaluate(`document.querySelector('#editor math annotation[encoding="application/x-tex"]')?.textContent.includes('y[n]')`));
+        if(width<=920)assert.ok(await evaluate("document.querySelector('.port-key').getBoundingClientRect().bottom <= document.querySelector('.lesson figure').getBoundingClientRect().top"));
+        assert.ok(await evaluate("document.querySelector('#next-view').innerText.includes('Next')"));
         await screenshot('quick-start'+width);
         assert.equal(await evaluate("document.querySelector('#step-picker').length"),10);
         assert.ok(await evaluate(`(async()=>{
@@ -110,9 +112,7 @@ try {
             for(let i=1;i<picker.length;i++)back.click();
             return picker.value==='graph';
         })()`));
-        assert.ok(await evaluate("document.querySelector('.actions a:last-child').click();document.querySelector('#demo').open",true));
-        await until("document.querySelector('#demo video').currentTime>0");
-        await evaluate("document.querySelector('#demo').close()");
+        assert.equal(await evaluate("document.querySelector('.actions a:only-child').hash"),'#start');
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
         for(const key of ['hierarchy','vectors','results','waveforms','verilog']){

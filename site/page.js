@@ -71,14 +71,6 @@ back.onclick=()=>view(picker.options[picker.selectedIndex-1].value);
 next.onclick=()=>view(picker.options[picker.selectedIndex+1].value);
 view(picker.value);
 $('#show-results').onclick=()=>view('results');
-const player=$('#demo');
-$('a[href="#demo"]').onclick=event=>{
-    event.preventDefault();
-    player.showModal();
-    $('#demo video').play().catch(()=>{});
-};
-player.onclose=()=>$('#demo video').pause();
-player.onclick=event=>{if(event.target!==$('#demo video'))player.close()};
 const dialog=$('dialog'),photo=$('dialog img');
 for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
     e.preventDefault();
