@@ -51,24 +51,25 @@ try {
     console.log(artifacts);
     for(const width of [1440,390,768,320]){
         await page("Emulation.setDeviceMetricsOverride",{width,height:width===1440?1000:844,deviceScaleFactor:1,mobile:false});
+        await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:width===320?"reduce":"no-preference"}]});
         await page("Page.navigate",{url:new URL('../site/index.html',import.meta.url).href+'?width='+width});
-        await until("document.readyState==='complete' && !!document.querySelector('#pipeline img')");
+        await until("document.readyState==='complete' && !!document.querySelector('#playback-toggle')");
         await evaluate("document.fonts.ready.then(()=>true)");
         assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
-        await evaluate("document.querySelector('#pipeline img').decode().then(()=>true)");
+        const values = "[...document.querySelectorAll('.trace b')].map(b=>b.textContent).join(' ')";
+        const toggle = "document.querySelector('#playback-toggle')";
         await screenshot('page'+width);
-        assert.ok(await evaluate(`(async()=>{
-            const buttons=document.querySelectorAll('.stages button');
-            if(buttons.length!==4) return false;
-            for(const button of buttons){
-                button.click();
-                const link=document.querySelector('#pipeline');
-                await link.firstElementChild.decode();
-                if(link.href!==button.firstElementChild.src || link.firstElementChild.src!==link.href ||
-                    button.ariaPressed!=='true' || !link.firstElementChild.alt) return false;
-            }
-            return true;
-        })()`));
+        assert.ok(await evaluate("document.querySelector('.pathway').getBoundingClientRect().bottom < innerHeight"));
+        if (width === 320) {
+            assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
+            assert.equal(await evaluate(values),'2 2 4');
+        }
+        if (width === 1440) {
+            for (const frame of ['4 2 4', '4 4 4', '4 4 8']) await until(`${values} === '${frame}'`);
+            await evaluate(`${toggle}.click()`);
+            await new Promise(resolve=>setTimeout(resolve,1800));
+            assert.equal(await evaluate(values),'4 4 8');
+        }
         const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
         console.log({width,overflow});
         assert.equal(overflow,0);

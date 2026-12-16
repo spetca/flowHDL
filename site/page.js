@@ -41,14 +41,6 @@ function view(button){
 tabs.forEach(button=>button.onclick=()=>view(button));
 view(tabs[0]);
 $('#show-results').onclick=()=>view($('[data-view="results"]'));
-const stages=document.querySelectorAll('.stages button');
-const preview=$('#pipeline');
-for(const stage of stages)stage.onclick=()=>{
-    const image=stage.querySelector('img');
-    preview.href=preview.firstElementChild.src=image.src;
-    preview.firstElementChild.alt=stage.dataset.description;
-    stages.forEach(button=>button.setAttribute('aria-pressed',button===stage));
-};
 const player=$('#demo');
 $('a[href="#demo"]').onclick=event=>{
     event.preventDefault();

@@ -25,3 +25,44 @@
     document.querySelector('#step').onclick = () => { tick++; show(); };
     show();
 })();
+
+// Recorded pipeline samples. Show the input first, then the post-edge delay and gain.
+(() => {
+    const samples = [[2,2,4], [4,4,8], [-3,-3,-6], [6,6,12], [1,1,2], [0,0,0]];
+    const graph = document.querySelector('.pipeline');
+    const traces = graph.querySelectorAll('.trace');
+    const toggle = graph.querySelector('button');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let playing = !motion.matches;
+    let sample = 0;
+    let stage = 2;
+    let timer;
+    function advance() {
+        traces[stage].classList.remove('active');
+        stage = (stage + 1) % traces.length;
+        if (stage === 0) {
+            sample = (sample + 1) % samples.length;
+            graph.querySelector('#sample-clock').textContent = 'Clock ' + (sample + 1) + ' / ' + samples.length;
+        }
+        traces[stage].firstElementChild.textContent = samples[sample][stage];
+        traces[stage].classList.add('active');
+        schedule();
+    }
+    function schedule() {
+        clearTimeout(timer);
+        const running = playing && !document.hidden;
+        graph.classList.toggle('paused', !running);
+        if (running) timer = setTimeout(advance, stage === 2 ? 1600 : 650);
+    }
+    function setPlaying(value) {
+        playing = value;
+        toggle.textContent = playing ? 'Ⅱ' : '▶';
+        toggle.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' simulation replay');
+        schedule();
+    }
+    toggle.hidden = false;
+    toggle.onclick = () => setPlaying(!playing);
+    motion.onchange = () => setPlaying(!motion.matches);
+    document.addEventListener('visibilitychange', schedule);
+    setPlaying(playing);
+})();

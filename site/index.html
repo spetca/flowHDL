@@ -31,13 +31,17 @@
 <p>In short, Flow is an open-source alternative to MATLAB®, Simulink®, and HDL&nbsp;Coder™ for graph-based HDL design and verification. MathWorks, please don’t send us a cease-and-desist letter—we used the ® and the ™.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a><a href="#demo">Watch demo ↗</a></div>
 </div>
-<figure class="pipeline" aria-label="A simple pipeline in Flow">
-<a class="zoom" id="pipeline" href="media/build.png"><img src="media/build.png" width="1264" height="712" alt="Input x connected through a one-clock delay and a gain of two to output y"></a>
-<div class="stages" role="group" aria-label="Pipeline screenshots">
-<button aria-pressed="false" data-description="Dragging a wire from the gain block to output y"><img src="media/wire.png" alt="" width="1264" height="712">Wire</button>
-<button aria-pressed="true" data-description="Input x connected through a one-clock delay and a gain of two to output y"><img src="media/build.png" alt="" width="1264" height="712">Circuit</button>
-<button aria-pressed="false" data-description="At clock three the gain block doubles −3 to −6"><img src="media/step.png" alt="" width="1264" height="712">Vectors</button>
-<button aria-pressed="false" data-description="A Python test checks all six output samples against twice the input"><img src="media/test.png" alt="" width="1264" height="712">Testbench</button>
+<figure class="pipeline" aria-label="Recorded simulation of a one-clock delay followed by a gain of two">
+<div class="playback"><span id="sample-clock">Clock 1 / 6</span>
+<button id="playback-toggle" aria-label="Play simulation replay" hidden>▶</button></div>
+<div class="pathway">
+<span class="port">x</span>
+<span class="trace"><b>2</b></span>
+<span class="block">z<sup>−1</sup><small>Delay</small></span>
+<span class="trace"><b>2</b></span>
+<span class="block">× 2<small>Gain</small></span>
+<span class="trace"><b>4</b></span>
+<span class="port">y</span>
 </div>
 </figure>
 </section>
