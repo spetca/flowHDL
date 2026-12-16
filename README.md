@@ -23,7 +23,7 @@ QuestaSim requires your own license and is experimental.
 
 Run `npm run setup` to check the installation without launching the editor.
 Use `npm run setup -- --skip-install` to skip the system simulator prompt.
-Run `npm run verify` to build the app and check the DDS example against Icarus.
+Run `npm run verify` to build the app and check the frequency translator example against Icarus.
 
 ## Stepping through vectors
 
@@ -40,14 +40,24 @@ those outputs with **After edge**.
 
 ## Starter projects
 
-Open **Examples** on the welcome screen. Each project has three Python testbenches.
+Open **Examples** on the welcome screen. Each project includes Python testbenches.
 Save a copy to keep your changes.
 
 | Example | First test to read | What to check |
 | --- | --- | --- |
 | `boxcar_moving_sum` | `impulse` | Follow one input sample through an eight-clock window. |
-| `integer_sqrt` | `square_boundaries` | Check both outputs just below and above a perfect square. |
-| `dds_synthesizer` | `quarter_turns` | Account for pipeline latency when checking sine peaks. |
+| `frequency_translator` | `translate` | Check the output frequency and starting phase against the input and NCO settings. |
+| `channel_fir30` | `tone_comb` | Measure which tones pass through a 30-tap complex FIR. |
+
+The FIR tests also check the impulse response and compare hardware samples with SciPy.
+Use `broadband_noise` to measure noise rejection across a band. Try `weak_signal`
+to see whether the filter recovers a tone next to a much stronger interferer.
+
+## Full example catalog
+
+Browse [all source graphs](EXAMPLES.md). Download a JSON file or clone the repository.
+In Flow, choose **Open Project** and select the JSON file in `flow-hdl/public/coreModules`.
+The graph opens with its Python tests. Save your work as a separate `.flow` project.
 
 The module library still includes the other designs. To debug the full example
 catalog from source, set `VITE_FLOW_ALL_EXAMPLES=1` in your environment and run
@@ -124,8 +134,8 @@ under the SIL Open Font License.
 
 GitHub Actions runs on pushes and pull requests. You can also select **Flow checks**
 in Actions and choose **Run workflow**. The desktop jobs launch the compiled editor
-on Windows, Linux and both Intel and Apple silicon Macs. They run the DDS testbench
-for 2,000 clocks and open the generated Verilog beside the graph. The Linux job
+on Windows, Linux and both Intel and Apple silicon Macs. They run the frequency translator testbench
+for 256 clocks and open the generated Verilog beside the graph. The Linux job
 also checks both outputs with Icarus Verilog and cocotb.
 
 To repeat the Linux regression checks locally after setup and build, run

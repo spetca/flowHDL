@@ -2,7 +2,7 @@
 export const isDiscoverableBlock = (id: string): boolean =>
     !['fft', 'cordic', 'nco', 'blackbox', 'fir'].includes(id);
 
-export const starterExamples = ['boxcar_moving_sum','integer_sqrt','dds_synthesizer'];
+export const starterExamples = ['boxcar_moving_sum','frequency_translator','channel_fir30'];
 
 /** Reusable modules remain available independently of the starter projects. */
 export const isStandardModule = (id: string): boolean =>

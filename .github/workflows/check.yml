@@ -44,12 +44,18 @@ jobs:
           fi
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
-      - name: Launch Electron, run DDS test and generate Verilog
+      - name: Launch Electron, run frequency translator test and generate Verilog
         if: runner.os != 'Linux'
         run: npm run smoke --prefix flow-hdl
-      - name: Launch Electron, run DDS test, replay RTL and generate Verilog
+      - name: Launch Electron, run frequency translator test, replay RTL and generate Verilog
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke --prefix flow-hdl -- --rtl
+
+      - name: Open an unbundled example and run the FIR starter suite
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --catalog
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --fir
 
       - name: Check suite replay, persistence and stale results
         if: runner.os == 'Linux'
@@ -61,7 +67,7 @@ jobs:
           node scripts/check_layouts.mjs
           flow-build/.venv/bin/python scripts/check_parity.py "$RUNNER_TEMP/captures"
           xvfb-run -a npm run smoke --prefix flow-hdl -- --wires "$RUNNER_TEMP/captures"
-      - name: Run bundled Python testbenches and replay their outputs in Icarus
+      - name: Run all source Python testbenches and replay their outputs in Icarus
         if: runner.os == 'Linux'
         run: flow-build/.venv/bin/python scripts/check_examples.py
 

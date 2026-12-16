@@ -88,12 +88,32 @@ async function run() {
         console.log('Retained matches on rerun and reopen, invalidated the changed test');
         return;
     }
-    await until('three starter projects', `document.querySelectorAll('[role="tabpanel"] button small').length===3 &&
-        [...document.querySelectorAll('[role="tabpanel"] button small')].every(e=>e.textContent.includes('3 tests'))`);
-    await button('dds_synthesizer', '[role="tabpanel"] button');
+    await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
+        .map(e=>e.parentElement.textContent.trim()).sort().join('|')===
+        'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 3 tests'`);
+    if (process.argv.includes('--catalog')) {
+        const file=join(__dirname,'public/coreModules/dds_synthesizer.json');
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});
+        await button('Open Project');
+        await button('Results','[aria-label="Workspace"] button');
+        await until('imported testbenches', `document.querySelectorAll('[aria-label="Test results"] tbody').length===3 &&
+            document.body.innerText.includes('quarter_turns') && document.body.innerText.includes('phase_offset')`);
+        console.log('Opened DDS from the source catalog with all three tests');
+        return;
+    }
+    if (process.argv.includes('--fir')) {
+        await button('channel_fir30', '[role="tabpanel"] button');
+        await button('Results','[aria-label="Workspace"] button');
+        await until('five FIR tests', `document.querySelectorAll('[aria-label="Test results"] tbody').length===5`);
+        await button('Run all', '[aria-label="Test results"] button');
+        await until('FIR suite', `document.querySelector('[aria-label="Test results"]').innerText.includes('5 passed')`);
+        console.log('All five FIR tests passed in Results');
+        return;
+    }
+    await button('frequency_translator', '[role="tabpanel"] button');
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
-    await until('wired DDS graph', "!!document.querySelector('.react-flow__edge-path')");
+    await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
     await button('Vectors', '[aria-label="Workspace"] button');
     const position = `document.querySelector('[aria-label="Vector position"] strong')?.textContent`;
     for (const edge of [1, 2]) {
@@ -115,11 +135,11 @@ async function run() {
     await until('Results workspace', `document.querySelector('[aria-label="Workspace"] [aria-current="page"]')?.textContent === 'Results'`);
     await button('Results', '[aria-label="Workspace"] button');
     const status = `document.querySelector('[aria-label="Test results"] tbody tr')?.cells[1].textContent.trim()`;
-    await until('DDS result', `['Pass','Fail','Error'].includes(${status})`);
-    if (await evaluate(status) !== 'Pass') throw Error('DDS testbench failed');
+    await until('translator result', `['Pass','Fail','Error'].includes(${status})`);
+    if (await evaluate(status) !== 'Pass') throw Error('translator testbench failed');
     const clocks = await evaluate(`document.querySelector('[aria-label="Test results"] tbody tr').cells[3].innerText.trim()`);
-    if (clocks !== '2000') throw Error('Unexpected clock count ' + clocks);
-    console.log('DDS passed for 2000 clocks');
+    if (clocks !== '256') throw Error('Unexpected clock count ' + clocks);
+    console.log('Frequency translator passed for 256 clocks');
     if (process.argv.includes('--coverage')) {
         await until('Verilator detected', `!document.querySelector('[aria-label="RTL simulator"]').disabled`);
         await evaluate(`const select=document.querySelector('[aria-label="RTL simulator"]');
@@ -134,7 +154,7 @@ async function run() {
         await button('Check RTL');
         await until('Icarus replay', `document.querySelector('[aria-label="RTL comparison"]')?.innerText.includes('Matched · Current')`);
         await until('actual simulator output', `document.querySelector('[aria-label="Simulator output"]')?.innerText.includes('flow_cocotb.replay_vectors passed')`);
-        console.log('Icarus matched both outputs for 2000 clocks');
+        console.log('Icarus matched both outputs for 256 clocks');
     }
     await button('Flowgraph', '[aria-label="Workspace"] button');
     await button('Show HDL');
