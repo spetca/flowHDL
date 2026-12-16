@@ -61,8 +61,11 @@ module.exports = async function checkWires(directory, {dialog, button, click, ev
             await button('Step 1 clock');
             await until(id + ' clock', `document.querySelector('[aria-label="Vector position"] strong')?.textContent === 'Clock ${i+1}'`);
             for (const phase of data.sequential ? ['pre_edge', 'post_edge'] : ['pre_edge']) {
-                const sampling = '[aria-label="Graph sampling"] button';
-                if (phase === 'post_edge') await button('After edge', sampling);
+                const inspect = '[aria-label="Inspect registered values"]';
+                if (phase === 'post_edge') {
+                    await evaluate(`document.querySelector('${inspect}').closest('details').open=true`);
+                    await click(inspect);
+                }
                 const expected = outputs.map(({channel, key}) => {
                     const values = lanes(channel, data[phase], i);
                     return [key, values.length > 1 ? '[' + values.join(', ') + ']' : values[0]];
@@ -75,7 +78,7 @@ module.exports = async function checkWires(directory, {dialog, button, click, ev
                         .map(e => [e.dataset.source + '/' + e.dataset.port, e.textContent]));
                     return ${JSON.stringify(expected)}.every(([key, value]) => labels.get(key) === value);
                 })()`);
-                if (phase === 'post_edge') await button('Sample', sampling);
+                if (phase === 'post_edge') await click(inspect);
             }
         }
         console.log(id, 'wire labels matched');

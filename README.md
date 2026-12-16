@@ -32,11 +32,10 @@ from the start of that sample. It advances the hardware once. For a delay
 of one clock initialized to zero, inputs `2, 4, -3` give outputs `0, 2, 4`.
 Combinational blocks respond to their current inputs in the same sample.
 
-**After edge** shows the values captured on that rising edge without
-advancing again. **Sample** returns to the start of the same step.
-Run vector and the stepped plots use the sample view. Python testbenches
-and RTL replay still read sequential outputs after the edge, so compare
-those outputs with **After edge**.
+To compare a step with Python or RTL, expand **Clock controls and VCD**.
+Select **Inspect registered values** to see what the registers captured on
+that rising edge. This keeps the clock unchanged. The next step returns to
+the usual sample view. Run vector and stepped plots always use the sample view.
 
 ## Starter projects
 

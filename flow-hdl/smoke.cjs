@@ -133,17 +133,21 @@ async function run() {
     await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
     await button('Vectors', '[aria-label="Workspace"] button');
     const position = `document.querySelector('[aria-label="Vector position"] strong')?.textContent`;
+    const clockControls = '.vector-panel details:has([aria-label="Number of clocks to step"])';
+    await click(clockControls+' summary');
     for (const edge of [1, 2]) {
         await button('Load inputs');
         await until('settled inputs', position + " === 'Before edge " + edge + "'");
         await button('Step 1 clock');
         await until('one rising edge', position + " === 'Clock " + edge + "'");
-        const group = '[aria-label="Graph sampling"] button';
-        await until('sample selected', `document.querySelector('${group}[aria-pressed=true]')?.textContent === 'Sample'`);
-        await button('After edge', group);
-        await until('inspect captured state', `document.querySelector('${group}[aria-pressed=true]')?.textContent === 'After edge'`);
+        const inspect = '[aria-label="Inspect registered values"]';
+        await until('sample shown by default', `document.querySelector('${inspect}')?.checked===false`);
+        await click(inspect);
+        await until('inspect captured state', `document.querySelector('${inspect}').checked`);
         if (await evaluate(position) !== 'Clock ' + edge) throw Error('Inspecting the register advanced the clock');
     }
+    await click(clockControls+' summary');
+    await until('restore sample on collapse', `document.querySelector('[aria-label="Inspect registered values"]')?.checked===false`);
     await button('Restart', '.vector-panel button');
     await until('clock reset', position + " === 'Clock 0'");
     await button('Testbench', '[aria-label="Workspace"] button');

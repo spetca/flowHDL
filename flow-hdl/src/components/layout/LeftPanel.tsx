@@ -189,7 +189,10 @@ const SimTab = (props: Pick<Props,
     const visibleInterpreted = filterSignals(simInterpreted);
     const visibleBatchResult = batchResult ? {...batchResult, signals: filterSignals(batchResult.signals)!} : null;
 
-    const {signalUnits,setSignalUnits,vectorsOpen}=props;
+    const {signalUnits,setSignalUnits,vectorsOpen,edgeView}=props;
+    React.useEffect(()=>{
+        if (!vectorsOpen && edgeView?.showCaptured) edgeView.setShowCaptured(false);
+    },[vectorsOpen,edgeView]);
     const compiled = React.useMemo(()=>compileStimulus(inputSignals, vectorInputs, signalUnits),
         [inputSignals,vectorInputs,signalUnits]);
     const vectorLen = vectorLength(compiled.vectors);
@@ -321,7 +324,7 @@ const SimTab = (props: Pick<Props,
                 <div className="sticky top-0 z-10 border-b border-border bg-[var(--sidebar)] p-3">
                     <div role="status" aria-label="Vector position" className="flex items-center justify-between gap-1 mb-2">
                         <strong>{props.beforeEdge ? "Before edge " + (simClock + 1) : "Clock " + simClock}</strong>
-                        <span className="text-[var(--muted)]">{vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
+                        <span className="text-[var(--muted)]">{edgeView?.showCaptured ? "Captured values" : vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
                             simClock>=vectorLen ? "Holding last values" : (props.beforeEdge ? "Loaded " : "Next ")+(simClock+1)+" of "+vectorLen}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -332,13 +335,6 @@ const SimTab = (props: Pick<Props,
                         {!!plotIds.length && batchResult && <button onClick={plotSignals}>{selectedProbeIds.length ? "Plot probes" : "Plot outputs"}</button>}
                         {visibleBatchResult && <button onClick={()=>onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:visibleBatchResult})}>Waveform</button>}
                     </div>
-                    {props.edgeView && <div role="group" aria-label="Graph sampling" className="mt-2 flex items-center gap-1">
-                        Graph
-                        <button aria-pressed={!props.edgeView.showCaptured} disabled={busy} onClick={()=>props.edgeView?.setShowCaptured(false)}
-                            title="Current input with register values from the previous clock">Sample</button>
-                        <button aria-pressed={props.edgeView.showCaptured} disabled={busy} onClick={()=>props.edgeView?.setShowCaptured(true)}
-                            title="Inspect the same clock after the rising edge">After edge</button>
-                    </div>}
                 </div>
                 <div className="p-3 flex flex-col gap-3">
                     <VectorSets sets={props.vectorSets} setSets={props.setVectorSets} busy={busy} valid={hasVector && !vectorErrors}
@@ -392,8 +388,17 @@ const SimTab = (props: Pick<Props,
                         <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,100,8). For complex inputs use 1+2j, 3-4j.</p>
                         <p className="mt-2">Signal values scale by the fractional bits. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
                     </details>
-                    <details>
+                    <details onToggle={event=>{
+                        if (!event.currentTarget.open) edgeView?.setShowCaptured(false);
+                    }}>
                         <summary className="cursor-pointer text-cyan">Clock controls and VCD</summary>
+                        {edgeView && <label className="mt-2 flex items-start gap-2">
+                            <input type="checkbox" className="mt-0.5" checked={edgeView.showCaptured} disabled={busy}
+                                aria-label="Inspect registered values" onChange={e=>edgeView.setShowCaptured(e.target.checked)}/>
+                            <span>Inspect registered values
+                                <span className="block text-[var(--muted)]">Show what the registers captured on this clock. The next step returns to normal.</span>
+                            </span>
+                        </label>}
                         <div className="flex gap-2 flex-wrap items-center mt-2">
                             <button disabled={busy || vectorErrors} onClick={loadInputs} title="Apply the next sample without advancing the clock">Load inputs</button>
                         <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
