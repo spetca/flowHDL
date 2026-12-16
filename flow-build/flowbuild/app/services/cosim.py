@@ -60,7 +60,7 @@ def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
     return top[1], design_paths
 
 
-def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False, emit=None):
+def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False, emit=None, capture_before=False):
     tools = inventory()
     if not tools["cocotb"]:
         raise RuntimeError("Run npm run setup from the Flow repository to install cocotb.")
@@ -71,7 +71,7 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     build = directory / "cosim"
     build.mkdir()
     signed = {p["name"]: c["signed"] for c in ports if c["role"] == "output" for p in c["physical"]}
-    save(build / "vectors.json", {"inputs": inputs, "outputs": signed, "reset": reset})
+    save(build / "vectors.json", {"inputs": inputs, "outputs": signed, "reset": reset, "captureBefore": capture_before})
     log = build / "simulator.log"
     command = [sys.executable, "-u", Path(__file__).with_name("flow_cocotb.py").resolve(), simulator, top, *files]
     with log.open("wb") as stream, log.open("rb") as reader:

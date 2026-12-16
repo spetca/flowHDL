@@ -48,7 +48,7 @@ def _convert_class(mod, class_name: str, name: str = "top") -> str | None:
 
 def _extract_verilog_module_name(verilog: str) -> str | None:
     """Return the first module name from a Verilog source string."""
-    m = re.search(r'(?m)^\s*(?:\(\*[^*]*\*\)\s*)*module\s+(\S+)\s*\(', verilog)
+    m = re.search(r'(?m)^\s*(?:\(\*[^*]*\*\)\s*)*module\s+(\\\S+|[^\s(]+)\s*\(', verilog)
     return m.group(1) if m else None
 
 
@@ -98,7 +98,11 @@ def _verilog_files(
         return []
     blocks = [block + "\nendmodule\n" for block in re.split(r'(?m)^endmodule\s*$', top_verilog)
               if re.search(r'(?m)^module\s+', block)]
-    names = [re.search(r'(?m)^module\s+(\S+)\s*\(', block)[1] for block in blocks]
+    # A single-port header may end immediately before a Yosys (* attribute *).
+    # Stop at the opening parenthesis, even without whitespace after the name.
+    names = [_extract_verilog_module_name(block) for block in blocks]
+    if None in names:
+        raise ValueError("Could not parse exported Verilog module header")
     renames = readable_module_names(names, module_config or {}, reserved=[module_name, *reserved_names], top_name=module_name)
     origins = python_origins(combined_source)
     instances, scopes = instance_paths(module_config) if module_config else ({}, {})

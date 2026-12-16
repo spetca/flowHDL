@@ -56,6 +56,8 @@ const Edge = (props: EdgeProps) => {
     const compilerDiagnostics = (data?.compilerDiagnostics ?? []) as Array<{message: string}>;
     const overview = useStore(state => state.transform[2] < 0.25);
     const edgeStyle = getEdgeStyle(isValid && compilerDiagnostics.length === 0, !!selected);
+    // Signal highlights and numeric labels must change on the same frame.
+    if (showSimValues) edgeStyle.transition = "none";
 
     const active = showSimValues && data?.signalNonzero === true;
     const value = displayedSignalValue(String(label), signalValue, simValueMode);
@@ -257,7 +259,7 @@ const Edge = (props: EdgeProps) => {
                         aria-label={data?.signalDetail}
                         tabIndex={0}
                     >
-                        <span className="flow-value" data-active={active} data-sim-value-mode={simValueMode}
+                        <span className="flow-value" data-source={props.source} data-port={props.sourceHandleId} data-active={active} data-sim-value-mode={simValueMode}
                             style={{maxWidth: Math.max(40, badge.width - 20)}}>
                             {parts ? <>{parts[1]}<wbr />{parts[2]}</> : value}
                         </span>

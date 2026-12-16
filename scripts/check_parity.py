@@ -1,0 +1,118 @@
+"""Compare Flow step snapshots, vector runs and both sides of each exported RTL edge."""
+import json
+import random
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
+from app import create_app
+from app.services.cosim import cosimulate
+from app.services.experiments import describe_channels
+from app.services.ir_schema import normalize_and_validate_ir
+
+
+def check(module, count=8, simulator="icarus"):
+    module, _ = normalize_and_validate_ir(module)
+    ports = [c for c in describe_channels(module) if c["role"] != "internal"]
+    rng = random.Random(42)
+    inputs = {}
+    outputs = []
+    for channel in ports:
+        width = channel["width"]
+        lo = -(1 << (width-1)) if channel["signed"] else 0
+        hi = (1 << width) + lo - 1
+        for port in channel["physical"]:
+            name = port["name"]
+            if channel["role"] == "output":
+                outputs.append(name)
+                continue
+            values = [0, hi, lo, 1 if hi else lo] + [rng.randint(lo, hi) for _ in range(count)]
+            if name in ("en", "enable", "clken"):
+                values = [int(i % 5 != 2) for i in range(count)]
+            inputs[name] = values[:count]
+    if module["name"] == "check_logicalOr":
+        # Toggle each input independently so a stale or swapped operand is visible.
+        inputs["x0"][:4] = [1, 0, 0, 4]
+        inputs["x1"][:4] = [2, 0, 8, 0]
+    if module["name"] == "check_trueDualRAM":
+        # Both ports write, but never on the same cycle.
+        inputs["x4"] = [i % 2 for i in range(count)]
+        inputs["x5"] = [1 - bit for bit in inputs["x4"]]
+    if not outputs:
+        raise AssertionError("No observable output")
+    reset = [i == 4 for i in range(count)]
+    client = create_app().test_client()
+
+    def run(route, **options):
+        response = client.post("/api/simulate/"+route, json={"module": module, **options})
+        if not response.is_json or not response.json.get("success"):
+            raise RuntimeError(str(response.json)[:350])
+        return response.json
+
+    def compare(source, i, name, actual, expected):
+        if actual != expected:
+            raise AssertionError(f"{source} sample {i} {name}: {actual} != {expected}")
+
+    batches = {phase: run("batch", inputs=inputs, clocks=count, controls={"reset": reset},
+                        samplePhase=phase)["signals"] for phase in ("pre_edge", "post_edge")}
+    state = {}
+    for i in range(count):
+        tick = run("amaranth", inputs={k: v[i] for k, v in inputs.items()}, reset=reset[i], clocks=1, **state)
+        state = {"sessionState": tick["sessionState"]}
+        compare("step", i, "phases", [step["phase"] for step in tick["steps"]], list(batches))
+        for step in tick["steps"]:
+            phase = step["phase"]
+            for name, values in batches[phase].items():
+                compare("step "+phase, i, name, step["signals"][name], values[i])
+    with tempfile.TemporaryDirectory() as work:
+        after = cosimulate(module, inputs, ports, reset, Path(work), simulator, temporary=True, capture_before=True)
+        before = json.loads((Path(work)/"cosim/before.json").read_text())
+        for phase, rtl in (("pre_edge", before),("post_edge", after)):
+            for name in outputs:
+                for i in range(count):
+                    compare("RTL "+phase, i, name, rtl[name][i], batches[phase][name][i])
+    if not tick["sequential"]:
+        for name in outputs:
+            compare("combinational output", "all", name, before[name], after[name])
+    if module["name"] == "check_logicalOr":
+        expected = [a | b for a, b in zip(inputs["x0"], inputs["x1"])]
+        for phase, trace in (("pre_edge", before), ("post_edge", after)):
+            compare("bitwise OR", "all", phase, trace["y0"], expected)
+    return {
+        "inputs": inputs, "reset": reset, "channels": ports,
+        "signals": len(batches["pre_edge"]), "sequential": tick["sequential"],
+        "pre_edge": before, "post_edge": after,
+    }
+
+
+def main():
+    primitives = json.loads(subprocess.check_output(
+        ["node", str(ROOT / "scripts/primitive_cases.mjs")], text=True))
+    examples = {f.stem: json.loads(f.read_text(encoding="utf-8"))
+                for f in sorted((ROOT / "flow-hdl/public/coreModules").glob("*.json"))}
+    if len(primitives) < 35 or len(examples) < 36:
+        raise RuntimeError("Incomplete block or example inventory")
+    cases = {**primitives, **examples}
+    if len(cases) != len(primitives) + len(examples):
+        raise RuntimeError("Duplicated parity case name")
+    failed = 0
+    for name, module in cases.items():
+        try:
+            data = check(module)
+            print(name, "PASS", len(data["pre_edge"]), data["signals"], flush=True)
+            if len(sys.argv) > 1:
+                directory = Path(sys.argv[1])
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / (name+".json")).write_text(json.dumps(dict(data, module=module)))
+        except Exception as exc:
+            failed += 1
+            print(name, "FAIL", str(exc)[:600], flush=True)
+    print(f"{len(cases)-failed}/{len(cases)} designs passed")
+    return int(failed != 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,6 +13,18 @@ async def replay_vectors(dut):
     inputs = [(dut[name], values) for name, values in job["inputs"].items()]
     outputs = {name: dut[name] for name in job["outputs"]}
     traces = {name: [] for name in outputs}
+    before = {name: [] for name in outputs} if job.get("captureBefore") else None
+
+    def capture(traces, sample):
+        for name, port in outputs.items():
+            value = port.value
+            if not value.is_resolvable:
+                raise ValueError(f"Unresolved {name} at sample {sample}: {value}")
+            raw = int(value)
+            if job["outputs"][name] and raw >= 1 << (len(port)-1):
+                raw -= 1 << len(port)
+            traces[name].append(raw)
+
     clock = getattr(dut, "clk", None)
     reset = getattr(dut, "rst", None)
     for sample, rst in enumerate(job["reset"], 1):
@@ -22,19 +34,20 @@ async def replay_vectors(dut):
             reset.value = int(rst)
         for port, values in inputs:
             port.value = values[sample-1] % (1 << len(port))
-        await Timer(5, unit="ns")
+        if before is not None:
+            await Timer(4, unit="ns")
+            await ReadOnly()
+            capture(before, sample)
+            await Timer(1, unit="ns")
+        else:
+            await Timer(5, unit="ns")
         if clock is not None:
             clock.value = 1
         await ReadOnly()
-        for name, port in outputs.items():
-            value = port.value
-            if not value.is_resolvable:
-                raise ValueError(f"Unresolved {name} at sample {sample}: {value}")
-            raw = int(value)
-            if job["outputs"][name] and raw >= 1 << (len(port)-1):
-                raw -= 1 << len(port)
-            traces[name].append(raw)
+        capture(traces, sample)
         await Timer(5, unit="ns")
+    if before is not None:
+        Path("before.json").write_text(json.dumps(before), encoding="utf-8")
     Path("trace.json").write_text(json.dumps(traces), encoding="utf-8")
 
 

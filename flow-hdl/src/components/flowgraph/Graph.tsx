@@ -1,3 +1,4 @@
+import ExampleNavigator from './ExampleNavigator.tsx';
 import React, { useEffect, useMemo, useState } from "react";
 import {uniqueBlockName} from '../../lib/BlockNames.ts';
 import {Block} from '../../containers/Block.ts';
@@ -329,6 +330,7 @@ const Graph = ({
                 </Panel>
             )}
             {!readOnly && <SubsystemPanel setNodes={setNodes as any} setEdges={setEdges as any} />}
+            <ExampleNavigator key={scope} />
             <Controls
                 className="bg-panel border-border fill-white"
                 showInteractive={!readOnly}

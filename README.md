@@ -103,6 +103,28 @@ on Windows, Linux and both Intel and Apple silicon Macs. They run the DDS testbe
 for 2,000 clocks and open the generated Verilog beside the graph. The Linux job
 also checks both outputs with Icarus Verilog and cocotb.
 
+To repeat the Linux regression checks locally after setup and build, run
+
+```sh
+node scripts/check_layouts.mjs
+flow-build/.venv/bin/python scripts/check_parity.py out/captures
+npm run smoke --prefix flow-hdl -- --wires "$PWD/out/captures"
+flow-build/.venv/bin/python scripts/check_examples.py
+```
+
+The layout check detects overlapping blocks and routes through blocks, including
+inside nested modules. Large examples open near the input circuitry. Use
+**Overview** to see the entire graph or **Show inputs** to return to its ports.
+
+The parity check compares eight single steps with continuous Amaranth runs on
+each default primitive graph and bundled module. It checks exported Verilog
+outputs before and after each rising edge. Electron opens each graph and
+compares its raw output wire labels with the first three RTL samples.
+The final check runs the bundled Python tests, including the downloadable
+frequency translator, and replays their recorded inputs against the RTL.
+Each testbench defines its own expected behavior. A matching replay alone
+cannot establish that the design meets its specification.
+
 After building, run `npm run smoke --prefix flow-hdl` to repeat the desktop check.
 Append `-- --rtl` to include the optional Icarus replay. On headless Linux use
 `xvfb-run -a` before the npm command. These checks use a source checkout and local

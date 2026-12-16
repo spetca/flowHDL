@@ -11,7 +11,7 @@ jobs:
   desktop:
     name: Electron on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +53,16 @@ jobs:
       - name: Check suite replay, persistence and stale results
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke --prefix flow-hdl -- --suite
+
+      - name: Compare step, batch and RTL values and inspect graph labels
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/check_layouts.mjs
+          flow-build/.venv/bin/python scripts/check_parity.py "$RUNNER_TEMP/captures"
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --wires "$RUNNER_TEMP/captures"
+      - name: Run bundled Python testbenches and replay their outputs in Icarus
+        if: runner.os == 'Linux'
+        run: flow-build/.venv/bin/python scripts/check_examples.py
 
   site:
     runs-on: ubuntu-24.04

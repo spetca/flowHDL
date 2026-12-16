@@ -1,3 +1,4 @@
+import {restoreExampleLayout} from '../../lib/ExampleLayout.ts';
 import React, {useCallback, useState} from "react";
 import {Edge} from "reactflow";
 import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
@@ -35,14 +36,15 @@ export const graphIOHooks = ({
         URL.revokeObjectURL(url);
     }, [nodes, edges, moduleName]);
 
-    const loadGraphFromJson = useCallback((content: string): {
+    const loadGraphFromJson = useCallback(async (content: string): Promise<{
         tests?: Array<{ name: string; script: string; status?: string; clocks?: number | null; errorMsg?: string | null }>;
         simState?: { vectorSets?:import("../../lib/VectorSets.ts").VectorSet[]; signalUnits?: boolean; vectorInputs?: Record<string, string>; selectedProbeIds?: string[] };
-    } | null => {
+    } | null> => {
         try {
             const parsed = parseFlowDocument(content)
             const config = parsed.document
             if (config.graph?.nodes && config.graph?.edges) {
+                await restoreExampleLayout(config.graph)
                 setNodes(config.graph.nodes)
                 setEdges(config.graph.edges)
                 if (config.name) setModuleName(config.name)

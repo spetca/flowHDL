@@ -153,7 +153,7 @@
         "id": "s2_X1im", "type": "defaultNode",
         "position": { "x": 100, "y": 240 },
         "data": {
-          "id": "subtractor", "name": "X1_im", "type": "defaultNode",
+          "id": "subtractor", "name": "subtract_X1_im", "type": "defaultNode",
           "description": "x3 - x1 = Im{X[1]}   (twiddle W4^1=-j flips sign)", "icon": "-",
           "combinatorial": true,
           "inputPorts": [

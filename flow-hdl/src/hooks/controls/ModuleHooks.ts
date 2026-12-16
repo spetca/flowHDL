@@ -1,4 +1,4 @@
-import {applyExampleLayout} from '../../lib/ExampleLayout.ts';
+import {applyExampleLayout, restoreExampleLayout} from '../../lib/ExampleLayout.ts';
 import { useEffect, useState } from "react";
 import { Module } from "../../containers/Module.ts";
 import { TLibraryDescriptor } from "../../types/TLibraryProps.ts";
@@ -82,6 +82,7 @@ export const moduleHooks = (moduleConfigs: TModuleConfig[]) => {
             try {
                 const config = parseFlowDocument((e.target as FileReader).result as string).document;
 
+                await restoreExampleLayout(config.graph);
                 if (config.id != null) {
                     await addModule({
                         ...config,

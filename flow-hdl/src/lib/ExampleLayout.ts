@@ -13,11 +13,36 @@ export type ExampleLayout = {
 export function applyExampleLayout(graph:TModuleGraph, layout:ExampleLayout) {
     for (const node of graph.nodes) {
         if (layout.spread?.includes(node.id)) node.style = {...node.style, ...terminalRow}
-        node.position = layout.positions[node.id] ?? node.position
+        if (layout.positions[node.id]) node.position = {...layout.positions[node.id]}
         if (node.data.graph && layout.nested[node.id]) applyExampleLayout(node.data.graph,layout.nested[node.id])
     }
     for (const edge of graph.edges) {
         const route = layout.routes[edge.id]
         if (route) edge.data = {...edge.data, centerX:undefined, centerY:undefined, _route:route}
+    }
+}
+
+// Saved copies and direct imports can contain a generator's placeholder positions.
+// Only repair an exact match for the bundled board, including its original positions.
+export async function restoreExampleLayout(graph:TModuleGraph) {
+    if (graph.nodes.length && !graph.edges.some(e => e.data?._route)) {
+        const {default: layouts} = await import('virtual:example-layouts')
+        for (const [file, layout] of Object.entries(layouts)) {
+            if (graph.nodes.length !== Object.keys(layout.positions).length ||
+                graph.nodes.some(n => !Object.hasOwn(layout.positions, n.id))) continue
+            const source = await fetch('./coreModules/' + file).catch(() => null)
+            if (!source?.ok) continue
+            const original:TModuleGraph = (await source.json()).graph
+            const sameBoard = (g:TModuleGraph) => JSON.stringify([
+                g.nodes.map(n => [n.id, n.data.id, n.position?.x, n.position?.y, n.style?.width, n.style?.height]),
+                g.edges.map(e => [e.id, e.source, e.sourceHandle, e.target, e.targetHandle, e.data?.centerX, e.data?.centerY])
+            ])
+            if (sameBoard(original) !== sameBoard(graph)) continue
+            applyExampleLayout(graph, {...layout, nested:{}})
+            break
+        }
+    }
+    for (const node of graph.nodes) {
+        if (node.data.graph) await restoreExampleLayout(node.data.graph)
     }
 }

@@ -16,13 +16,13 @@ app.on('will-quit', event => {
     }
 });
 dialog.showErrorBox = (title, message) => console.error(title, message);
-setTimeout(() => { console.error('Electron smoke test timed out'); app.quit(); }, 180000).unref();
+setTimeout(() => { console.error('Electron smoke test timed out'); app.quit(); }, process.argv.includes('--wires') ? 900000 : 180000).unref();
 
 async function waitFor(label, check) {
     const end = Date.now() + 60000;
     while (Date.now() < end) {
         if (await check()) return;
-        await delay(150);
+        await delay(process.argv.includes('--wires') ? 40 : 150);
     }
     throw Error('Timed out waiting for ' + label);
 }
@@ -48,6 +48,11 @@ async function run() {
         await until(label, '!!' + target);
         await evaluate(target + '.click()');
     };
+    if (process.argv.includes('--wires')) {
+        BrowserWindow.fromWebContents(page).hide();
+        const directory = process.argv[process.argv.indexOf('--wires') + 1];
+        return require('./check-wires.cjs')(directory, {dialog, button, click, evaluate, until});
+    }
     if (process.argv.includes('--suite')) {
         const {readFileSync,writeFileSync} = require('node:fs');
         const folder=mkdtempSync(join(tmpdir(),'flow-suite-'));

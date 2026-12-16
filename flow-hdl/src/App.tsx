@@ -318,7 +318,7 @@ const App = () => {
                     vectorInputs, vectorSets, signalUnits, selectedProbeIds}), null, 2));
         }
         resetHierarchyRef.current(identity.parsed.document.name);
-        const result = loadGraphFromJson(content)
+        const result = await loadGraphFromJson(content)
         if (!result) return false
         setExample(null);
         clearHistory();
