@@ -62,13 +62,25 @@ try {
         assert.ok(await evaluate("document.querySelector('.pathway').getBoundingClientRect().bottom < innerHeight"));
         if (width === 320) {
             assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
-            assert.equal(await evaluate(values),'2 2 4');
+            assert.equal(await evaluate(values),'2 0 0');
         }
         if (width === 1440) {
-            for (const frame of ['4 2 4', '4 4 4', '4 4 8']) await until(`${values} === '${frame}'`);
+            // Check a complete loop. A gain of two has no register of its own.
+            const snapshot = "[document.querySelector('#sample-clock').textContent, " + values + "]";
+            const inputs = [2, 4, -3, 6, 1, 0];
+            let held = 0;
+            for (const [i,x] of inputs.entries()) {
+                for (const phase of ['Before','After']) {
+                    if (phase === 'After') held = x;
+                    const label = phase + ' rising edge ' + (i + 1) + ' / 6';
+                    await until(`${snapshot}[0] === '${label}'`);
+                    assert.deepEqual(await evaluate(snapshot), [label, [x,held,2*held].join(' ')]);
+                }
+            }
+            await until(`${snapshot}[0] === 'Before rising edge 1 / 6'`);
             await evaluate(`${toggle}.click()`);
-            await new Promise(resolve=>setTimeout(resolve,1800));
-            assert.equal(await evaluate(values),'4 4 8');
+            await new Promise(resolve=>setTimeout(resolve,1500));
+            assert.equal(await evaluate(values),'2 0 0');
         }
         const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
         console.log({width,overflow});
