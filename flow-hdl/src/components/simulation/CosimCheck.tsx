@@ -37,7 +37,7 @@ export function useSimulator() {
 }
 
 export function SimulatorSelect({state,busy}:{state:ReturnType<typeof useSimulator>;busy:boolean}) {
-    return <select aria-label="RTL simulator" className="settings-button" disabled={busy || !state.tools}
+    return <select aria-label="RTL simulator" className="settings-button w-40 max-w-full" disabled={busy || !state.tools}
         value={state.simulator} onChange={event=>state.choose(event.target.value as Simulator)}>
         {choices.map(name=><option key={name} value={name}>
             {simulators[name]}{state.tools?.missing[name].length ? ' · unavailable' : ''}

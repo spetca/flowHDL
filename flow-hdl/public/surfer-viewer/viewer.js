@@ -5,10 +5,10 @@ let inject_message, waves_loaded;
 const send = message => inject_message(JSON.stringify(message));
 const report = (state, error) => parent.postMessage({type: 'flow-vcd-state', state, error}, '*');
 const fail = reason => {
-    const message = String(reason);
+    const message = reason instanceof Error ? reason.message : String(reason);
     const element = document.getElementById('error');
     element.textContent = message;
-    element.hidden = false;
+    element.hidden = window.parent !== window;
     report('error', message);
 };
 window.on_surfer_error = fail;
@@ -18,7 +18,7 @@ const boot = import('../vendor/surfer/surfer.js').then(async module => {
     await module.default();
     ({inject_message, waves_loaded} = module);
 }, () => {
-    throw Error('Install the optional waveform viewer with the instructions in README.md and restart Flow.');
+    throw Error('Surfer could not load. Check the viewer installation in README.md, then retry.');
 });
 boot.catch(fail);
 const commands = {

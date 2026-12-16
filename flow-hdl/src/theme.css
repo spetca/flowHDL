@@ -131,3 +131,17 @@ button { letter-spacing: normal; }
 }
 .flow-value:has(wbr) { white-space: normal; }
 .flow-value[data-active=true] { background: var(--signal-fill); }
+
+/* Time and clock details remain available in the expanded test. */
+.result-table { container-type: inline-size; }
+@container (max-width: 900px) {
+    .result-table tr > :nth-child(6) { display: none; }
+    .result-table td:first-child > button { max-width: 22cqw; }
+    .result-table .settings-button { padding: 6px 8px; }
+}
+@container (max-width: 730px) {
+    .result-table tr > :is(:nth-child(3), :nth-child(4)) { display: none; }
+}
+@container (max-width: 560px) {
+    .result-table td:last-child > button { display: block; margin: 4px 0; }
+}

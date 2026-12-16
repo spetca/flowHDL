@@ -77,8 +77,8 @@ prove that the design meets its specification.
 Expand a test row to open Plots or Signals. Waveform files appear in the same row.
 These shortcuts also work after reopening a saved project.
 
-For RTL line coverage, select **Verilator** and enable **Collect RTL line coverage**.
-Choose **Run all with co-simulation**. Open **Combined coverage report** to find
+For RTL line coverage, select **Verilator** and enable **Coverage**.
+Choose **Run all with co-simulation**. Click **Coverage report** in the top right to find
 uncovered lines by Verilog file. Clearing the checkbox skips instrumentation on
 future runs. Each new comparison replaces that test’s previous coverage.
 Install the matching `verilator_coverage` utility on PATH. Each row shows how many

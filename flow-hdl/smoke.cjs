@@ -113,6 +113,13 @@ async function run() {
         await until('five FIR tests', `document.querySelectorAll('[aria-label="Test results"] tbody').length===5`);
         await button('Run all', '[aria-label="Test results"] button');
         await until('FIR suite', `document.querySelector('[aria-label="Test results"]').innerText.includes('5 passed')`);
+        if (process.argv.includes('--waveform')) {
+            await click('tbody button[aria-expanded=false]');
+            await button('Waveform','tbody button');
+            await until('FIR waveform', `document.querySelector('[aria-label="VCD waveform viewer"] [role=status]')?.innerText.includes('VCD loaded')`);
+            console.log('Loaded the FIR impulse waveform in Surfer');
+            return;
+        }
         await evaluate(`[...document.querySelectorAll('tbody button[aria-expanded]')].find(b=>b.textContent.includes('tone_comb')).click()`);
         await button('Plots','tbody button');
         await until('FIR response curve', `document.body.innerText.includes('FIR response') &&
@@ -157,14 +164,15 @@ async function run() {
         const toggle='[aria-label="Collect RTL line coverage"]';
         await click(toggle);
         await button('Run all with co-simulation');
+        await until('progress with stop control', `document.querySelector('[aria-label="Test results"] [role=status]')?.innerText.includes('Stop after test')`);
         await until('comparison without coverage', `document.body.innerText.includes('3 RTL matched') && !document.body.innerText.includes('Stop after test')`);
-        if(await evaluate("!!document.querySelector('[aria-label=\"Combined RTL coverage\"]')")) throw Error('Unexpected coverage report');
+        if(await evaluate("!!document.querySelector('[aria-controls=coverage-report]')")) throw Error('Unexpected coverage report');
         await click(toggle);
         await button('Run all with co-simulation');
-        await until('combined RTL coverage', `document.body.innerText.includes('3/3 tests') && document.body.innerText.includes('3 RTL matched')`);
-        await click('details:has([aria-label="Combined RTL coverage"]) summary');
-        await until('uncovered lines', `document.body.innerText.includes('Uncovered lines') && document.body.innerText.includes('frequency_translator.v')`);
-        console.log(await evaluate(`document.body.innerText.split('\\n').find(s=>s.includes('RTL line coverage'))`));
+        await until('combined RTL coverage', `document.body.innerText.includes('Coverage report') && document.body.innerText.includes('3 RTL matched') && !document.body.innerText.includes('Stop after test')`);
+        await click('button[aria-controls="coverage-report"]');
+        await until('uncovered lines', `document.body.innerText.includes('3/3 tests') && document.body.innerText.includes('Uncovered lines') && document.body.innerText.includes('frequency_translator.v')`);
+        console.log(await evaluate(`document.body.innerText.split('\\n').find(s=>s.includes('Coverage report'))`));
     }
     if (process.argv.includes('--rtl')) {
         await evaluate(`document.querySelector('[aria-label="Test results"] tbody button[aria-expanded=false]')?.click()`);

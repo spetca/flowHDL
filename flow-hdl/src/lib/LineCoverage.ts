@@ -19,11 +19,11 @@ export function mergeCoverage(items:LineCoverage[]):LineCoverage|undefined {
     return {...(items.find(c=>c.files) ?? first),hits:[...hits].sort((a,b)=>a-b)};
 }
 
-export function formatCoverage({hits,total}:LineCoverage) {
+export function formatCoverage({hits,total}:LineCoverage,compact=false) {
     if (!total) return 'No instrumented lines';
     const pct=100*hits.length/total;
     const label=hits.length<total && pct>=99.95 ? '<100' : pct.toFixed(1);
-    return label+'% ('+hits.length+'/'+total+')';
+    return label+'%'+(compact ? '' : ' ('+hits.length+'/'+total+')');
 }
 
 export function coverageByFile(coverage:LineCoverage) {

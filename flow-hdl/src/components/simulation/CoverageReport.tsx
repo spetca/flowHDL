@@ -1,10 +1,10 @@
 import {coverageByFile,formatCoverage,lineRanges,type LineCoverage} from '../../lib/LineCoverage.ts';
 
-export default function CoverageReport({coverage,tests}:{coverage:LineCoverage;tests:string[]}) {
+export default function CoverageReport({coverage,tests,total}:{coverage:LineCoverage;tests:string[];total:number}) {
     const files=coverageByFile(coverage);
-    return <details className="my-3 border-y border-border py-2 text-xs">
-        <summary className="cursor-pointer text-cyan">Combined coverage report</summary>
-        <p className="my-2">Verilator · {formatCoverage(coverage)} · Each instrumented line counts once.</p>
+    return <div id="coverage-report" className="my-3 overflow-x-auto border-y border-border py-2 text-xs">
+        <h3 className="text-cyan">Combined coverage report · {tests.length}/{total} tests</h3>
+        <p className="my-2">Verilator · {formatCoverage(coverage)}</p>
         <p className="mb-2 break-words text-[var(--muted)]">Included tests · {tests.join(', ')}</p>
         {!files ? <p>Rerun with coverage enabled to see file details.</p> :
             <table aria-label="Combined RTL coverage" className="w-full text-left">
@@ -15,5 +15,5 @@ export default function CoverageReport({coverage,tests}:{coverage:LineCoverage;t
                     <td className="break-words">{!file.total ? 'No instrumented lines' : lineRanges(file.missed) || 'None'}</td>
                 </tr>)}</tbody>
             </table>}
-    </details>;
+    </div>;
 }

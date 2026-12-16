@@ -11,6 +11,7 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
     const [error,setError]=useState('');
     const locked=useRef(false);
     const stop=useRef(false);
+    const [stopping,setStopping]=useState(false);
     const current=useRef({tests,project,design});
     current.current={tests,project,design};
 
@@ -49,8 +50,8 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
                     ? {...t,...storage,meta,runFiles:files} : t));
             }
         } catch(e) {setError(String(e));}
-        finally {locked.current=false;setActivity(undefined);}
+        finally {locked.current=false;setActivity(undefined);setStopping(false);}
     }
-    return {activity,execute,output,error,locked,cancel:()=>{stop.current=true;},
+    return {activity,execute,output,error,locked,stopping,cancel:()=>{stop.current=true;setStopping(true);},
         progress:activity && (activity.rtl?'Co-simulating ':'Running ')+activity.label};
 }

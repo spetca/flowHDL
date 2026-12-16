@@ -1,3 +1,4 @@
+import {ChevronDown, ChevronRight, ListFilter, Play} from 'lucide-react';
 import {useEffect,useState} from 'react';
 import type {TTest} from '../../types/TTest.ts';
 import type {TCenterTab} from '../../types/TCenterTab.ts';
@@ -24,6 +25,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     const [collect,setCollect]=useState(()=>localStorage.getItem('flow.verilator.coverage')!=='off');
     const busy=!!suite.activity || tests.some(test=>test.status==='running');
     const [saved,setSaved]=useState(new Map<string,Row>());
+    const [showReport,setShowReport]=useState(false);
+    const [filters,setFilters]=useState(false);
     const [query,filter]=useState('');
     const [errorsOnly,showErrors]=useState(false);
     const [error,setError]=useState('');
@@ -78,51 +81,66 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
         return ()=>{active=false;};
     },[selectedPath]);
     const queue=rows.map(({test,meta})=>({...test,meta}));
-    return <section aria-label="Test results"  className="absolute inset-0 overflow-auto bg-[var(--canvas)] p-5 text-sm text-[var(--text)]">
+    const passed=rows.filter(r=>r.status==='pass' && !r.stale).length;
+    const failed=rows.filter(r=>!r.stale && ['fail','error'].includes(r.status)).length;
+    const matchedCount=rows.filter(r=>r.matched).length;
+    const staleCount=rows.filter(r=>r.stale).length;
+    const activeFilters=!!query || errorsOnly;
+    return <section aria-label="Test results" className="absolute inset-0 overflow-auto bg-[var(--canvas)] p-5 text-sm text-[var(--text)]">
         <div className="mx-auto max-w-6xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Test results <span className="text-[var(--muted)]">· {tests.length}</span></h2>
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span>{rows.filter(r=>r.status==='pass' && !r.stale).length} passed</span>
-                    <span>{rows.filter(r=>['fail','error'].includes(r.status) && !r.stale).length} failed or errored</span>
-                    <span>{rows.filter(r=>r.status==='idle').length} not run</span>
-                    <span>{rows.filter(r=>r.matched).length} RTL matched</span>
-                    {(measured.length>0 || (tools.simulator==='verilator' && collect)) &&
-                        <span title="Verilator counts instrumented lines in the generated Verilog. Each line counts once across current tests.">
-                            RTL line coverage · {coverage ? formatCoverage(coverage)+' · '+measured.length+'/'+rows.length+' tests'
-                                : measured.length ? 'Different builds' : 'No data'}
-                        </span>}
-                    <span>{rows.filter(r=>r.stale).length} out of date</span>
-                </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                <h2 className="text-lg font-semibold">Test results <span className="text-[var(--muted)]">({tests.length})</span></h2>
+                {passed>0 && <span className="text-[var(--wave)]">{passed} passed</span>}
+                {failed>0 && <span className="text-red-400">{failed} failed</span>}
+                {matchedCount>0 && <span>{matchedCount} RTL matched</span>}
+                {staleCount>0 && <span className="text-amber-500">{staleCount} out of date</span>}
+                {coverage ? <button className="ml-auto flex items-center gap-1 text-cyan" aria-expanded={showReport}
+                    aria-controls="coverage-report" onClick={()=>setShowReport(!showReport)} title="Combined coverage report">
+                    {showReport ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
+                    Coverage report · {formatCoverage(coverage,true)}
+                </button> : measured.length>0 && <span className="ml-auto text-amber-500">Coverage spans different builds</span>}
             </div>
-            <p className="my-2 text-xs text-[var(--muted)]">One result per test. Rerunning replaces it. {projectPath ? 'Project summary in sim/meta.json' : 'Save the project to keep results.'}</p>
-            <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
-                <button disabled={busy || !tests.length} className="settings-button" onClick={()=>void suite.execute(queue)}>Run all</button>
-                <button disabled={busy || !tests.length || !tools.ready} className="settings-button text-cyan"
-                    onClick={()=>void suite.execute(queue,tools.simulator,false,undefined,collect)}>Run all with co-simulation</button>
-                <SimulatorSelect state={tools} busy={busy}/>
-                {tools.simulator==='verilator' && <label className="flex items-center gap-2" title="Instrument generated Verilog on the next RTL check">
-                    <input type="checkbox" checked={collect} disabled={busy} aria-label="Collect RTL line coverage"
-                        onChange={e=>{
-                            setCollect(e.target.checked);
-                            localStorage.setItem('flow.verilator.coverage',e.target.checked?'on':'off');
-                        }}/>
-                    Collect RTL line coverage
-                </label>}
-                {suite.activity && <><span role="status">{suite.progress}</span>
-                    <button className="settings-button" onClick={suite.cancel}>Stop after test</button></>}
+            {coverage && showReport && <CoverageReport coverage={coverage} total={rows.length}
+                tests={rows.filter(r=>r.current && r.check?.lineCoverage).map(r=>r.test.name)}/>}
+            <div className="my-3 flex flex-wrap items-center gap-3 text-xs">
+                {suite.activity ? <div className="flex min-w-0 flex-1 items-center gap-3" role="status">
+                    <span className="min-w-0 truncate text-cyan" title={suite.progress}>{suite.progress}</span>
+                    <button className="settings-button ml-auto shrink-0" disabled={suite.stopping} onClick={suite.cancel}>
+                        {suite.stopping ? 'Stopping…' : 'Stop after test'}
+                    </button>
+                </div> : <>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button disabled={busy || !tests.length} className="settings-button flex items-center gap-2 text-cyan"
+                            onClick={()=>void suite.execute(queue)}><Play size={13}/>Run all</button>
+                        <button disabled={busy || !tests.length || !tools.ready} className="settings-button"
+                            onClick={()=>void suite.execute(queue,tools.simulator,false,undefined,collect)}>Run all with co-simulation</button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <SimulatorSelect state={tools} busy={busy}/>
+                        {tools.simulator==='verilator' && <label className="flex items-center gap-2" title="Collect RTL line coverage">
+                            <input type="checkbox" checked={collect} disabled={busy} aria-label="Collect RTL line coverage"
+                                onChange={e=>{
+                                    setCollect(e.target.checked);
+                                    localStorage.setItem('flow.verilator.coverage',e.target.checked?'on':'off');
+                                }}/>
+                            Coverage
+                        </label>}
+                    </div>
+                </>}
+                <button className="ml-auto flex items-center gap-1 text-[var(--muted)] hover:text-cyan" aria-expanded={filters}
+                    onClick={()=>setFilters(!filters)}><ListFilter size={15}/>{activeFilters ? 'Filtered' : 'Filter'}</button>
             </div>
-            {coverage && <CoverageReport coverage={coverage} tests={rows.filter(r=>r.current && r.check?.lineCoverage).map(r=>r.test.name)}/>}
             {tools.hint && <div className="mb-2 text-xs">{tools.hint} <button className="text-cyan" onClick={tools.refresh}>Refresh tools</button></div>}
             {suite.error && <p role="alert">{suite.error}</p>}
-            <div className="my-4 flex flex-wrap items-center gap-4 text-xs">
+            {filters && <div className="my-4 flex flex-wrap items-center gap-4 text-xs">
                 <input type="search" aria-label="Find a test" placeholder="Find a test…" value={query} onChange={e=>filter(e.target.value)}
                     className="rounded border border-border bg-[var(--surface)] px-2 py-1.5"/>
-                <label><input type="checkbox" checked={errorsOnly} onChange={e=>showErrors(e.target.checked)}/> Failures, errors and outdated results</label>
-            </div>
+                <label><input type="checkbox" checked={errorsOnly} onChange={e=>showErrors(e.target.checked)}/> Issues only</label>
+                {activeFilters && <button className="text-cyan" onClick={()=>{filter('');showErrors(false);}}>Clear filters</button>}
+            </div>}
             {error && <p role="alert">{error}</p>}
             {!visible.length && <p>{tests.length ? 'No matching tests.' : 'Open Testbench to create a Python test.'}</p>}
-            {!!visible.length && <table className="w-full whitespace-nowrap text-left text-xs">
+            {!!visible.length && <div className="result-table overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-xs">
                 <thead className="text-[var(--muted)]"><tr>{['Test','Model','Duration','Clocks','RTL co-simulation','Last run','Actions'].map(h=><th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
                 {visible.map(({test,disk,meta,status,stale,live,check,current,matched})=>{
                     const checking=suite.activity?.id===test.id && suite.activity.rtl;
@@ -150,11 +168,10 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             <td className="p-2 tabular-nums">{meta?.clocks ?? '—'}</td>
                             <td className="p-2" aria-label="RTL comparison">
                                 <div className={checking?'text-cyan':matched?'text-emerald-400':!check?'text-[var(--muted)]':current && check.status!=='match'?'text-red-400':'text-amber-500'}>{result}</div>
-                                {check && !checking && <div className="text-[var(--muted)]" title={check.detail}>
-                                    {simulators[check.simulator]} · {new Date(check.checkedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
-                                </div>}
-                                {current && !checking && check?.simulator==='verilator' && check.coverageEnabled!==false &&
-                                    <div>RTL lines · {check.lineCoverage ? formatCoverage(check.lineCoverage) : 'Unavailable'}</div>}
+                                {check && !checking && <span className="text-[var(--muted)]" title={check.detail}>
+                                    {simulators[check.simulator]}
+                                    {current && check.lineCoverage && check.lineCoverage.total>0 && ' · '+formatCoverage(check.lineCoverage,true)}
+                                </span>}
                             </td>
                             <td className="p-2" title={date}>{date ? new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : '—'}
                                 {meta?.gitHash && <div className="font-mono text-[var(--muted)]" title={meta.gitHash}>{meta.gitHash.slice(0,8)}</div>}
@@ -189,6 +206,9 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                     }}>Saved files</button>}
                             </div>
                             {check && <div className="mt-3 whitespace-normal">
+                                {current && check.simulator==='verilator' && check.coverageEnabled!==false &&
+                                    <div>RTL line coverage · {check.lineCoverage ? formatCoverage(check.lineCoverage) : 'Unavailable'}</div>}
+                                <span className="text-[var(--muted)]">{new Date(check.checkedAt).toLocaleString()} · </span>
                                 {matched?'Graph, testbench and captured values unchanged since co-simulation. ':''}
                                 {simulators[check.simulator]} · {check.detail}
                             </div>}
@@ -199,16 +219,17 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             {stale && <p className="my-2">Script or graph changed since the last result ({labels[status]}).</p>}
                             {meta && <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 break-all font-mono">
                                 {Object.entries(meta.metrics).map(([key,value])=><span key={key}>{key} = {JSON.stringify(value)}</span>)}
-                                <span>Git HEAD · {meta.gitHash ?? 'Unavailable'}</span>
+                                {date && <span>Last run · {new Date(date).toLocaleString()}</span>}
+                                <span>{duration(meta.durationMs)} · {meta.clocks} clocks</span>
+                                {meta.gitHash && <span>Git HEAD · {meta.gitHash}</span>}
                             </div>}
                             {test.storageError && <p role="alert">{test.storageError}</p>}
                             {message && <pre className="mt-3 max-h-40 overflow-auto">{message}</pre>}
                         </td></tr>}
                     </tbody>;
                 })}
-            </table>}
+            </table></div>}
             {suite.output && <SimulatorOutput text={suite.output}/>}
-            <p className="mt-4 text-xs text-[var(--muted)]">Pass means the script finished without error. Add assertions to check hardware behavior.</p>
         </div>
     </section>;
 }
