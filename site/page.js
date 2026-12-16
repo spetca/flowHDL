@@ -6,7 +6,7 @@ const descriptions={
     signals:'Signals · Captured values at clock 27',
     waveforms:'Waveforms · VCD timing diagram in Surfer',
     synthesis:'Synthesis · FPGA resource utilization',
-    testbench:'Testbench · Python stimulus and phase checks',
+    testbench:'Python testbench with the inputs dictionary and sim.simulate call highlighted on lines 17 to 22',
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL'
@@ -15,11 +15,11 @@ const features={
     "graph": "Connect the input `x` and the numerically controlled oscillator (NCO) to a complex multiplier. Wire the result to `y`.",
     "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
     "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
-    "testbench": "In Python, map each input port to its samples. Read the output from `run[\"y\"]`.",
+    "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
     "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
     "plots": "Open Plots to compare the input tone with the shifted output.",
     "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
-    "waveforms": "Click a point on the waveform to read every signal at that instant.",
+    "waveforms": "Flow’s built-in waveform viewer lets you debug without switching tools. Click a point on the waveform to read every signal at that instant.",
     "verilog": "Click Show HDL. Select `mixer` to highlight its Verilog, or click the code to find its block.",
     "synthesis": "Click Run Synthesis to see which FPGA resources the circuit uses."
 };

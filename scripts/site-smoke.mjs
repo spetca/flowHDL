@@ -106,12 +106,24 @@ try {
                 await img.decode();
                 if(document.querySelector('#testbench-example').hidden !== (picker.value!=='testbench'))return false;
                 if(!img.src.endsWith(picker.value+'.png') || !document.querySelector('.tests').textContent)return false;
+                const marked=el=>getComputedStyle(el,'::before').outlineStyle==='solid';
+                if(marked(img.parentElement)!==(picker.value==='testbench'))return false;
+                if(picker.value==='testbench'){
+                    img.parentElement.click();
+                    await document.querySelector('dialog img').decode();
+                    if(!marked(document.querySelector('.expanded')))return false;
+                    document.querySelector('dialog').close();
+                }
                 next.click();
             }
             if(!next.disabled)return false;
             for(let i=1;i<picker.length;i++)back.click();
             return picker.value==='graph';
         })()`));
+        if(width===1440){
+            await evaluate("document.querySelector('#step-picker').value='testbench';document.querySelector('#step-picker').dispatchEvent(new Event('change'));document.querySelector('#shot img').decode()");
+            await screenshot('testbench'+width);
+        }
         assert.equal(await evaluate("document.querySelector('.actions a:only-child').hash"),'#start');
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
