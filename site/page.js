@@ -20,7 +20,7 @@ const features={
     "plots": "Open Plots to compare the input tone with the shifted output.",
     "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
     "waveforms": "Flow’s built-in waveform viewer lets you debug without switching tools. Click a point on the waveform to read every signal at that instant.",
-    "verilog": "Click Show HDL. Select `mixer` to highlight its Verilog, or click the code to find its block.",
+    "verilog": "Show HDL links the blocks in your flowgraph to the Verilog they generate. Select `mixer` to highlight its code, or click the code to find the block.",
     "synthesis": "Click Run Synthesis to see which FPGA resources the circuit uses."
 };
 const picker=$('#step-picker');
