@@ -93,8 +93,7 @@ try {
         assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
         assert.ok(await evaluate("['icarus','verilator'].every(id=>document.getElementById(id).textContent===document.querySelector('#model').textContent && document.getElementById(id+'-count').textContent==='256 / 256')"));
         await screenshot('verify'+width);
-        await evaluate("document.querySelector('[data-os=win]').click()");
-        assert.ok(await evaluate("document.querySelector('#commands').textContent.includes('python.exe')"));
+        assert.equal(await evaluate("document.querySelector('#commands').textContent"),"npm start");
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
         await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='65 entries'");
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);

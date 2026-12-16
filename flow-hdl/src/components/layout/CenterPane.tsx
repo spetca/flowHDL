@@ -1,3 +1,5 @@
+import {captureHash,sameRun} from '../../lib/Cosimulation.ts';
+import {useTestSuite} from '../simulation/useTestSuite.ts';
 import TestResults from '../simulation/TestResults.tsx';
 import {digest} from '../../lib/RtlTrace.ts';
 import type {TestMeta} from '../../lib/TestMeta.ts';
@@ -560,7 +562,8 @@ const CenterPane = ({
     const [tabMenu,setTabMenu]=useState<{id:string;x:number;y:number}|null>(null);
     const dismissTabMenu=React.useCallback(()=>setTabMenu(null),[]);
     const running=useRef(new Set<string>());
-    const runSelectedTest = async (test: TTest, fromSummary=false) => {
+    const runSelectedTest = async (test: TTest, fromSummary=false):Promise<TTest|undefined> => {
+        if (!fromSummary && suite.locked.current) return;
         if (running.current.has(test.id)) return;
         running.current.add(test.id);
         try {
@@ -583,14 +586,16 @@ const CenterPane = ({
                 metrics:result?.metadata ?? {},gitHash:await git ?? null,scriptHash:await digest(test.script),designHash:await digest(currentDesignKey)};
             if (result?.runFiles) {
                 const files=result.runFiles;
+                if(result.captures?.length) meta.captureHash=await captureHash(files['results.json']);
+                if(sameRun(test.meta,meta)) meta.cosim=test.meta?.cosim;
                 files['manifest.json']=JSON.stringify({...JSON.parse(files['manifest.json']),meta,test:{id:test.id,name:test.name}});
             }
             const {savedRunPath,storageError} = projectPath && result?.runFiles
                 ? await storeTestRun(projectPath,test,result.runFiles) : {savedRunPath:undefined,storageError:undefined};
             if (currentProject.current !== projectPath || currentTests.current.find(item => item.id === test.id)?.script !== test.script) return;
             const plots = result?.plots ?? null;
-            setTests(prev => prev.map(t => t.id === test.id ? {
-                ...t,
+            const completed:TTest={
+                ...test,
                 status, meta,
                 failureKind: result?.failureKind,
                 clocks: result?.clocks ?? null,
@@ -602,17 +607,21 @@ const CenterPane = ({
                 runFiles: result?.runFiles,
                 savedRunPath,
                 storageError,
-            } : t));
+            };
+            setTests(prev=>prev.map(t=>t.id===test.id ? {...completed,name:t.name} : t));
             // Open plot tab if plots returned and not in quiet mode
             if (!fromSummary && result?.pass && !storageError && plots && plots.length > 0 && !test.quiet) {
                 const plotTabId = `plot-${test.id}`;
                 openTab({ id: plotTabId, kind: "plot", label: `${test.name} · plots`, plots, testName: test.name });
             }
+            return completed;
         } catch (error) {
             if (currentProject.current===projectPath) setTests(items=>items.map(item=>item.id===test.id && item.status==='running'
                 ? {...item,status:'error',errorMsg:String(error)} : item));
         } finally {running.current.delete(test.id);}
     };
+
+    const suite=useTestSuite(tests,projectPath,currentDesignKey,setTests,runSelectedTest);
 
     const saveScriptRun = async (test: TTest) => {
         if (!test.runFiles || !window.electronAPI?.saveScriptRun) return;
@@ -680,7 +689,7 @@ const CenterPane = ({
             {/* Content area */}
             <div className="flex-1 relative min-h-0">
                 {activeTab === 'results-home' && <TestResults tests={tests} projectPath={projectPath} designKey={currentDesignKey}
-                    openTab={openTab} run={test=>void runSelectedTest(test,true)} selected={selectedResult} select={selectResult}/>}
+                    openTab={openTab} suite={suite} selected={selectedResult} select={selectResult}/>}
                 {/* Graph — always mounted, shown only on diagram tab */}
                 <div
                     className="absolute inset-0"
@@ -857,7 +866,7 @@ const CenterPane = ({
                                     )}
                                     <button
                                         onClick={() => runSelectedTest(liveTest)}
-                                        disabled={liveTest.status === "running"}
+                                        disabled={!!suite.activity || liveTest.status === "running"}
                                         aria-label="Run Python script" title="Run Python testbench (Ctrl/Cmd+Enter)"
                                         aria-keyshortcuts="Control+Enter Meta+Enter"
                                         className="flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-cyan/10 border border-cyan/30 text-cyan text-[9px] font-bold uppercase tracking-widest hover:bg-cyan/20 transition-colors disabled:opacity-40"

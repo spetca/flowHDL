@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 import threading
+import queue
 from urllib.parse import urlparse
 
-from flask import Blueprint, jsonify, request
+from flask import Response, Blueprint, jsonify, request
 
 scripts_bp = Blueprint("scripts", __name__)
 _worker_slot = threading.BoundedSemaphore(1)
@@ -85,6 +86,8 @@ def cosim():
         return jsonify(error="Provide a recorded design and signals"), 422
     if not _cosim_slot.acquire(blocking=False):
         return jsonify(error="Another RTL check is running"), 409
+    if request.accept_mimetypes.best == "application/x-ndjson":
+        return stream_replay(payload, replay_capture)
     try:
         return jsonify(replay_capture(payload))
     except subprocess.TimeoutExpired:
@@ -93,3 +96,41 @@ def cosim():
         return jsonify(error=str(exc)), 422
     finally:
         _cosim_slot.release()
+
+
+def stream_replay(payload, replay):
+    """Keep the simulator slot until the worker finishes, even after a disconnect."""
+    events = queue.SimpleQueue()
+
+    def worker():
+        remaining = 256 * 1024
+
+        def emit(text):
+            nonlocal remaining
+            if remaining > 0 and text:
+                events.put({"log": text[:remaining]})
+                remaining -= len(text)
+                if remaining <= 0:
+                    events.put({"log": "\nOutput truncated.\n"})
+
+        try:
+            events.put({"result": replay(payload, emit=emit)})
+        except subprocess.TimeoutExpired:
+            events.put({"error": "RTL check timed out after five minutes"})
+        except Exception as exc:
+            events.put({"error": str(exc) or "RTL check failed"})
+        finally:
+            _cosim_slot.release()
+            events.put(None)
+
+    def lines():
+        yield b'{"started":true}\n'
+        while (event := events.get()) is not None:
+            yield json.dumps(event) + "\n"
+
+    try:
+        threading.Thread(target=worker, daemon=True).start()
+    except RuntimeError:
+        _cosim_slot.release()
+        raise
+    return Response(lines(), mimetype="application/x-ndjson", headers={"Cache-Control": "no-store"})

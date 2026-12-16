@@ -48,6 +48,41 @@ async function run() {
         await until(label, '!!' + target);
         await evaluate(target + '.click()');
     };
+    if (process.argv.includes('--suite')) {
+        const {readFileSync,writeFileSync} = require('node:fs');
+        const folder=mkdtempSync(join(tmpdir(),'flow-suite-'));
+        const file=join(folder,'frequency_translator.flow');
+        const project=JSON.parse(readFileSync(join(__dirname,'../site/media/frequency_translator.flow'),'utf8'));
+        writeFileSync(file,JSON.stringify(project));
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});
+        const open=async()=>{
+            await button('Open Project');
+            await button('Results','[aria-label="Workspace"] button');
+            await until('six tests',`document.querySelectorAll('[aria-label="Test results"] tbody').length===6`);
+        };
+        await open();
+        const matches=`[...document.querySelectorAll('[aria-label="RTL comparison"]')].filter(td=>td.innerText.includes('Matched · Current')).length`;
+        const done=`!document.querySelector('[aria-label="Test results"]').innerText.includes('Stop after test')`;
+        await button('Run all with co-simulation');
+        await until('suite replay',matches+'===6 && '+done);
+        console.log('All six translator tests co-simulated');
+        const summary=JSON.parse(readFileSync(join(folder,'sim/meta.json'),'utf8'));
+        if(summary.tests.length!==6 || !summary.tests.every(t=>t.status==='pass' && t.cosim?.status==='match')) throw Error('Incorrect saved suite results');
+        await button('Run all');
+        await until('model rerun started','!('+done+')');
+        await until('unchanged captures',matches+'===6 && '+done);
+        await page.reload();
+        await open();
+        await until('saved RTL results',matches+'===6');
+        await page.reload();
+        await until('home',`document.body.innerText.includes('Open Project')`);
+        project.tests[0].script+='\n# Changed test\n';
+        writeFileSync(file,JSON.stringify(project));
+        await open();
+        await until('one stale result',matches+'===5 && document.querySelector(\'[aria-label="RTL comparison"]\').innerText.includes("Out of date")');
+        console.log('Retained matches on rerun and reopen, invalidated the changed test');
+        return;
+    }
     await button('dds_synthesizer', '[role="tabpanel"] button');
     await until('wired DDS graph', "!!document.querySelector('.react-flow__edge-path')");
     await button('Testbench', '[aria-label="Workspace"] button');
@@ -63,14 +98,15 @@ async function run() {
     console.log('DDS passed for 2000 clocks');
     if (process.argv.includes('--rtl')) {
         await evaluate(`document.querySelector('[aria-label="Test results"] tbody button[aria-expanded=false]')?.click()`);
+        await until('Icarus detected', `document.querySelector('[aria-label="RTL simulator"]')?.value === 'icarus' && !document.querySelector('[aria-label="RTL simulator"]').disabled`);
         await button('Check RTL');
-        await until('Icarus replay', `document.querySelector('[aria-label="RTL comparison"]')?.innerText.includes('RTL matches · 2000 samples · 2 output signals')`);
+        await until('Icarus replay', `document.querySelector('[aria-label="RTL comparison"]')?.innerText.includes('Matched · Current')`);
+        await until('actual simulator output', `document.querySelector('[aria-label="Simulator output"]')?.innerText.includes('flow_cocotb.replay_vectors passed')`);
         console.log('Icarus matched both outputs for 2000 clocks');
     }
     await button('Flowgraph', '[aria-label="Workspace"] button');
     await button('Show HDL');
     await until('linked Verilog', `document.body.innerText.includes('HDL up to date') && !!document.querySelector('[aria-label="Linked HDL"] .rtl-linked')`);
     console.log('Generated Verilog linked to graph');
-    passed = true;
 }
-run().catch(error => console.error(error)).finally(() => app.quit());
+run().then(() => { passed = true; }).catch(error => console.error(error)).finally(() => app.quit());

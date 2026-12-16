@@ -1,6 +1,8 @@
 import argparse
 from app import create_app
+from simulator_tools import add_tool_paths
 
+add_tool_paths()
 app = create_app()
 
 if __name__ == "__main__":

@@ -77,3 +77,9 @@ __pycache__/
 !/site/media/frequency_translator.flow
 !/site/media/DepartureMono-Regular.woff2
 !/site/media/DepartureMono-LICENSE.txt
+
+!/package.json
+!/scripts/setup.mjs
+!/scripts/bootstrap-uv.mjs
+!/scripts/test_simulator_tools.py
+!/flow-build/flowbuild/simulator_tools.py

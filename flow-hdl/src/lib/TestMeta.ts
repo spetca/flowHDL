@@ -7,6 +7,8 @@ export type TestMeta = {
     metrics:Record<string,unknown>;
     scriptHash:string;
     designHash:string;
+    captureHash?:string;
+    cosim?:import('./Cosimulation.ts').Check;
 };
 
 export function parseTestMeta(value:unknown):TestMeta|undefined {
@@ -18,6 +20,12 @@ export function parseTestMeta(value:unknown):TestMeta|undefined {
         !Number.isFinite(m.durationMs) || m.durationMs<0 || !Number.isSafeInteger(m.clocks) || m.clocks<0 ||
         typeof m.startedAt!=='string' || !Number.isFinite(Date.parse(m.startedAt)) ||
         !['pass','fail','error'].includes(m.status) || !m.metrics || typeof m.metrics!=='object' || Array.isArray(m.metrics)) return;
+    const c=m.cosim;
+    if (m.captureHash!==undefined && !hash(m.captureHash)) return;
+    if (c && (!hash(c.captureHash) || !['icarus','verilator','questa'].includes(c.simulator)
+        || !['match','mismatch','error'].includes(c.status) || typeof c.detail!=='string'
+        || !Number.isFinite(Date.parse(c.checkedAt)) || ![c.samples,c.checked,c.total].every(Number.isSafeInteger)
+        || c.checked<0 || c.checked>c.total || c.total<1 || c.samples<0)) return;
     return m;
 }
 export function duration(ms:number) {

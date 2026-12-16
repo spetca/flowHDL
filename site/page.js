@@ -16,7 +16,7 @@ const features={
     graph:'Flow saves each graph as plain JSON in a `.flow` file, making it easy for AI agents to read and edit. You can also debug your circuit directly on the graph, one clock at a time.',
     vectors:'The Vectors tab lets you quickly check how your circuit behaves at specific input values or under different operating conditions. Enter a short sequence of samples and step through it one clock at a time to see the values on each wire.',
     testbench:'The Testbench tab lets you write and manage individual Python unit tests for your hardware design. In this example, we pass an `inputs` dictionary to `sim.simulate()`. Each key is an input port name from the graph. Flow drives `x` with one value per clock, starting at 0 and ending at 3. After the run, `run["y"]` gives us the samples captured at output port `y`.',
-    results:'See which tests passed on their last run and which Git revision each one used. Each result shows how long the test took and how many clocks it simulated. Expand a result to replay a capture in an RTL simulator.',
+    results:'See which tests passed on their last run and which Git revision each one used. Each result shows how long the test took and how many clocks it simulated. Run all testbenches with co-simulation to compare the exported Verilog against the model. Each row shows when the last comparison ran and whether it’s still current.',
     plots:'Plot input and output samples together. Use Python to compare a signal with a reference or inspect its frequency spectrum.',
     signals:'Search captured signals and pick a clock to inspect exact values. Show that clock on the graph without rerunning the test.',
     waveforms:'Open a VCD recording in the built-in Surfer viewer. Zoom in on clock edges to see when signals change relative to each other.',
@@ -64,18 +64,10 @@ for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
 };
 photo.onclick=()=>photo.classList.toggle('full');
 dialog.onclick=e=>{if(e.target!==photo)dialog.close()};
-const platforms=document.querySelectorAll('[data-os]');
-for(const button of platforms)button.onclick=()=>{
-    platforms.forEach(b=>b.setAttribute('aria-pressed',b===button));
-    $('#commands').textContent=(button.dataset.os==='win'?String.raw`py -3.11 -m venv flow-build/.venv
-flow-build/.venv/Scripts/python.exe -m pip install -r scripts/requirements-runtime.in`:`python3.11 -m venv flow-build/.venv
-flow-build/.venv/bin/python -m pip install -r scripts/requirements-runtime.in`)+'\nnpm ci --prefix flow-hdl\nnpm run dev --prefix flow-hdl';
-};
-platforms[navigator.userAgent.includes('Windows')?1:0].click();
 $('#copy').onclick=async()=>{
     try{await navigator.clipboard.writeText($('#commands').textContent);$('#copy').textContent='Copied ✓'}
     catch{window.getSelection().selectAllChildren($('#commands'));$('#copy').textContent='Selected'}
-    setTimeout(()=>$('#copy').textContent='Copy commands',1700);
+    setTimeout(()=>$('#copy').textContent='Copy command',1700);
 };
 
 // Recorded samples only. The marker follows the selected clock within a 32-clock window.

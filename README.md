@@ -4,20 +4,46 @@ Design digital circuits on a graph, test them in Python and generate Verilog.
 
 ## Run from source
 
-Use Node.js 24 and Python 3.11. From the repository root on macOS or Linux, run
+Install [Node.js 24](https://nodejs.org/) and run this command in the repository root.
 
 ```sh
-python3.11 -m venv flow-build/.venv
-flow-build/.venv/bin/python -m pip install -r scripts/requirements-runtime.in
-npm ci --prefix flow-hdl
-npm run dev --prefix flow-hdl
+npm start
 ```
 
-On Windows, create the environment with `py -3.11 -m venv flow-build/.venv` and use
-`flow-build\.venv\Scripts\python.exe` for the installation command. The npm commands are the same.
+The first launch installs the editor dependencies and creates a Python 3.11
+environment in `flow-build/.venv`. It includes cocotb. If neither Python 3.11
+nor uv is available, setup downloads a checksum-verified copy of uv to install
+Python. Leave the terminal open while you work. Run only trusted testbenches.
 
-Leave the terminal open while you work. Run only trusted Python testbenches.
-To check the editor and build the local Electron app, run
+Flow detects Icarus Verilog, Verilator and QuestaSim. If none are found, setup
+offers to install Icarus through Homebrew, WinGet, apt or dnf. Review the command
+before accepting. You can decline and still run the Python hardware model.
+For an existing custom toolchain, put its executables on PATH before opening Flow.
+QuestaSim requires your own license and is experimental.
+
+Run `npm run setup` to check the installation without launching the editor.
+Use `npm run setup -- --skip-install` to skip the system simulator prompt.
+Run `npm run verify` to build the app and check the DDS example against Icarus.
+
+## Testbenches and RTL
+
+Open Results to run all tests or choose **Run all with co-simulation**.
+Flow runs tests in order and replays each capture with the selected simulator.
+The Model column shows the Python test outcome. The RTL column shows whether
+the exported Verilog produced the same outputs. A matching trace does not
+prove that the design meets its specification.
+
+**Check RTL** reuses the current capture. **Run + RTL** runs the test first.
+**Matched · Current** means all captures matched and the recorded design,
+test script and signal data are unchanged. This status describes the last
+comparison with the named simulator. It does not track toolchain upgrades.
+Use **Recheck RTL** to repeat the comparison. Saved projects keep comparison
+details in `sim/meta.json`. Simulator output streams to the Results pane and
+is kept in memory for the current session.
+
+## Local builds
+
+After setup, run
 
 ```sh
 npm run typecheck --prefix flow-hdl
@@ -28,10 +54,6 @@ npm run electron:preview --prefix flow-hdl
 This source build uses the local Python environment. It does not produce an installer.
 
 ## Optional tools
-
-For RTL replay, install `scripts/requirements-cosim.txt` in the same Python environment
-and install Icarus Verilog or Verilator separately. Run a Python test, open Results
-and select Check RTL.
 
 The waveform viewer uses Surfer. Its compiled assets are excluded from Git.
 For a local build, run `python3 scripts/install-surfer.py /path/to/viewer` before

@@ -81,7 +81,7 @@ y = run["y"]</code></pre>
 <section id="verify" class="verify">
 <div><h2>RTL co-simulation</h2>
 <p>Use the same Python testbench for the hardware model and the exported Verilog. Flow uses cocotb to replay the inputs and resets from your test.</p>
-<p>In <a href="#editor" id="show-results">Results</a>, choose an installed simulator and select <strong>Check RTL</strong>. Flow compares each output and reports the first difference. You don’t need to write a cocotb testbench.</p>
+<p>In <a href="#editor" id="show-results">Results</a>, choose <strong>Run all with co-simulation</strong> to check every testbench. The RTL column shows which tests still match the current design. Open Simulator output to see the live log.</p>
 <p>Explore the recorded Icarus Verilog and Verilator runs here. QuestaSim support is experimental.</p></div>
 <div class="example">
 <h3>Frequency translator · y_re</h3>
@@ -104,12 +104,12 @@ y = run["y"]</code></pre>
 <div class="rule"></div>
 <section id="start" class="start">
 <div><h2>Getting started</h2>
-<p>FlowHDL is in development. Install Node.js 24 and Python 3.11. Run these commands from the repository root.</p>
-<p>For optional RTL checks, install your simulator and use the same Python environment to install <code>scripts/requirements-cosim.txt</code>.</p>
+<p>Install <a href="https://nodejs.org/">Node.js 24</a>, then run this command from the Flow folder on macOS, Windows or Linux.</p>
+<p>Flow sets up Python and cocotb on first launch. If it can’t find a simulator, it offers to install Icarus Verilog on supported systems.</p>
 </div>
 <div>
-<div class="platforms"><button aria-pressed="true" data-os="unix">macOS / Linux</button><button aria-pressed="false" data-os="win">Windows</button><button id="copy">Copy commands</button></div>
-<pre id="commands" tabindex="0"></pre>
+<div class="platforms"><span>Terminal</span><button id="copy">Copy command</button></div>
+<pre id="commands" tabindex="0">npm start</pre>
 <p class="note">Only run testbenches you trust. Python uses your local account permissions.</p>
 </div></section>
 </main>

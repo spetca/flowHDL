@@ -1,19 +1,17 @@
 """Shared exported-RTL replay for the source CLI and recorded editor runs."""
+import codecs
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from app.services.experiments import describe_channels
 from app.services.ir_schema import normalize_and_validate_ir
-
-SIMULATORS = {"icarus": ("iverilog", "vvp"), "verilator": ("verilator", "make"),
-              "questa": ("vsim", "vlog", "vlib")}
+from simulator_tools import SIMULATORS, inventory
 
 
 def save(path, value):
@@ -62,10 +60,11 @@ def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
     return top[1], design_paths
 
 
-def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False):
-    if importlib.util.find_spec("cocotb") is None:
-        raise RuntimeError("Install scripts/requirements-cosim.txt in the verifier environment")
-    missing = [tool for tool in SIMULATORS[simulator] if not shutil.which(tool)]
+def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False, emit=None):
+    tools = inventory()
+    if not tools["cocotb"]:
+        raise RuntimeError("Run npm run setup from the Flow repository to install cocotb.")
+    missing = tools["missing"][simulator]
     if missing:
         raise RuntimeError(f"{simulator} requires these tools on PATH: {', '.join(missing)}")
     top, files = export_verilog(module, directory.resolve())
@@ -74,10 +73,25 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     signed = {p["name"]: c["signed"] for c in ports if c["role"] == "output" for p in c["physical"]}
     save(build / "vectors.json", {"inputs": inputs, "outputs": signed, "reset": reset})
     log = build / "simulator.log"
-    with log.open("wb") as stream:
-        result = subprocess.run([sys.executable, Path(__file__).with_name("flow_cocotb.py").resolve(),
-                                 simulator, top, *files], cwd=build, stdout=stream,
-                                stderr=subprocess.STDOUT, timeout=300)
+    command = [sys.executable, "-u", Path(__file__).with_name("flow_cocotb.py").resolve(), simulator, top, *files]
+    with log.open("wb") as stream, log.open("rb") as reader:
+        with subprocess.Popen(command, cwd=build, stdout=stream, stderr=subprocess.STDOUT) as result:
+            deadline = time.monotonic() + 300
+            decoder = codecs.getincrementaldecoder("utf-8")("replace")
+            def flush_log():
+                if emit:
+                    while chunk := reader.read(8192):
+                        emit(decoder.decode(chunk))
+            try:
+                while result.poll() is None:
+                    flush_log()
+                    if time.monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired(command, 300)
+                    time.sleep(0.1)
+                flush_log()
+            finally:
+                if result.poll() is None:
+                    result.kill()
     if result.returncode:
         if temporary:
             tail = log.read_text(errors="replace").splitlines()[-8:]
@@ -89,7 +103,7 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     return traces
 
 
-def replay_capture(payload):
+def replay_capture(payload, emit=None):
     """Compare the exact recorded physical samples, without executing any saved Python."""
     simulator = payload.get("simulator")
     if simulator not in SIMULATORS:
@@ -119,7 +133,7 @@ def replay_capture(payload):
         raise ValueError("The capture has no outputs to compare")
     with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
-                         simulator, temporary=True)
+                         simulator, temporary=True, emit=emit)
     mismatch = compare(rtl, expected, "rtl_vs_capture")
     if mismatch:
         # Preserve wide integers through JSON.parse in the renderer.

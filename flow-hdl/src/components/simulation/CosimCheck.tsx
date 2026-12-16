@@ -1,59 +1,61 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {API_BASE} from '../../lib/ApiBase.ts';
-import type {ScriptCapture} from '../../lib/ScriptCapture.ts';
+import {simulators,type Simulator} from '../../lib/Cosimulation.ts';
 
-type Report = {
-    error?:string;
-    rtlMatches:boolean;
-    clocks:number;
-    outputs:number;
-    mismatch?:{port:string;sample:number;actual:string;expected:string};
-};
+const choices=Object.keys(simulators) as Simulator[];
+type Tools={cocotb:boolean;missing:Record<Simulator,string[]>};
 
-export default function CosimCheck({captures,results}:{captures:ScriptCapture[];results:string}) {
-    const [simulator,choose]=useState('icarus');
-    const [index,pick]=useState(0);
-    const [busy,setBusy]=useState(false);
-    const [message,show]=useState('');
-    const check=async()=>{
-        setBusy(true);
-        show('Checking the recorded design…');
-        try {
-            // Vite can reload the editor while Electron still runs an older Python process.
-            const health=await fetch(API_BASE+'/health/', {signal:AbortSignal.timeout(4000)});
-            if(!health.ok) throw Error('Flow backend unavailable. Restart Flow and try again.');
-            if(!(await health.json()).capabilities?.cosim) {
-                throw Error('This backend lacks Check RTL. Save your project, quit Flow completely, then relaunch it.');
+export function useSimulator() {
+    const [simulator,choose]=useState<Simulator>('icarus');
+    const [tools,setTools]=useState<Tools>();
+    const [error,show]=useState('');
+    const [attempt,retry]=useState(0);
+    useEffect(()=>{
+        let active=true;
+        async function detect(){
+            const response=await fetch(API_BASE+'/health/?tools=1',{signal:AbortSignal.timeout(5000),cache:'no-store'});
+            if(!response.ok) throw Error();
+            const {capabilities,rtl}=await response.json();
+            if(!active) return;
+            if(!capabilities?.cosim || !rtl){
+                show('Save your project and restart Flow to update the RTL backend.');
+                return;
             }
-            const capture=captures[index];
-            const recorded=JSON.parse(results).captures[index];
-            const response=await fetch(API_BASE+'/api/scripts/cosim',{
-                method:'POST',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({simulator, module:recorded.module, clocks:capture.clocks,
-                    designRevision:capture.designRevision, signals:capture.signals,
-                    reset:recorded.request.controls?.reset ?? []})
-            });
-            const report:Report=await response.json();
-            if(!response.ok || report.error) throw Error(report.error || 'RTL check failed');
-            const diff=report.mismatch;
-            if(diff) show(`Mismatch on ${diff.port} at sample ${diff.sample}. Model ${diff.expected}, RTL ${diff.actual}.`);
-            else if(report.rtlMatches) show(`RTL matches · ${report.clocks} samples · ${report.outputs} output signals`);
-            else show('Incomplete RTL comparison');
-        } catch(error) {show(error instanceof Error ? error.message : String(error));}
-        finally {setBusy(false);}
-    };
-    return <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label>RTL co-simulation <select aria-label="RTL simulator" className="bg-[var(--surface)] p-1"
-            disabled={busy} value={simulator} onChange={event=>{choose(event.target.value);show('');}}>
-            <option value="icarus">Icarus Verilog</option>
-            <option value="verilator">Verilator</option>
-            <option value="questa">QuestaSim (experimental)</option>
-        </select></label>
-        {captures.length>1 && <select aria-label="RTL capture" disabled={busy} className="bg-[var(--surface)] p-1"
-            value={index} onChange={event=>{pick(Number(event.target.value));show('');}}>
-            {captures.map((capture,i)=><option value={i} key={capture.id}>{capture.id} · {capture.clocks} samples</option>)}
-        </select>}
-        <button className="settings-button" disabled={busy} onClick={check}>Check RTL</button>
-        <span role="status" aria-label="RTL comparison" className="whitespace-normal">{message || 'Replay this capture with cocotb.'}</span>
-    </div>;
+            const available=choices.find(name=>rtl.missing[name].length===0);
+            if(available) choose(available);
+            setTools(rtl);
+        }
+        detect().catch(()=>{if(active) show('Could not reach the Flow backend.');});
+        return ()=>{active=false;};
+    },[attempt]);
+    const missing=tools?.missing[simulator] ?? [];
+    const ready=!!tools?.cocotb && !missing.length;
+    const hint=error || (!tools ? 'Detecting simulators…'
+        : !tools.cocotb ? 'Run npm run setup in the Flow folder to install cocotb, then refresh.'
+        : missing.length ? 'Missing '+missing.join(', ')+'. Run npm run setup for Icarus or add your simulator to PATH and restart Flow.' : '');
+    return {simulator,choose,tools,ready,hint,refresh:()=>{show('');setTools(undefined);retry(n=>n+1);}};
+}
+
+export function SimulatorSelect({state,busy}:{state:ReturnType<typeof useSimulator>;busy:boolean}) {
+    return <select aria-label="RTL simulator" className="settings-button" disabled={busy || !state.tools}
+        value={state.simulator} onChange={event=>state.choose(event.target.value as Simulator)}>
+        {choices.map(name=><option key={name} value={name}>
+            {simulators[name]}{state.tools?.missing[name].length ? ' · unavailable' : ''}
+        </option>)}
+    </select>;
+}
+
+export function SimulatorOutput({text}:{text:string}) {
+    const output=useRef<HTMLPreElement>(null);
+    const follow=useRef(true);
+    useEffect(()=>{
+        if(output.current && follow.current) output.current.scrollTop=output.current.scrollHeight;
+    },[text]);
+    return <details open className="my-3 border border-border rounded">
+        <summary className="cursor-pointer px-3 py-2 text-xs">Simulator output</summary>
+        <pre ref={output} aria-label="Simulator output" onScroll={e=>{
+            const el=e.currentTarget;
+            follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<30;
+        }} className="max-h-52 overflow-auto whitespace-pre-wrap break-all bg-black/20 px-3 py-2 font-mono text-xs select-text">{text}</pre>
+    </details>;
 }
