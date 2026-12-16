@@ -26,9 +26,10 @@
 <section class="intro" aria-labelledby="what-is-flow">
 <div class="story">
 <h2 id="what-is-flow">What is Flow?</h2>
-<p>Flow lets you design digital circuits visually by wiring together <a href="library.html">blocks and modules</a> like adders, registers, and multipliers. In the same workspace, you can write Python testbenches, debug your circuit by watching signal values change <a href="#timing">clock by clock</a> on the graph, and manage your verification results.</p>
-<p>Flow converts your graph into an <a href="https://amaranth-lang.org/">Amaranth</a> hardware model and exports synthesizable Verilog from it. For <a href="#verify">RTL co-simulation</a>, Flow uses <a href="https://www.cocotb.org/">cocotb</a> to replay your test inputs and compare the Verilog outputs with the model, clock by clock.</p>
-<p>In short, Flow is an open-source alternative to MATLAB®, Simulink®, and HDL&nbsp;Coder™ for graph based HDL design and verification. MathWorks, please don’t send us a cease-and-desist letter. We used the ® and the ™.</p>
+<p>Flow is an open-source graphical HDL design and verification environment for FPGAs and ASICs.</p>
+<p>Designs are built as block diagrams from <a href="library.html">primitives</a> such as adders, registers, and multipliers, or from user-defined modules. Testbenches are written in Python. During simulation, you can <a href="#timing">step through the design one clock cycle at a time</a> and see signal values on the graph.</p>
+<p>Flow compiles each graph to an <a href="https://amaranth-lang.org/">Amaranth</a> model and generates synthesizable Verilog from it. During <a href="#verify">co-simulation</a>, Flow uses <a href="https://www.cocotb.org/">cocotb</a> to check the generated Verilog against the model cycle by cycle.</p>
+<p>Flow is an open-source alternative to MATLAB®, Simulink®, and HDL&nbsp;Coder™. MathWorks, please don’t send us a cease-and-desist letter. We used the ® and the ™.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a><a href="#demo">Watch demo ↗</a></div>
 </div>
 <figure class="pipeline" aria-label="Flow Vectors replay">
