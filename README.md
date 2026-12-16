@@ -49,6 +49,9 @@ Save a copy to keep your changes.
 | `frequency_translator` | `translate` | Check the output frequency and starting phase against the input and NCO settings. |
 | `channel_fir30` | `tone_comb` | Measure which tones pass through a 30-tap complex FIR. |
 
+In `tone_comb`, the orange line shows the measured impulse response scaled to
+one input tone. Compare each filtered stem with the curve at that frequency.
+
 The FIR tests also check the impulse response and compare hardware samples with SciPy.
 Use `broadband_noise` to measure noise rejection across a band. Try `weak_signal`
 to see whether the filter recovers a tone next to a much stronger interferer.
@@ -71,7 +74,13 @@ The Model column shows the Python test outcome. The RTL column shows whether
 the exported Verilog produced the same outputs. A matching trace does not
 prove that the design meets its specification.
 
-For RTL line coverage, select **Verilator** and choose **Run all with co-simulation**.
+Expand a test row to open Plots or Signals. Waveform files appear in the same row.
+These shortcuts also work after reopening a saved project.
+
+For RTL line coverage, select **Verilator** and enable **Collect RTL line coverage**.
+Choose **Run all with co-simulation**. Open **Combined coverage report** to find
+uncovered lines by Verilog file. Clearing the checkbox skips instrumentation on
+future runs. Each new comparison replaces that test’s previous coverage.
 Install the matching `verilator_coverage` utility on PATH. Each row shows how many
 instrumented Verilog lines the test executed. The summary counts each line once
 across current results from the same instrumented design. The test count shows

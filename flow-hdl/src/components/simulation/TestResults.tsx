@@ -2,10 +2,11 @@ import {useEffect,useState} from 'react';
 import type {TTest} from '../../types/TTest.ts';
 import type {TCenterTab} from '../../types/TCenterTab.ts';
 import type {ElectronAPI} from '../../types/electron';
+import CoverageReport from './CoverageReport.tsx';
 import {mergeCoverage,formatCoverage} from '../../lib/LineCoverage.ts';
 import {duration} from '../../lib/TestMeta.ts';
 import {digest} from '../../lib/RtlTrace.ts';
-import {parseSavedRun} from '../../lib/SavedRun.ts';
+import {parseSavedRun,type SavedRun} from '../../lib/SavedRun.ts';
 import {emitter} from '../../events/Emitter.ts';
 import {SimulatorSelect,SimulatorOutput,useSimulator} from './CosimCheck.tsx';
 import type {useTestSuite} from './useTestSuite.ts';
@@ -20,6 +21,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     suite:ReturnType<typeof useTestSuite>; selected:string; select:(id:string)=>void;
 }) {
     const tools=useSimulator();
+    const [collect,setCollect]=useState(()=>localStorage.getItem('flow.verilator.coverage')!=='off');
     const busy=!!suite.activity || tests.some(test=>test.status==='running');
     const [saved,setSaved]=useState(new Map<string,Row>());
     const [query,filter]=useState('');
@@ -62,12 +64,19 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     const coverage=mergeCoverage(measured);
     const visible=rows.filter(r=>r.test.name.toLowerCase().includes(query.trim().toLowerCase())
         && (!errorsOnly || r.status==='fail' || r.status==='error' || r.stale || (r.check && !r.matched)));
-    const openSaved=async (row:Row)=>{
-        try {
-            const result=parseSavedRun(await window.electronAPI!.readSavedRun(row.path));
-            openTab({id:'saved:'+row.path,kind:'saved-run',label:row.name+' · result',path:row.path,run:result});
-        } catch(err) {setError(String(err));}
-    };
+    // Fetch only the expanded test. Saved captures stay read-only and never
+    // become replay inputs just because a row was opened.
+    const selectedPath=rows.find(r=>!r.live && r.test.id===selected)?.disk?.path;
+    const [loaded,setLoaded]=useState<{path:string;run?:SavedRun;error?:string}>();
+    useEffect(()=>{
+        let active=true;
+        setLoaded(undefined);
+        if(!selectedPath) return;
+        window.electronAPI!.readSavedRun(selectedPath).then(files=>{
+            if(active) setLoaded({path:selectedPath,run:parseSavedRun(files)});
+        }).catch(err=>{if(active) setLoaded({path:selectedPath,error:String(err)});});
+        return ()=>{active=false;};
+    },[selectedPath]);
     const queue=rows.map(({test,meta})=>({...test,meta}));
     return <section aria-label="Test results"  className="absolute inset-0 overflow-auto bg-[var(--canvas)] p-5 text-sm text-[var(--text)]">
         <div className="mx-auto max-w-6xl">
@@ -78,10 +87,10 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                     <span>{rows.filter(r=>['fail','error'].includes(r.status) && !r.stale).length} failed or errored</span>
                     <span>{rows.filter(r=>r.status==='idle').length} not run</span>
                     <span>{rows.filter(r=>r.matched).length} RTL matched</span>
-                    {(measured.length>0 || tools.simulator==='verilator') &&
+                    {(measured.length>0 || (tools.simulator==='verilator' && collect)) &&
                         <span title="Verilator counts instrumented lines in the generated Verilog. Each line counts once across current tests.">
                             RTL line coverage · {coverage ? formatCoverage(coverage)+' · '+measured.length+'/'+rows.length+' tests'
-                                : measured.length ? 'Different builds' : 'Unavailable'}
+                                : measured.length ? 'Different builds' : 'No data'}
                         </span>}
                     <span>{rows.filter(r=>r.stale).length} out of date</span>
                 </div>
@@ -90,11 +99,20 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
             <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
                 <button disabled={busy || !tests.length} className="settings-button" onClick={()=>void suite.execute(queue)}>Run all</button>
                 <button disabled={busy || !tests.length || !tools.ready} className="settings-button text-cyan"
-                    onClick={()=>void suite.execute(queue,tools.simulator)}>Run all with co-simulation</button>
+                    onClick={()=>void suite.execute(queue,tools.simulator,false,undefined,collect)}>Run all with co-simulation</button>
                 <SimulatorSelect state={tools} busy={busy}/>
+                {tools.simulator==='verilator' && <label className="flex items-center gap-2" title="Instrument generated Verilog on the next RTL check">
+                    <input type="checkbox" checked={collect} disabled={busy} aria-label="Collect RTL line coverage"
+                        onChange={e=>{
+                            setCollect(e.target.checked);
+                            localStorage.setItem('flow.verilator.coverage',e.target.checked?'on':'off');
+                        }}/>
+                    Collect RTL line coverage
+                </label>}
                 {suite.activity && <><span role="status">{suite.progress}</span>
                     <button className="settings-button" onClick={suite.cancel}>Stop after test</button></>}
             </div>
+            {coverage && <CoverageReport coverage={coverage} tests={rows.filter(r=>r.current && r.check?.lineCoverage).map(r=>r.test.name)}/>}
             {tools.hint && <div className="mb-2 text-xs">{tools.hint} <button className="text-cyan" onClick={tools.refresh}>Refresh tools</button></div>}
             {suite.error && <p role="alert">{suite.error}</p>}
             <div className="my-4 flex flex-wrap items-center gap-4 text-xs">
@@ -116,6 +134,13 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                         : check.status==='mismatch' ? 'Mismatch' : 'Error';
                     const date=meta?.startedAt ?? (live ? undefined : disk?.date);
                     const expanded=selected===test.id;
+                    const stored=expanded && !live && disk && disk.path===loaded?.path ? loaded : undefined;
+                    const run=stored?.run;
+                    const plots=live ? test.plots : run?.plots;
+                    const captures=live ? test.captures : run?.captures;
+                    const waveforms=live ? Object.entries(test.runFiles ?? {}).filter(([name])=>name.endsWith('.vcd'))
+                        .map(([name,content])=>({name,content})) : run?.waveforms;
+                    const message=live ? test.errorMsg || test.console : run?.error || run?.console;
                     const toggle=()=>select(expanded?'':test.id);
                     return <tbody key={test.id} className="border-t border-border">
                         <tr className={expanded?'bg-cyan/10':'hover:bg-cyan/5'}>
@@ -128,7 +153,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 {check && !checking && <div className="text-[var(--muted)]" title={check.detail}>
                                     {simulators[check.simulator]} · {new Date(check.checkedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
                                 </div>}
-                                {current && !checking && check?.simulator==='verilator' &&
+                                {current && !checking && check?.simulator==='verilator' && check.coverageEnabled!==false &&
                                     <div>RTL lines · {check.lineCoverage ? formatCoverage(check.lineCoverage) : 'Unavailable'}</div>}
                             </td>
                             <td className="p-2" title={date}>{date ? new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : '—'}
@@ -138,7 +163,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 <button className="settings-button" disabled={busy} onClick={()=>void suite.execute([{...test,meta}])}>{status==='idle'?'Run':'Rerun'}</button>
                                 <button className="settings-button ml-2" disabled={busy || !tools.ready || !canReplay}
                                     title={reuse?'Replay all captures with '+simulators[tools.simulator]:'Run Python first, then replay the captures'}
-                                    onClick={()=>void suite.execute([{...test,meta}],tools.simulator,reuse)}>
+                                    onClick={()=>void suite.execute([{...test,meta}],tools.simulator,reuse,undefined,collect)}>
                                     {reuse ? matched ? 'Recheck RTL':'Check RTL' : 'Run + RTL'}
                                 </button>
                             </td>
@@ -146,10 +171,22 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                         {expanded && <tr><td colSpan={7} className="whitespace-normal bg-[var(--surface)] p-4">
                             <div className="flex flex-wrap gap-2">
                                 <button className="settings-button" onClick={()=>openTab({id:test.id,kind:'test',label:test.name+'.py',test})}>Edit test</button>
-                                {live && !!test.plots?.length && <button className="settings-button" onClick={()=>openTab({id:'plot-'+test.id,kind:'plot',label:test.name+' · plots',plots:test.plots!,testName:test.name})}>Plots</button>}
-                                {live && !!test.captures?.length && <button className="settings-button" onClick={()=>openTab({id:'capture-'+test.id,kind:'capture',label:test.name+' · captures',captures:test.captures!})}>Signals</button>}
-                                {live && Object.entries(test.runFiles ?? {}).filter(([name])=>name.endsWith('.vcd')).map(([name,content])=><button key={name} className="settings-button" onClick={()=>openTab({id:'vcd:'+test.id+':'+name,kind:'vcd',label:test.name+' · '+name,content})}>Waveform · {name}</button>)}
-                                {disk && (!live || (test.savedRunPath && !test.storageError && status!=='running')) && <button className="settings-button" onClick={()=>void openSaved(disk)}>{live?'Saved files':'Open result'}</button>}
+                                {!!plots?.length && <button className="settings-button" onClick={()=>openTab({id:'plot-'+test.id,kind:'plot',label:test.name+' · plots',plots,testName:test.name})}>Plots</button>}
+                                {!!captures?.length && <button className="settings-button" onClick={()=>openTab({id:'capture-'+test.id,kind:'capture',label:test.name+' · captures',captures})}>Signals</button>}
+                                {waveforms?.map(({name,content})=><button key={name} className="settings-button" onClick={()=>openTab({id:'vcd:'+test.id+':'+name,kind:'vcd',label:test.name+' · '+name,content})}>Waveform · {name}</button>)}
+                                {!live && disk && !stored && <span role="status">Loading result…</span>}
+                                {stored?.error && <span role="alert">{stored.error}</span>}
+                                {run && disk && <button className="settings-button" onClick={()=>openTab({
+                                    id:'saved:'+disk.path,kind:'saved-run',label:disk.name+' · result',path:disk.path,run
+                                })}>Saved files</button>}
+                                {live && test.savedRunPath && !test.storageError && status!=='running' && <button className="settings-button"
+                                    onClick={async()=>{
+                                        const path=test.savedRunPath!;
+                                        try {
+                                            const files=await window.electronAPI!.readSavedRun(path);
+                                            openTab({id:'saved:'+path,kind:'saved-run',label:test.name+' · result',path,run:parseSavedRun(files)});
+                                        } catch(err) {setError(String(err));}
+                                    }}>Saved files</button>}
                             </div>
                             {check && <div className="mt-3 whitespace-normal">
                                 {matched?'Graph, testbench and captured values unchanged since co-simulation. ':''}
@@ -157,7 +194,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             </div>}
                             {reuse && test.captures!.length>1 && <div className="mt-3 flex flex-wrap gap-2">
                                 {test.captures!.map((c,i)=><button key={c.id} className="settings-button" disabled={busy || !tools.ready}
-                                    onClick={()=>void suite.execute([test],tools.simulator,true,i)}>Check {c.id}</button>)}
+                                    onClick={()=>void suite.execute([test],tools.simulator,true,i,collect)}>Check {c.id}</button>)}
                             </div>}
                             {stale && <p className="my-2">Script or graph changed since the last result ({labels[status]}).</p>}
                             {meta && <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 break-all font-mono">
@@ -165,7 +202,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 <span>Git HEAD · {meta.gitHash ?? 'Unavailable'}</span>
                             </div>}
                             {test.storageError && <p role="alert">{test.storageError}</p>}
-                            {live && (test.errorMsg || test.console) && <pre className="mt-3 max-h-40 overflow-auto">{test.errorMsg ?? test.console}</pre>}
+                            {message && <pre className="mt-3 max-h-40 overflow-auto">{message}</pre>}
                         </td></tr>}
                     </tbody>;
                 })}

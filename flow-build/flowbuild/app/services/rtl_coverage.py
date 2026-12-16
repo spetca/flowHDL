@@ -27,7 +27,11 @@ def line_coverage(directory: Path):
         # Only merge runs with identical RTL and instrumented locations.
         locations = sorted(lines)
         identity = json.dumps([sources, locations], sort_keys=True).encode()
+        files = {name: [] for name in sorted(sources)}
+        for name, number in locations:
+            files[name].append(number)
         return {"id": hashlib.sha256(identity).hexdigest(), "total": len(lines),
+                "files": [{"name": name, "lines": numbers} for name, numbers in files.items()],
                 "hits": [i for i, key in enumerate(locations) if lines[key]]}
     except (OSError, ValueError, subprocess.SubprocessError):
         # Missing coverage tools must not invalidate a completed comparison.

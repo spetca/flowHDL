@@ -14,7 +14,7 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
     const current=useRef({tests,project,design});
     current.current={tests,project,design};
 
-    async function execute(list:TTest[],simulator?:Simulator,reuse=false,index?:number) {
+    async function execute(list:TTest[],simulator?:Simulator,reuse=false,index?:number,collect=true) {
         if(locked.current || !list.length || tests.some(t=>t.status==='running')) return;
         locked.current=true;
         stop.current=false;
@@ -39,7 +39,7 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
                 }
                 setActivity({id:test.id,label,rtl:true});
                 log('\n── '+test.name+' ──\n');
-                const cosim=await cosimulate(json,simulator,test.meta.captureHash,log,index);
+                const cosim=await cosimulate(json,simulator,test.meta.captureHash,log,index,collect);
                 log('\nFlow comparison · '+cosim.status+' · '+cosim.detail+'\n');
                 if(!valid()) throw Error('The design changed during co-simulation. Run again.');
                 const meta={...test.meta,cosim};

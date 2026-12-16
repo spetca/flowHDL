@@ -56,10 +56,13 @@ if __name__ == "__main__":
     from cocotb_tools.check_results import get_results
 
     simulator, top, *files = sys.argv[1:]
+    build_args = ["-Wno-fatal"] if simulator == "verilator" else []
+    if files[:1] == ["--coverage-line"]:
+        build_args.append(files.pop(0))
     runner = get_runner(simulator)
     runner.build(sources=[Path(f) for f in files], hdl_toplevel=top,
                  build_dir=Path.cwd(), timescale=("1ns", "1ps"),
-                 build_args=["-Wno-fatal", "--coverage-line"] if simulator == "verilator" else [])
+                 build_args=build_args)
     result = runner.test(hdl_toplevel=top, test_module="flow_cocotb",
                          hdl_toplevel_lang="verilog", build_dir=Path.cwd())
     if get_results(result) != (1, 0):

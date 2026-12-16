@@ -61,7 +61,7 @@ def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
     return top[1], design_paths
 
 
-def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False, emit=None, capture_before=False):
+def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=False, emit=None, capture_before=False, coverage=False):
     tools = inventory()
     if not tools["cocotb"]:
         raise RuntimeError("Run npm run setup from the Flow repository to install cocotb.")
@@ -74,7 +74,10 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     signed = {p["name"]: c["signed"] for c in ports if c["role"] == "output" for p in c["physical"]}
     save(build / "vectors.json", {"inputs": inputs, "outputs": signed, "reset": reset, "captureBefore": capture_before})
     log = build / "simulator.log"
-    command = [sys.executable, "-u", Path(__file__).with_name("flow_cocotb.py").resolve(), simulator, top, *files]
+    command = [sys.executable, "-u", Path(__file__).with_name("flow_cocotb.py").resolve(), simulator, top]
+    if coverage and simulator == "verilator":
+        command.append("--coverage-line")
+    command.extend(files)
     with log.open("wb") as stream, log.open("rb") as reader:
         with subprocess.Popen(command, cwd=build, stdout=stream, stderr=subprocess.STDOUT) as result:
             deadline = time.monotonic() + 300
@@ -109,6 +112,9 @@ def replay_capture(payload, emit=None):
     simulator = payload.get("simulator")
     if simulator not in SIMULATORS:
         raise ValueError("Choose Icarus Verilog, Verilator or QuestaSim")
+    collect = payload.get("coverage", simulator == "verilator")
+    if not isinstance(collect, bool):
+        raise ValueError("coverage must be a boolean")
     clocks = payload.get("clocks")
     if type(clocks) is not int or not 1 <= clocks <= 100000:
         raise ValueError("Invalid capture length")
@@ -134,8 +140,8 @@ def replay_capture(payload, emit=None):
         raise ValueError("The capture has no outputs to compare")
     with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
-                         simulator, temporary=True, emit=emit)
-        coverage = line_coverage(Path(tmp)) if simulator == "verilator" else None
+                         simulator, temporary=True, emit=emit, coverage=collect)
+        coverage = line_coverage(Path(tmp)) if collect and simulator == "verilator" else None
     mismatch = compare(rtl, expected, "rtl_vs_capture")
     if mismatch:
         # Preserve wide integers through JSON.parse in the renderer.

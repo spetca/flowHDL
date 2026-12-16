@@ -145,6 +145,8 @@ def plot(values, *, x=None, title="Signal plot", label="value", units="signal", 
     """Create a native Flow plot from captured hardware or a computed 1-D array.
 
     A mapping of labels to real arrays overlays named series on the same axes.
+    A series may specify its own coordinates and style, for example
+    {"Response": {"data": gain, "x": frequencies, "kind": "line"}}.
     xlim/ylim change the visible bounds, not sample coordinates. Use stem_base="min"
     for spectra whose stems should rise from the bottom of the visible Y axis.
     """
@@ -186,8 +188,20 @@ def plot(values, *, x=None, title="Signal plot", label="value", units="signal", 
     elif isinstance(values, dict):
         if not 1 <= len(values) <= 32 or any(not isinstance(name, str) or len(name) > 2000 for name in values):
             raise ValueError('Plot mapping requires 1–32 named series')
-        series = [{'label': name, 'data': samples.tolist() if hasattr(samples, 'tolist') else list(samples)}
-                  for name, samples in values.items()]
+        for name, samples in values.items():
+            item = {"label": name}
+            if isinstance(samples, dict):
+                if "data" not in samples or samples.keys() - {"data", "x", "kind"}:
+                    raise ValueError("A plot series requires data and accepts optional x and kind")
+                style = samples.get("kind", kind)
+                if style not in ("line", "stem", "scatter"):
+                    raise ValueError("Unsupported plot series type")
+                item["seriesType"] = style
+                if "x" in samples:
+                    item["x"] = samples["x"]
+                samples = samples["data"]
+            item["data"] = samples.tolist() if hasattr(samples, "tolist") else list(samples)
+            series.append(item)
     else:
         samples = values.tolist() if hasattr(values, "tolist") else list(values)
         if any(isinstance(value, complex) for value in samples):
@@ -200,7 +214,8 @@ def plot(values, *, x=None, title="Signal plot", label="value", units="signal", 
         raise ValueError("Plot exceeds 32 series or 100,000 points")
     for item in series:
         item["data"] = [float(value) for value in item["data"]]
-        item["x"] = [float(value) for value in coordinates] if coordinates is not None else list(range(len(item["data"])))
+        xs = item.get("x", coordinates)
+        item["x"] = [float(value) for value in xs] if xs is not None else list(range(len(item["data"])))
         if not item["data"] or len(item["x"]) != len(item["data"]) or not all(math.isfinite(value) for value in item["data"] + item["x"]):
             raise ValueError("Plot requires finite nonempty X/Y arrays of equal length")
     return Plot({"type": kind, "title": title, "xlabel": xlabel if xlabel is not None else default_xlabel,

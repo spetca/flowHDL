@@ -79,6 +79,12 @@ async function run() {
         await page.reload();
         await open();
         await until('saved RTL results',matches+'===6');
+        await click('[aria-label="Test results"] tbody button[aria-expanded=false]');
+        await until('saved plot and signal shortcuts', `['Plots','Signals','Waveform'].every(label=>
+            [...document.querySelectorAll('tbody button')].some(b=>b.innerText.startsWith(label)))`);
+        await button('Plots','tbody button');
+        await until('saved plot', `!!document.querySelector('svg[aria-label^="Input"]')`);
+        console.log('Reopened saved plots directly from the summary');
         await page.reload();
         await until('home',`document.body.innerText.includes('Open Project')`);
         project.tests[0].script+='\n# Changed test\n';
@@ -107,7 +113,11 @@ async function run() {
         await until('five FIR tests', `document.querySelectorAll('[aria-label="Test results"] tbody').length===5`);
         await button('Run all', '[aria-label="Test results"] button');
         await until('FIR suite', `document.querySelector('[aria-label="Test results"]').innerText.includes('5 passed')`);
-        console.log('All five FIR tests passed in Results');
+        await evaluate(`[...document.querySelectorAll('tbody button[aria-expanded]')].find(b=>b.textContent.includes('tone_comb')).click()`);
+        await button('Plots','tbody button');
+        await until('FIR response curve', `document.body.innerText.includes('FIR response') &&
+            document.querySelector('svg[aria-label^="Tone comb"] path[d^="M"]')?.getAttribute('d').length>10000`);
+        console.log('All five FIR tests passed and the response overlay rendered');
         return;
     }
     await button('frequency_translator', '[role="tabpanel"] button');
@@ -144,8 +154,16 @@ async function run() {
         await until('Verilator detected', `!document.querySelector('[aria-label="RTL simulator"]').disabled`);
         await evaluate(`const select=document.querySelector('[aria-label="RTL simulator"]');
             select.value='verilator';select.dispatchEvent(new Event('change',{bubbles:true}))`);
+        const toggle='[aria-label="Collect RTL line coverage"]';
+        await click(toggle);
+        await button('Run all with co-simulation');
+        await until('comparison without coverage', `document.body.innerText.includes('3 RTL matched') && !document.body.innerText.includes('Stop after test')`);
+        if(await evaluate("!!document.querySelector('[aria-label=\"Combined RTL coverage\"]')")) throw Error('Unexpected coverage report');
+        await click(toggle);
         await button('Run all with co-simulation');
         await until('combined RTL coverage', `document.body.innerText.includes('3/3 tests') && document.body.innerText.includes('3 RTL matched')`);
+        await click('details:has([aria-label="Combined RTL coverage"]) summary');
+        await until('uncovered lines', `document.body.innerText.includes('Uncovered lines') && document.body.innerText.includes('frequency_translator.v')`);
         console.log(await evaluate(`document.body.innerText.split('\\n').find(s=>s.includes('RTL line coverage'))`));
     }
     if (process.argv.includes('--rtl')) {

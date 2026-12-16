@@ -15,6 +15,7 @@ export type Check = {
     total:number;
     captureHash:string;
     lineCoverage?:LineCoverage;
+    coverageEnabled?:boolean;
 };
 type Report = {
     error?:string;
@@ -39,10 +40,10 @@ export function sameRun(a:TestMeta|undefined,b:TestMeta) {
     return !!a && !!b.captureHash && a.captureHash===b.captureHash && a.designHash===b.designHash && a.scriptHash===b.scriptHash;
 }
 
-async function replay(capture:Capture, simulator:Simulator, log:(text:string)=>void) {
+async function replay(capture:Capture, simulator:Simulator, coverage:boolean, log:(text:string)=>void) {
     const response=await fetch(API_BASE+'/api/scripts/cosim',{
         method:'POST',headers:{'Content-Type':'application/json',Accept:'application/x-ndjson'},
-        body:JSON.stringify({simulator,...replayData(capture)})
+        body:JSON.stringify({simulator,coverage,...replayData(capture)})
     });
     if (!response.headers.get('content-type')?.includes('application/x-ndjson')) {
         const report:Report=await response.json();
@@ -68,20 +69,22 @@ async function replay(capture:Capture, simulator:Simulator, log:(text:string)=>v
     return report;
 }
 
-export async function cosimulate(json:string, simulator:Simulator, hash:string, log:(s:string)=>void, index?:number):Promise<Check> {
+export async function cosimulate(json:string, simulator:Simulator, hash:string, log:(s:string)=>void, index?:number, collect=true):Promise<Check> {
     const all:Capture[]=JSON.parse(json).captures;
     const captures=index===undefined ? all : [all[index]];
+    const coverageEnabled=simulator==='verilator' && collect;
     const coverage:LineCoverage[]=[];
     let samples=0, checked=0, outputs=0;
     const result=(status:Check['status'],detail:string):Check=>({
+        coverageEnabled,
         lineCoverage:coverage.length===all.length ? mergeCoverage(coverage) : undefined,
         status,detail,simulator,samples,checked,total:all.length,captureHash:hash,checkedAt:new Date().toISOString()
     });
     try {
         for (const capture of captures) {
             log('\n'+capture.id+' · '+simulators[simulator]+' · '+capture.clocks+' clocks\n');
-            const report=await replay(capture,simulator,log);
-            if(simulator==='verilator' && report.lineCoverage && validCoverage(report.lineCoverage))
+            const report=await replay(capture,simulator,coverageEnabled,log);
+            if(coverageEnabled && report.lineCoverage && validCoverage(report.lineCoverage))
                 coverage.push(report.lineCoverage);
             const diff=report.mismatch;
             if (diff) return result('mismatch',capture.id+' · '+diff.port+' at sample '+diff.sample+' · model '+diff.expected+', RTL '+diff.actual);
