@@ -15,7 +15,7 @@ const features={
     hierarchy:'A single block can contain an entire flowgraph. Here we’ve opened the oscillator inside the frequency translator. Select a module and press ⌘L on Mac or Ctrl+L on Windows and Linux to look inside. Click the parent name above the graph to go back.',
     graph:'The Flowgraph lets you design hierarchical digital circuits visually. Connect fundamental building blocks to make a circuit, then use that circuit as a module in a larger design. You can step through the graph one clock at a time to inspect signal values. Flow saves each graph as plain JSON in a `.flow` file, so AI agents can edit the design and you can review their changes in Git.',
     vectors:'Use a short vector to check how a circuit responds to specific inputs. Step 1 clock shows the next input alongside the previous register values. Choose After edge to see what the registers captured on that clock.',
-    testbench:'The Testbench tab lets you write and manage individual Python unit tests for your hardware design. In this example, we pass an `inputs` dictionary to `sim.simulate()`. Each key is an input port name from the graph. Flow drives `x` with one value per clock, starting at 0 and ending at 3. After the run, `run["y"]` gives us the samples captured at output port `y`.',
+    testbench:'The Testbench tab lets you write and manage Python tests. Each key in `inputs` names a port on the graph. Here `x` carries a complex tone starting at 30°. The oscillator reads a −62.5 kHz shift from `tuning` and a 45° starting phase from `phase_offset`. Both settings are 32-bit words held constant for 256 clocks. The first sample in `run["y"]` should have a phase of 75°.',
     results:'See which tests passed on their last run and which Git revision each one used. Each result shows how long the test took and how many clocks it simulated. Run all testbenches with co-simulation to compare the exported Verilog against the model. Each row shows when the last comparison ran and whether it’s still current.',
     plots:'Plot input and output samples together. Use Python to compare a signal with a reference or inspect its frequency spectrum.',
     signals:'Search captured signals and pick a clock to inspect exact values. Show that clock on the graph without rerunning the test.',
@@ -64,26 +64,67 @@ $('#copy').onclick=async()=>{
     setTimeout(()=>$('#copy').textContent='Copy command',1700);
 };
 
-// Recorded samples only. The marker follows the selected clock within a 32-clock window.
-const clock=$('#clock');
+// Keep each simulator's recorded samples independent, including any mismatches.
+const scope=$('#scope'), clock=$('#clock');
 const samples=traces.model.length;
+const markers={model:'ring',icarus:'cross',verilator:'star'};
 clock.max=samples;
-for(const name of ['icarus','verilator']){
-    const matches=traces.model.filter((value,i)=>value===traces[name][i]).length;
-    $('#'+name+'-count').textContent=matches+' / '+samples;
+function svg(parent,tag,attrs){
+    const node=document.createElementNS(scope.namespaceURI,tag);
+    for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+    parent.append(node);
+    return node;
 }
-const peak=Math.max(...traces.model.map(Math.abs));
+const left=48,topMargin=14;
+let step;
 function inspectClock(){
-    const index=clock.valueAsNumber-1;
+    const i=clock.valueAsNumber-1;
     $('#tick').textContent=clock.value+' / '+samples;
-    for(const name of Object.keys(traces)) $('#'+name).textContent=traces[name][index];
-    const start=Math.floor(index/32)*32;
-    const x=i=>4+i*472/31;
-    const y=v=>47-42*v/peak;
-    $('#scope polyline').setAttribute('points',traces.model.slice(start,start+32).map((v,i)=>x(i)+','+y(v)).join(' '));
-    for(const attr of ['x1','x2']) $('#scope line').setAttribute(attr,x(index-start));
-    $('#scope circle').setAttribute('cx',x(index-start));
-    $('#scope circle').setAttribute('cy',y(traces.model[index]));
+    for(const name of Object.keys(markers))$('#'+name).textContent=traces[name][i];
+    for(const attr of ['x1','x2'])$('#cursor').setAttribute(attr,left+i*step);
 }
+function draw(){
+    const width=scope.clientWidth, bottom=scope.clientHeight-34;
+    step=(width-left-16)/(samples-1);
+    const x=i=>left+i*step;
+    const y=v=>topMargin+(bottom-topMargin)*(0.5-v/1.2e9);
+    const axes=$('#axes'),layers=$('#layers');
+    axes.replaceChildren();
+    layers.replaceChildren();
+    for(const m of [-500,-250,0,250,500]){
+        const row=y(m*1e6);
+        svg(axes,'line',{x1:left,x2:width-16,y1:row,y2:row,stroke:m?'#dedcd6':'#aaa9a5'});
+        svg(axes,'text',{x:left-7,y:row+4,'text-anchor':'end'}).textContent=m?m+'M':'0';
+    }
+    for(const tick of (width<580?[1,64,128,192,256]:[1,32,64,96,128,160,192,224,256])){
+        const col=x(tick-1);
+        svg(axes,'line',{x1:col,x2:col,y1:topMargin,y2:bottom,stroke:'#dedcd6'});
+        svg(axes,'text',{x:col,y:bottom+18,'text-anchor':'middle'}).textContent=tick;
+    }
+    for(const button of document.querySelectorAll('[data-trace]')){
+        const name=button.dataset.trace;
+        const layer=svg(layers,'g',{'data-series':name});
+        const values=traces[name];
+        svg(layer,'polyline',{points:values.map((v,i)=>x(i)+','+y(v)).join(' '),
+            fill:'none',stroke:'currentColor','stroke-width':name==='model'?1.5:1,
+            'stroke-dasharray':{model:'none',icarus:'5 4',verilator:'1 5'}[name]});
+        const scale=Math.min(1,Math.max(.38,width/1080));
+        values.forEach((v,i)=>svg(layer,'use',{href:'#'+markers[name],transform:'translate('+x(i)+' '+y(v)+') scale('+scale+')'}));
+        const show=visible=>{
+            button.setAttribute('aria-pressed',visible);
+            layer.style.display=visible?'':'none';
+        };
+        show(button.ariaPressed==='true');
+        button.onclick=()=>show(button.ariaPressed!=='true');
+    }
+    $('#cursor').setAttribute('y1',topMargin);
+    $('#cursor').setAttribute('y2',bottom);
+    inspectClock();
+}
+scope.onpointermove=scope.onpointerdown=event=>{
+    clock.value=Math.round((event.clientX-scope.getBoundingClientRect().left-left)/step)+1;
+    inspectClock();
+};
 clock.oninput=inspectClock;
-inspectClock();
+new ResizeObserver(draw).observe(scope);
+draw();

@@ -115,7 +115,19 @@ try {
         assert.equal(await evaluate("location.hash"),'#verify');
         await evaluate("document.querySelector('#clock').value=42;document.querySelector('#clock').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
-        assert.ok(await evaluate("['icarus','verilator'].every(id=>document.getElementById(id).textContent===document.querySelector('#model').textContent && document.getElementById(id+'-count').textContent==='256 / 256')"));
+        assert.ok(await evaluate(`['model','icarus','verilator'].every(id =>
+            document.getElementById(id).textContent===document.querySelector('#model').textContent &&
+            document.querySelector('[data-series='+id+']').querySelectorAll('use').length===256 &&
+            traces[id].every((sample,i)=>sample===traces.model[i]))`));
+        assert.ok(await evaluate(`[...document.querySelectorAll('[data-trace]')].every(button=>{
+            const layer=document.querySelector('[data-series='+button.dataset.trace+']');
+            button.click();
+            const hidden=button.ariaPressed==='false' && layer.style.display==='none';
+            button.click();
+            return hidden && button.ariaPressed==='true' && layer.style.display!=='none';
+        })`));
+        assert.equal(await evaluate("document.documentElement.scrollWidth-innerWidth"),0);
+        await evaluate("document.querySelector('#verify').scrollIntoView()");
         await screenshot('verify'+width);
         assert.equal(await evaluate("document.querySelector('#commands').textContent"),"npm start");
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
