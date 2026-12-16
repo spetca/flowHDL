@@ -647,6 +647,7 @@ const App = () => {
                 portQValue: undefined,
                 signalValue: inspection?.interpreted,
                 signalDetail: inspection?.detail,
+                signalNonzero: inspection?.nonzero,
                 wireHint: [srcPort && formatPortType(srcPort), delay && "Source latency " + delay,
                     names && "RTL " + [...names].join(", "), inspection?.interpreted && "Value " + inspection.interpreted,
                     inspection?.raw && "Raw " + inspection.raw].filter(Boolean).join("\n"),

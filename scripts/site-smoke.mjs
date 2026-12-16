@@ -56,31 +56,26 @@ try {
         await until("document.readyState==='complete' && !!document.querySelector('#playback-toggle')");
         await evaluate("document.fonts.ready.then(()=>true)");
         assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
-        const values = "[...document.querySelectorAll('.trace b')].map(b=>b.textContent).join(' ')";
+        const frame = "document.querySelector('.pipeline img')";
         const toggle = "document.querySelector('#playback-toggle')";
+        await evaluate(`${frame}.decode().then(()=>true)`);
         await screenshot('page'+width);
-        assert.ok(await evaluate("document.querySelector('.pathway').getBoundingClientRect().bottom < innerHeight"));
+        assert.ok(await evaluate("document.querySelector('.pipeline').getBoundingClientRect().bottom < innerHeight"));
         if (width === 320) {
             assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
-            assert.equal(await evaluate(values),'2 0 0');
+            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
         }
         if (width === 1440) {
-            // Check a complete loop. A gain of two has no register of its own.
-            const snapshot = "[document.querySelector('#sample-clock').textContent, " + values + "]";
-            const inputs = [2, 4, -3, 6, 1, 0];
-            let held = 0;
-            for (const [i,x] of inputs.entries()) {
-                for (const phase of ['Before','After']) {
-                    if (phase === 'After') held = x;
-                    const label = phase + ' rising edge ' + (i + 1) + ' / 6';
-                    await until(`${snapshot}[0] === '${label}'`);
-                    assert.deepEqual(await evaluate(snapshot), [label, [x,held,2*held].join(' ')]);
-                }
+            for (const clock of [1,2,3,4,5,6,1]) {
+                await until(`${frame}.src.endsWith('clock-${clock}.png') && ${frame}.naturalWidth > 0`);
+                assert.ok(await evaluate(`${frame}.alt.includes('clock ${clock}.') && ${frame}.src === ${frame}.parentElement.href`));
             }
-            await until(`${snapshot}[0] === 'Before rising edge 1 / 6'`);
             await evaluate(`${toggle}.click()`);
-            await new Promise(resolve=>setTimeout(resolve,1500));
-            assert.equal(await evaluate(values),'2 0 0');
+            await new Promise(resolve=>setTimeout(resolve,1800));
+            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
+            await evaluate(`${frame}.click()`);
+            assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
+            await evaluate("document.querySelector('dialog button').click()");
         }
         const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
         console.log({width,overflow});

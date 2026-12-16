@@ -84,6 +84,8 @@ async function run() {
         return;
     }
     await button('dds_synthesizer', '[role="tabpanel"] button');
+    await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
+    await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired DDS graph', "!!document.querySelector('.react-flow__edge-path')");
     await button('Testbench', '[aria-label="Workspace"] button');
     await click('[aria-label="Run Python script"]');

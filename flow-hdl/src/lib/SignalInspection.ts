@@ -28,16 +28,19 @@ export function inspectSignal(base: string, port: DisplayPort, signals: Record<s
     const complex = port.dataType === "complex";
     const fraction = port.fractionBits ?? 0;
     let observed = false;
+    let nonzero = false;
     let approximate = false;
     const component = (name: string, interpreted: boolean) => {
         const value = signals?.[name];
         if (typeof value === "string" && /^-?\d+$/.test(value)) {
             observed = true;
+            nonzero ||= BigInt(value) !== 0n;
             return interpreted ? exactFixed(value, fraction) : BigInt(value).toString();
         }
         if (typeof value !== "number") return "?";
         if (value === undefined || !Number.isFinite(value)) return "?";
         observed = true;
+        nonzero ||= value !== 0;
         const unsafe = !Number.isSafeInteger(value);
         approximate ||= unsafe;
         if (!unsafe) return interpreted ? exactFixed(String(value), fraction) : String(value);
@@ -57,6 +60,7 @@ export function inspectSignal(base: string, port: DisplayPort, signals: Record<s
     const format = (items: string[], compact: boolean) => lanes === 1 ? items[0]
         : `[${(compact ? items.slice(0, 4) : items).join(", ")}${compact && lanes > 4 ? `, … +${lanes - 4} lanes` : ""}]`;
     return {
+        nonzero,
         raw: format(raw, true),
         interpreted: scaled ? format(scaled, true) : undefined,
         detail: raw.map((value, lane) => `${lanes > 1 ? `Lane ${lane}: ` : ""}raw ${value}${scaled ? `; value ${scaled[lane]}` : ""}`).join("\n")

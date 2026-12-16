@@ -26,45 +26,31 @@
     show();
 })();
 
-// Flow Vectors, one tick per input. Each pair contains the pre_edge and
-// post_edge snapshots of [x, delay_1_out, y] returned by /tick.
+// Full editor captures after each click on Step 1 clock.
 (() => {
-    const edges = [
-        [[2, 0, 0], [2, 2, 4]],
-        [[4, 2, 4], [4, 4, 8]],
-        [[-3, 4, 8], [-3, -3, -6]],
-        [[6, -3, -6], [6, 6, 12]],
-        [[1, 6, 12], [1, 1, 2]],
-        [[0, 1, 2], [0, 0, 0]],
-    ];
-    const graph = document.querySelector('.pipeline');
-    const traces = graph.querySelectorAll('.trace');
-    const toggle = graph.querySelector('button');
+    const link = document.querySelector('.pipeline a');
+    const image = link.querySelector('img');
+    const frames = [[2,2,4], [4,4,8], [-3,-3,-6], [6,6,12], [1,1,2], [0,0,0]];
+    const toggle = document.querySelector('#playback-toggle');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let playing = !motion.matches;
-    let edge = 0;
-    let after = false;
+    let current = 0;
     let timer;
-    function advance() {
-        if (after) edge = (edge + 1) % edges.length;
-        after = !after;
-        const snapshot = edges[edge][Number(after)];
-        graph.querySelector('#sample-clock').textContent =
-            (after ? 'After' : 'Before') + ' rising edge ' + (edge + 1) + ' / ' + edges.length;
-        // The register and its combinational output settle in the same snapshot.
-        traces.forEach((trace, i) => {
-            const label = trace.firstElementChild;
-            const next = String(snapshot[i]);
-            trace.classList.toggle('active', label.textContent !== next);
-            label.textContent = next;
-        });
-        schedule();
-    }
     function schedule() {
         clearTimeout(timer);
-        const running = playing && !document.hidden;
-        graph.classList.toggle('paused', !running);
-        if (running) timer = setTimeout(advance, 1200);
+        if (!playing || document.hidden) return;
+        const next = (current + 1) % frames.length;
+        const frame = new Image();
+        frame.src = 'media/clock-' + (next + 1) + '.png';
+        timer = setTimeout(() => {
+            if (frame.complete && frame.naturalWidth) {
+                current = next;
+                const [x, held, y] = frames[current];
+                image.alt = `Flow Vectors at clock ${current + 1}. Input ${x}, delay output ${held}, gain output ${y}.`;
+                link.href = image.src = frame.src;
+            }
+            schedule();
+        }, 1600);
     }
     function setPlaying(value) {
         playing = value;

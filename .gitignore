@@ -83,3 +83,6 @@ __pycache__/
 !/scripts/bootstrap-uv.mjs
 !/scripts/test_simulator_tools.py
 !/flow-build/flowbuild/simulator_tools.py
+
+!/flow-hdl/src/fonts/DepartureMono-Regular.woff2
+!/flow-hdl/public/branding/DepartureMono-LICENSE.txt

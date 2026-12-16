@@ -17,7 +17,7 @@ export default {
                 red: "#ff3b3b",
             },
             fontFamily: {
-                sans: ["Inter", "system-ui", "sans-serif"],
+                sans: ["Departure", "monospace"],
                 mono: ["JetBrains Mono", "monospace"],
             },
         },

@@ -53,20 +53,12 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     const isPort = options.data.id === "inPort" || options.data.id === "outPort";
     const compilerDiagnostics = ((options.data as any)._compilerDiagnostics ?? []) as Array<{message: string; descendant?: boolean}>;
 
-    // Dynamic icon: substitute param values for known blocks
-    const dynamicIcon = (() => {
-        const blockId = options.data.id as string;
-        const getParam = (id: string) => params.find((p: any) => p.id === id)?.value;
-        if (blockId === "delay") {
-            const d = getParam("delay") ?? 1;
-            return `z^{-${d}}`;
-        }
-        if (blockId === "gain") {
-            const k = getParam("gain") ?? 1;
-            return String(k);
-        }
-        return options.data.icon;
-    })();
+    const symbol = () => {
+        const value = (id: string) => String(params.find(p => p.id === id)?.value ?? 1);
+        if (options.data.id === "delay") return <span className="flow-symbol">{showParams ? "Delay" : <>z<sup>−{value("delay")}</sup></>}</span>;
+        if (options.data.id === "gain") return <span className="flow-symbol">× {value("gain")}</span>;
+        return <LatexIcon icon={options.data.icon} />;
+    };
 
     // Scale node height to fit port count
     const maxPorts = Math.max(inputPorts.length, outputPorts.length);
@@ -87,12 +79,7 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
 
     // Borders change the containing block's coordinate origin (and selection used
     // to change their width). Inset outlines leave port geometry on the grid.
-    const classes = `relative border-0 bg-[var(--node)] transition-shadow duration-150 rounded-sm group overflow-visible ${isPort ? 'shadow-sm' : 'shadow-2xl'}`;
-    const classForSelected = compilerDiagnostics.length > 0
-        ? "outline outline-2 -outline-offset-2 outline-[var(--danger)] shadow-[0_0_15px_color-mix(in_srgb,var(--danger)_30%,transparent)]"
-        : options.selected
-        ? "outline outline-2 -outline-offset-2 outline-cyan shadow-[0_0_15px_rgba(0,229,255,0.3)]"
-        : "outline outline-1 -outline-offset-1 outline-[#6b8aaa] hover:outline-[#a0bcd8]";
+    const classes = "flow-block relative border-0 bg-[var(--node)] transition-shadow duration-150 group overflow-visible";
 
     useEffect(() => {
         const handler = (payload: TNodeUpdatePayload) => {
@@ -107,7 +94,9 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     return (
         <>
             <div
-                className={`${classes} ${classForSelected}${hasGraph ? " cursor-zoom-in" : ""}`}
+                data-selected={!!options.selected}
+                data-error={compilerDiagnostics.length > 0}
+                className={`${classes}${hasGraph ? " cursor-zoom-in" : ""}`}
                 style={shapeStyle}
                 data-boundary-kind={isPort ? options.data.id : undefined}
                 onDoubleClick={handleDoubleClick}
@@ -129,10 +118,10 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
                 <div className={`absolute left-0 right-0 flex items-center justify-center pointer-events-none ${labeledLayout ? "top-1 h-6" : "top-0"}`}
                     style={isPort ? {top: boundaryAnchor, transform: 'translateY(-50%)'} : labeledLayout ? undefined : {bottom:parameterCount ? parameterCount * 14 + 12 : 0}}>
                     {isPort
-                        ? <div className="flex flex-col items-center max-w-full px-2 text-xs text-cyan">
+                        ? <div className="flex flex-col items-center max-w-full px-2 text-xs">
                             <span className="font-semibold max-w-full truncate" title={name}>{name}</span>
                           </div>
-                        : labeledLayout ? <span className="text-xs font-semibold text-[var(--text)]">{options.data.id === "ram" ? "RAM" : options.data.id === "rom" ? "ROM" : name}</span> : <LatexIcon icon={dynamicIcon} />
+                        : labeledLayout ? <span className="text-xs font-semibold text-[var(--text)]">{options.data.id === "ram" ? "RAM" : options.data.id === "rom" ? "ROM" : name}</span> : symbol()
                     }
                 </div>
                 {isPort && showTypes && <span className="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap node-port-type font-mono text-cyan pointer-events-none" style={{fontSize:9}}>

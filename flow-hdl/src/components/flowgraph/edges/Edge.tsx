@@ -50,12 +50,20 @@ const Edge = (props: EdgeProps) => {
         const label=wireLabel(points);
         return {points,routed:!!route,midX:label.x,midY:label.y};
     },[sourceX,sourceY,targetX,targetY,centerX,centerY,data?._route]);
-    const junctions=useJunctions(props.source,props.sourceHandleId,points);
+    const {dots:junctions,badge}=useJunctions(props.source,props.sourceHandleId,points);
     const edgePath=roundedOrthogonalPath(points,8,junctions);
 
     const compilerDiagnostics = (data?.compilerDiagnostics ?? []) as Array<{message: string}>;
     const overview = useStore(state => state.transform[2] < 0.25);
     const edgeStyle = getEdgeStyle(isValid && compilerDiagnostics.length === 0, !!selected);
+
+    const active = showSimValues && data?.signalNonzero === true;
+    const value = displayedSignalValue(String(label), signalValue, simValueMode);
+    const parts = value.match(/^(.+?)([+-][^+-]+j)$/);
+    if (active && isValid && !compilerDiagnostics.length && !selected) {
+        edgeStyle.stroke = "var(--signal)";
+        edgeStyle.strokeWidth = 2;
+    }
 
     if (overview) {
         edgeStyle.strokeWidth = selected ? 9 : 5;
@@ -230,13 +238,15 @@ const Edge = (props: EdgeProps) => {
                 </EdgeLabelRenderer>
             )}
 
-            {/* Sim value — below midpoint (type is now shown at the port, not here) */}
-            {(showSimValues && label && !isEditing) && (
+            {/* Keep bend controls, lane counts and diagnostics accessible. */}
+            {(showSimValues && label && badge && !isEditing) && (
                 <EdgeLabelRenderer>
                     <div
                         style={{
                             position: "absolute",
-                            transform: `translate(-50%, 0%) translate(${midX}px,${midY + 4}px)`,
+                            transform: selected || compilerDiagnostics.length || (showPara && lanes > 1)
+                                ? `translate(-50%, 0%) translate(${badge.x}px,${badge.y + 12}px)`
+                                : `translate(-50%, -50%) translate(${badge.x}px,${badge.y}px)`,
                             pointerEvents: "auto",
                             display: "flex",
                             gap: 2,
@@ -247,11 +257,10 @@ const Edge = (props: EdgeProps) => {
                         aria-label={data?.signalDetail}
                         tabIndex={0}
                     >
-                        {label && !isEditing && (
-                            <span className="text-xs font-mono px-1.5 py-0.5 rounded-sm bg-[var(--surface)] border border-border text-[var(--text)] shadow-sm">
-                                <span data-sim-value-mode={simValueMode}>{displayedSignalValue(String(label), signalValue, simValueMode)}</span>
-                            </span>
-                        )}
+                        <span className="flow-value" data-active={active} data-sim-value-mode={simValueMode}
+                            style={{maxWidth: Math.max(40, badge.width - 20)}}>
+                            {parts ? <>{parts[1]}<wbr />{parts[2]}</> : value}
+                        </span>
                     </div>
                 </EdgeLabelRenderer>
             )}

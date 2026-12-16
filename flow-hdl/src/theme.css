@@ -1,5 +1,11 @@
-/* Neutral editor surfaces with a restrained blue selection color. */
+@font-face {
+    font-family: Departure;
+    src: url("./fonts/DepartureMono-Regular.woff2") format("woff2");
+    font-display: swap;
+}
 :root {
+    --block-outline: #a6a6aa; --block-shadow: #101010;
+    --signal: #ff8949; --signal-fill: #b34308; --zero-fill: #515352;
     --panel-rgb: 37 37 38; --base-rgb: 30 30 30; --ink-rgb: 224 224 224;
     --border-rgb: 60 60 60; --accent-rgb: 101 181 237;
     --gray-100: 242 242 242; --gray-200: 224 224 224; --gray-300: 204 204 204;
@@ -12,13 +18,15 @@
     --sidebar-hover: #2a2d2e; --sidebar-selected: #37373d;
 }
 :root[data-theme="light"] {
+    --block-outline: #515352; --block-shadow: #cacac6;
+    --signal: #b34308;
     --panel-rgb: 255 255 255; --base-rgb: 240 244 248; --ink-rgb: 22 35 52;
     --border-rgb: 180 193 208; --accent-rgb: 0 102 125;
     --gray-100: 15 23 42; --gray-200: 30 41 59; --gray-300: 40 55 75;
     --gray-400: 60 76 97; --gray-500: 71 85 105; --gray-600: 76 91 112;
     --gray-700: 84 100 121; --gray-800: 213 223 235; --gray-900: 230 236 244;
-    --surface: #ffffff; --canvas: #f0f4f8; --raised: #e3ebf4; --node: #e1ecf7;
-    --border: #b4c1d0; --grid: #dce4ee; --wire: #536c87; --muted: #4c5b70;
+    --surface: #ffffff; --canvas: #f8f7f4; --raised: #e3ebf4; --node: #fff;
+    --border: #b4c1d0; --grid: #d8d7d4; --wire: #515352; --muted: #4c5b70;
     --text: #1e293b; --accent: #00667d; --wave: #14753d; --danger: #b42318;
     --sidebar: #f7f9fc; --sidebar-section: #e8eef5;
     --sidebar-hover: #eaf1f7; --sidebar-selected: #dbeaf2;
@@ -98,3 +106,28 @@ button { letter-spacing: normal; }
     aspect-ratio: 45 / 8;
     height: auto;
 }
+
+.flow-block {
+    outline: 2px solid var(--block-outline);
+    outline-offset: -2px;
+    box-shadow: 0 3px var(--block-shadow);
+    color: var(--text);
+}
+.flow-block:hover { outline-color: var(--accent); }
+.flow-block[data-selected=true] { outline-color: var(--accent); box-shadow: 0 3px var(--accent); }
+.flow-block[data-error=true] { outline-color: var(--danger); box-shadow: 0 3px var(--danger); }
+.flow-block .font-mono { font-family: inherit; }
+.flow-symbol { font-size: 15px; max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-value {
+    color: white;
+    background: var(--zero-fill);
+    padding: 2px 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    white-space: nowrap;
+    font: 13px/1.25 Departure, monospace;
+}
+.flow-value:has(wbr) { white-space: normal; }
+.flow-value[data-active=true] { background: var(--signal-fill); }
