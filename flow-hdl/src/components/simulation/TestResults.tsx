@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import type {TTest} from '../../types/TTest.ts';
 import type {TCenterTab} from '../../types/TCenterTab.ts';
 import type {ElectronAPI} from '../../types/electron';
+import {mergeCoverage,formatCoverage} from '../../lib/LineCoverage.ts';
 import {duration} from '../../lib/TestMeta.ts';
 import {digest} from '../../lib/RtlTrace.ts';
 import {parseSavedRun} from '../../lib/SavedRun.ts';
@@ -57,6 +58,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
         const matched=current && check.status==='match' && check.checked===check.total;
         return {test,disk,meta,status,stale,live,check,current,matched};
     });
+    const measured=rows.flatMap(r=>r.current && r.check?.lineCoverage ? [r.check.lineCoverage] : []);
+    const coverage=mergeCoverage(measured);
     const visible=rows.filter(r=>r.test.name.toLowerCase().includes(query.trim().toLowerCase())
         && (!errorsOnly || r.status==='fail' || r.status==='error' || r.stale || (r.check && !r.matched)));
     const openSaved=async (row:Row)=>{
@@ -75,6 +78,11 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                     <span>{rows.filter(r=>['fail','error'].includes(r.status) && !r.stale).length} failed or errored</span>
                     <span>{rows.filter(r=>r.status==='idle').length} not run</span>
                     <span>{rows.filter(r=>r.matched).length} RTL matched</span>
+                    {(measured.length>0 || tools.simulator==='verilator') &&
+                        <span title="Verilator counts instrumented lines in the generated Verilog. Each line counts once across current tests.">
+                            RTL line coverage · {coverage ? formatCoverage(coverage)+' · '+measured.length+'/'+rows.length+' tests'
+                                : measured.length ? 'Different builds' : 'Unavailable'}
+                        </span>}
                     <span>{rows.filter(r=>r.stale).length} out of date</span>
                 </div>
             </div>
@@ -120,6 +128,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 {check && !checking && <div className="text-[var(--muted)]" title={check.detail}>
                                     {simulators[check.simulator]} · {new Date(check.checkedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
                                 </div>}
+                                {current && !checking && check?.simulator==='verilator' &&
+                                    <div>RTL lines · {check.lineCoverage ? formatCoverage(check.lineCoverage) : 'Unavailable'}</div>}
                             </td>
                             <td className="p-2" title={date}>{date ? new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : '—'}
                                 {meta?.gitHash && <div className="font-mono text-[var(--muted)]" title={meta.gitHash}>{meta.gitHash.slice(0,8)}</div>}

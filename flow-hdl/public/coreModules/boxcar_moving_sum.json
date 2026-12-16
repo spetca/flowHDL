@@ -609,6 +609,16 @@
       "id": "boxcar_moving_sum",
       "name": "boxcar_moving_sum",
       "script": "# flow:script-v1\n# Boxcar moving sum: y[n] = x[n] + x[n-1] + ... + x[n-7], computed recursively in hardware as\n# y[n] = y[n-1] + x[n] - x[n-8]. Unsigned 8-bit input; the output keeps log2(8) guard bits plus a\n# sign bit, so it can never wrap. Rising AND falling input are both exact.\nimport numpy as np\n\nLENGTH = 8\nrng = np.random.default_rng(1)\nx = np.concatenate([np.full(12, 255), np.zeros(12, dtype=int), rng.integers(0, 256, 40), np.zeros(10, dtype=int)])\n\nrun = sim.simulate({'x': x}, units='raw')\n\nexact = [int(x[max(0, n - LENGTH + 1): n + 1].sum()) for n in range(len(x))]\nassert list(run['y'].raw_real) == exact, 'hardware moving sum differs from the exact sum'\nassert max(exact) == 255 * LENGTH\n\nplot(run['x'], title='Input (unsigned 8-bit)')\nplot(run['y'], title='Moving sum of 8 samples')\nplot({'hardware': np.asarray(run['y'].raw_real, dtype=float), 'exact': np.asarray(exact, dtype=float)},\n     x=run.clock_edges, title='Hardware vs exact sum', xlabel='Clock edge', ylabel='Sum')\nprint('Passed: exact 8-sample moving sum, including full-scale steps up and down.')\n"
+    },
+    {
+      "id": "boxcar_moving_sum_impulse",
+      "name": "impulse",
+      "script": "# flow:script-v1\n# A single sample stays in the window for eight clocks.\nx = [7] + [0] * 9\nrun = sim.simulate({\"x\": x}, units=\"raw\")\ny = list(run[\"y\"].raw_real)\nassert y == [7] * 8 + [0, 0], f\"Unexpected impulse response: {y}\"\nplot(run[\"y\"], title=\"Impulse leaving the window\")\n"
+    },
+    {
+      "id": "boxcar_moving_sum_step",
+      "name": "step",
+      "script": "# flow:script-v1\n# With a constant input the sum grows until the window fills.\nrun = sim.simulate({\"x\": [3] * 12}, units=\"raw\")\nfor clock, value in enumerate(run[\"y\"].raw_real):\n    expected = 3 * min(clock + 1, 8)\n    assert value == expected, f\"Clock {clock}: expected {expected}, got {value}\"\nplot(run[\"y\"], title=\"Step response\")\n"
     }
   ]
 }

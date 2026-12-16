@@ -38,6 +38,21 @@ Run vector and the stepped plots use the sample view. Python testbenches
 and RTL replay still read sequential outputs after the edge, so compare
 those outputs with **After edge**.
 
+## Starter projects
+
+Open **Examples** on the welcome screen. Each project has three Python testbenches.
+Save a copy to keep your changes.
+
+| Example | First test to read | What to check |
+| --- | --- | --- |
+| `boxcar_moving_sum` | `impulse` | Follow one input sample through an eight-clock window. |
+| `integer_sqrt` | `square_boundaries` | Check both outputs just below and above a perfect square. |
+| `dds_synthesizer` | `quarter_turns` | Account for pipeline latency when checking sine peaks. |
+
+The module library still includes the other designs. To debug the full example
+catalog from source, set `VITE_FLOW_ALL_EXAMPLES=1` in your environment and run
+`npm run dev --prefix flow-hdl` after setup.
+
 ## Testbenches and RTL
 
 Open Results to run all tests or choose **Run all with co-simulation**.
@@ -45,6 +60,16 @@ Flow runs tests in order and replays each capture with the selected simulator.
 The Model column shows the Python test outcome. The RTL column shows whether
 the exported Verilog produced the same outputs. A matching trace does not
 prove that the design meets its specification.
+
+For RTL line coverage, select **Verilator** and choose **Run all with co-simulation**.
+Install the matching `verilator_coverage` utility on PATH. Each row shows how many
+instrumented Verilog lines the test executed. The summary counts each line once
+across current results from the same instrumented design. The test count shows
+how many results contributed. Saved projects keep the counters in `sim/meta.json`.
+
+A combinational design may have no instrumented lines. ROM initialization can
+execute thousands of lines before the first input. Use assertions to check
+behavior even when coverage is high. Icarus and QuestaSim report comparisons only.
 
 **Check RTL** reuses the current capture. **Run + RTL** runs the test first.
 **Matched · Current** means all captures matched and the recorded design,
@@ -120,7 +145,7 @@ The parity check compares eight single steps with continuous Amaranth runs on
 each default primitive graph and bundled module. It checks exported Verilog
 outputs before and after each rising edge. Electron opens each graph and
 compares its raw output wire labels with the first three RTL samples.
-The final check runs the bundled Python tests, including the downloadable
+The final check runs the full source collection of Python tests, including the downloadable
 frequency translator, and replays their recorded inputs against the RTL.
 Each testbench defines its own expected behavior. A matching replay alone
 cannot establish that the design meets its specification.

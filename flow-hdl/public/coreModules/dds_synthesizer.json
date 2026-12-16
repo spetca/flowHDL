@@ -2952,6 +2952,16 @@
       "id": "dds_synthesizer",
       "name": "dds_synthesizer",
       "script": "# flow:script-v1\n# Phase-accumulator DDS: 32-bit tuning word, 14-bit phase, 12-bit amplitude, quarter-wave sine ROM.\n# The hardware is checked against a NumPy model of the same algorithm and against the ideal sine.\nimport numpy as np\n\nFTW_BITS, PHASE_BITS, AMPL_BITS = 32, 14, 12\nPEAK = 2 ** (AMPL_BITS - 1) - 1\nQUARTER = 2 ** (PHASE_BITS - 2)\n\nftw = int(round(0.01 * 2 ** FTW_BITS))              # 0.01 cycles per clock\nn = 2000\nrun = sim.simulate({'ftw': np.full(n, ftw), 'phase_offset': np.zeros(n, dtype=int)}, units='raw')\nampl = np.array(run['ampl'].raw_real, dtype=int)\nphase = np.array(run['phase_out'].raw_real, dtype=int)\n\n# Algorithm model: registered phase, quadrant fold, ROM register, one more register, then the sign mux.\ntable = np.floor(PEAK * np.sin(np.pi / 2 * np.arange(QUARTER) / QUARTER) + 0.5).astype(int)\naccumulator = (np.arange(n) * ftw) % 2 ** FTW_BITS          # the register holds k * ftw before edge k\nexpected_phase = accumulator >> (FTW_BITS - PHASE_BITS)    # the phase register samples it on that edge\nassert phase.tolist() == expected_phase.tolist()\n\ndef amplitude_for(p):\n    low, mirror = p % QUARTER, (p >> (PHASE_BITS - 2)) & 1\n    if mirror and low == 0:\n        return PEAK\n    return int(table[(QUARTER - low) % QUARTER if mirror else low])\n\nlut = np.array([amplitude_for(int(p)) for p in expected_phase])\nnegative = (expected_phase >> (PHASE_BITS - 1)) & 1\nsigned = np.where(negative == 1, -lut, lut)\nassert ampl[2:].tolist() == signed[:-2].tolist()    # two register stages from phase to amplitude\n\nideal = PEAK * np.sin(2 * np.pi * expected_phase / 2 ** PHASE_BITS)\nerror = np.abs(ampl[2:] - ideal[:-2]).max()\nassert error < 3, 'DDS amplitude is within a few LSB of an ideal sine'\n\nplot(run['ampl'], title='DDS output')\nplot({'hardware': ampl[2:202].astype(float), 'ideal sine': ideal[:200]}, title='Hardware vs ideal (first 200 samples)',\n     xlabel='Clock edge', ylabel='Amplitude')\nprint('Passed: phase and amplitude match the algorithm model; max error %.2f LSB from an ideal sine.' % error)\n"
+    },
+    {
+      "id": "dds_synthesizer_quarter_turns",
+      "name": "quarter_turns",
+      "script": "# flow:script-v1\n# A quarter turn per clock visits both peaks of the sine wave.\ninputs = {\"ftw\": [2**30] * 10, \"phase_offset\": [0] * 10}\nrun = sim.simulate(inputs, units=\"raw\")\n# The amplitude pipeline trails the phase output by two clocks.\namplitude = list(run[\"ampl\"].raw_real)[2:]\nassert amplitude == [0, 2047, 0, -2047] * 2, f\"Unexpected peaks: {amplitude}\"\nplot(run[\"ampl\"], title=\"Quarter turns\")\n"
+    },
+    {
+      "id": "dds_synthesizer_phase_offset",
+      "name": "phase_offset",
+      "script": "# flow:script-v1\n# Hold the accumulator still and change only the phase offset.\noffsets = [0, 4096, 8192, 12288, 0, 0]\nrun = sim.simulate({\"ftw\": [0] * len(offsets), \"phase_offset\": offsets}, units=\"raw\")\nassert list(run[\"phase_out\"].raw_real) == offsets, \"Phase offset was not applied\"\nassert list(run[\"ampl\"].raw_real)[2:] == [0, 2047, 0, -2047], \"Wrong sine quadrant\"\n"
     }
   ]
 }

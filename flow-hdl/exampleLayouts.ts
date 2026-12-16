@@ -1,3 +1,4 @@
+import {starterExamples} from './src/lib/LibraryOrganization.ts'
 import ELK, {type ElkNode} from 'elkjs/lib/elk.bundled.js'
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
@@ -115,6 +116,20 @@ export function exampleLayouts():Plugin {
             cacheDir = config.cacheDir
             // Vite bundles the layout code and its local imports into the config.
             dependencies = [...config.configFileDependencies, join(config.root,'package-lock.json')]
+        },
+        // Vite copies public assets before writing the renderer bundle. Keep
+        // every library graph, but ship Python benches only for starter projects.
+        async writeBundle(options) {
+            if (!options.dir) return
+            const directory = join(options.dir, 'coreModules')
+            for (const file of await readdir(directory)) {
+                if (!file.endsWith('.json')) continue
+                const path = join(directory, file)
+                const config = JSON.parse(await readFile(path, 'utf8'))
+                if (starterExamples.includes(config.name) || !config.tests?.length) continue
+                delete config.tests
+                await writeFile(path, JSON.stringify(config))
+            }
         },
         async load(source) {
             if(source!=='\0'+id) return

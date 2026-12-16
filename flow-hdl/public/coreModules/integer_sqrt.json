@@ -9077,6 +9077,16 @@
       "id": "integer_sqrt",
       "name": "integer_sqrt",
       "script": "# flow:script-v1\n# Digit-recurrence integer square root: two input bits per iteration, MSB first. root = floor(sqrt(x)),\n# remainder = x - root^2. Checked for every 12-bit input.\nimport numpy as np\n\nx = np.arange(4096)\nrun = sim.simulate({'x': x}, units='raw')\nroot, rem = np.array(run['root'].raw_real), np.array(run['remainder'].raw_real)\nassert (root == np.floor(np.sqrt(x)).astype(int)).all() and (rem == x - root ** 2).all()\nassert (rem <= 2 * root).all(), 'the remainder is at most 2*root'\nplot({'root': root.astype(float)}, x=x.astype(float), title='floor(sqrt(x)), 12-bit input', xlabel='x', ylabel='root')\nprint('Passed: all 4096 inputs match math.isqrt.')\n"
+    },
+    {
+      "id": "integer_sqrt_square_boundaries",
+      "name": "square_boundaries",
+      "script": "# flow:script-v1\n# The root changes exactly at 16. Check both output ports.\nrun = sim.simulate({\"x\": [15, 16, 17]}, units=\"raw\")\nassert list(run[\"root\"].raw_real) == [3, 4, 4], \"Wrong root near 16\"\nassert list(run[\"remainder\"].raw_real) == [6, 0, 1], \"Wrong remainder near 16\"\n"
+    },
+    {
+      "id": "integer_sqrt_input_limits",
+      "name": "input_limits",
+      "script": "# flow:script-v1\n# Check the smallest and largest unsigned 12-bit inputs.\nx = [0, 4095]\nrun = sim.simulate({\"x\": x}, units=\"raw\")\nfor sample, root, rem in zip(x, run[\"root\"].raw_real, run[\"remainder\"].raw_real):\n    assert root * root + rem == sample, f\"Cannot reconstruct {sample}\"\n    assert 0 <= rem < 2 * root + 1, f\"Invalid remainder {rem} for {sample}\"\n"
     }
   ]
 }

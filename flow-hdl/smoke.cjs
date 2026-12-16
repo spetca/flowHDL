@@ -88,6 +88,8 @@ async function run() {
         console.log('Retained matches on rerun and reopen, invalidated the changed test');
         return;
     }
+    await until('three starter projects', `document.querySelectorAll('[role="tabpanel"] button small').length===3 &&
+        [...document.querySelectorAll('[role="tabpanel"] button small')].every(e=>e.textContent.includes('3 tests'))`);
     await button('dds_synthesizer', '[role="tabpanel"] button');
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
@@ -118,6 +120,14 @@ async function run() {
     const clocks = await evaluate(`document.querySelector('[aria-label="Test results"] tbody tr').cells[3].innerText.trim()`);
     if (clocks !== '2000') throw Error('Unexpected clock count ' + clocks);
     console.log('DDS passed for 2000 clocks');
+    if (process.argv.includes('--coverage')) {
+        await until('Verilator detected', `!document.querySelector('[aria-label="RTL simulator"]').disabled`);
+        await evaluate(`const select=document.querySelector('[aria-label="RTL simulator"]');
+            select.value='verilator';select.dispatchEvent(new Event('change',{bubbles:true}))`);
+        await button('Run all with co-simulation');
+        await until('combined RTL coverage', `document.body.innerText.includes('3/3 tests') && document.body.innerText.includes('3 RTL matched')`);
+        console.log(await evaluate(`document.body.innerText.split('\\n').find(s=>s.includes('RTL line coverage'))`));
+    }
     if (process.argv.includes('--rtl')) {
         await evaluate(`document.querySelector('[aria-label="Test results"] tbody button[aria-expanded=false]')?.click()`);
         await until('Icarus detected', `document.querySelector('[aria-label="RTL simulator"]')?.value === 'icarus' && !document.querySelector('[aria-label="RTL simulator"]').disabled`);

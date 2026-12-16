@@ -1,3 +1,4 @@
+import {starterExamples} from './lib/LibraryOrganization.ts';
 import {readVectorSets,type VectorSet} from "./lib/VectorSets.ts";
 import CaptureTimeline from "./components/simulation/CaptureTimeline.tsx";
 import {hdlStatus} from './lib/HdlStatus.ts';
@@ -692,13 +693,15 @@ const App = () => {
     }, [batchResult]);
 
     if (appState === 'welcome') {
+        const examples = import.meta.env.DEV && import.meta.env.VITE_FLOW_ALL_EXAMPLES==='1'
+            ? moduleConfigs : moduleConfigs.filter(m=>starterExamples.includes(m.name));
         return (
             <WelcomeScreen
                 onNew={startNew}
                 onOpen={openProject}
                 retryExamples={examplesFailed ? loadExamples : undefined}
-                examples={moduleConfigs.map(m => ({ name: m.name, description: m.description }))}
-                onExample={openExample}
+                examples={examples.map(m => ({ name: m.name, description: m.description, count: m.tests?.length ?? 0 }))}
+                onExample={index=>openExample(moduleConfigs.indexOf(examples[index]))}
                 onOpenRecent={openRecentProject}
             />
         );

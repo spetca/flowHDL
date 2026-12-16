@@ -1,3 +1,4 @@
+import {mergeCoverage,validCoverage,type LineCoverage} from './LineCoverage.ts';
 import {API_BASE} from './ApiBase.ts';
 import {digest} from './RtlTrace.ts';
 import type {TestMeta} from './TestMeta.ts';
@@ -13,10 +14,12 @@ export type Check = {
     checked:number;
     total:number;
     captureHash:string;
+    lineCoverage?:LineCoverage;
 };
 type Report = {
     error?:string;
     rtlMatches:boolean;
+    lineCoverage?:LineCoverage;
     clocks:number;
     outputs:number;
     mismatch?:{port:string;sample:number;actual:string;expected:string};
@@ -68,14 +71,18 @@ async function replay(capture:Capture, simulator:Simulator, log:(text:string)=>v
 export async function cosimulate(json:string, simulator:Simulator, hash:string, log:(s:string)=>void, index?:number):Promise<Check> {
     const all:Capture[]=JSON.parse(json).captures;
     const captures=index===undefined ? all : [all[index]];
+    const coverage:LineCoverage[]=[];
     let samples=0, checked=0, outputs=0;
     const result=(status:Check['status'],detail:string):Check=>({
+        lineCoverage:coverage.length===all.length ? mergeCoverage(coverage) : undefined,
         status,detail,simulator,samples,checked,total:all.length,captureHash:hash,checkedAt:new Date().toISOString()
     });
     try {
         for (const capture of captures) {
             log('\n'+capture.id+' · '+simulators[simulator]+' · '+capture.clocks+' clocks\n');
             const report=await replay(capture,simulator,log);
+            if(simulator==='verilator' && report.lineCoverage && validCoverage(report.lineCoverage))
+                coverage.push(report.lineCoverage);
             const diff=report.mismatch;
             if (diff) return result('mismatch',capture.id+' · '+diff.port+' at sample '+diff.sample+' · model '+diff.expected+', RTL '+diff.actual);
             if (report.rtlMatches!==true || report.clocks!==capture.clocks || !(report.outputs>0)) throw Error('Incomplete output comparison.');

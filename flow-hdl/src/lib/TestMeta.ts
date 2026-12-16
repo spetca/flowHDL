@@ -1,3 +1,5 @@
+import {validCoverage} from './LineCoverage.ts';
+
 export type TestMeta = {
     gitHash:string|null;
     durationMs:number;
@@ -21,6 +23,7 @@ export function parseTestMeta(value:unknown):TestMeta|undefined {
         typeof m.startedAt!=='string' || !Number.isFinite(Date.parse(m.startedAt)) ||
         !['pass','fail','error'].includes(m.status) || !m.metrics || typeof m.metrics!=='object' || Array.isArray(m.metrics)) return;
     const c=m.cosim;
+    if (c?.lineCoverage!==undefined && (c.simulator!=='verilator' || !validCoverage(c.lineCoverage))) return;
     if (m.captureHash!==undefined && !hash(m.captureHash)) return;
     if (c && (!hash(c.captureHash) || !['icarus','verilator','questa'].includes(c.simulator)
         || !['match','mismatch','error'].includes(c.status) || typeof c.detail!=='string'

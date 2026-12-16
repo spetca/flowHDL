@@ -57,7 +57,7 @@ def main():
                 failures += 1
                 print(label, "FAIL", exc, flush=True)
     print(f"{total - failures}/{total} testbenches passed")
-    return int(failures > 0 or total < 41)
+    return int(failures > 0 or total < 47)
 
 
 if __name__ == "__main__":

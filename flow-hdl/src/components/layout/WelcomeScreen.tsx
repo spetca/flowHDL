@@ -4,6 +4,7 @@ import { FolderOpen, FilePlus, Cpu, Clock, ChevronLeft, FolderClosed } from 'luc
 type ExampleEntry = {
     name: string
     description: string
+    count: number
 }
 
 type Props = {
@@ -182,12 +183,12 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
                     {error && <p className="text-red-400 text-sm my-3" role="alert">{error}</p>}
                     {active==='Examples' ? <>
                         <p className="my-3 text-xs text-[var(--muted)]">Explore and run any example. Save a copy to keep your edits.</p>
-                        {filtered.map(({name,description,index}) =>
+                        {filtered.map(({name,description,index,count}) =>
                             <button key={index} onClick={() => onExample(index)}
                                 className="w-full flex items-start gap-3 p-3 border-b border-border hover:bg-white/[0.06] text-left">
                                 <Cpu size={16} className="mt-0.5 shrink-0 text-cyan"/>
                                 <span className="min-w-0 break-words">
-                                    <span className="block text-sm text-white">{name}</span>
+                                    <span className="block text-sm text-white">{name} {count>0 && <small className="text-cyan">· {count} {count===1 ? "test" : "tests"}</small>}</span>
                                     <span className="block text-xs leading-5 text-[var(--muted)]">{description}</span>
                                 </span>
                             </button>)}

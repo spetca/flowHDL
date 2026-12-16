@@ -11,6 +11,7 @@ import time
 
 from app.services.experiments import describe_channels
 from app.services.ir_schema import normalize_and_validate_ir
+from app.services.rtl_coverage import line_coverage
 from simulator_tools import SIMULATORS, inventory
 
 
@@ -134,10 +135,11 @@ def replay_capture(payload, emit=None):
     with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
                          simulator, temporary=True, emit=emit)
+        coverage = line_coverage(Path(tmp)) if simulator == "verilator" else None
     mismatch = compare(rtl, expected, "rtl_vs_capture")
     if mismatch:
         # Preserve wide integers through JSON.parse in the renderer.
         for key in ("actual", "expected"):
             mismatch[key] = str(mismatch[key])
     return {"simulator": simulator, "clocks": clocks, "outputs": len(expected),
-            "rtlMatches": mismatch is None, "mismatch": mismatch}
+            "lineCoverage": coverage, "rtlMatches": mismatch is None, "mismatch": mismatch}

@@ -59,7 +59,7 @@ if __name__ == "__main__":
     runner = get_runner(simulator)
     runner.build(sources=[Path(f) for f in files], hdl_toplevel=top,
                  build_dir=Path.cwd(), timescale=("1ns", "1ps"),
-                 build_args=["-Wno-fatal"] if simulator == "verilator" else [])
+                 build_args=["-Wno-fatal", "--coverage-line"] if simulator == "verilator" else [])
     result = runner.test(hdl_toplevel=top, test_module="flow_cocotb",
                          hdl_toplevel_lang="verilog", build_dir=Path.cwd())
     if get_results(result) != (1, 0):
