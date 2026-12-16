@@ -93,3 +93,4 @@ __pycache__/
 !/scripts/project_ir.mjs
 !/flow-hdl/check-wires.cjs
 !/scripts/check_layouts.mjs
+!/flow-hdl/public/branding/icon.png

@@ -263,8 +263,11 @@ function registerIPC() {
 
 // ─── Window ───────────────────────────────────────────────────────────────────
 
+const iconPath = path.join(__dirname, '..', process.env['VITE_DEV_SERVER_URL'] ? 'public' : 'dist', 'branding', 'icon.png')
+
 function createWindow() {
     mainWindow = new BrowserWindow({
+        icon: iconPath,
         width: 1600,
         height: 960,
         minWidth: 900,
@@ -314,6 +317,7 @@ function createWindow() {
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 
 app.whenReady().then(async () => {
+    if (process.platform === 'darwin') app.dock?.setIcon(iconPath)
     registerIPC()
     flowBuildPort = await startFlowBuild()
     createWindow()
