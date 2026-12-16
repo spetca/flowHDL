@@ -49,7 +49,7 @@ try {
     await page("Runtime.enable");
     const screenshot=async name=>writeFile(join(artifacts,name+'.png'),Buffer.from((await page("Page.captureScreenshot")).data,'base64'));
     console.log(artifacts);
-    for(const width of [1440,390,768,320]){
+    for(const width of [1440,1024,865,768,390,320]){
         await page("Emulation.setDeviceMetricsOverride",{width,height:width===1440?1000:844,deviceScaleFactor:1,mobile:false});
         await page("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:width===320?"reduce":"no-preference"}]});
         await page("Page.navigate",{url:new URL('../site/index.html',import.meta.url).href+'?width='+width});
@@ -92,7 +92,7 @@ try {
         await screenshot('timing'+width);
         await evaluate("document.querySelector('#editor').scrollIntoView()");
         assert.ok(await evaluate(`document.querySelector('#editor math annotation[encoding="application/x-tex"]')?.textContent.includes('y[n]')`));
-        if(width<=920)assert.ok(await evaluate("document.querySelector('.port-key').getBoundingClientRect().bottom <= document.querySelector('.lesson figure').getBoundingClientRect().top"));
+        if(width<=1024)assert.ok(await evaluate("document.querySelector('.port-key').getBoundingClientRect().bottom <= document.querySelector('.lesson figure').getBoundingClientRect().top"));
         assert.ok(await evaluate("document.querySelector('#next-view').innerText.includes('Next')"));
         await screenshot('quick-start'+width);
         assert.equal(await evaluate("document.querySelector('#step-picker').length"),10);
@@ -148,6 +148,8 @@ try {
         })`));
         assert.equal(await evaluate("document.documentElement.scrollWidth-innerWidth"),0);
         await evaluate("document.querySelector('#verify').scrollIntoView()");
+        if(width<=1024)assert.ok(await evaluate("document.querySelector('#verify>p').offsetWidth > document.querySelector('#verify').offsetWidth * .65"));
+        if(width<=1024)assert.ok(await evaluate("['.intro','.start','.lesson'].every(s=>document.querySelector(s).firstElementChild.offsetWidth >= document.querySelector(s).offsetWidth-1)"));
         await screenshot('verify'+width);
         assert.equal(await evaluate("document.querySelector('#commands').textContent"),"npm start");
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");

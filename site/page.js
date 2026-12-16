@@ -14,7 +14,7 @@ const descriptions={
 const features={
     "graph": "Connect the input `x` and the numerically controlled oscillator (NCO) to a complex multiplier. Wire the result to `y`.",
     "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
-    "vectors": "Enter samples for `x`. Click Step 1 clock to see the values on each wire.",
+    "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
     "testbench": "In Python, map each input port to its samples. Read the output from `run[\"y\"]`.",
     "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
     "plots": "Open Plots to compare the input tone with the shifted output.",
