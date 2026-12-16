@@ -1,7 +1,7 @@
 export type WaveformTiming = {
     version: 1;
     kind: 'clock' | 'settle';
-    samplePhase: 'post_edge' | 'settled';
+    samplePhase: 'pre_edge' | 'post_edge' | 'settled';
     sampleCount: number;
     firstSampleFs: string;
     sampleIntervalFs: string;
@@ -17,7 +17,7 @@ export function readWaveformTiming(content: string): WaveformTiming | undefined 
     try {
         const value = JSON.parse(matches[0][1]);
         if (!value || value.version !== 1 || !['clock', 'settle'].includes(value.kind)
-            || value.samplePhase !== (value.kind === 'clock' ? 'post_edge' : 'settled')
+            || (value.kind === 'clock' ? !['pre_edge','post_edge'].includes(value.samplePhase) : value.samplePhase !== 'settled')
             || !Number.isSafeInteger(value.sampleCount) || value.sampleCount < 0
             || typeof value.firstSampleFs !== 'string' || !/^\d{1,30}$/.test(value.firstSampleFs)
             || typeof value.sampleIntervalFs !== 'string' || !/^[1-9]\d{0,29}$/.test(value.sampleIntervalFs)) return undefined;

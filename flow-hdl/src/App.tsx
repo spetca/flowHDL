@@ -45,11 +45,11 @@ import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
 import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
 import {commitHierarchy} from "./lib/HierarchyEditing.ts";
-import type {TModuleGraph} from "./types/TModuleConfig.ts";
+import type {TModuleConfig, TModuleGraph} from "./types/TModuleConfig.ts";
 import {API_BASE} from "./lib/ApiBase.ts";
 import {formatApiError} from "./lib/ApiDiagnostics.ts";
 
-const moduleConfigs = await loadModuleConfigs();
+
 
 function exampleKey(design:string, nodes:TModuleGraph['nodes'], edges:TModuleGraph['edges'], tests:TTest[], vectors:Record<string,string>, probes:string[]) {
     const layout = (items:TModuleGraph['nodes'], wires:TModuleGraph['edges']):unknown[] => [
@@ -60,6 +60,16 @@ function exampleKey(design:string, nodes:TModuleGraph['nodes'], edges:TModuleGra
 }
 
 const App = () => {
+    const [moduleConfigs, setModuleConfigs] = useState<TModuleConfig[]>([]);
+    const [examplesFailed, setExamplesFailed] = useState(false);
+    const loadExamples = useCallback(() => {
+        setExamplesFailed(false);
+        loadModuleConfigs().then(setModuleConfigs).catch(error => {
+            console.error("Could not load examples", error);
+            setExamplesFailed(true);
+        });
+    }, []);
+    useEffect(loadExamples, [loadExamples]);
     const [appState, setAppState] = useState<'welcome' | 'editing'>('welcome');
     const [leftOpen, setLeftOpen] = useState(true);
     const [hdlBeside, setHdlBeside] = useState(false);
@@ -245,7 +255,7 @@ const App = () => {
             setAppState('editing');
 
         } catch (error) {emitter.emit('toast', {type: 'error', message: `Could not open example: ${String(error)}`});}
-    }, [setNodes, setEdges, setModuleName]);
+    }, [moduleConfigs, setNodes, setEdges, setModuleName]);
 
     // Ref always pointing to the root (top-level) graph — updated after breadCrumbs is available
     const rootGraphRef = useRef({ nodes, edges, moduleName });
@@ -505,7 +515,7 @@ const App = () => {
 
     // Sim always runs against the root (flat) graph — drill-in is just a signal filter view.
     const {
-        simActive, beforeEdge, simClock, simSignals, simInterpreted,
+        simActive, beforeEdge, edgeView, simClock, simSignals, simInterpreted,
         simHistory, simInputs, inputSignals,
         isSimulating, tick, resetSim, setInput,
         runBatch, runTest, runTestbench,
@@ -686,7 +696,8 @@ const App = () => {
             <WelcomeScreen
                 onNew={startNew}
                 onOpen={openProject}
-                examples={moduleConfigs.filter(Boolean).map(m => ({ name: m.name, description: m.description }))}
+                retryExamples={examplesFailed ? loadExamples : undefined}
+                examples={moduleConfigs.map(m => ({ name: m.name, description: m.description }))}
                 onExample={openExample}
                 onOpenRecent={openRecentProject}
             />
@@ -793,6 +804,7 @@ const App = () => {
                         runTest={runTest}
                         showResult={id=>{selectResult(id);navigateWorkspace('results');}}
                         onOpenTab={openCenterTab}
+                        edgeView={edgeView}
                         beforeEdge={beforeEdge}
                         simClock={simClock}
                         simSignals={simSignals}

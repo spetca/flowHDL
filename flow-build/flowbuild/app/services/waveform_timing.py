@@ -9,19 +9,20 @@ CLOCK_PHASE = CLOCK_FIRST_EDGE_FS / 10**15
 SETTLE_INTERVAL = SETTLE_INTERVAL_FS / 10**15
 
 
-def annotate_vcd(content: str, sequential: bool, samples: int) -> str:
+def annotate_vcd(content: str, sequential: bool, samples: int, sample_phase: str = "post_edge") -> str:
     """Keep all original VCD declarations/events; add portable inert provenance.
 
-    Sample indices are zero-based. Sequential sample 0 is clock edge 1,
-    at Amaranth's explicitly configured half-period phase, NOT at time zero.
+    Sequential samples start at the first rising edge by default. Vectors
+    can instead sample at the settled start of each period.
     Combinational samples are settled observations, not fictitious clocks.
     """
+    first = CLOCK_FIRST_EDGE_FS if sequential and sample_phase == "post_edge" else SETTLE_INTERVAL_FS
     timing = {
         "version": 1,
         "kind": "clock" if sequential else "settle",
-        "samplePhase": "post_edge" if sequential else "settled",
+        "samplePhase": sample_phase if sequential else "settled",
         "sampleCount": samples,
-        "firstSampleFs": str(CLOCK_FIRST_EDGE_FS if sequential else SETTLE_INTERVAL_FS),
+        "firstSampleFs": str(first),
         "sampleIntervalFs": str(CLOCK_PERIOD_FS if sequential else SETTLE_INTERVAL_FS),
     }
     return "$comment flow-timing " + json.dumps(timing, separators=(",", ":")) + " $end\n" + content

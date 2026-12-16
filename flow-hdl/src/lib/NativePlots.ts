@@ -81,9 +81,9 @@ export function plotCapturedProbes(result: TBatchResult, selected: string[], uni
         if (units === "signal" && !scalar) throw Error("Signal format unavailable; choose raw units.");
         const scale = units === "signal" && scalar?.kind === "fixed" ? 2 ** scalar.fractionWidth : 1;
         return {label: probe.runtimeName, data: data.map(value => value / scale),
-            x: data.map((_, index) => index + (result.sequential ? 1 : 0))};
+            x: data.map((_, index) => index + (result.sequential && result.samplePhase !== "pre_edge" ? 1 : 0))};
     });
-    return validatePlot({type: "line", title: "Captured hardware signals", xlabel: result.sequential ? "Clock edge (post-edge)" : "Sample index",
+    return validatePlot({type: "line", title: "Captured hardware signals", xlabel: result.sequential && result.samplePhase !== "pre_edge" ? "Clock edge (post-edge)" : "Sample index",
         ylabel: units === "raw" ? "Raw integer" : "Signal value", series,
         provenance: "Captured HDL run · snapshot, not live graph state",
         ...(approximate ? {warning: "Approximate plot: this browser capture contains integers outside the exact JavaScript range."} : {})});

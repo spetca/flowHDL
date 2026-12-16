@@ -86,3 +86,4 @@ __pycache__/
 
 !/flow-hdl/src/fonts/DepartureMono-Regular.woff2
 !/flow-hdl/public/branding/DepartureMono-LICENSE.txt
+!/scripts/test_vector_timing.py

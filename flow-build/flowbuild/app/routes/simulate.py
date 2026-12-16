@@ -345,6 +345,7 @@ def simulate_batch():
         {
             "module":  <TModuleConfig>,
             "inputs":  {"signal_name": [v0, v1, v2, ...]},  // per-clock values
+            "samplePhase": "post_edge",  // default; Vectors requests pre_edge
         }
 
     Response:
@@ -370,6 +371,9 @@ def _simulate_batch(data):
     reset_by_time = controls.get("reset", [])
     if not isinstance(reset_by_time, list) or any(not isinstance(value, bool) for value in reset_by_time):
         return jsonify({"success": False, "error": "'controls.reset' must be an array of booleans"}), 400
+    sample_phase = data.get("samplePhase", "post_edge")
+    if sample_phase not in ("pre_edge", "post_edge"):
+        return jsonify({"success": False, "error": "Unsupported samplePhase"}), 400
     include_vcd = data.get("vcd", False) is True
     requested_probes = data.get("probes")
     if requested_probes is not None and not isinstance(requested_probes, list):
@@ -432,20 +436,24 @@ def _simulate_batch(data):
                 if is_sequential:
                     ctx.set(dut.rst, int(reset_by_time[i]) if i < len(reset_by_time) else 0)
 
-                # Advance simulation — ctx.set() only updates `next`; commit()
-                # (which copies next→curr) runs during step_design() after an await.
-                # Recording must happen AFTER the await so ctx.get() reads settled values.
-                if is_sequential:
+                # Vectors sample at the start of the period, before the active
+                # edge. Keep the original post-edge contract for other clients.
+                if not is_sequential:
+                    await ctx.delay(SETTLE_INTERVAL)
+                elif sample_phase == "pre_edge":
+                    await ctx.delay(CLOCK_PERIOD - CLOCK_PHASE + SETTLE_INTERVAL if i else SETTLE_INTERVAL)
+                else:
                     await ctx.tick()
                     check_hardware_faults(ctx, dut, i + 1)
-                else:
-                    await ctx.delay(SETTLE_INTERVAL)
 
-                # Record all signals after settle/clock edge
                 for name, sig in dut._sigs.items():
                     if name not in recordings:
                         recordings[name] = []
                     recordings[name].append(ctx.get(sig))
+
+                if is_sequential and sample_phase == "pre_edge":
+                    await ctx.tick()
+                    check_hardware_faults(ctx, dut, i + 1)
 
         sim.add_testbench(testbench)
         vcd_content = None
@@ -456,7 +464,7 @@ def _simulate_batch(data):
                 with sim.write_vcd(vcd_path, traces=list(dut._sigs.values())):
                     sim.run()
                 with open(vcd_path, encoding="utf-8") as vcd_file:
-                    vcd_content = annotate_vcd(vcd_file.read(), is_sequential, n_clocks)
+                    vcd_content = annotate_vcd(vcd_file.read(), is_sequential, n_clocks, sample_phase)
             finally:
                 os.unlink(vcd_path)
         else:
@@ -467,7 +475,7 @@ def _simulate_batch(data):
         return jsonify({
             "success": True,
             "traceFormatVersion": 1,
-            "samplePhase": "post_edge",
+            "samplePhase": sample_phase,
             "probeManifestVersion": 1,
             "probeManifest": probe_manifest,
             "probeValues": probe_values,

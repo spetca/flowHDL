@@ -50,6 +50,7 @@ type Props = {
     showResult:(id:string)=>void
     onOpenTab: (tab: TCenterTab) => void
     // Sim
+    edgeView: {showCaptured: boolean; setShowCaptured: (value: boolean) => void} | null
     beforeEdge: boolean
     simClock: number
     simSignals: TSimSignals | null
@@ -157,7 +158,7 @@ const ExplorerTab = ({
 
 const SimTab = (props: Pick<Props,
     "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
-    "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
+    "edgeView" | "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
     "isSimulating" | "tick" | "resetSim" | "setInput" |
     "runBatch" | "batchResult" | "isBatchRunning" | "onOpenTab" |
     "tests" | "setTests" | "runTest" | "vectorInputs" | "setVectorInputs" |
@@ -324,14 +325,20 @@ const SimTab = (props: Pick<Props,
                             simClock>=vectorLen ? "Holding last values" : (props.beforeEdge ? "Loaded " : "Next ")+(simClock+1)+" of "+vectorLen}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <button disabled={busy || vectorErrors} onClick={loadInputs} title="Apply the next sample without advancing the clock">Load inputs</button>
-                        <button className="primary" onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step 1 clock</button>
+                        <button className="primary" title="Show the next sample before the rising edge and advance one clock" onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step 1 clock</button>
                         <button onClick={handleReset} disabled={busy} title="Clear hardware state and restart at sample 1">Restart</button>
                         <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms">
                             {isBatchRunning ? "Running…" : "Run vector"}</button>
                         {!!plotIds.length && batchResult && <button onClick={plotSignals}>{selectedProbeIds.length ? "Plot probes" : "Plot outputs"}</button>}
                         {visibleBatchResult && <button onClick={()=>onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:visibleBatchResult})}>Waveform</button>}
                     </div>
+                    {props.edgeView && <div role="group" aria-label="Graph sampling" className="mt-2 flex items-center gap-1">
+                        Graph
+                        <button aria-pressed={!props.edgeView.showCaptured} disabled={busy} onClick={()=>props.edgeView?.setShowCaptured(false)}
+                            title="Current input with register values from the previous clock">Sample</button>
+                        <button aria-pressed={props.edgeView.showCaptured} disabled={busy} onClick={()=>props.edgeView?.setShowCaptured(true)}
+                            title="Inspect the same clock after the rising edge">After edge</button>
+                    </div>}
                 </div>
                 <div className="p-3 flex flex-col gap-3">
                     <VectorSets sets={props.vectorSets} setSets={props.setVectorSets} busy={busy} valid={hasVector && !vectorErrors}
@@ -381,14 +388,15 @@ const SimTab = (props: Pick<Props,
                     <button disabled={!hasVector || vectorErrors || busy} onClick={()=>addTest(true)}>Create Python testbench</button>
                     <details>
                         <summary className="cursor-pointer text-cyan">Input examples and units</summary>
-                        <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Load inputs previews the next sample before the rising edge. Step applies that sample and shows the values after the edge. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
+                        <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Load inputs previews the next sample before the rising edge. Step shows the new input with the previous register values, then advances the hardware once. After edge shows what the registers captured. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
                         <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,100,8). For complex inputs use 1+2j, 3-4j.</p>
                         <p className="mt-2">Signal values scale by the fractional bits. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
                     </details>
                     <details>
                         <summary className="cursor-pointer text-cyan">Clock controls and VCD</summary>
                         <div className="flex gap-2 flex-wrap items-center mt-2">
-                            <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
+                            <button disabled={busy || vectorErrors} onClick={loadInputs} title="Apply the next sample without advancing the clock">Load inputs</button>
+                        <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
                             <input type="number" min="1" max="1000" aria-label="Number of clocks to step" value={tickN} disabled={busy}
                                 onChange={e=>setTickN(e.target.value)} className="w-20 p-1 rounded bg-[var(--surface)] border border-border"/>
                             <button disabled={busy || vectorErrors || !Number.isInteger(+tickN) || +tickN<1 || +tickN>1000} onClick={()=>handleTick(+tickN)}>Step clocks</button>
@@ -519,6 +527,7 @@ const LeftPanel = (props: Props) => {
                         activeTab={props.activeTab}
                         projectPath={props.projectPath}
                         vectorsOpen={props.vectorsOpen} signalUnits={props.signalUnits} setSignalUnits={props.setSignalUnits}
+                        edgeView={props.edgeView}
                         beforeEdge={props.beforeEdge}
                         simClock={props.simClock}
                         simSignals={props.simSignals}

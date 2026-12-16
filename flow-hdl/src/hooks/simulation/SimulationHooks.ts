@@ -52,7 +52,7 @@ export type TBatchResult = {
     interpreted?: Record<string, number[]>;
     sequential?: boolean;
     traceFormatVersion?: number;
-    samplePhase?: "post_edge";
+    samplePhase?: TSimulationPhase;
     probeManifest?: TProbeManifestEntry[];
     probeValues?: Record<string, number[]>;
     vcd?: {format: "vcd"; content: string};
@@ -80,8 +80,10 @@ export const simulationHooks = (
     const [simActive, setSimActive] = useState(false);
     const [beforeEdge, setBeforeEdge] = useState(false);
     const [simClock, setSimClock] = useState(0);
-    const [simSignals, setSimSignals] = useState<TSimSignals | null>(null);
-    const [simInterpreted, setSimInterpreted] = useState<Record<string, number> | null>(null);
+    const [sample, setSample] = useState<TSimulationStep | null>(null);
+    const [captured, setCaptured] = useState<TSimulationStep | null>(null);
+    const [showCaptured, setShowCaptured] = useState(false);
+    const displayed = showCaptured && captured ? captured : sample;
     const [simHistory, setSimHistory] = useState<TSimulationStep[]>([]);
     const [simInputs, setSimInputs] = useState<Record<string, number>>({});
     const [simState, setSimState] = useState<TSimulationSessionState | null>(null);
@@ -172,31 +174,37 @@ export const simulationHooks = (
                 simStateRef.current = result.sessionState ?? null;
                 setSimState(result.sessionState ?? null);
                 setBeforeEdge(true);
-                setSimSignals(initial.signals);
-                setSimInterpreted(initial.interpreted ?? null);
+                setSample(initial);
+                setCaptured(null);
+                setShowCaptured(false);
                 setSimActive(true);
                 return {clocks: 0, signals: {}};
             }
 
-            const postEdgeSteps: TSimulationStep[] = result.steps.filter(
-                (step: TSimulationStep) => step.phase === "post_edge",
-            );
-            const postEdgeStep = postEdgeSteps[postEdgeSteps.length - 1];
-            if (!postEdgeStep) throw new Error("Simulation response contained no post-edge sample");
+            // All graph signals come from the same settled hardware snapshot.
+            // The backend advances state once, even when displaying the pre-edge sample.
+            const steps: TSimulationStep[] = result.steps;
+            const initial = steps.find(step => step.phase === "pre_edge");
+            const after = steps.filter(step => step.phase === "post_edge");
+            if (!initial || after.length !== clocks) throw new Error("Incomplete clock capture");
+            // For held inputs the previous post-edge state is also the next sample.
+            const samples = [initial, ...after.slice(0,-1)];
+            const postEdgeStep = after[after.length - 1];
             const newClock = currentClock + clocks;
             simClockRef.current = newClock;
             simStateRef.current = result.sessionState ?? null;
             setBeforeEdge(false);
             setSimClock(newClock);
-            setSimSignals(postEdgeStep.signals);
-            setSimInterpreted(postEdgeStep.interpreted ?? null);
+            setSample(samples[samples.length - 1]);
+            setCaptured(result.sequential ? postEdgeStep : null);
+            setShowCaptured(false);
             setSimState(result.sessionState ?? null);
 
-            // Accumulate post-edge steps into history, then build a rolling batchResult
+            // Accumulate input samples into history, then build a rolling batchResult
             // so the waveform tab stays live as the user ticks through.
             const newSteps = selectedProbeIds.length === 0
-                ? postEdgeSteps
-                : postEdgeSteps.map(step => ({
+                ? samples
+                : samples.map(step => ({
                     ...step,
                     signals: Object.fromEntries(responseManifest
                         .filter(entry => selectedProbeIds.includes(entry.id))
@@ -226,7 +234,7 @@ export const simulationHooks = (
                     interpreted: Object.keys(interp).length > 0 ? interp : undefined,
                     sequential: result.sequential ?? true,
                     traceFormatVersion: result.traceFormatVersion,
-                    samplePhase: "post_edge",
+                    samplePhase: "pre_edge",
                 };
                 setBatchResult(newBatchResult);
             }
@@ -246,8 +254,9 @@ export const simulationHooks = (
         setSimActive(false);
         setBeforeEdge(false);
         setSimClock(0);
-        setSimSignals(null);
-        setSimInterpreted(null);
+        setSample(null);
+        setCaptured(null);
+        setShowCaptured(false);
         simStateRef.current = null;
         setSimState(null);
         simHistoryRef.current = [];
@@ -342,6 +351,7 @@ export const simulationHooks = (
                 body: JSON.stringify({
                     module: moduleConfig,
                     inputs: remapped,
+                    samplePhase: "pre_edge",
                     vcd: options.vcd === true,
                     ...(selectedProbeIds.length > 0 ? {probes: selectedProbeIds} : {}),
                 }),
@@ -389,8 +399,9 @@ export const simulationHooks = (
         simActive,
         beforeEdge,
         simClock,
-        simSignals,
-        simInterpreted,
+        simSignals: displayed?.signals ?? null,
+        simInterpreted: displayed?.interpreted ?? null,
+        edgeView: captured ? {showCaptured, setShowCaptured} : null,
         simHistory,
         simInputs,
         inputSignals,

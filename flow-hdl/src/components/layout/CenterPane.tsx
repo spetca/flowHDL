@@ -59,16 +59,18 @@ function binaryPath(values: number[], ppt: number): string {
     return d;
 }
 
-function sequentialClockPath(clocks: number, ppt: number): string {
+function sequentialClockPath(clocks: number, ppt: number, preEdge: boolean): string {
     // Each batch sample = one full clock period (ctx.tick() advances one full period).
-    // Each interval starts at its captured rising edge.
+    // Sample intervals start low. Post-edge captures start on a rising edge.
     const HI = ROW_H * 0.18;
     const LO = ROW_H * 0.82;
     let d = `M 0 ${LO}`;
     for (let i = 0; i < clocks; i++) {
         const xMid = ((i + 0.5) * ppt).toFixed(1);
         const xEnd = ((i + 1) * ppt).toFixed(1);
-        d += ` V ${HI} H ${xMid} V ${LO} H ${xEnd}`;
+        d += preEdge
+            ? ` H ${xMid} V ${HI} H ${xEnd} V ${LO}`
+            : ` V ${HI} H ${xMid} V ${LO} H ${xEnd}`;
     }
     return d;
 }
@@ -267,7 +269,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                 <input type="search" aria-label="Filter waveform signals" placeholder="Find signal…" value={search}
                     onChange={event => setSearch(event.target.value)}
                     className="mr-auto rounded border border-border bg-black/30 px-2 py-1 text-xs text-gray-200" />
-                <span className="text-xs text-gray-400">{batchResult.samplePhase === "post_edge" ? "Post-edge samples" : "Captured samples"}</span>
+                <span className="text-xs text-gray-400">{!batchResult.sequential ? "Settled samples" : batchResult.samplePhase === "pre_edge" ? "Samples before rising edges" : "Post-edge samples"}</span>
                 <button aria-pressed={cursorPinned} onClick={() => { setCursorPinned(!cursorPinned); if (cursorTick === null && clocks > 0) setCursorTick(0); }}
                     title="Pin the cursor, then use Left/Right or Home/End. Escape releases it."
                     className="rounded border border-border px-2 py-1 text-xs text-cyan">{cursorPinned ? "Unpin cursor" : "Pin cursor"}</button>
@@ -300,13 +302,13 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                         <div className="flex sticky top-0 z-10 bg-[var(--canvas)] border-b border-border/50">
                             <div style={{ width: LABEL_W, minWidth: LABEL_W, height: TICK_H }}
                                 className="sticky left-0 z-20 bg-[var(--canvas)] border-r border-border/30 flex-shrink-0 flex items-end px-2 pb-1">
-                                <span className="text-[7px] font-mono text-gray-700">{batchResult.sequential ? "Clock" : "Sample"}</span>
+                                <span className="text-[7px] font-mono text-gray-700">{batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clock" : "Sample"}</span>
                             </div>
                             <svg width={totalW} height={TICK_H} className="flex-shrink-0 block">
                                 {ticks.map(t => (
                                     <g key={t} transform={`translate(${(t * ppt).toFixed(1)}, 0)`}>
                                         <line x1={0} y1={TICK_H - 6} x2={0} y2={TICK_H} stroke="var(--border)" strokeWidth={1} />
-                                        <text x={3} y={TICK_H - 8} fill="var(--muted)" fontSize={8} fontFamily="monospace">{t+(batchResult.sequential ? 1 : 0)}</text>
+                                        <text x={3} y={TICK_H - 8} fill="var(--muted)" fontSize={8} fontFamily="monospace">{t+(batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? 1 : 0)}</text>
                                     </g>
                                 ))}
                                 {curX !== null && (
@@ -323,7 +325,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                             </div>
                             <svg width={totalW} height={ROW_H} className="flex-shrink-0 block">
                                 {batchResult.sequential && (
-                                    <path d={sequentialClockPath(clocks, ppt)} fill="none" stroke="rgba(0,229,255,0.4)" strokeWidth={1.5} />
+                                    <path d={sequentialClockPath(clocks, ppt, batchResult.samplePhase === "pre_edge")} fill="none" stroke="rgba(0,229,255,0.4)" strokeWidth={1.5} />
                                 )}
                                 {curX !== null && <line x1={curX} y1={0} x2={curX} y2={ROW_H} stroke="rgba(0,229,255,0.4)" strokeWidth={1} />}
                             </svg>
@@ -399,12 +401,12 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                     <div className="flex-shrink-0 flex flex-col border-l border-border bg-panel overflow-hidden" style={{ width: CURSOR_W }}>
                         {/* Tick header */}
                         <div className="flex-shrink-0 flex items-center justify-center border-b border-border/50" style={{ height: TICK_H }}>
-                            <span className="text-[8px] font-mono text-cyan/70">{batchResult.sequential ? "Clk "+(cursorTick+1) : "S "+cursorTick}</span>
+                            <span className="text-[8px] font-mono text-cyan/70">{batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clk "+(cursorTick+1) : "S "+cursorTick}</span>
                         </div>
                         {/* Clock value */}
                         <div className="flex-shrink-0 flex items-center px-3 border-b border-border/25" style={{ height: ROW_H }}>
                             <span className="text-[9px] font-mono text-cyan/50">
-                                {batchResult.sequential ? "↑" : "—"}
+                                {batchResult.sequential ? (batchResult.samplePhase === "pre_edge" ? "0" : "↑") : "—"}
                             </span>
                         </div>
                         {/* Per-signal values — match orderedSignals for row alignment */}

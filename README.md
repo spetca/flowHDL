@@ -25,6 +25,19 @@ Run `npm run setup` to check the installation without launching the editor.
 Use `npm run setup -- --skip-install` to skip the system simulator prompt.
 Run `npm run verify` to build the app and check the DDS example against Icarus.
 
+## Stepping through vectors
+
+In Vectors, **Step 1 clock** shows the next input with the register values
+from the start of that sample. It advances the hardware once. For a delay
+of one clock initialized to zero, inputs `2, 4, -3` give outputs `0, 2, 4`.
+Combinational blocks respond to their current inputs in the same sample.
+
+**After edge** shows the values captured on that rising edge without
+advancing again. **Sample** returns to the start of the same step.
+Run vector and the stepped plots use the sample view. Python testbenches
+and RTL replay still read sequential outputs after the edge, so compare
+those outputs with **After edge**.
+
 ## Testbenches and RTL
 
 Open Results to run all tests or choose **Run all with co-simulation**.

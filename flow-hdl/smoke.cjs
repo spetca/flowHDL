@@ -94,6 +94,11 @@ async function run() {
         await until('settled inputs', position + " === 'Before edge " + edge + "'");
         await button('Step 1 clock');
         await until('one rising edge', position + " === 'Clock " + edge + "'");
+        const group = '[aria-label="Graph sampling"] button';
+        await until('sample selected', `document.querySelector('${group}[aria-pressed=true]')?.textContent === 'Sample'`);
+        await button('After edge', group);
+        await until('inspect captured state', `document.querySelector('${group}[aria-pressed=true]')?.textContent === 'After edge'`);
+        if (await evaluate(position) !== 'Clock ' + edge) throw Error('Inspecting the register advanced the clock');
     }
     await button('Restart', '.vector-panel button');
     await until('clock reset', position + " === 'Clock 0'");

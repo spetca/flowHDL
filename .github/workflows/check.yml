@@ -33,6 +33,14 @@ jobs:
           sudo apt-get install -y xvfb xauth iverilog
       - run: npm run setup -- --skip-install
       - run: python scripts/test_simulator_tools.py
+      - name: Check vector timing
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            flow-build/.venv/Scripts/python.exe scripts/test_vector_timing.py
+          else
+            flow-build/.venv/bin/python scripts/test_vector_timing.py
+          fi
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
       - name: Launch Electron, run DDS test and generate Verilog

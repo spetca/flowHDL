@@ -63,25 +63,20 @@ try {
         assert.ok(await evaluate("document.querySelector('.pipeline').getBoundingClientRect().bottom < innerHeight"));
         if (width === 320) {
             assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
-            assert.ok(await evaluate(`${frame}.src.endsWith('before-1.png')`));
+            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
         }
         if (width === 1440) {
             const inputs = [2,4,-3,6,1,0];
             let held = 0;
             for (const [i,x] of inputs.entries()) {
-                for (const before of [true,false]) {
-                    const file = (before ? 'before-' : 'clock-') + (i+1) + '.png';
-                    await until(`${frame}.src.endsWith('${file}') && ${frame}.naturalWidth > 0`);
-                    if (!before) held = x;
-                    assert.equal(await evaluate("document.querySelector('#edge-phase').textContent"),
-                        (before ? 'Before' : 'After') + ' edge ' + (i+1));
-                    assert.ok(await evaluate(`${frame}.alt.endsWith('Input ${x}, delay output ${held}, gain output ${2*held}.') && ${frame}.src === ${frame}.parentElement.href`));
-                }
+                await until(`${frame}.src.endsWith('clock-${i+1}.png') && ${frame}.naturalWidth > 0`);
+                assert.ok(await evaluate(`${frame}.alt.endsWith('Input ${x}, delay output ${held}, gain output ${2*held}.') && ${frame}.src === ${frame}.parentElement.href`));
+                held = x;
             }
-            await until(`${frame}.src.endsWith('before-1.png')`);
+            await until(`${frame}.src.endsWith('clock-1.png')`);
             await evaluate(`${toggle}.click()`);
             await new Promise(resolve=>setTimeout(resolve,1800));
-            assert.ok(await evaluate(`${frame}.src.endsWith('before-1.png')`));
+            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
             await evaluate(`${frame}.click()`);
             assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
             await evaluate("document.querySelector('dialog button').click()");

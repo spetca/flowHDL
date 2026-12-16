@@ -10,6 +10,7 @@ type Props = {
     onNew: (name: string, folderPath: string) => void
     onOpen: () => void
     examples: ExampleEntry[]
+    retryExamples?: () => void
     onExample: (index: number) => void
     onOpenRecent: (path: string) => Promise<void>
 }
@@ -18,7 +19,7 @@ type Step = 'home' | 'new'
 
 const VERILOG_ID = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
-const WelcomeScreen = ({ onNew, onOpen, examples, onExample, onOpenRecent }: Props) => {
+const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOpenRecent }: Props) => {
     const [step, setStep] = useState<Step>('home')
     const [projectName, setProjectName] = useState('my_project')
     const [folderPath, setFolderPath] = useState<string | null>(null)
@@ -190,7 +191,9 @@ const WelcomeScreen = ({ onNew, onOpen, examples, onExample, onOpenRecent }: Pro
                                     <span className="block text-xs leading-5 text-[var(--muted)]">{description}</span>
                                 </span>
                             </button>)}
-                        {!filtered.length && <p role="status">No matching examples</p>}
+                        {retryExamples ? <p role="alert">Couldn’t load examples. <button className="text-cyan underline" onClick={retryExamples}>Retry</button></p>
+                            : !examples.length ? <p role="status">Preparing example diagrams…</p>
+                            : !filtered.length && <p role="status">No matching examples</p>}
                     </> : <>
                         {projects.map(fp => <button key={fp} title={fp} onClick={async () => {
                             setError('')
