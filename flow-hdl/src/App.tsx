@@ -762,7 +762,11 @@ const App = () => {
                     {([{id: 'graph', label: 'Flowgraph', icon: Workflow}, {id:'vectors', label:'Vectors', icon:ListOrdered}, {id: 'testbench', label: 'Testbench', icon: FlaskConical},
                         {id: 'results', label: 'Results', icon: BarChart2}] as const).map(({id, label, icon: Icon}) =>
                         <button key={id} aria-current={(viewingVectors ? 'vectors' : workspace) === id ? 'page' : undefined} onClick={() => navigateWorkspace(id)}><Icon size={16} />{label}</button>)}
-                    <span className="workspace-hint">{viewingVectors ? "Step the current graph · No HDL export needed" : workspace === 'graph' ? 'Double-click to add a block · Drag between ports to wire' : workspace === 'testbench' ? 'Ctrl/Cmd + Enter to run · No HDL export needed' : 'Select a test to inspect its latest result'}</span>
+                    {(viewingVectors || workspace !== 'graph') && <span className="workspace-hint">
+                        {viewingVectors ? "Step the current graph · No HDL export needed"
+                            : workspace === 'testbench' ? 'Ctrl/Cmd + Enter to run · No HDL export needed'
+                            : 'Select a test to inspect its latest result'}
+                    </span>}
                 </nav>
                 {captureInspection && workspace === "graph" && <div role="status" className="flex flex-wrap items-center gap-3 border-b border-border bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]">
                     <span className="flex min-w-0 gap-1" title={captureInspection.source}>
