@@ -90,6 +90,9 @@ try {
         await evaluate("document.querySelector('#step').click()");
         assert.equal(await evaluate("[...document.querySelectorAll('.wire strong')].map(b=>b.textContent).join(' ')"),'-0.5+0.25j 0.25+0.5j 0.5+1j');
         await screenshot('timing'+width);
+        await evaluate("document.querySelector('#editor').scrollIntoView()");
+        assert.ok(await evaluate(`document.querySelector('#editor math annotation[encoding="application/x-tex"]')?.textContent.includes('y[n]')`));
+        await screenshot('quick-start'+width);
         assert.equal(await evaluate("document.querySelectorAll('[data-view]').length"),10);
         assert.ok(await evaluate(`(async()=>{
             for(const b of document.querySelectorAll('[data-view]')){

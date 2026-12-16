@@ -12,16 +12,16 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    hierarchy:'Select the oscillator and press `Ctrl+M` to open its flowgraph. Click `frequency_translator` above the circuit to return to the parent graph.',
-    graph:'The Flowgraph lets you design hierarchical digital circuits visually. Connect fundamental building blocks to make a circuit, then use that circuit as a module in a larger design. You can step through the graph one clock at a time to inspect signal values. Flow saves each graph as plain JSON in a `.flow` file, so AI agents can edit the design and you can review their changes in Git.',
-    vectors:'Click Step 1 clock to advance through the input vector. Sample shows the input with the previous register values. After edge shows what the registers captured on that same clock.',
-    testbench:'The Testbench tab lets you write and manage Python tests. Each key in `inputs` names a port on the graph. Here `x` carries a complex tone starting at 30°. The oscillator reads a −62.5 kHz shift from `tuning` and a 45° starting phase from `phase_offset`. Both settings are 32-bit words held constant for 256 clocks. The first sample in `run["y"]` should have a phase of 75°.',
-    results:'Choose Run all with co-simulation to run all six tests against the model and exported Verilog. Open a row to inspect the measured phase and frequency. Matched · Current means the comparison still applies to this design and test.',
-    plots:'Plot input and output samples together. Use Python to compare a signal with a reference or inspect its frequency spectrum.',
-    signals:'Search captured signals and pick a clock to inspect exact values. Show that clock on the graph without rerunning the test.',
-    waveforms:'Zoom in on the waveform and click a point on `y_re`. The red cursor marks the selected time. Read the hexadecimal signal values beside the signal names, then click another clock to compare.',
-    verilog:'Click Show HDL to open the generated Verilog beside the graph. Select the mixer to highlight its assignments, then click the oscillator instance in the code to locate it on the graph.',
-    synthesis:'Flow uses Yosys to estimate how much of a Xilinx 7-series FPGA your design will use. The report breaks down logic usage by LUTs and registers. It also shows memory and DSP counts.'
+    "graph": "In Flowgraph, you can model a DSP circuit at a high level by connecting fundamental building blocks to hierarchical modules like the NCO. Wire the complex input `x` to one side of the multiplier and the NCO output to the other. Connect the product to `y` and branch the NCO output to `lo` so we can check it on its own.\nFlow saves each graph as plain JSON in a `.flow` file, so AI agents can help you iterate on the design and debug it.",
+    "hierarchy": "The NCO is a hierarchical block. Inside it, a second flowgraph generates the tone we’ll use to shift the input. Select `nco` and press `Ctrl+M` to look inside. Follow `tuning` to the phase accumulator. At our settings, the phase moves back 22.5° each clock. The adder applies `phase_offset` before `phase_to_complex` converts the angle into a complex sample. Click `frequency_translator` to go back. Connect `tuning` and `phase_offset` to the matching NCO ports and tie `phase_reset` to zero.",
+    "vectors": "Let’s check the first sample before writing a test. In Vectors, enter `14189+8192j` for `x`. Set `tuning` to `4026531840` and `phase_offset` to `536870912`. These 32-bit values encode the frequency shift and starting phase. Click Step 1 clock. The NCO’s output register starts at zero. Select After edge to see the first tone sample on `lo`.",
+    "testbench": "Now drive the same ports for 256 clocks. In Testbench, open `translate.py`. The keys in `inputs` match the port names on the graph. We give `x` a new complex sample each clock and hold the NCO settings constant. Run the test to check the frequency and phase of `run[\"y\"]`.",
+    "results": "What happens if we start the oscillator at a different angle? In Results, choose Run all with co-simulation. The six tests include a negative phase and a full turn. Open `translate` to compare the measured first sample with our prediction of 75°. The RTL column tells you whether the exported Verilog matched the model.",
+    "plots": "Open Plots for `translate` and compare the two blue traces over the same stretch of time. The input completes a cycle every eight clocks. The output takes sixteen, just what we’d expect after halving the frequency.",
+    "signals": "Open Signals and move to clock 27. At this point `lo_im` is zero and `lo_re` is −32767, so the oscillator is pointing along the negative real axis. Choose Show on graph to see how that changes the sign of each component at the mixer output.",
+    "waveforms": "Back in Results, open the waveform for `translate`. Zoom in until you can read individual samples on `y_re`, the real part of the output. Click a sample to place the red cursor. The column beside the signal names shows the value of every signal at that instant.",
+    "verilog": "Return to Flowgraph and click Show HDL. Select `mixer` to find the lines of Verilog that multiply the complex samples. To go the other way, click the NCO instance in the code and watch Flow select the oscillator on the graph.",
+    "synthesis": "How much hardware does the translator use? Open Synthesis, choose the Xilinx 7-series target and click Run Synthesis. Yosys mapped this design to four DSP48 blocks. Compare that count with the four real multiplications in the mixer’s Verilog."
 };
 const tabs=[...document.querySelectorAll('[data-view]')];
 const walkthrough=$('#walkthrough');
@@ -52,11 +52,15 @@ function view(button){
         walkthrough.removeAttribute('src');
         walkthrough.load();
     }
-    $('.tests').replaceChildren(...features[key].split('`').map((part,i)=>{
-        if(i%2===0) return part;
-        const code=document.createElement('code');
-        code.textContent=part;
-        return code;
+    $('.tests').replaceChildren(...features[key].split('\n').map(text=>{
+        const paragraph=document.createElement('p');
+        paragraph.append(...text.split('`').map((part,i)=>{
+            if(i%2===0)return part;
+            const code=document.createElement('code');
+            code.textContent=part;
+            return code;
+        }));
+        return paragraph;
     }));
 }
 tabs.forEach(button=>button.onclick=()=>view(button));

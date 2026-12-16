@@ -53,7 +53,17 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
 @media(max-width:960px){.readings{display:grid;grid-template-columns:auto 1fr}.readings span{grid-column:1/-1;display:flex;justify-content:space-between}#clock{width:100%}}
 .example h3{font:400 14px/1.45 var(--mono);color:var(--accent);text-transform:uppercase;margin:0}
 .heading{margin-bottom:1em;gap:1em;flex-wrap:wrap}
-.tests{max-width:72ch;margin-bottom:1.6em}
+.translator-intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;margin:.25em 0 .75em}
+.translator-intro .lead{font-size:1.2em;margin-bottom:.5em}
+.translator-math{border-left:2px solid var(--signal);padding-left:7%}
+.translator-math math{font-size:clamp(22px,2vw,32px);margin:0 0 .55em}
+.tests{max-width:84ch;margin-bottom:1.4em}
+.tests p+p{margin-top:.65em}
+@media(max-width:850px){
+.translator-intro{grid-template-columns:1fr;gap:1em}
+.translator-math{padding-left:1em}
+.translator-math math{font-size:clamp(18px,5vw,24px)}
+}
 .gallery .tabs{gap:.6em 1.5em}
 .gallery .heading{align-items:flex-start;flex-direction:column}
 .tabs button{color:#333;padding:.4em 0}

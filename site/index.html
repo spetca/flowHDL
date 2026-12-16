@@ -39,7 +39,17 @@
 <div class="rule"></div>
 <section id="editor" class="gallery">
 <div class="heading"><h2>Flow Quick Start</h2>
-<div class="tabs" role="group" aria-label="Editor views">
+<div class="translator-intro">
+<div>
+<p class="lead">Let’s build a frequency translator block in Flow.</p>
+<p>We’ll start with a 125 kHz complex tone with a sample rate of <i>f</i><sub>s</sub> = 1 MHz. To shift it down to 62.5 kHz, we’ll multiply it by a second tone from a numerically controlled oscillator (NCO).</p>
+</div>
+<div class="translator-math">
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>y</mi><mo stretchy="false">[</mo><mi>n</mi><mo stretchy="false">]</mo><mo>=</mo><mi>x</mi><mo stretchy="false">[</mo><mi>n</mi><mo stretchy="false">]</mo><mtext> </mtext><msup><mi>e</mi><mrow><mi>j</mi><mrow><mo fence="true">(</mo><mn>2</mn><mi>π</mi><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>f</mi></mrow><msub><mi>f</mi><mi>s</mi></msub></mfrac><mi>n</mi><mo>+</mo><mi>ϕ</mi><mo fence="true">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">y[n] = x[n]\, e^{j\left(2\pi\frac{\Delta f}{f_s}n + \phi\right)}</annotation></semantics></math></span>
+<p>Set the NCO’s frequency shift Δf to −62.5 kHz and its starting phase φ to 45°. Our input starts at 30°, so the first output sample should land at 75°.</p>
+</div>
+</div>
+<div class="tabs" role="group" aria-label="Frequency translator walkthrough">
 <button data-view="graph" aria-pressed="true">Flowgraph</button>
 <button data-view="hierarchy" data-clip="media/hierarchy.mp4" aria-pressed="false">Hierarchy</button>
 <button data-view="vectors" data-clip="media/vectors.mp4" aria-pressed="false">Vectors</button>
@@ -51,7 +61,7 @@
 <button data-view="verilog" data-clip="media/verilog.mp4" aria-pressed="false" id="rtl">Verilog</button>
 <button data-view="synthesis" aria-pressed="false">Synthesis</button>
 </div></div>
-<p id="view-description" class="tests" aria-live="polite"></p>
+<div id="view-description" class="tests" aria-live="polite"></div>
 <pre id="testbench-example" hidden><code>import numpy as np
 
 fs = 1_000_000
