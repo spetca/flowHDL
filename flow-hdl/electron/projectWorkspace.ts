@@ -1,7 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {saveLatest} from './testResults.ts';
-import {saveScriptRunFiles} from './scriptRunFiles.ts';
 
 export async function createExampleProject(parent: string, name: string, content: string): Promise<string> {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,79}$/.test(name)) throw Error('Invalid project name');
@@ -12,7 +11,7 @@ export async function createExampleProject(parent: string, name: string, content
     const directory = await fs.mkdtemp(path.join(root, `${name}-`));
     const file = path.join(directory, `${name}.flow`);
     try {
-        await fs.mkdir(path.join(directory, 'generated'));
+        await fs.mkdir(path.join(directory, 'hdl'));
         await fs.writeFile(file, content, {encoding: 'utf8', flag: 'wx'});
     } catch (error) {throw Error(`Project creation incomplete at ${directory}: ${String(error)}`);}
     return file;
@@ -33,8 +32,5 @@ export async function saveProjectRun(projectFile: string, testId: string, files:
     const project = await fs.realpath(projectFile);
     if (!project.toLowerCase().endsWith('.flow') || !(await fs.stat(project)).isFile()) throw Error('Save a .flow project before automatic run storage');
     const sim = await childDirectory(path.dirname(project), 'sim');
-    const test = await childDirectory(sim, testId);
-    const runs = await childDirectory(test, 'runs');
-    if (files['manifest.json'] && JSON.parse(files['manifest.json']).meta) return saveLatest(sim,runs,testId,files);
-    return saveScriptRunFiles(runs, files);
+    return saveLatest(sim,testId,files);
 }

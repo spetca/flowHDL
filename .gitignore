@@ -89,6 +89,7 @@ __pycache__/
 !/flow-hdl/public/branding/DepartureMono-LICENSE.txt
 !/scripts/test_vector_timing.py
 !/scripts/test_line_coverage.mjs
+!/scripts/test_workspace.mjs
 !/scripts/check_parity.py
 !/scripts/check_examples.py
 !/scripts/primitive_cases.mjs

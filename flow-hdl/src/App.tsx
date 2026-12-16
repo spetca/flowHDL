@@ -214,7 +214,7 @@ const App = () => {
         const flowFile = `${projectDir}/${name}.flow`
         if (window.electronAPI) {
             await window.electronAPI.ensureDirectory(projectDir)
-            await window.electronAPI.ensureDirectory(`${projectDir}/generated`)
+            await window.electronAPI.ensureDirectory(`${projectDir}/hdl`)
             const initialData = createFlowProject(name, [], []);
             await window.electronAPI.writeFile(flowFile, JSON.stringify(initialData, null, 2))
             await pushRecentProject(flowFile)

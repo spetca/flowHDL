@@ -67,6 +67,16 @@ catalog from source, set `VITE_FLOW_ALL_EXAMPLES=1` in your environment and run
 
 ## Testbenches and RTL
 
+Edit Python tests in **Testbench**. The project’s `.flow` file holds the editable
+tests. After a run, Explorer shows the exact script that ran at
+`sim/<test>/<test>.py` beside its `results/` folder. A rerun replaces that
+pair. If you changed a saved artifact, Flow keeps the folder and writes the
+new result to a numbered sibling.
+
+Verilog exports go in `hdl/` along with the Amaranth source and the map
+from Verilog lines to graph blocks. Flow can still read older `generated/`
+exports and `runs/` folders.
+
 Open Results to run all tests or choose **Run all with co-simulation**.
 Flow runs tests in order and replays each capture with the selected simulator.
 The Model column shows the Python test outcome. The RTL column shows whether

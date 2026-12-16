@@ -1,3 +1,4 @@
+import {readSavedRun} from './savedRuns.ts';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import * as fs from 'node:fs/promises';
@@ -20,7 +21,7 @@ export async function projectGitHash(file:string) {
     } catch {return null;}
 }
 
-type Entry = TestMeta & {id:string;name:string;completedAt:string;folder:string;checksum:string};
+type Entry = TestMeta & {layout?:"results";id:string;name:string;completedAt:string;folder:string;checksum:string};
 const checksum = (files:Record<string,string>) => {
     const hash=createHash('sha256');
     for (const name of Object.keys(files).sort()) {
@@ -29,32 +30,28 @@ const checksum = (files:Record<string,string>) => {
     return hash.digest('hex');
 };
 
-// Only retire unmodified artifacts from a previous managed save. Legacy folders
-// and explicit exports never enter this index.
-async function retire(runs:string, previous:Entry) {
-    if (!/^run-[a-zA-Z0-9]{6}$/.test(previous.folder)) return;
-    const dir=path.join(runs,previous.folder);
-    if (!(await fs.lstat(dir)).isDirectory()) return;
-    const names=await fs.readdir(dir);
-    const manifestFile=path.join(dir,'manifest.json');
-    const stat=await fs.lstat(manifestFile);
-    if (!stat.isFile() || stat.size>65536) return;
-    const manifest=parseRunManifest(await fs.readFile(manifestFile,'utf8'));
-    if (!parseTestMeta(manifest.meta) || manifest.test?.id!==previous.id || names.length!==manifest.files.length+1 ||
-        manifest.files.some(name=>!names.includes(name))) return;
-    const hash=createHash('sha256');
-    for (const name of names.sort()) {
-        const file=path.join(dir,name);
-        const info=await fs.lstat(file);
-        if (!info.isFile() || info.size>128*1024*1024) return;
-        hash.update(name+'\0'+info.size+'\0').update(await fs.readFile(file));
-    }
-    if (hash.digest('hex')!==previous.checksum) return;
-    for (const name of names) await fs.unlink(path.join(dir,name));
-    await fs.rmdir(dir);
+// Replace only an intact pair of managed files and artifacts. An edited
+// snapshot, an extra file or a link makes the whole directory user-owned.
+async function managed(parent:string, entry:Entry) {
+    if (entry.layout!=='results' || !/^[a-zA-Z0-9_-]{1,80}$/.test(entry.folder)) return false;
+    const dir=path.join(parent,entry.folder);
+    const results=path.join(dir,'results');
+    try {
+        if (!(await fs.lstat(dir)).isDirectory() || !(await fs.lstat(results)).isDirectory()
+            || (await fs.readdir(dir)).length!==2) return false;
+        const files=await readSavedRun(results);
+        const manifest=parseRunManifest(files['manifest.json']);
+        return manifest.test?.id===entry.id && !manifest.files.includes('sim.py') && 'sim.py' in files
+            && (await fs.readdir(results)).length===manifest.files.length+1 && checksum(files)===entry.checksum;
+    } catch {return false;}
 }
 
-async function persist(sim:string,runs:string,id:string,files:Record<string,string>) {
+function folderName(name:string) {
+    const stem=name.replace(/\.py$/i,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,60) || 'test';
+    return /^(con|aux|prn|nul|com[1-9]|lpt[1-9])$/i.test(stem) ? '_'+stem : stem;
+}
+
+async function persist(sim:string,id:string,files:Record<string,string>) {
     const manifest=parseRunManifest(files['manifest.json']);
     const meta=parseTestMeta(manifest.meta);
     if (Buffer.byteLength(files['manifest.json'])>65536) throw Error('Run manifest exceeds 64 KiB');
@@ -72,9 +69,19 @@ async function persist(sim:string,runs:string,id:string,files:Record<string,stri
         tests=previous.tests;
     } catch (error) {if ((error as NodeJS.ErrnoException).code!=='ENOENT') throw error;}
     const previous=tests.find(t=>t.id===id);
-    const directory=await saveScriptRunFiles(runs,files);
+    const replace=previous && await managed(sim,previous) ? previous : undefined;
+    const source=files['sim.py'];
+    if (typeof source!=='string' || createHash('sha256').update(source).digest('hex')!==meta.scriptHash ||
+        !manifest.files.includes('sim.py') || manifest.files.length+1!==Object.keys(files).length ||
+        !manifest.files.every(name=>Object.hasOwn(files,name))) throw Error('Incomplete test snapshot');
+    const base=folderName(manifest.test.name);
+    const used=new Set((await fs.readdir(sim)).filter(name=>name!==replace?.folder).map(name=>name.toLowerCase()));
+    let folder=replace?.name===manifest.test.name ? replace.folder : base;
+    for (let n=2;used.has(folder.toLowerCase());n++) folder=base+'_'+n;
+    const directory=path.join(sim,folder);
+    const snapshot={...files,'manifest.json':JSON.stringify({...manifest,files:manifest.files.filter(f=>f!=='sim.py')})};
     const entry:Entry={...meta,id,name:manifest.test.name,completedAt:manifest.createdAt,
-        folder:path.basename(directory),checksum:checksum(files)};
+        layout:"results",folder,checksum:checksum(snapshot)};
     tests=[...tests.filter(t=>t.id!==id),entry].sort((a,b)=>a.name.localeCompare(b.name));
     const totals={pass:0,fail:0,error:0,durationMs:0};
     for (const test of tests) {
@@ -84,16 +91,45 @@ async function persist(sim:string,runs:string,id:string,files:Record<string,stri
     const temporary=target+'.'+randomUUID();
     const report=JSON.stringify({format:'flow-test-meta',formatVersion:1,totals,tests},null,2);
     if (Buffer.byteLength(report)>16*1024*1024) throw Error('Test summary exceeds 16 MiB');
-    await fs.writeFile(temporary,report,{flag:'wx'});
-    await fs.rename(temporary,target);
-    if (previous) await retire(runs,previous).catch(()=>{}); // Keep any file that could not be checked.
-    return directory;
+    const stage=await fs.mkdtemp(path.join(sim,'.flow-save-'));
+    const next=path.join(stage,'next');
+    const backup=path.join(stage,'backup');
+    try {
+        await fs.mkdir(next);
+        await fs.mkdir(backup);
+        const artifacts=await saveScriptRunFiles(next,snapshot);
+        await fs.rename(path.join(artifacts,'sim.py'),path.join(next,folder+'.py'));
+        await fs.rename(artifacts,path.join(next,'results'));
+        await fs.writeFile(temporary,report,{flag:'wx'});
+    } catch (error) {
+        await fs.rm(stage,{recursive:true}).catch(()=>{});
+        throw error;
+    }
+    let moved=false, installed=false;
+    try {
+        if (replace) {
+            await fs.rename(path.join(sim,replace.folder),path.join(backup,replace.folder));
+            moved=true;
+            if (!await managed(backup,replace)) throw Error('Test files changed during save');
+        }
+        await fs.rename(next,directory);
+        installed=true;
+        await fs.rename(temporary,target);
+    } catch (error) {
+        if (installed) await fs.rename(directory,next);
+        if (moved && replace) await fs.rename(path.join(backup,replace.folder),path.join(sim,replace.folder));
+        await fs.unlink(temporary).catch(()=>{});
+        await fs.rm(stage,{recursive:true}).catch(()=>{});
+        throw error;
+    }
+    await fs.rm(stage,{recursive:true}).catch(()=>{});
+    return path.join(directory,'results');
 }
 
 // A single writer prevents concurrent tests from dropping each other's report rows.
 let writer=Promise.resolve();
-export function saveLatest(sim:string,runs:string,id:string,files:Record<string,string>) {
-    const pending=writer.then(()=>persist(sim,runs,id,files));
+export function saveLatest(sim:string,id:string,files:Record<string,string>) {
+    const pending=writer.then(()=>persist(sim,id,files));
     writer=pending.then(()=>{},()=>{});
     return pending;
 }

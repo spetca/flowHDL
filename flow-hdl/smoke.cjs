@@ -72,6 +72,11 @@ async function run() {
         await until('suite replay',matches+'===6 && '+done);
         console.log('All six translator tests co-simulated');
         const summary=JSON.parse(readFileSync(join(folder,'sim/meta.json'),'utf8'));
+        for (const test of summary.tests) {
+            const entries=require('node:fs').readdirSync(join(folder,'sim',test.folder)).sort();
+            if (entries.join(',')!==[test.folder+'.py','results'].sort().join(',')) throw Error('Unexpected test folder '+entries);
+            readFileSync(join(folder,'sim',test.folder,'results','manifest.json'),'utf8');
+        }
         if(summary.tests.length!==6 || !summary.tests.every(t=>t.status==='pass' && t.cosim?.status==='match')) throw Error('Incorrect saved suite results');
         await button('Run all');
         await until('model rerun started','!('+done+')');

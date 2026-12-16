@@ -10,6 +10,7 @@ import {generatedDirectory} from "../../lib/ProjectPaths.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
 
 export type TFileMeta = {
+    exportDir?: string
     fileName: string
     fileContent: string
     trace?: Origin[]
@@ -62,7 +63,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
             setSelectedFile(files[0]);
             setIsDrawerOpen(true);
 
-            // Write to project's generated/ directory if we have a project path
+            // Write to project's hdl/ directory if we have a project path
             if (projectPath && window.electronAPI) {
                 const generatedDir = generatedDirectory(projectPath)
                 await window.electronAPI.ensureDirectory(generatedDir)
@@ -101,7 +102,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
     }, [isDrawerOpen]);
 
     // When projectPath is first established (e.g. user saves after generating from an example),
-    // flush any in-memory generated files to the new project's generated/ directory.
+    // flush any in-memory generated files to the new project's hdl/ directory.
     useEffect(() => {
         const pending = pendingUnsavedExport.current;
         pendingUnsavedExport.current = null;
@@ -125,7 +126,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
         let disposed = false;
         const verify = async () => {
             const matches = await Promise.all(files.map(async f => {
-                try { return await api.readFile(dir + '/' + f.fileName) === f.fileContent; }
+                try { return await api.readFile((f.exportDir ?? dir) + '/' + f.fileName) === f.fileContent; }
                 catch { return false; }
             }));
             if (!disposed && !matches.every(Boolean)) {
@@ -148,9 +149,13 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
         setSelectedFile(null);
         setGenerationError(null);
         if (!projPath || !window.electronAPI) return
-        const generatedDir = generatedDirectory(projPath)
+        let generatedDir = generatedDirectory(projPath)
         try {
-            const allNames = await window.electronAPI.listDirectory(generatedDir)
+            let allNames = await window.electronAPI.listDirectory(generatedDir)
+            if (!allNames.some(name=>name.endsWith('.v'))) {
+                generatedDir = generatedDirectory(projPath, true)
+                allNames = await window.electronAPI.listDirectory(generatedDir)
+            }
             // Skip hidden files (.DS_Store, etc.) — reading binary files as UTF-8 can
             // cause Promise.all to reject and silently swallow all generated files.
             const names = allNames.filter(n => !n.startsWith('.'))
@@ -158,6 +163,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
             // doesn't discard all the others.
             const results = await Promise.allSettled(
                 names.map(async (name): Promise<TFileMeta> => ({
+                    exportDir: generatedDir,
                     fileName: name,
                     fileContent: await window.electronAPI!.readFile(`${generatedDir}/${name}`),
                 }))
@@ -168,7 +174,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
             await restoreTrace(loaded);
             if (loaded.length > 0) setGeneratedFiles(loaded)
         } catch {
-            // generated/ doesn't exist yet — that's fine on first open
+            // hdl/ doesn't exist yet — that's fine on first open
         }
     }, [])
 

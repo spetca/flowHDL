@@ -57,7 +57,7 @@ function Directory({root, protectedPaths, onOpenTab, onOpenGraph}: DirectoryProp
             onOpenTab({
                 id: `file:${filePath}`, kind: "hdl", label: view === 'json' ? `${name} · JSON` : name,
                 file: {fileName: name, fileContent: content}, filePath,
-                readOnly: /\.flow$/i.test(name) || /\.ir\.json$/i.test(name),
+                readOnly: /^sim\/([^/]+)\/(?:\1\.py$|results\/)/i.test(relativePath) || /\.flow$/i.test(name) || /\.ir\.json$/i.test(name),
             });
             setError("");
         } catch (error) { setError(String(error)); }

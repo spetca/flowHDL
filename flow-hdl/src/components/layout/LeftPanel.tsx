@@ -23,7 +23,7 @@ function downloadFile(fileName: string, content: string) {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type LeftTab = "explorer" | "sim";
+
 
 type Props = {
     vectorSets:VectorSet[]
@@ -83,14 +83,6 @@ const SectionHeader = ({ label, children }: { label: string; children?: React.Re
         <span>{label}</span>
         {children}
     </div>
-);
-
-const TabBtn = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
-    <button onClick={onClick}
-        aria-pressed={active}
-        className="sidebar-tab flex-1 px-3 py-2 text-xs font-semibold transition-colors">
-        {children}
-    </button>
 );
 
 const statusDot = (s: TTest["status"]) => {
@@ -158,7 +150,7 @@ const ExplorerTab = ({
 
 const SimTab = (props: Pick<Props,
     "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
-    "edgeView" | "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
+    "workspace" | "edgeView" | "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
     "isSimulating" | "tick" | "resetSim" | "setInput" |
     "runBatch" | "batchResult" | "isBatchRunning" | "onOpenTab" |
     "tests" | "setTests" | "runTest" | "vectorInputs" | "setVectorInputs" |
@@ -286,7 +278,7 @@ const SimTab = (props: Pick<Props,
     return (
         <div className="dsp-sim-panel flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar"
             onKeyDown={stopKeys} onKeyUp={stopKeys}>
-            {!vectorsOpen && <>
+            {props.workspace === "testbench" && !vectorsOpen && <>
             <GroupHeader
                 label="Scripts"
                 open={testsOpen}
@@ -480,9 +472,9 @@ const SimTab = (props: Pick<Props,
 
 const LeftPanel = (props: Props) => {
     const { open, setOpen } = props;
-    const [selection, setSelection] = useState<{workspace: Props['workspace']; tab: LeftTab} | null>(null);
-    const tab = props.vectorsOpen ? 'sim' : selection?.workspace === props.workspace ? selection.tab : props.workspace === 'graph' ? 'explorer' : 'sim';
-    const setTab = (tab: LeftTab) => setSelection({workspace: props.workspace, tab});
+    const explorer = props.workspace === 'graph' && !props.vectorsOpen;
+    const heading = props.vectorsOpen ? 'Input vectors' : props.workspace === 'results' ? 'Results'
+        : explorer ? 'Explorer' : 'Testbench';
 
     return (
         <div aria-label="Project sidebar" className="workspace-sidebar flex-shrink-0 flex flex-col border-r border-border" style={{ display: open ? "flex" : "none", width: props.vectorsOpen ? 310 : 248, minWidth: 210, maxWidth: "45vw", resize: "horizontal", overflow: "auto" }}
@@ -490,9 +482,7 @@ const LeftPanel = (props: Props) => {
             {/* Tab bar + collapse */}
             <div className="flex items-center flex-shrink-0 border-b border-border">
                 <div className="flex flex-1">
-                    {props.vectorsOpen ? <span className="sidebar-section-heading flex-1">Input vectors</span> : props.workspace === "results" ? <span className="sidebar-section-heading flex-1">Results</span> : <>
-                    <TabBtn active={tab === "explorer"} onClick={() => setTab("explorer")}>Explorer</TabBtn>
-                    <TabBtn active={tab === "sim"} onClick={() => setTab("sim")}>Scripts</TabBtn></>}
+                    <span className="sidebar-section-heading flex-1">{heading}</span>
                 </div>
                 <button
                     onClick={() => setOpen(false)}
@@ -514,7 +504,7 @@ const LeftPanel = (props: Props) => {
                         <FlaskConical size={14}/><span className="truncate">{test.name}</span>
                     </button>)}
                 </>}
-                {props.workspace !== "results" && tab === "explorer" && (
+                {explorer && (
                     <ExplorerTab
                         protectedPaths={props.protectedPaths}
                         projectPath={props.projectPath}
@@ -526,8 +516,8 @@ const LeftPanel = (props: Props) => {
                         clearGraph={props.clearGraph}
                     />
                 )}
-                <div className="h-full" style={{display: props.workspace !== "results" && tab === "sim" ? "block" : "none"}}>
-                    <SimTab
+                <div className="h-full" style={{display: (props.vectorsOpen || props.workspace === "testbench") ? "block" : "none"}}>
+                    <SimTab workspace={props.workspace}
                         onRemoveTest={props.onRemoveTest}
                         activeTab={props.activeTab}
                         projectPath={props.projectPath}

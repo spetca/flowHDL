@@ -749,7 +749,7 @@ const CenterPane = ({
                                     open={openRtl} focus={focus?.file === tab.file ? focus.path : undefined} />
                             </div> : null;
                         const match = projectPath && tab.filePath && !tab.dirty && traceFiles.find(file =>
-                            tab.filePath?.replaceAll("\\", "/") === generatedDirectory(projectPath) + "/" + file.fileName &&
+                            tab.filePath?.replaceAll("\\", "/") === (file.exportDir ?? generatedDirectory(projectPath)) + "/" + file.fileName &&
                             file.fileContent === tab.file.fileContent);
                         const writable = Boolean(tab.filePath && tab.readOnly !== true && window.electronAPI);
                         return (
