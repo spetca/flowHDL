@@ -93,18 +93,22 @@ try {
         await evaluate("document.querySelector('#editor').scrollIntoView()");
         assert.ok(await evaluate(`document.querySelector('#editor math annotation[encoding="application/x-tex"]')?.textContent.includes('y[n]')`));
         await screenshot('quick-start'+width);
-        assert.equal(await evaluate("document.querySelectorAll('[data-view]').length"),10);
+        assert.equal(await evaluate("document.querySelector('#step-picker').length"),10);
         assert.ok(await evaluate(`(async()=>{
-            for(const b of document.querySelectorAll('[data-view]')){
-                b.click();
+            const picker=document.querySelector('#step-picker');
+            const back=document.querySelector('#previous-view'),next=document.querySelector('#next-view');
+            if(!back.disabled)return false;
+            for(const option of picker.options){
+                if(picker.value!==option.value)return false;
                 const img=document.querySelector('#shot img');
                 await img.decode();
-                const snippet=document.querySelector('#testbench-example');
-                if (!!snippet.offsetHeight !== (b.dataset.view==='testbench')) return false;
-                if (!img.src.endsWith(b.dataset.view+'.png') || b.ariaPressed!=='true' || !document.querySelector('.tests').textContent) return false;
+                if(document.querySelector('#testbench-example').hidden !== (picker.value!=='testbench'))return false;
+                if(!img.src.endsWith(picker.value+'.png') || !document.querySelector('.tests').textContent)return false;
+                next.click();
             }
-            document.querySelector('[data-view=graph]').click();
-            return true;
+            if(!next.disabled)return false;
+            for(let i=1;i<picker.length;i++)back.click();
+            return picker.value==='graph';
         })()`));
         assert.ok(await evaluate("document.querySelector('.actions a:last-child').click();document.querySelector('#demo').open",true));
         await until("document.querySelector('#demo video').currentTime>0");
@@ -112,7 +116,7 @@ try {
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
         for(const key of ['hierarchy','vectors','results','waveforms','verilog']){
-            await evaluate(`document.querySelector('[data-view="${key}"]').click()`);
+            await evaluate(`document.querySelector('#step-picker').value='${key}';document.querySelector('#step-picker').dispatchEvent(new Event('change'))`);
             await until(`document.querySelector('#walkthrough').readyState>=2`);
             assert.ok(await evaluate(`(()=>{
                 const v=document.querySelector('#walkthrough');
@@ -123,7 +127,7 @@ try {
             else await until("document.querySelector('#walkthrough').currentTime>0");
         }
         await screenshot('tour'+width);
-        await evaluate("document.querySelector('[data-view=graph]').click()");
+        await evaluate("document.querySelector('#step-picker').value='graph';document.querySelector('#step-picker').dispatchEvent(new Event('change'))");
         assert.ok(await evaluate("document.querySelector('#walkthrough').paused && !document.querySelector('#shot').hidden"));
         await evaluate("document.querySelector('#shot').click()");
         assert.equal(await evaluate("document.querySelector('dialog').open"),true);

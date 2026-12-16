@@ -53,19 +53,29 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
 @media(max-width:960px){.readings{display:grid;grid-template-columns:auto 1fr}.readings span{grid-column:1/-1;display:flex;justify-content:space-between}#clock{width:100%}}
 .example h3{font:400 14px/1.45 var(--mono);color:var(--accent);text-transform:uppercase;margin:0}
 .heading{margin-bottom:1em;gap:1em;flex-wrap:wrap}
-.translator-intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;margin:.25em 0 .75em}
-.translator-intro .lead{font-size:1.2em;margin-bottom:.5em}
-.translator-math{border-left:2px solid var(--signal);padding-left:7%}
-.translator-math math{font-size:clamp(22px,2vw,32px);margin:0 0 .55em}
-.tests{max-width:84ch;margin-bottom:1.4em}
-.tests p+p{margin-top:.65em}
-@media(max-width:850px){
-.translator-intro{grid-template-columns:1fr;gap:1em}
-.translator-math{padding-left:1em}
-.translator-math math{font-size:clamp(18px,5vw,24px)}
+.gallery .lead{margin:.35em 0 1.6em;text-wrap:balance}
+.lesson{display:grid;grid-template-columns:minmax(290px,29%) minmax(0,1fr);column-gap:4%;grid-template-rows:auto 1fr;align-items:start}
+.lesson figure{grid-column:2;grid-row:1/3}
+.step-nav{display:flex;align-items:center;border-bottom:1px solid #cccac6;gap:.3em;font:15px var(--mono)}
+.step-nav select{min-width:0;flex:1;text-align:left;padding:.7em 0;cursor:pointer}
+.step-nav button{width:40px;height:44px;font:22px system-ui;color:var(--ink)}
+.step-nav button:hover{color:var(--accent);text-decoration:none}
+.lesson-copy{font-size:clamp(16px,1.18vw,19px);margin-top:1.2em}
+.tests p+p{margin-top:1em}
+.port-key{display:grid;grid-template-columns:max-content 1fr;gap:.4em 1.15em;align-items:baseline;margin:1.3em 0 0;font-size:.95em}
+.port-key dd{margin:0}
+.port-key code,.port-key i,.parameter{color:var(--accent)}
+.port-key code{font: .89em var(--mono)}
+.translator-math p{color:var(--graphite);font-size:.94em;margin-top:1.5em}
+.translator-math math{font-size:clamp(21px,1.7vw,27px);margin:1em 0 0}
+@media(max-width:920px){
+.lesson{display:flex;flex-direction:column;gap:1em}
+.step-nav,.lesson figure{width:100%}
+.lesson-copy{margin:0}
+.lesson figure{order:-1}
+.step-nav{order:-2}
+.gallery .lead{margin-bottom:.75em}
 }
-.gallery .tabs{gap:.6em 1.5em}
-.gallery .heading{align-items:flex-start;flex-direction:column}
 .tabs button{color:#333;padding:.4em 0}
 .tabs button[aria-pressed=true]{color:var(--accent);box-shadow:0 2px var(--accent)}
 .start{display:grid;grid-template-columns:36fr 58fr;gap:6%}

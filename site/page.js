@@ -12,18 +12,19 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    "graph": "In Flowgraph, you can model a DSP circuit at a high level by connecting fundamental building blocks to hierarchical modules like the NCO. Wire the complex input `x` to one side of the multiplier and the NCO output to the other. Connect the product to `y` and branch the NCO output to `lo` so we can check it on its own.\nFlow saves each graph as plain JSON in a `.flow` file, so AI agents can help you iterate on the design and debug it.",
-    "hierarchy": "The NCO is a hierarchical block. Inside it, a second flowgraph generates the tone we’ll use to shift the input. Select `nco` and press `Ctrl+M` to look inside. Follow `tuning` to the phase accumulator. At our settings, the phase moves back 22.5° each clock. The adder applies `phase_offset` before `phase_to_complex` converts the angle into a complex sample. Click `frequency_translator` to go back. Connect `tuning` and `phase_offset` to the matching NCO ports and tie `phase_reset` to zero.",
-    "vectors": "Let’s check the first sample before writing a test. In Vectors, enter `14189+8192j` for `x`. Set `tuning` to `4026531840` and `phase_offset` to `536870912`. These 32-bit values encode the frequency shift and starting phase. Click Step 1 clock. The NCO’s output register starts at zero. Select After edge to see the first tone sample on `lo`.",
-    "testbench": "Now drive the same ports for 256 clocks. In Testbench, open `translate.py`. The keys in `inputs` match the port names on the graph. We give `x` a new complex sample each clock and hold the NCO settings constant. Run the test to check the frequency and phase of `run[\"y\"]`.",
-    "results": "What happens if we start the oscillator at a different angle? In Results, choose Run all with co-simulation. The six tests include a negative phase and a full turn. Open `translate` to compare the measured first sample with our prediction of 75°. The RTL column tells you whether the exported Verilog matched the model.",
-    "plots": "Open Plots for `translate` and compare the two blue traces over the same stretch of time. The input completes a cycle every eight clocks. The output takes sixteen, just what we’d expect after halving the frequency.",
-    "signals": "Open Signals and move to clock 27. At this point `lo_im` is zero and `lo_re` is −32767, so the oscillator is pointing along the negative real axis. Choose Show on graph to see how that changes the sign of each component at the mixer output.",
-    "waveforms": "Back in Results, open the waveform for `translate`. Zoom in until you can read individual samples on `y_re`, the real part of the output. Click a sample to place the red cursor. The column beside the signal names shows the value of every signal at that instant.",
-    "verilog": "Return to Flowgraph and click Show HDL. Select `mixer` to find the lines of Verilog that multiply the complex samples. To go the other way, click the NCO instance in the code and watch Flow select the oscillator on the graph.",
-    "synthesis": "How much hardware does the translator use? Open Synthesis, choose the Xilinx 7-series target and click Run Synthesis. Yosys mapped this design to four DSP48 blocks. Compare that count with the four real multiplications in the mixer’s Verilog."
+    "graph": "Connect the input `x` and the numerically controlled oscillator (NCO) to a complex multiplier. Wire the result to `y`.",
+    "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
+    "vectors": "Enter samples for `x`. Click Step 1 clock to see the values on each wire.",
+    "testbench": "In Python, map each input port to its samples. Read the output from `run[\"y\"]`.",
+    "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
+    "plots": "Open Plots to compare the input tone with the shifted output.",
+    "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
+    "waveforms": "Click a point on the waveform to read every signal at that instant.",
+    "verilog": "Click Show HDL. Select `mixer` to highlight its Verilog, or click the code to find its block.",
+    "synthesis": "Click Run Synthesis to see which FPGA resources the circuit uses."
 };
-const tabs=[...document.querySelectorAll('[data-view]')];
+const picker=$('#step-picker');
+const back=$('#previous-view'), next=$('#next-view');
 const walkthrough=$('#walkthrough');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)walkthrough.pause()});
@@ -32,14 +33,16 @@ walkthrough.onerror=()=>{
     walkthrough.hidden=true;
     $('#shot').hidden=false;
 };
-function view(button){
-    const key=button.dataset.view;
+function view(key){
+    picker.value=key;
+    back.disabled=picker.selectedIndex===0;
+    next.disabled=picker.selectedIndex===picker.length-1;
+    $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
-    tabs.forEach(b=>b.setAttribute('aria-pressed',b===button));
     const image=$('#shot img');
     image.src=$('#shot').href='media/'+key+'.png';
     image.alt=descriptions[key];
-    const clip=button.dataset.clip;
+    const clip=picker.selectedOptions[0].dataset.clip;
     walkthrough.pause();
     walkthrough.hidden=!clip;
     $('#shot').hidden=!!clip;
@@ -63,9 +66,11 @@ function view(button){
         return paragraph;
     }));
 }
-tabs.forEach(button=>button.onclick=()=>view(button));
-view(tabs[0]);
-$('#show-results').onclick=()=>view($('[data-view="results"]'));
+picker.onchange=()=>view(picker.value);
+back.onclick=()=>view(picker.options[picker.selectedIndex-1].value);
+next.onclick=()=>view(picker.options[picker.selectedIndex+1].value);
+view(picker.value);
+$('#show-results').onclick=()=>view('results');
 const player=$('#demo');
 $('a[href="#demo"]').onclick=event=>{
     event.preventDefault();
