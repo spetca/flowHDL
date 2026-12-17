@@ -8,10 +8,17 @@ const artifacts = await mkdtemp(join(tmpdir(), "flow-gui-smoke-"));
 const chrome = spawn(process.env.FLOW_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", [
     "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
     `--user-data-dir=${join(artifacts, "profile")}`, "about:blank",
-], {stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"]});
+], {stdio: ["ignore", "ignore", process.env.GITHUB_ACTIONS ? "inherit" : "ignore", "pipe", "pipe"]});
 let sequence = 0, buffer = "";
 const pending = new Map();
 const errors = [];
+chrome.once("exit", (code, signal) => {
+    for (const {reject, timer} of pending.values()) {
+        clearTimeout(timer);
+        reject(Error("Chrome exited before responding: " + (signal ?? code)));
+    }
+    pending.clear();
+});
 chrome.stdio[4].on("data", chunk => {
     buffer += chunk;
     while (buffer.includes("\0")) {
@@ -26,7 +33,7 @@ chrome.stdio[4].on("data", chunk => {
 });
 const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
     const id = ++sequence;
-    const timer = setTimeout(() => { pending.delete(id); reject(Error(`Timeout: ${method}`)); }, 15000);
+    const timer = setTimeout(() => { pending.delete(id); reject(Error(`Timeout: ${method}`)); }, method === "Target.createTarget" ? 60000 : 15000);
     pending.set(id, {resolve, reject, timer});
     chrome.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + "\0");
 });
