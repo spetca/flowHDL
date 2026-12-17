@@ -46,23 +46,6 @@ Run `npm run setup` to check the installation without launching the editor.
 Use `npm run setup -- --skip-install` to skip the system simulator prompt.
 Run `npm run verify` to build the app and check the frequency translator example against Icarus.
 
-### Opening an unsigned DMG on macOS
-
-The source ZIP contains code. The current GitHub workflow does not produce
-a DMG. If you received a separate Mac disk image, verify its source and
-compare its SHA-256 checksum with a trusted release checksum before opening it.
-
-1. Open the DMG in Finder. Drag the Flow app to **Applications** and eject the disk image.
-2. Open Flow from **Applications**. If macOS cannot verify the developer,
-   dismiss the alert.
-3. If you trust the build, open **System Settings → Privacy & Security**.
-   Scroll down to **Security** and choose **Open Anyway** for Flow.
-   Confirm the prompt and authenticate if asked.
-
-If macOS says the app is damaged or will harm your computer, stop and get
-a fresh copy from a trusted source. Leave Gatekeeper enabled. See
-[Apple’s guide to opening apps on Mac](https://support.apple.com/en-us/102445).
-
 ## Flow Quick Start
 
 Open **Examples → frequency_translator**. Choose **Save copy** to keep
