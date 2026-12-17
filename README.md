@@ -15,7 +15,7 @@ cycle by cycle.
 In short, Flow is an open-source alternative to MATLAB®, Simulink®, and
 HDL Coder™ for graph-based HDL design. Flow is independent of MathWorks.
 
-[Get started](#getting-started) · [Quick start](#flow-quick-start) · [Examples](EXAMPLES.md) · [GitHub Actions](#continuous-integration)
+[Get started](#getting-started) · [Quick start](#flow-quick-start) · [Examples](EXAMPLES.md)
 
 ![Flow showing live values on the wires of a frequency translator](site/media/vectors.png)
 
@@ -235,60 +235,3 @@ The [supplemental notices](third_party/notices/manifest.json) identify their ups
 Review the licenses and source availability of the components in any build before distributing it.
 
 External code contributions are currently closed.
-
-## Website
-
-Open `site/index.html` or serve the static files in `site/`. The app lives in
-`flow-hdl/` and starts the Python backend in `flow-build/`. The site and editor
-use the block definitions in `schemas/`. Run `node --experimental-strip-types scripts/site-library.mjs`
-after changing the library. The site uses [Departure Mono](site/media/DepartureMono-LICENSE.txt)
-under the SIL Open Font License.
-
-## Continuous integration
-
-[Flow checks](.github/workflows/check.yml) runs on pushes and pull requests
-when GitHub Actions is enabled. To start it manually, choose **Actions → Flow checks → Run workflow**.
-
-| Hosted runner | Architecture | Checks |
-| --- | --- | --- |
-| `macos-15` | Apple silicon | Desktop |
-| `macos-15-intel` | Intel x64 | Desktop |
-| `windows-2025` | x64 | Desktop |
-| `ubuntu-22.04` | x64 | Desktop plus Icarus RTL replay and example regressions |
-| `ubuntu-24.04` | x64 | Website and block catalog |
-
-Each desktop job builds Flow from source and launches Electron. It runs the
-frequency translator for 256 clocks and checks that the generated Verilog
-links back to the graph. Only the Linux job runs RTL co-simulation in CI.
-These jobs do not build or test installers or a bundled Python runtime.
-
-To repeat the Linux regression checks locally after setup and build, run
-
-```sh
-node scripts/check_layouts.mjs
-flow-build/.venv/bin/python scripts/check_parity.py out/captures
-npm run smoke --prefix flow-hdl -- --wires "$PWD/out/captures"
-flow-build/.venv/bin/python scripts/check_examples.py
-```
-
-The layout check detects overlapping blocks and routes through blocks, including
-inside nested modules. Large examples open near the input circuitry. Use
-**Overview** to see the entire graph or **Show inputs** to return to its ports.
-
-The parity check compares eight single steps with continuous Amaranth runs on
-each default primitive graph and bundled module. It checks exported Verilog
-outputs before and after each rising edge. Electron opens each graph and
-compares its raw output wire labels with the first three RTL samples.
-The final check runs the full source collection of Python tests, including the downloadable
-frequency translator, and replays their recorded inputs against the RTL.
-Each testbench defines its own expected behavior. A matching replay alone
-cannot establish that the design meets its specification.
-
-After building, run `npm run smoke --prefix flow-hdl` to repeat the desktop check.
-Append `-- --rtl` to include the optional Icarus replay. On headless Linux use
-`xvfb-run -a` before the npm command. These checks use a source checkout and local
-Python environment. Installer and bundled runtime qualification are separate.
-
-The website job checks the block catalog and exercises the site in headless Chrome
-at six screen widths. Set `FLOW_CHROME` to the Chrome executable and run
-`node scripts/site-smoke.mjs` to repeat it locally.
