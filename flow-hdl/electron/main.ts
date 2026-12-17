@@ -41,14 +41,17 @@ function findFreePort(): Promise<number> {
 
 async function waitForBackend(port: number, timeoutMs = 30_000): Promise<void> {
     const deadline = Date.now() + timeoutMs
+    let lastError = ''
     while (Date.now() < deadline) {
+        if (!flowBuildProcess) throw new Error('flow-build exited before it became ready')
         try {
-            const res = await fetch(`http://127.0.0.1:${port}/health`)
+            const res = await fetch(`http://127.0.0.1:${port}/health/`, {signal: AbortSignal.timeout(2000)})
             if (res.ok) return
-        } catch {}
+            lastError = 'HTTP ' + res.status
+        } catch (error) { lastError = String(error) }
         await new Promise(r => setTimeout(r, 500))
     }
-    throw new Error(`flow-build did not respond on port ${port} within ${timeoutMs / 1000}s`)
+    throw new Error(`flow-build did not respond on port ${port} within ${timeoutMs / 1000}s (${lastError})`)
 }
 
 function appendLog(line: string) {
@@ -91,9 +94,10 @@ async function startFlowBuild(): Promise<number> {
     })
 
     try {
-        await waitForBackend(port)
+        await waitForBackend(port, process.env.GITHUB_ACTIONS ? 90_000 : 30_000)
         appendLog(`[main] flow-build ready on port ${port}`)
     } catch (err: any) {
+        if (process.env.GITHUB_ACTIONS) console.error(backendLog.slice(-25).join('\n'))
         flowBuildProcess?.kill('SIGTERM');
         throw err;
     }
