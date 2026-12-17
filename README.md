@@ -1,10 +1,31 @@
 # FlowHDL
 
-Design digital circuits on a graph, test them in Python and generate Verilog.
+Flow is an open-source graphical HDL design and verification environment.
 
-## Run from source
+Build a circuit from primitives such as adders and registers, or use your own
+modules. Write your testbenches in pure Python and see every result in one
+place. If a test fails, step through its recorded signals clock by clock and
+watch the values change on the graph.
 
-Install [Node.js 24](https://nodejs.org/) and run this command in the repository root.
+Flow compiles each graph to an [Amaranth](https://amaranth-lang.org/) model
+and generates synthesizable Verilog. During co-simulation,
+[cocotb](https://www.cocotb.org/) checks the Verilog against the model
+cycle by cycle.
+
+In short, Flow is an open-source alternative to MATLAB®, Simulink®, and
+HDL Coder™ for graph-based HDL design. Flow is independent of MathWorks.
+
+[Get started](#getting-started) · [Quick start](#flow-quick-start) · [Examples](EXAMPLES.md) · [GitHub Actions](#continuous-integration)
+
+![Flow showing live values on the wires of a frequency translator](site/media/vectors.png)
+
+## Getting started
+
+### Run from source on macOS, Windows or Linux
+
+Download the source ZIP and extract it, or clone the repository. Install
+[Node.js 24](https://nodejs.org/). Open a terminal in the folder that contains
+this README and run
 
 ```sh
 npm start
@@ -13,7 +34,7 @@ npm start
 The first launch installs the editor dependencies and creates a Python 3.11
 environment in `flow-build/.venv`. It includes cocotb. If neither Python 3.11
 nor uv is available, setup downloads a checksum-verified copy of uv to install
-Python. Leave the terminal open while you work. Run only trusted testbenches.
+Python. Leave the terminal open while you work. Python testbenches run with your account permissions. Only run code you trust.
 
 Flow detects Icarus Verilog, Verilator and QuestaSim. If none are found, setup
 offers to install Icarus through Homebrew, WinGet, apt or dnf. Review the command
@@ -25,7 +46,52 @@ Run `npm run setup` to check the installation without launching the editor.
 Use `npm run setup -- --skip-install` to skip the system simulator prompt.
 Run `npm run verify` to build the app and check the frequency translator example against Icarus.
 
-## Stepping through vectors
+### Opening an unsigned DMG on macOS
+
+The source ZIP contains code. The current GitHub workflow does not produce
+a DMG. If you received a separate Mac disk image, verify its source and
+compare its SHA-256 checksum with a trusted release checksum before opening it.
+
+1. Open the DMG in Finder. Drag the Flow app to **Applications** and eject the disk image.
+2. Open Flow from **Applications**. If macOS cannot verify the developer,
+   dismiss the alert.
+3. If you trust the build, open **System Settings → Privacy & Security**.
+   Scroll down to **Security** and choose **Open Anyway** for Flow.
+   Confirm the prompt and authenticate if asked.
+
+If macOS says the app is damaged or will harm your computer, stop and get
+a fresh copy from a trusted source. Leave Gatekeeper enabled. See
+[Apple’s guide to opening apps on Mac](https://support.apple.com/en-us/102445).
+
+## Flow Quick Start
+
+Open **Examples → frequency_translator**. Choose **Save copy** to keep
+your changes. We’ll use this circuit to shift the frequency of a complex signal.
+
+### Follow the flowgraph
+
+![Input x and the NCO feed the mixer, which drives output y](site/media/graph.png)
+
+The `nco` block contains its own flowgraph. Open it to see how the oscillator
+works. Back in the top-level graph, the mixer multiplies `x` by the oscillator
+output. The product goes to `y`. The `lo` port lets you check the oscillator alone.
+
+$$
+y[n] = x[n] e^{j(2\pi \frac{\Delta f}{f_s} n + \phi)}
+$$
+
+The `tuning` word sets the frequency shift $\Delta f$ relative to the sample
+rate $f_s$. The `phase_offset` word sets the starting phase $\phi$.
+
+### Try a few inputs
+
+Open **Vectors** to try a short sequence without writing a testbench.
+Enter samples for `x` and set the oscillator inputs. Click **Step 1 clock**
+to see the values on the wires.
+
+<details>
+<summary>Which clock do the values represent?</summary>
+
 
 In Vectors, **Step 1 clock** shows the next input with the register values
 from the start of that sample. It advances the hardware once. For a delay
@@ -36,6 +102,50 @@ To compare a step with Python or RTL, expand **Clock controls and VCD**.
 Select **Inspect registered values** to see what the registers captured on
 that rising edge. This keeps the clock unchanged. The next step returns to
 the usual sample view. Run vector and stepped plots always use the sample view.
+
+</details>
+
+### Run a Python testbench
+
+Open **Testbench → translate**. Each key in `inputs` names a port on the
+graph. Flow drives one sample per clock. The two `np.full` calls hold the
+oscillator settings constant while `x` changes.
+
+```python
+inputs = {
+    "x": x_raw,
+    "tuning": np.full(count, tuning_word),
+    "phase_offset": np.full(count, phase_word),
+}
+run = sim.simulate(inputs, units="raw")
+y = run["y"]
+```
+
+Click **Run**. In **Results**, expand the test and open **Plots** to compare
+the input tone with the shifted output.
+
+![Input and output of the frequency translator](site/media/plots.png)
+
+### Inspect a clock on the graph
+
+Open **Results → Signals** and enter a clock number. Choose **Show on graph**.
+Use **Previous** and **Next** to move one clock at a time, or drag the timeline.
+This works when the test recorded a capture and the current graph still matches it.
+
+Open the VCD in the same row to inspect several signals at once.
+The integrated waveform viewer requires [Surfer](#optional-tools).
+
+### Check the Verilog
+
+Click **Show HDL** and select `mixer` to highlight its Verilog. Click a linked
+line of code to find the corresponding block.
+
+![Flowgraph and generated Verilog side by side](site/media/verilog.png)
+
+In **Results**, choose a simulator and click **Run all with co-simulation**.
+Flow replays the captured inputs and resets against the exported Verilog.
+The **RTL** column shows whether each test matched the model. Open
+**Simulator output** to see the live log.
 
 ## Starter projects
 
@@ -131,6 +241,9 @@ export VCD recordings for an external viewer.
 
 ## License
 
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.
+HDL Coder is a trademark of The MathWorks, Inc.
+
 FlowHDL's project-owned source is licensed under [MPL-2.0](LICENSE).
 See [NOTICE](NOTICE) for the scope of this license and generated HDL.
 Dependencies retain their own terms. Surfer is licensed under
@@ -150,11 +263,21 @@ under the SIL Open Font License.
 
 ## Continuous integration
 
-GitHub Actions runs on pushes and pull requests. You can also select **Flow checks**
-in Actions and choose **Run workflow**. The desktop jobs launch the compiled editor
-on Windows, Linux and both Intel and Apple silicon Macs. They run the frequency translator testbench
-for 256 clocks and open the generated Verilog beside the graph. The Linux job
-also checks both outputs with Icarus Verilog and cocotb.
+[Flow checks](.github/workflows/check.yml) runs on pushes and pull requests
+when GitHub Actions is enabled. To start it manually, choose **Actions → Flow checks → Run workflow**.
+
+| Hosted runner | Architecture | Checks |
+| --- | --- | --- |
+| `macos-15` | Apple silicon | Desktop |
+| `macos-15-intel` | Intel x64 | Desktop |
+| `windows-2025` | x64 | Desktop |
+| `ubuntu-22.04` | x64 | Desktop plus Icarus RTL replay and example regressions |
+| `ubuntu-24.04` | x64 | Website and block catalog |
+
+Each desktop job builds Flow from source and launches Electron. It runs the
+frequency translator for 256 clocks and checks that the generated Verilog
+links back to the graph. Only the Linux job runs RTL co-simulation in CI.
+These jobs do not build or test installers or a bundled Python runtime.
 
 To repeat the Linux regression checks locally after setup and build, run
 
@@ -184,5 +307,5 @@ Append `-- --rtl` to include the optional Icarus replay. On headless Linux use
 Python environment. Installer and bundled runtime qualification are separate.
 
 The website job checks the block catalog and exercises the site in headless Chrome
-at four screen widths. Set `FLOW_CHROME` to the Chrome executable and run
+at six screen widths. Set `FLOW_CHROME` to the Chrome executable and run
 `node scripts/site-smoke.mjs` to repeat it locally.
