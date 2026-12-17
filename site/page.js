@@ -12,7 +12,7 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    "graph": "Connect the input `x` and the numerically controlled oscillator (NCO) to a complex multiplier. Wire the result to `y`.",
+    "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
     "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
     "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
     "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
