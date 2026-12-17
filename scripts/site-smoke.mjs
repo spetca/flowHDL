@@ -81,7 +81,7 @@ try {
             assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
             await evaluate("document.querySelector('dialog button').click()");
         }
-        const overflow=await evaluate('document.documentElement.scrollWidth-innerWidth');
+        const overflow=await evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth');
         console.log({width,overflow});
         assert.equal(overflow,0);
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#timing').scrollIntoView()");
@@ -158,7 +158,7 @@ try {
             button.click();
             return hidden && button.ariaPressed==='true' && layer.style.display!=='none';
         })`));
-        assert.equal(await evaluate("document.documentElement.scrollWidth-innerWidth"),0);
+        assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await evaluate("document.querySelector('#verify').scrollIntoView()");
         if(width<=1024)assert.ok(await evaluate("document.querySelector('#verify>p').offsetWidth > document.querySelector('#verify').offsetWidth * .65"));
         if(width<=1024)assert.ok(await evaluate("['.intro','.start','.lesson'].every(s=>document.querySelector(s).firstElementChild.offsetWidth >= document.querySelector(s).offsetWidth-1)"));
@@ -169,7 +169,7 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),28);
         await evaluate("document.querySelector('details#inPort summary').click()");
-        assert.equal(await evaluate("document.documentElement.scrollWidth-innerWidth"),0);
+        assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('library'+width);
         await evaluate("document.querySelector('.tabs button:last-child').click()");
         assert.equal(await evaluate("document.querySelector('output').textContent"),'28 entries');

@@ -1,6 +1,7 @@
 # Keep local files out unless they are part of the source tree.
 *
 !/.gitignore
+!/wrangler.jsonc
 !/LICENSE
 !/NOTICE
 !/README.md
