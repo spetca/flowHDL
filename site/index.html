@@ -37,7 +37,16 @@
 <div class="rule"></div>
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
-<p>Flow brings model-based engineering to HDL development. Your flowgraphs are plain JSON and your testbenches are Python. AI agents can edit both directly, and you can review every change in Git. No proprietary binaries!</p>
+<p>Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. We chose plain text for both flowgraphs and testbenches so AI agents can work directly on your design. Ask an agent to change a filter and run its tests, then open the graph in Flow to see what changed.</p>
+<figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
+<div class="node source">Flowgraph<small>.flow file</small></div>
+<div class="node module">Amaranth<small>Hardware model</small></div>
+<div class="fork" aria-hidden="true"></div>
+<div class="node model">Model simulation<small>Amaranth simulator</small><span>Vectors or Python testbench</span></div>
+<div class="node rtl">Generated Verilog<small>RTL simulator</small><span>cocotb replays test inputs and resets</span></div>
+<div class="join" aria-hidden="true"></div>
+<div class="node compare">Co-simulation<small>Compare outputs every clock</small></div>
+</figure>
 </section>
 <div class="rule"></div>
 <section id="editor" class="gallery">
@@ -130,16 +139,32 @@ y = run["y"]</code></pre>
 </section>
 <div class="rule"></div>
 <section id="start" class="start">
-<div><h2>Getting started</h2>
-<p>Clone <a href="https://github.com/spetca/flowHDL">Flow from GitHub</a> or <a href="https://github.com/spetca/flowHDL/archive/refs/heads/main.zip">download the ZIP</a> and extract it.</p>
-<p>Once you’ve installed <a href="https://nodejs.org/">Node.js 24</a>, open a terminal in the project folder and run the command shown here. It’s the same on macOS, Windows and Linux.</p>
-<p>The first time you start Flow, it sets up Python and cocotb. If Flow can’t find an RTL simulator, it offers to install Icarus Verilog on supported systems.</p>
+<div class="install-heading">
+<h2>Getting started</h2>
+<label>Instructions for <select id="install-os"><option value="mac">macOS</option><option value="win">Windows</option><option value="linux">Linux</option></select></label>
 </div>
-<div>
-<div class="platforms"><span>Terminal</span><button id="copy">Copy command</button></div>
-<pre id="commands" tabindex="0">npm start</pre>
+<ol class="install-steps">
+<li><h3>Install Node.js</h3>
+<p data-os="mac">On the <a href="https://nodejs.org/en/download">Node.js download page</a>, choose version 24 LTS and macOS. Download the <strong>.pkg</strong> installer and double-click it. Accept the defaults to install Node.js and npm.</p>
+<p data-os="win" hidden>On the <a href="https://nodejs.org/en/download">Node.js download page</a>, choose version 24 LTS and Windows. Run the <strong>.msi</strong> installer with the default options so it adds Node.js and npm to your PATH.</p>
+<p data-os="linux" hidden>On the <a href="https://nodejs.org/en/download">Node.js download page</a>, select Linux and follow the instructions to install <strong>nvm</strong>. Reopen your terminal and run <code>nvm install 24</code> to install Node.js and npm.</p>
+<p class="note">Already have Node.js? If <code>node -v</code> shows v24 or newer, skip this step.</p>
+</li>
+<li><h3>Download Flow</h3>
+<p><a href="https://github.com/spetca/flowHDL/archive/refs/heads/main.zip">Download the ZIP</a> from <a href="https://github.com/spetca/flowHDL">GitHub</a> and extract it.</p>
+<p data-os="mac">Open Terminal and type <code>cd</code> followed by a space. Drag the extracted <code>flowHDL-main</code> folder from Finder into Terminal and press Return.</p>
+<p data-os="win" hidden>In File Explorer, open the extracted <code>flowHDL-main</code> folder that contains <code>package.json</code>. Type <code>cmd</code> in the address bar and press Enter.</p>
+<p data-os="linux" hidden>Open the extracted <code>flowHDL-main</code> folder in your file manager. Right-click inside the folder and choose <strong>Open in Terminal</strong>, or use <code>cd</code> to go there.</p>
+</li>
+<li><h3>Start Flow</h3>
+<div class="platforms"><pre id="commands" tabindex="0">npm start</pre><button id="copy">Copy command</button></div>
+<p>Leave the terminal open while you work. The first launch sets up Python and cocotb. If Flow offers to install Icarus Verilog, type <strong>Y</strong> for RTL co-simulation or <strong>N</strong> to skip it, then press Enter.</p>
+<p data-os="mac" class="note">The optional Icarus installer uses <a href="https://brew.sh/">Homebrew</a>.</p>
+<p data-os="win" class="note" hidden>The optional Icarus installer uses WinGet.</p>
+<p data-os="linux" class="note" hidden>The optional Icarus installer uses apt or dnf.</p>
 <p class="note">Only run testbenches you trust. Their Python code runs with your account’s permissions.</p>
-</div></section>
+</li>
+</ol></section>
 </main>
 <div class="rule"></div>
 <footer><a href="#top">FlowHDL ↑</a><a href="media/DepartureMono-LICENSE.txt">Typeface license</a><a href="library.html">Block library</a>

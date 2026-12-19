@@ -88,6 +88,10 @@ try {
             assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
             await evaluate("document.querySelector('dialog button').click()");
         }
+        await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
+        assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
+            n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)`));
+        await screenshot('architecture'+width);
         const overflow=await evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth');
         console.log({width,overflow});
         assert.equal(overflow,0);
@@ -171,7 +175,20 @@ try {
         if(width<=1024)assert.ok(await evaluate("document.querySelector('#verify>p').offsetWidth > document.querySelector('#verify').offsetWidth * .65"));
         if(width<=1024)assert.ok(await evaluate("['.intro','.start','.lesson'].every(s=>document.querySelector(s).firstElementChild.offsetWidth >= document.querySelector(s).offsetWidth-1)"));
         await screenshot('verify'+width);
-        assert.equal(await evaluate("document.querySelector('#commands').textContent"),"npm start");
+        await evaluate("document.querySelector('#start').scrollIntoView({behavior:'instant'})");
+        assert.equal(await evaluate("document.querySelectorAll('#start ol > li').length"),3);
+        for(const os of ['mac','win','linux']){
+            assert.ok(await evaluate(`(() => {
+                const selector = document.querySelector('#install-os');
+                selector.value = '${os}';
+                selector.dispatchEvent(new Event('change'));
+                const visible = [...document.querySelectorAll('#start [data-os]')].filter(p=>p.offsetWidth);
+                return visible.length===3 && visible.every(p=>p.dataset.os===selector.value)
+                    && document.documentElement.scrollWidth===document.documentElement.clientWidth;
+            })()`));
+            await screenshot('start-'+os+width);
+        }
+        assert.equal(await evaluate("document.querySelector('#commands').innerText"),"npm start");
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
         await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='65 entries'");
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);

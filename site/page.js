@@ -80,6 +80,15 @@ for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
 };
 photo.onclick=()=>photo.classList.toggle('full');
 dialog.onclick=e=>{if(e.target!==photo)dialog.close()};
+const installOS = $('#install-os');
+const platform = navigator.userAgentData?.platform || navigator.platform;
+installOS.value = /^Win/i.test(platform) ? 'win' : /Linux/i.test(platform) ? 'linux' : 'mac';
+function showInstallSteps() {
+    document.querySelectorAll('#start [data-os]').forEach(p => p.hidden = p.dataset.os !== installOS.value);
+}
+installOS.addEventListener('change', showInstallSteps);
+showInstallSteps();
+
 $('#copy').onclick=async()=>{
     try{await navigator.clipboard.writeText($('#commands').textContent);$('#copy').textContent='Copied ✓'}
     catch{window.getSelection().selectAllChildren($('#commands'));$('#copy').textContent='Selected'}
