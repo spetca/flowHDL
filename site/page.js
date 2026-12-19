@@ -12,16 +12,16 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
-    "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
-    "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
-    "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
-    "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
-    "plots": "Open Plots to compare the input tone with the shifted output.",
-    "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
-    "waveforms": "Flow’s built-in waveform viewer lets you debug without switching tools. Click a point on the waveform to read every signal at that instant.",
-    "verilog": "Show HDL links the blocks in your flowgraph to the Verilog they generate. Select `mixer` to highlight its code, or click the code to find the block.",
-    "synthesis": "Click Run Synthesis to see which FPGA resources the circuit uses."
+    "graph": "The signal comes in at `x`. To shift its frequency, we multiply it by a second tone from a numerically controlled oscillator (NCO). The product goes to `y`. The `tuning` and `phase_offset` inputs set the oscillator’s frequency and starting phase.",
+    "hierarchy": "The oscillator looks like a single block here. Select `nco` and press Ctrl+M to open the flowgraph inside it. You can use that entire graph as a module in another circuit.",
+    "vectors": "To try a few samples before writing a testbench, enter them in Vectors under `x`. Click Step 1 clock to see what’s on each wire.",
+    "testbench": "Each key in the inputs dictionary names a port on the graph. Here, `\"x\": x_raw` sends one sample to `x` per clock. We hold the oscillator settings steady and read the result from `run[\"y\"]`.",
+    "results": "Choose Run all with co-simulation. Each test gets a row in Results. The RTL column tells you whether the Verilog and the model agreed on every clock.",
+    "plots": "Compare the two traces in Plots. Over the same number of clocks, the output goes through half as many cycles as the input.",
+    "signals": "Pick a clock in Signals and click Show on graph. You can step back and forth through the recording to find where a value first went wrong.",
+    "waveforms": "Click anywhere on a waveform to read all the displayed signals at that instant. The viewer opens right in Flow.",
+    "verilog": "Click Show HDL and select `mixer` to see which lines of Verilog implement the multiplier. You can also click a linked line to find its block on the graph.",
+    "synthesis": "Click Run Synthesis to see which FPGA resources the frequency translator uses."
 };
 const picker=$('#step-picker');
 const back=$('#previous-view'), next=$('#next-view');
