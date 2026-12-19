@@ -37,7 +37,7 @@
 <div class="rule"></div>
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
-<p>Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. We chose plain text for both flowgraphs and testbenches so AI agents can work directly on your design. Ask an agent to change a filter and run its tests, then open the graph in Flow to see what changed.</p>
+<p>Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. We chose plain text for both flowgraphs and testbenches so AI agents can work directly on your design. Ask an agent to change a filter’s cutoff frequency and run the tests. The graph shows where the filter fits in the larger design. Open the block to see what changed and follow the signal through the circuit one clock at a time.</p>
 <figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
 <div class="node source">Flowgraph<small>.flow file</small></div>
 <div class="node module">Amaranth<small>Hardware model</small></div>
