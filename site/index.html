@@ -37,7 +37,7 @@
 <div class="rule"></div>
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
-<p>Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. We chose plain text for both flowgraphs and testbenches so AI agents can work directly on your design. Ask an agent to change a filter and run its tests, then open the graph in Flow to see what changed.</p>
+<p>Flow lets you see how a complex algorithm fits together. Open a block to see the circuit inside, or follow a signal through the graph one clock at a time. Flowgraphs and Python testbenches are plain text by design, so an AI agent can try a change and run your tests while you review the circuit and its behavior in Flow.</p>
 <figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
 <div class="node source">Flowgraph<small>.flow file</small></div>
 <div class="node module">Amaranth<small>Hardware model</small></div>
@@ -141,27 +141,32 @@ y = run["y"]</code></pre>
 <section id="start" class="start">
 <div class="install-heading">
 <h2>Getting started</h2>
-<label>Instructions for <select id="install-os"><option value="mac">macOS</option><option value="win">Windows</option><option value="linux">Linux</option></select></label>
+<div id="install-os" role="group" aria-label="Choose your operating system">
+<button data-platform="mac" aria-pressed="true">macOS</button>
+<button data-platform="win" aria-pressed="false">Windows</button>
+<button data-platform="linux" aria-pressed="false">Linux</button>
+</div>
 </div>
 <ol class="install-steps">
 <li><h3>Install Node.js</h3>
-<p data-os="mac">On the <a href="https://nodejs.org/en/download">Node.js download page</a>, choose version 24 LTS and macOS. Download the <strong>.pkg</strong> installer and double-click it. Accept the defaults to install Node.js and npm.</p>
-<p data-os="win" hidden>On the <a href="https://nodejs.org/en/download">Node.js download page</a>, choose version 24 LTS and Windows. Run the <strong>.msi</strong> installer with the default options so it adds Node.js and npm to your PATH.</p>
-<p data-os="linux" hidden>On the <a href="https://nodejs.org/en/download">Node.js download page</a>, select Linux and follow the instructions to install <strong>nvm</strong>. Reopen your terminal and run <code>nvm install 24</code> to install Node.js and npm.</p>
-<p class="note">Already have Node.js? If <code>node -v</code> shows v24 or newer, skip this step.</p>
+<p data-os="mac">Open Terminal. Skip this step if you already have Node.js 24 or newer.</p>
+<p data-os="linux" hidden>Open a terminal with Bash and curl installed. Skip this step if you have Node.js 24 or newer.</p>
+<p data-os="win" hidden>Open Command Prompt. Skip this step if you have Node.js 24 or newer.</p>
+<div class="platforms"><pre data-os="mac linux">curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | METHOD=script bash
+. "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+nvm install 24</pre><pre data-os="win" hidden>winget install --id OpenJS.NodeJS.LTS --exact</pre><button>Copy</button></div>
+<p class="note" data-os="win" hidden>Reopen Command Prompt after installation. If WinGet is missing, use the <a href="https://nodejs.org/en/download">Node.js installer</a>.</p>
 </li>
 <li><h3>Download Flow</h3>
-<p><a href="https://github.com/spetca/flowHDL/archive/refs/heads/main.zip">Download the ZIP</a> from <a href="https://github.com/spetca/flowHDL">GitHub</a> and extract it.</p>
-<p data-os="mac">Open Terminal and type <code>cd</code> followed by a space. Drag the extracted <code>flowHDL-main</code> folder from Finder into Terminal and press Return.</p>
-<p data-os="win" hidden>In File Explorer, open the extracted <code>flowHDL-main</code> folder that contains <code>package.json</code>. Type <code>cmd</code> in the address bar and press Enter.</p>
-<p data-os="linux" hidden>Open the extracted <code>flowHDL-main</code> folder in your file manager. Right-click inside the folder and choose <strong>Open in Terminal</strong>, or use <code>cd</code> to go there.</p>
+<p>These commands download <a href="https://github.com/spetca/flowHDL">Flow from GitHub</a> into a new folder in your home directory.</p>
+<div class="platforms"><pre data-os="mac linux">cd "$HOME" &amp;&amp; mkdir flowHDL &amp;&amp; cd flowHDL &amp;&amp;
+curl -fL https://github.com/spetca/flowHDL/archive/refs/heads/main.tar.gz -o flow.tar.gz &amp;&amp;
+tar -xzf flow.tar.gz --strip-components=1</pre><pre data-os="win" hidden>cd /d "%USERPROFILE%" &amp;&amp; mkdir flowHDL &amp;&amp; cd flowHDL &amp;&amp; curl.exe -fL https://github.com/spetca/flowHDL/archive/refs/heads/main.tar.gz -o flow.tar.gz &amp;&amp; tar.exe -xzf flow.tar.gz --strip-components 1</pre><button>Copy</button></div>
 </li>
 <li><h3>Start Flow</h3>
-<div class="platforms"><pre id="commands" tabindex="0">npm start</pre><button id="copy">Copy command</button></div>
-<p>Leave the terminal open while you work. The first launch sets up Python and cocotb. If Flow offers to install Icarus Verilog, type <strong>Y</strong> for RTL co-simulation or <strong>N</strong> to skip it, then press Enter.</p>
-<p data-os="mac" class="note">The optional Icarus installer uses <a href="https://brew.sh/">Homebrew</a>.</p>
-<p data-os="win" class="note" hidden>The optional Icarus installer uses WinGet.</p>
-<p data-os="linux" class="note" hidden>The optional Icarus installer uses apt or dnf.</p>
+<div class="platforms"><pre data-os="mac linux">cd "$HOME/flowHDL" &amp;&amp; npm start</pre><pre data-os="win" hidden>cd /d "%USERPROFILE%\flowHDL" &amp;&amp; npm start</pre><button>Copy</button></div>
+<p>Use this last command whenever you want to open Flow. Leave the terminal open while you work. Flow sets up Python and cocotb on first launch.</p>
+<p class="note">If prompted, choose <strong>Y</strong> to install Icarus Verilog for co-simulation or <strong>N</strong> to skip it. <span data-os="mac">The installer uses <a href="https://brew.sh/">Homebrew</a>.</span><span data-os="win" hidden>The installer uses WinGet.</span><span data-os="linux" hidden>The installer uses apt or dnf.</span></p>
 <p class="note">Only run testbenches you trust. Their Python code runs with your account’s permissions.</p>
 </li>
 </ol></section>

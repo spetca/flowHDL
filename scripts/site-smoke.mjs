@@ -177,18 +177,25 @@ try {
         await screenshot('verify'+width);
         await evaluate("document.querySelector('#start').scrollIntoView({behavior:'instant'})");
         assert.equal(await evaluate("document.querySelectorAll('#start ol > li').length"),3);
+        await evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>{window.copied=text}}});true");
         for(const os of ['mac','win','linux']){
             assert.ok(await evaluate(`(() => {
-                const selector = document.querySelector('#install-os');
-                selector.value = '${os}';
-                selector.dispatchEvent(new Event('change'));
-                const visible = [...document.querySelectorAll('#start [data-os]')].filter(p=>p.offsetWidth);
-                return visible.length===3 && visible.every(p=>p.dataset.os===selector.value)
+                const button = document.querySelector('[data-platform="${os}"]');
+                button.click();
+                const commands = [...document.querySelectorAll('#start pre:not([hidden])')];
+                const copied = [...document.querySelectorAll('.platforms button')].every((copy,i)=>{
+                    window.copied = '';
+                    copy.click();
+                    return window.copied === commands[i].textContent;
+                });
+                return copied && button.ariaPressed==='true' && button.offsetHeight>=44 && commands.length===3
+                    && commands.every(p=>p.dataset.os.split(' ').includes('${os}'))
+                    && commands[2].innerText.endsWith('npm start')
                     && document.documentElement.scrollWidth===document.documentElement.clientWidth;
             })()`));
             await screenshot('start-'+os+width);
         }
-        assert.equal(await evaluate("document.querySelector('#commands').innerText"),"npm start");
+
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
         await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='65 entries'");
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);

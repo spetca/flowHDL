@@ -71,9 +71,17 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
 .translator-math math{font-size:clamp(21px,1.7vw,27px);margin:1em 0 0}
 .tabs button{color:#333;padding:.4em 0}
 .tabs button[aria-pressed=true]{color:var(--accent);box-shadow:0 2px var(--accent)}
-.install-heading{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
-.install-heading label{font:14px var(--mono)}
-#install-os{border:1px solid #aaa8a4;padding:.6em}
+.install-heading{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+#install-os{display:flex;max-width:100%;border:1px solid var(--accent);font:clamp(14px,1.25vw,19px) var(--mono)}
+#install-os button{flex:1;min-height:48px;padding:0 1.25em}
+#install-os button+button{border-left:1px solid var(--accent)}
+#install-os button[aria-pressed=true]{background:var(--accent);color:white}
+@media(max-width:600px){
+  #install-os{width:100%}
+  #install-os button{padding:0 .35em}
+  .start .install-steps li{padding:0}
+  .install-steps h3{padding-left:2em}
+}
 .install-steps{padding:0;margin:1.6em 0 0;counter-reset:step}
 .install-steps li{display:block;position:relative;padding-left:2.8em;counter-increment:step;max-width:78ch}
 .install-steps li+li{margin-top:1.5em}
@@ -81,12 +89,18 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
 .install-steps h3{font:normal 1.4em/1.3 var(--serif);margin:0}
 .start p{margin-top:.45em}
 .start .note{font-size:.85em;color:var(--graphite)}
-.platforms{gap:1em;flex-wrap:wrap;background:#ecebe7;padding:1em;margin:.8em 0;max-width:42em}
-#commands{text-transform:none;margin:0;padding:0;font-size:14px}
+.start .platforms{align-items:flex-start;background:#ecebe7;margin:.8em 0;text-transform:none}
+.platforms pre{margin:0;padding:1em;min-width:0;line-height:1.6}
+.platforms button{padding:.9em .7em;min-width:6em;margin:.4em;border:1px solid currentColor;background:var(--paper)}
+@media(max-width:600px){
+  .start .platforms{flex-direction:column-reverse;align-items:stretch}
+  .platforms button{align-self:flex-end}
+  .platforms pre{padding-top:0}
+}
 .zoom{cursor:zoom-in;display:block;position:relative}
 .zoom:after{content:'⤢';position:absolute;right:10px;bottom:10px;background:white;color:var(--accent);width:30px;text-align:center}
 
-#copy{margin-left:auto}
+
 code{font-size:.85em}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;padding:16px;font:13px/1.8 var(--mono);color:var(--ink);background:#ecebe7}
 footer{padding:2em 0 4em;flex-wrap:wrap;gap:1em}

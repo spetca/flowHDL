@@ -80,20 +80,35 @@ for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
 };
 photo.onclick=()=>photo.classList.toggle('full');
 dialog.onclick=e=>{if(e.target!==photo)dialog.close()};
-const installOS = $('#install-os');
+const osButtons = document.querySelectorAll('#install-os button');
 const platform = navigator.userAgentData?.platform || navigator.platform;
-installOS.value = /^Win/i.test(platform) ? 'win' : /Linux/i.test(platform) ? 'linux' : 'mac';
-function showInstallSteps() {
-    document.querySelectorAll('#start [data-os]').forEach(p => p.hidden = p.dataset.os !== installOS.value);
+function showInstallSteps(os) {
+    for (const button of osButtons) button.setAttribute('aria-pressed', button.dataset.platform === os);
+    for (const item of document.querySelectorAll('#start [data-os]')) {
+        item.hidden = !item.dataset.os.split(' ').includes(os);
+    }
+    for (const button of document.querySelectorAll('.platforms button')) button.textContent = 'Copy';
 }
-installOS.addEventListener('change', showInstallSteps);
-showInstallSteps();
+for (const button of osButtons) button.onclick = () => showInstallSteps(button.dataset.platform);
+showInstallSteps(/^Win/i.test(platform) ? 'win' : /Linux/i.test(platform) ? 'linux' : 'mac');
 
-$('#copy').onclick=async()=>{
-    try{await navigator.clipboard.writeText($('#commands').textContent);$('#copy').textContent='Copied ✓'}
-    catch{window.getSelection().selectAllChildren($('#commands'));$('#copy').textContent='Selected'}
-    setTimeout(()=>$('#copy').textContent='Copy command',1700);
-};
+for (const button of document.querySelectorAll('.platforms button')) {
+    const heading = button.closest('li').querySelector('h3').textContent;
+    button.setAttribute('aria-label', 'Copy commands for ' + heading);
+    let timer;
+    button.onclick = async () => {
+        const commands = button.parentElement.querySelector('pre:not([hidden])');
+        try {
+            await navigator.clipboard.writeText(commands.textContent);
+            button.textContent = 'Copied';
+        } catch {
+            window.getSelection().selectAllChildren(commands);
+            button.textContent = 'Selected';
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => button.textContent = 'Copy', 1700);
+    };
+}
 
 // Keep each simulator's recorded samples independent, including any mismatches.
 const scope=$('#scope'), clock=$('#clock');
