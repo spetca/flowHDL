@@ -98,16 +98,15 @@ y = run["y"]</code></pre>
 <div class="rule"></div>
 <section id="verify" class="verify">
 <h2>Simulation and co-simulation</h2>
-<p>Flow turns your flowgraph into an <a href="https://amaranth-lang.org/">Amaranth</a> module. Use Amaranth’s built-in simulator for a quick test or step through the circuit one clock at a time.</p>
-<p>Flow generates synthesizable Verilog from the same module. With <a href="https://www.cocotb.org/">cocotb</a>, you can <a href="#editor" id="show-results">check the Verilog</a> without rewriting your Python tests.</p>
+<p>You can step through your circuit one clock at a time without writing any HDL. Flow uses <a href="https://amaranth-lang.org/">Amaranth</a> to build the simulation model and generate synthesizable Verilog from your flowgraph.</p>
+<p>Since the graph is plain JSON, a coding agent can edit it and write the Python tests. You can review the changes visually in Flow and <a href="#editor" id="show-results">run the same tests against the Verilog</a>. Flow handles the <a href="https://www.cocotb.org/">cocotb</a> setup for you.</p>
 <figure class="example">
 <div class="plot-header">
-<h3>Frequency translator · y_re</h3>
 <div class="legend" role="group" aria-label="Visible traces">
 <button data-trace="model" aria-pressed="true"><span>○</span> Flow model</button>
 <button data-trace="verilator" aria-pressed="true"><span>∗</span> Verilator</button>
 </div></div>
-<svg id="scope" role="img" aria-label="Real output in raw units, overlaid for the Flow model and Verilator over 256 clocks">
+<svg id="scope" role="img" aria-label="Frequency translator real output y_re in raw units, overlaid for the Flow model and Verilator over 256 clocks">
 <defs>
 <circle id="ring" r="4.6" fill="none" stroke="currentColor" stroke-width="1.15"/>
 <path id="star" d="M0 -3V3M-2.6 -1.5L2.6 1.5M-2.6 1.5L2.6 -1.5" stroke="currentColor" stroke-width="1.2"/>
