@@ -89,7 +89,7 @@ $('#copy').onclick=async()=>{
 // Keep each simulator's recorded samples independent, including any mismatches.
 const scope=$('#scope'), clock=$('#clock');
 const samples=traces.model.length;
-const markers={model:'ring',icarus:'cross',verilator:'star'};
+const markers={model:'ring',verilator:'star'};
 clock.max=samples;
 function svg(parent,tag,attrs){
     const node=document.createElementNS(scope.namespaceURI,tag);
@@ -129,7 +129,7 @@ function draw(){
         const values=traces[name];
         svg(layer,'polyline',{points:values.map((v,i)=>x(i)+','+y(v)).join(' '),
             fill:'none',stroke:'currentColor','stroke-width':name==='model'?1.5:1,
-            'stroke-dasharray':{model:'none',icarus:'5 4',verilator:'1 5'}[name]});
+            'stroke-dasharray':{model:'none',verilator:'1 5'}[name]});
         const scale=Math.min(1,Math.max(.38,width/1080));
         values.forEach((v,i)=>svg(layer,'use',{href:'#'+markers[name],transform:'translate('+x(i)+' '+y(v)+') scale('+scale+')'}));
         const show=visible=>{

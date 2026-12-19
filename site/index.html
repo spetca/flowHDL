@@ -27,9 +27,10 @@
 <div class="story">
 <h2 id="what-is-flow">What is Flow?</h2>
 <p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™, providing a graphical environment for digital hardware design and verification.</p>
-<p>You draw the circuit with <a href="library.html">built-in blocks</a> and your own modules.</p>
-<p>Write testbenches in pure Python and manage your verification suite in one seamless environment. If a test fails, step through the recorded signals clock by clock and watch their values change right on the graph.</p>
-<p>Flow turns your diagram into an <a href="https://amaranth-lang.org/">Amaranth</a> model and generates synthesizable Verilog from it. You can check the Verilog with the same testbench. During <a href="#verify">co-simulation</a>, <a href="https://www.cocotb.org/">cocotb</a> replays the inputs and Flow checks that the outputs match the model on every clock.</p>
+<p>Circuits are designed visually in Flow using <a href="library.html">built-in blocks</a> and your own modules.</p>
+<p>Write testbenches in pure Python and manage your verification suite in one seamless environment.</p>
+<p>If a test fails, step through the recorded signals clock by clock and watch their values change right on the graph.</p>
+<p>Flow generates synthesizable Verilog using <a href="https://amaranth-lang.org/">Amaranth</a>. Through <a href="https://www.cocotb.org/">cocotb</a> integration, you can reuse your Python testbenches to <a href="#verify">verify the generated RTL</a> against the simulation model.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a></div>
 </div>
 <figure class="pipeline" aria-label="Flow Vectors replay">
@@ -107,13 +108,11 @@ y = run["y"]</code></pre>
 <h3>Frequency translator · y_re</h3>
 <div class="legend" role="group" aria-label="Visible traces">
 <button data-trace="model" aria-pressed="true"><span>○</span> Flow model</button>
-<button data-trace="icarus" aria-pressed="true"><span>×</span> Icarus Verilog</button>
 <button data-trace="verilator" aria-pressed="true"><span>∗</span> Verilator</button>
 </div></div>
-<svg id="scope" role="img" aria-label="Real output in raw units, overlaid for the Flow model, Icarus Verilog and Verilator over 256 clocks">
+<svg id="scope" role="img" aria-label="Real output in raw units, overlaid for the Flow model and Verilator over 256 clocks">
 <defs>
 <circle id="ring" r="4.6" fill="none" stroke="currentColor" stroke-width="1.15"/>
-<path id="cross" d="M-3 -3L3 3M3 -3L-3 3" stroke="currentColor" stroke-width="1.5"/>
 <path id="star" d="M0 -3V3M-2.6 -1.5L2.6 1.5M-2.6 1.5L2.6 -1.5" stroke="currentColor" stroke-width="1.2"/>
 </defs>
 <g id="axes"></g>
@@ -124,7 +123,6 @@ y = run["y"]</code></pre>
 <label for="clock">Clock <output id="tick" for="clock"></output></label>
 <input id="clock" type="range" min="1" value="1">
 <span>Flow <output id="model"></output></span>
-<span>Icarus <output id="icarus"></output></span>
 <span>Verilator <output id="verilator"></output></span>
 </div>
 </figure>

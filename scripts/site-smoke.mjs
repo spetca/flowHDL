@@ -154,7 +154,8 @@ try {
         assert.equal(await evaluate("location.hash"),'#verify');
         await evaluate("document.querySelector('#clock').value=42;document.querySelector('#clock').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
-        assert.ok(await evaluate(`['model','icarus','verilator'].every(id =>
+        assert.equal(await evaluate("document.querySelectorAll('#verify [data-trace]').length"),2);
+        assert.ok(await evaluate(`['model','verilator'].every(id =>
             document.getElementById(id).textContent===document.querySelector('#model').textContent &&
             document.querySelector('[data-series='+id+']').querySelectorAll('use').length===256 &&
             traces[id].every((sample,i)=>sample===traces.model[i]))`));
