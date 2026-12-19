@@ -26,11 +26,8 @@
 <section class="intro" aria-labelledby="what-is-flow">
 <div class="story">
 <h2 id="what-is-flow">What is Flow?</h2>
-<p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™ for designing and verifying signal processing algorithms that run on FPGAs and ASICs.</p>
-<p>In Flow, you draw your algorithm as a block diagram. You can wire up a filter from <a href="library.html">built-in blocks</a> or drop in a module you’ve already designed.</p>
-<p>Your testbench is pure Python. Already have a model of that filter in NumPy? Use it to check the hardware output sample by sample.</p>
-<p>Run your test suite in Flow. If a test fails, step through the recording one clock at a time and watch the signal values change on the diagram.</p>
-<p>Flow uses <a href="https://amaranth-lang.org/">Amaranth</a> to generate synthesizable Verilog from your diagram. You can <a href="#verify">check the RTL</a> with the same Python tests. During co-simulation, <a href="https://www.cocotb.org/">cocotb</a> replays your inputs and Flow compares the RTL outputs with the simulation model on every clock.</p>
+<p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™ for FPGA and ASIC signal processing.</p>
+<p>Draw your algorithm as a <a href="library.html">block diagram</a> and <a href="#verify">verify the generated Verilog</a> with Python testbenches.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a></div>
 </div>
 <figure class="pipeline" aria-label="Flow Vectors replay">
@@ -41,7 +38,7 @@
 <div class="rule"></div>
 <section id="editor" class="gallery">
 <h2>Flow Quick Start</h2>
-<p class="lead">Let’s shift a tone down in frequency. Open the frequency translator in Examples to follow along.</p>
+<p class="lead">Let’s build a frequency translator block in Flow.</p>
 <div class="lesson">
 <div class="step-nav">
 <select id="step-picker" aria-label="Frequency translator walkthrough">
@@ -66,7 +63,7 @@
 <dt><code>tuning</code></dt><dd>Frequency shift <i>Δf</i></dd>
 <dt><code>phase_offset</code></dt><dd>Starting phase <i>φ</i></dd>
 </dl>
-<p>Each <code>.flow</code> file is plain JSON. An AI agent can edit the graph directly, and you can review the changes in Git or debug them in Flow.</p></div>
+<p>Flow saves each graph as plain JSON in a <code>.flow</code> file, so AI agents can help you refine the design and debug it.</p></div>
 </div>
 <figure>
 <video id="walkthrough" controls muted playsinline loop hidden width="1600" height="900" aria-describedby="view-description"></video>
@@ -102,7 +99,7 @@ y = run["y"]</code></pre>
 <div class="rule"></div>
 <section id="verify" class="verify">
 <h2>RTL co-simulation</h2>
-<p>In <a href="#editor" id="show-results">Results</a>, choose <strong>Run all with co-simulation</strong>. Flow uses cocotb to replay each testbench’s inputs and resets on the exported Verilog. Open Simulator output to follow the run, or drag the cursor across the plot to compare values at a particular clock.</p>
+<p>In <a href="#editor" id="show-results">Results</a>, choose <strong>Run all with co-simulation</strong>. Flow generates Verilog with <a href="https://amaranth-lang.org/">Amaranth</a> and uses <a href="https://www.cocotb.org/">cocotb</a> to replay each testbench’s inputs and resets. Open Simulator output to follow the run, or drag the cursor across the plot to compare values at a particular clock.</p>
 <figure class="example">
 <div class="plot-header">
 <h3>Frequency translator · y_re</h3>
