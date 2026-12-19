@@ -88,6 +88,10 @@ try {
             assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
             await evaluate("document.querySelector('dialog button').click()");
         }
+        await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
+        assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
+            n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)`));
+        await screenshot('architecture'+width);
         const overflow=await evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth');
         console.log({width,overflow});
         assert.equal(overflow,0);
