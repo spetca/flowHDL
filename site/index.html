@@ -98,8 +98,8 @@ y = run["y"]</code></pre>
 <div class="rule"></div>
 <section id="verify" class="verify">
 <h2>Simulation and co-simulation</h2>
-<p>Flow turns your flowgraph into an <a href="https://amaranth-lang.org/">Amaranth</a> module. You can run a quick simulation with Amaranth’s built-in simulator or step through the circuit one clock at a time.</p>
-<p>Flow generates synthesizable Verilog from that same module. To check it, open <a href="#editor" id="show-results">Results</a> and choose <strong>Run all with co-simulation</strong>. Flow uses <a href="https://www.cocotb.org/">cocotb</a> to replay your existing tests against the Verilog and compare the outputs clock by clock.</p>
+<p>Flow turns your flowgraph into an <a href="https://amaranth-lang.org/">Amaranth</a> module. Use Amaranth’s built-in simulator for a quick test or step through the circuit one clock at a time.</p>
+<p>Flow generates synthesizable Verilog from the same module. With <a href="https://www.cocotb.org/">cocotb</a>, you can <a href="#editor" id="show-results">check the Verilog</a> without rewriting your Python tests.</p>
 <figure class="example">
 <div class="plot-header">
 <h3>Frequency translator · y_re</h3>
