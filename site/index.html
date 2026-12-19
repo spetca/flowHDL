@@ -37,22 +37,7 @@
 <div class="rule"></div>
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
-<figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
-<div class="node source">Flowgraph<small>.flow file</small></div>
-<div class="node module">Amaranth<small>Hardware model</small></div>
-<div class="fork" aria-hidden="true"></div>
-<div class="node model">Model simulation<small>Amaranth simulator</small><span>Vectors or Python testbench</span></div>
-<div class="node rtl">Generated Verilog<small>RTL simulator</small><span>cocotb replays test inputs and resets</span></div>
-<div class="join" aria-hidden="true"></div>
-<div class="node compare">Co-simulation<small>Compare outputs every clock</small></div>
-</figure>
-<div class="stimulus">
-<p>In <strong>Vectors</strong>, type <code>2, 4, -3</code> next to input <code>x</code>. Each click of <strong>Step 1 clock</strong> sends the next sample.</p>
-<div><p>In a <strong>Python testbench</strong>, pair each port name with its samples. Flow reuses those inputs when you run co-simulation.</p>
-<pre>inputs = {"x": [2, 4, -3]}
-run = sim.simulate(inputs, units="raw")
-y = run["y"]</pre></div>
-</div>
+<p>Flow brings model-based engineering to HDL development. Your flowgraphs are plain JSON and your testbenches are Python. AI agents can edit both directly, and you can review every change in Git. No proprietary binaries!</p>
 </section>
 <div class="rule"></div>
 <section id="editor" class="gallery">
