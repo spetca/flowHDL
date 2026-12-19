@@ -35,11 +35,15 @@
 </figure>
 </section>
 <div class="rule"></div>
-<section id="how-it-works" aria-labelledby="architecture-title">
-<h2 id="architecture-title">Why Flow?</h2>
+<section id="why-flow" aria-labelledby="why-title">
+<h2 id="why-title">Why Flow?</h2>
 <p>Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. It’s built to keep human engineers in the loop on complex designs while making it incredibly easy to tap into the power of agentic workflows.</p>
 <p>Everything in Flow is plain text (flowgraphs are just JSON files), so agents can modify all of it, from graphs to testbenches to the analysis of verification artifacts.</p>
 <p>The goal of Flow is to let a human keep track of the design, understand it, and hold an architectural picture of how it all works. Flow does this with a live graph that fully represents the HDL and shows how values move through it, clock by clock, right on the graph.</p>
+</section>
+<div class="rule"></div>
+<section id="how-it-works" aria-labelledby="architecture-title">
+<h2 id="architecture-title">How Flow works</h2>
 <figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
 <div class="node source">Flowgraph<small>.flow file</small></div>
 <div class="node module">Amaranth<small>Hardware model</small></div>

@@ -32,7 +32,7 @@ header nav a:hover{color:var(--accent);background:none;text-decoration:underline
 h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.16;margin:0}
 .gallery img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#1e1e1e}
 #shot[hidden],#walkthrough[hidden]{display:none}
-.gallery,.start,.verify,#how-it-works{padding:4.5vw 0}
+.gallery,.start,.verify,#why-flow,#how-it-works{padding:4.5vw 0}
 .verify{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1em}
 .verify>p{max-width:78ch}
 .example{min-width:0;width:100%;font:400 14px/1.5 var(--mono)}
@@ -135,7 +135,7 @@ dialog button{position:sticky;top:0;left:0;color:white;background:#171717;paddin
 }
 @media(max-width:760px){
 body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340px)}.about p{font-size:15px}header nav{justify-content:flex-start;flex-wrap:wrap;margin-top:1em}
-.gallery,.start,.verify,#how-it-works{padding:36px 0}.heading{margin-bottom:1em}
+.gallery,.start,.verify,#why-flow,#how-it-works{padding:36px 0}.heading{margin-bottom:1em}
 .example{font-size:clamp(11px,3.4vw,14px)}
 .tabs,.platforms{font-size:11px;gap:1em}.actions{font-size:13px}
 }
@@ -156,7 +156,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .wire:before{content:'';position:absolute;inset:50% 0 auto;height:2px;background:currentColor}
 .wire.zero{color:var(--graphite)}
 .wire.zero strong{background:var(--graphite)}
-#how-it-works p{max-width:78ch;margin-top:1em}
+#why-flow p{max-width:78ch;margin-top:1em}
 
 /* The two simulator rows have equal height so wires meet their centers. */
 .architecture{
@@ -165,7 +165,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
   grid-template-columns:16% 5% 18% 7% 27% 7% 20%;
   grid-template-rows:1fr 1fr;row-gap:1.5em;
   background:radial-gradient(circle,#dad8d3 1px,transparent 1px) center/16px 16px;
-  margin:2em 0;padding:1.4em 2%;
+  margin:2em 0 0;padding:1.4em 2%;
   font:clamp(14px,1.14vw,18px)/1.45 var(--mono)
 }
 .architecture .node{position:relative;background:white;border:var(--wire);padding:.85em .4em;box-shadow:0 3px #d4d3cf}
