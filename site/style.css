@@ -156,7 +156,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .wire:before{content:'';position:absolute;inset:50% 0 auto;height:2px;background:currentColor}
 .wire.zero{color:var(--graphite)}
 .wire.zero strong{background:var(--graphite)}
-#why-flow p{max-width:78ch;margin-top:1em}
+#why-flow p,#how-it-works>p{max-width:78ch;margin-top:1em}
 
 /* The two simulator rows have equal height so wires meet their centers. */
 .architecture{
