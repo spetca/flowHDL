@@ -1,220 +1,51 @@
 # FlowHDL
 
-Flow is an open-source graphical HDL design and verification environment.
-Flow translates model-based designs into synthesizable Verilog you can verify
-with Python testbenches.
+[Website](https://flowhdl.org/) · [Get started](#getting-started) · [Block library](https://flowhdl.org/library.html) · [Examples](EXAMPLES.md)
 
-Build a circuit from primitives such as adders and registers, or use your own
-modules. Write your testbenches in pure Python and see every result in one
-place. If a test fails, step through its recorded signals clock by clock and
-watch the values change on the graph.
+Flow is an open-source alternative to MATLAB®, Simulink®, HDL Coder™, and HDL Verifier™
+for the design and verification of signal processing algorithms targeting FPGAs and ASICs.
 
-Flow uses [Amaranth](https://amaranth-lang.org/) to build the hardware model.
-During co-simulation, [cocotb](https://www.cocotb.org/) replays your test inputs
-against the generated Verilog. Flow compares the outputs with the model cycle by
-cycle.
-
-In short, Flow is an open-source alternative to MATLAB®, Simulink®, and
-HDL Coder™ for graph-based HDL design. Flow is independent of MathWorks.
-
-[Get started](#getting-started) · [Quick start](#flow-quick-start) · [Examples](EXAMPLES.md)
+Flow translates model-based designs into synthesizable Verilog you can verify with Python testbenches.
 
 ![Flow showing live values on the wires of a frequency translator](site/media/vectors.png)
 
+## Why Flow?
+
+Flowgraphs are plain JSON and testbenches are Python, so AI agents can edit the
+same design you see in the editor. Open a module to see the circuit inside it.
+If a test fails, follow the recorded signals on the graph one clock at a time.
+
+## How Flow works
+
+Flow translates your block diagram into an [Amaranth](https://amaranth-lang.org/)
+module for simulation and Verilog generation. During co-simulation,
+[cocotb](https://www.cocotb.org/) replays the test inputs and resets against the
+generated Verilog. Flow compares the outputs with the model on every clock.
+
+[See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
+
 ## Getting started
 
-### Run from source on macOS, Windows or Linux
+1. Install [Node.js](https://nodejs.org/en/download) 24 or newer.
+2. Clone this repository or [download the ZIP](https://github.com/spetca/flowHDL/archive/refs/heads/main.zip) and extract it.
+3. Open a terminal in the folder containing this README and run `npm start`.
 
-Download the source ZIP and extract it, or clone the repository. Install
-[Node.js 24](https://nodejs.org/). Open a terminal in the folder that contains
-this README and run
+[Copy the commands for macOS, Windows or Linux](https://flowhdl.org/#start)
 
-```sh
-npm start
-```
-
-The first launch installs the editor dependencies and creates a Python 3.11
-environment in `flow-build/.venv`. It includes cocotb. If neither Python 3.11
-nor uv is available, setup downloads a checksum-verified copy of uv to install
-Python. Leave the terminal open while you work. Python testbenches run with your account permissions. Only run code you trust.
-
-Flow detects Icarus Verilog, Verilator and QuestaSim. If none are found, setup
-offers to install Icarus through Homebrew, WinGet, apt or dnf. Review the command
-before accepting. You can decline and still run the Python hardware model.
-For an existing custom toolchain, put its executables on PATH before opening Flow.
-QuestaSim requires your own license and is experimental.
-
-Run `npm run setup` to check the installation without launching the editor.
-Use `npm run setup -- --skip-install` to skip the system simulator prompt.
-Run `npm run verify` to build the app and check the frequency translator example against Icarus.
+Keep the terminal open. Flow sets up Python and cocotb on first launch.
+You can skip the optional Icarus Verilog installation if you only need model
+simulation. Only run testbenches you trust. They run with your account’s permissions.
 
 ## Flow Quick Start
 
-Open **Examples → frequency_translator**. Choose **Save copy** to keep
-your changes. We’ll use this circuit to shift the frequency of a complex signal.
+Open **Examples → frequency_translator** and choose **Save copy**.
+In **Testbench**, run `translate` to see how the oscillator shifts the input tone.
+To check the generated Verilog, choose **Run all with co-simulation** in **Results**.
 
-### Follow the flowgraph
-
-![Input x and the NCO feed the mixer, which drives output y](site/media/graph.png)
-
-The `nco` block contains its own flowgraph. Open it to see how the oscillator
-works. Back in the top-level graph, the mixer multiplies `x` by the oscillator
-output. The product goes to `y`. The `lo` port lets you check the oscillator alone.
-
-$$
-y[n] = x[n] e^{j(2\pi \frac{\Delta f}{f_s} n + \phi)}
-$$
-
-The `tuning` word sets the frequency shift $\Delta f$ relative to the sample
-rate $f_s$. The `phase_offset` word sets the starting phase $\phi$.
-
-### Try a few inputs
-
-Open **Vectors** to try a short sequence without writing a testbench.
-Enter samples for `x` and set the oscillator inputs. Click **Step 1 clock**
-to see the values on the wires.
+[Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
 
 <details>
-<summary>Which clock do the values represent?</summary>
-
-
-In Vectors, **Step 1 clock** shows the next input with the register values
-from the start of that sample. It advances the hardware once. For a delay
-of one clock initialized to zero, inputs `2, 4, -3` give outputs `0, 2, 4`.
-Combinational blocks respond to their current inputs in the same sample.
-
-To compare a step with Python or RTL, expand **Clock controls and VCD**.
-Select **Inspect registered values** to see what the registers captured on
-that rising edge. This keeps the clock unchanged. The next step returns to
-the usual sample view. Run vector and stepped plots always use the sample view.
-
-</details>
-
-### Run a Python testbench
-
-Open **Testbench → translate**. Each key in `inputs` names a port on the
-graph. Flow drives one sample per clock. The two `np.full` calls hold the
-oscillator settings constant while `x` changes.
-
-```python
-inputs = {
-    "x": x_raw,
-    "tuning": np.full(count, tuning_word),
-    "phase_offset": np.full(count, phase_word),
-}
-run = sim.simulate(inputs, units="raw")
-y = run["y"]
-```
-
-Click **Run**. In **Results**, expand the test and open **Plots** to compare
-the input tone with the shifted output.
-
-![Input and output of the frequency translator](site/media/plots.png)
-
-### Inspect a clock on the graph
-
-Open **Results → Signals** and enter a clock number. Choose **Show on graph**.
-Use **Previous** and **Next** to move one clock at a time, or drag the timeline.
-This works when the test recorded a capture and the current graph still matches it.
-
-Open the VCD in the same row to inspect several signals at once.
-The integrated waveform viewer requires [Surfer](#optional-tools).
-
-### Check the Verilog
-
-Click **Show HDL** and select `mixer` to highlight its Verilog. Click a linked
-line of code to find the corresponding block.
-
-![Flowgraph and generated Verilog side by side](site/media/verilog.png)
-
-In **Results**, choose a simulator and click **Run all with co-simulation**.
-Flow replays the captured inputs and resets against the exported Verilog.
-The **RTL** column shows whether each test matched the model. Open
-**Simulator output** to see the live log.
-
-## Starter projects
-
-Open **Examples** on the welcome screen. Each project includes Python testbenches.
-Save a copy to keep your changes.
-
-| Example | First test to read | What to check |
-| --- | --- | --- |
-| `boxcar_moving_sum` | `impulse` | Follow one input sample through an eight-clock window. |
-| `frequency_translator` | `translate` | Check the output frequency and starting phase against the input and NCO settings. |
-| `channel_fir30` | `tone_comb` | Measure which tones pass through a 30-tap complex FIR. |
-
-In `tone_comb`, the orange line shows the measured impulse response scaled to
-one input tone. Compare each filtered stem with the curve at that frequency.
-
-The FIR tests also check the impulse response and compare hardware samples with SciPy.
-Use `broadband_noise` to measure noise rejection across a band. Try `weak_signal`
-to see whether the filter recovers a tone next to a much stronger interferer.
-
-## Full example catalog
-
-Browse [all source graphs](EXAMPLES.md). Download a JSON file or clone the repository.
-In Flow, choose **Open Project** and select the JSON file in `flow-hdl/public/coreModules`.
-The graph opens with its Python tests. Save your work as a separate `.flow` project.
-
-The module library still includes the other designs. To debug the full example
-catalog from source, set `VITE_FLOW_ALL_EXAMPLES=1` in your environment and run
-`npm run dev --prefix flow-hdl` after setup.
-
-## Testbenches and RTL
-
-Edit Python tests in **Testbench**. The project’s `.flow` file holds the editable
-tests. After a run, Explorer shows the exact script that ran at
-`sim/<test>/<test>.py` beside its `results/` folder. A rerun replaces that
-pair. If you changed a saved artifact, Flow keeps the folder and writes the
-new result to a numbered sibling.
-
-Verilog exports go in `hdl/` along with the Amaranth source and the map
-from Verilog lines to graph blocks. Flow can still read older `generated/`
-exports and `runs/` folders.
-
-Open Results to run all tests or choose **Run all with co-simulation**.
-Flow runs tests in order and replays each capture with the selected simulator.
-The Model column shows the Python test outcome. The RTL column shows whether
-the exported Verilog produced the same outputs. A matching trace does not
-prove that the design meets its specification.
-
-Expand a test row to open Plots or Signals. Waveform files appear in the same row.
-These shortcuts also work after reopening a saved project.
-
-For RTL line coverage, select **Verilator** and enable **Coverage**.
-Choose **Run all with co-simulation**. Click **Coverage report** in the top right to find
-uncovered lines by Verilog file. Clearing the checkbox skips instrumentation on
-future runs. Each new comparison replaces that test’s previous coverage.
-Install the matching `verilator_coverage` utility on PATH. Each row shows how many
-instrumented Verilog lines the test executed. The summary counts each line once
-across current results from the same instrumented design. The test count shows
-how many results contributed. Saved projects keep the counters in `sim/meta.json`.
-
-A combinational design may have no instrumented lines. ROM initialization can
-execute thousands of lines before the first input. Use assertions to check
-behavior even when coverage is high. Icarus and QuestaSim report comparisons only.
-
-**Check RTL** reuses the current capture. **Run + RTL** runs the test first.
-**Matched · Current** means all captures matched and the recorded design,
-test script and signal data are unchanged. This status describes the last
-comparison with the named simulator. It does not track toolchain upgrades.
-Use **Recheck RTL** to repeat the comparison. Saved projects keep comparison
-details in `sim/meta.json`. Simulator output streams to the Results pane and
-is kept in memory for the current session.
-
-## Local builds
-
-After setup, run
-
-```sh
-npm run typecheck --prefix flow-hdl
-npm run build --prefix flow-hdl
-npm run electron:preview --prefix flow-hdl
-```
-
-This source build uses the local Python environment. It does not produce an installer.
-
-## Optional tools
+<summary>Optional waveform viewer</summary>
 
 The waveform viewer uses Surfer. Its compiled assets are excluded from Git.
 For a local build, run `python3 scripts/install-surfer.py /path/to/viewer` before
@@ -224,10 +55,12 @@ starting or building the editor. The folder must contain the exact upstream
 The original artifact link may have expired. Without these files you can still
 export VCD recordings for an external viewer.
 
+</details>
+
 ## License
 
 MATLAB and Simulink are registered trademarks of The MathWorks, Inc.
-HDL Coder is a trademark of The MathWorks, Inc.
+HDL Coder and HDL Verifier are trademarks of The MathWorks, Inc.
 
 FlowHDL's project-owned source is licensed under [MPL-2.0](LICENSE).
 See [NOTICE](NOTICE) for the scope of this license and generated HDL.
