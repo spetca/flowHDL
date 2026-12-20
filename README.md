@@ -1,16 +1,18 @@
 # FlowHDL
 
 Flow is an open-source graphical HDL design and verification environment.
+Flow translates model-based designs into synthesizable Verilog you can verify
+with Python testbenches.
 
 Build a circuit from primitives such as adders and registers, or use your own
 modules. Write your testbenches in pure Python and see every result in one
 place. If a test fails, step through its recorded signals clock by clock and
 watch the values change on the graph.
 
-Flow compiles each graph to an [Amaranth](https://amaranth-lang.org/) model
-and generates synthesizable Verilog. During co-simulation,
-[cocotb](https://www.cocotb.org/) checks the Verilog against the model
-cycle by cycle.
+Flow uses [Amaranth](https://amaranth-lang.org/) to build the hardware model.
+During co-simulation, [cocotb](https://www.cocotb.org/) replays your test inputs
+against the generated Verilog. Flow compares the outputs with the model cycle by
+cycle.
 
 In short, Flow is an open-source alternative to MATLAB®, Simulink®, and
 HDL Coder™ for graph-based HDL design. Flow is independent of MathWorks.
