@@ -162,7 +162,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .architecture{
   --wire:2px solid var(--graphite);
   display:grid;align-items:center;text-align:center;
-  grid-template-columns:16% 5% 18% 7% 27% 7% 20%;
+  grid-template-columns:14% 4% 23% 6% 27% 6% 20%;
   grid-template-rows:1fr 1fr;row-gap:1.5em;
   background:radial-gradient(circle,#dad8d3 1px,transparent 1px) center/16px 16px;
   margin:2em 0 0;padding:1.4em 2%;

@@ -26,7 +26,7 @@
 <section class="intro" aria-labelledby="what-is-flow">
 <div class="story">
 <h2 id="what-is-flow">What is Flow?</h2>
-<p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™ for the design and verification of signal processing algorithms targeting FPGAs and ASICs.</p>
+<p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™ for the design and verification of signal processing algorithms targeting FPGAs and ASICs. You draw a circuit as a block diagram, and Flow generates synthesizable Verilog that you can verify with Python testbenches.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a></div>
 </div>
 <figure class="pipeline" aria-label="Flow Vectors replay">
@@ -45,12 +45,12 @@
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
 <p>A <code>.flow</code> file stores the complete block diagram of your digital hardware, down to each block’s settings and the connections between ports. Flow translates that diagram into an <a href="https://amaranth-lang.org/">Amaranth</a> module, then uses the same module to simulate the circuit and generate synthesizable Verilog.</p>
-<figure class="architecture" aria-label="Flow converts the flowgraph into an Amaranth module. Co-simulation compares the model’s output with the output of its generated Verilog.">
+<figure class="architecture" aria-label="Amaranth generates synthesizable Verilog from the hardware model. Co-simulation compares the two simulations clock by clock.">
 <div class="node source">Flowgraph<small>.flow file</small></div>
-<div class="node module">Amaranth<small>Hardware model</small></div>
+<div class="node module">Amaranth<small>Hardware model</small><span>Generates synthesizable Verilog</span></div>
 <div class="fork" aria-hidden="true"></div>
 <div class="node model">Model simulation<small>Amaranth simulator</small><span>Vectors or Python testbench</span></div>
-<div class="node rtl">Generated Verilog<small>RTL simulator</small><span>cocotb replays test inputs and resets</span></div>
+<div class="node rtl">RTL simulation<small>Generated Verilog in Verilator</small><span>cocotb replays test inputs and resets</span></div>
 <div class="join" aria-hidden="true"></div>
 <div class="node compare">Co-simulation<small>Compare outputs every clock</small></div>
 </figure>
