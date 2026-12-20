@@ -155,7 +155,7 @@ try {
         await evaluate("document.querySelector('#shot').click()");
         assert.equal(await evaluate("document.querySelector('dialog').open"),true);
         await evaluate("document.querySelector('dialog button').click();document.querySelector('#verify').scrollIntoView()");
-        assert.equal(await evaluate("document.querySelector('.story p:only-of-type') !== null"),true);
+        assert.equal(await evaluate("document.querySelectorAll('.story > p').length"),2);
         await evaluate("document.querySelector('#clock').value=42;document.querySelector('#clock').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
         assert.equal(await evaluate("document.querySelectorAll('#verify [data-trace]').length"),2);
