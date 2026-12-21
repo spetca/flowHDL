@@ -22,6 +22,19 @@ if (source / "pyvenv.cfg").exists():
     raise RuntimeError("Expected a standalone Python runtime")
 shutil.copytree(source, python, symlinks=os.name != "nt",
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages", "EXTERNALLY-MANAGED"))
+# uv rewrites CPython's build paths at install time. Relocate them at import
+# so sysconfig follows the installed app without shipping the builder's home.
+for config in python.glob("lib/python*/_sysconfigdata_*.py"):
+    text = config.read_text()
+    if str(source) in text:
+        text = text.replace(str(source), "@FLOW_PYTHON@")
+        text += """
+import sys
+for key, value in build_time_vars.items():
+    if isinstance(value, str):
+        build_time_vars[key] = value.replace("@FLOW_PYTHON@", sys.base_prefix)
+"""
+        config.write_text(text)
 interp = python / ("python.exe" if os.name == "nt" else "bin/python3")
 packages = python / ("Lib/site-packages" if os.name == "nt" else "lib/python3.11/site-packages")
 subprocess.run([uv, "pip", "install", "--python", interp, "--target", packages,
@@ -34,7 +47,7 @@ for name in ("bin", "Scripts"):
 subprocess.run([interp, "-I", "-B", "-c",
     "import flask, flask_cors, requests, numpy, scipy, amaranth, amaranth_yosys, cocotb, cocotb_tools.runner"],
     check=True)
-for path in subprocess.check_output(["git", "ls-files", "-z", "flow-build/flowbuild"]).decode().split("\0"):
+for path in subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z", "flow-build/flowbuild"]).decode().split("\0"):
     if path and path.endswith((".py", ".html")):
         dest = runtime / "backend" / Path(path).relative_to("flow-build")
         dest.parent.mkdir(exist_ok=True, parents=True)

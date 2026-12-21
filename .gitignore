@@ -120,3 +120,4 @@ __pycache__/
 !/scripts/native/runtime.txt
 !/scripts/native/*.mjs
 !/scripts/native/stage.py
+!/scripts/native/README.md

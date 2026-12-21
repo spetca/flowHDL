@@ -30,6 +30,10 @@ def check(module, count=8, simulator="icarus"):
                 outputs.append(name)
                 continue
             values = [0, hi, lo, 1 if hi else lo] + [rng.randint(lo, hi) for _ in range(count)]
+            # The UI replays clocks 0..2. Keep those inputs exactly representable
+            # in JavaScript and exercise full-width extremes in the RTL checks.
+            if max(abs(lo), abs(hi)) >= 2**53:
+                values[1:3] = [7, -3 if lo < 0 else 3, hi, lo]
             if name in ("en", "enable", "clken"):
                 values = [int(i % 5 != 2) for i in range(count)]
             inputs[name] = values[:count]
