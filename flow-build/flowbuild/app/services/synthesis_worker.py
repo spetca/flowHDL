@@ -1,5 +1,8 @@
 """One isolated, allowlisted local synthesis; invoked only by the backend."""
 import hashlib
+from zipfile import ZipFile, ZIP_DEFLATED
+from app.services.timing import (TOP, CAPACITIES, Origins, hierarchy, nextpnr_result, options,
+                                 structural, vivado_result, vivado_script)
 import json
 import os
 from pathlib import Path
@@ -32,33 +35,75 @@ def run(payload, tool):
     if not files: raise ValueError('Verilog conversion produced no design')
     for index, file in enumerate(files):
         Path(f'input_{index}.v').write_text(file['content'])
-    commands = 'read_verilog ' + ' '.join(f'input_{i}.v' for i in range(len(files))) + '\n'
-    commands += 'synth_xilinx -family xc7 -top flow_synthesis_top -flatten -noiopad -noclkbuf\ncheck -assert\nwrite_json mapped.json\n'
-    Path('run.ys').write_text(commands)
-    version_process = subprocess.run([tool,'-V'],capture_output=True,text=True,timeout=60)
-    if version_process.returncode:
-        return {'success':False,'error':'Synthesis tool could not start. See the tool log.',
-            'log':(version_process.stdout + version_process.stderr)[-65536:]}
-    version = version_process.stdout.strip()
-    with Path('synthesis.log').open('w') as log:
-        process = subprocess.run([tool,'-T','-s','run.ys'],stdout=log,stderr=subprocess.STDOUT,timeout=100)
-    with Path('synthesis.log').open('rb') as log:
-        log.seek(max(0,Path('synthesis.log').stat().st_size-65536))
-        text = log.read(65536).decode('utf-8',errors='replace')
-    warnings=[]
-    with Path('synthesis.log').open(errors='replace') as log:
-        for line in log:
-            if 'warning:' in line.lower() and len(warnings)<100:
-                warnings.append(line.strip()[:2000])
-    if process.returncode:
-        return {'success':False,'error':'Synthesis failed. See the tool log.','log':text}
-    if Path('mapped.json').stat().st_size > 64*1024*1024:
-        raise ValueError('Mapped netlist exceeds the 64 MiB report limit')
-    report=xc7_resources(json.loads(Path('mapped.json').read_text()),'flow_synthesis_top')
-    return {'success':True,'report':{**report,'format':'flow-utilization','formatVersion':1,
-        'sourceFingerprint':'sha256:'+fingerprint,'designName':design_name,'toolVersion':version,'log':text,
-        'warnings':warnings,
-        'diagnostics':diagnostics,'options':['-family xc7','-flatten','-noiopad','-noclkbuf']}}
+    target, part, mhz = options(payload)
+    inputs = [f'input_{i}.v' for i in range(len(files))]
+    if target=='vivado':
+        Path('run.tcl').write_text(vivado_script(part,mhz))
+        if payload.get('kit'):
+            with ZipFile('vivado.zip','w',ZIP_DEFLATED) as kit:
+                for name in inputs+['run.tcl']:
+                    kit.write(name)
+                kit.writestr('README.txt',f'Extract all files and run vivado -mode batch -source run.tcl here.\n{part}, {mhz} MHz, single-clock OOC. See timing.rpt, hierarchy.rpt and utilization.rpt.\nSource SHA256 {fingerprint}\n')
+            return {'success':True}
+    origins = Origins(module)
+    version = []
+    warnings = []
+    def invoke(command):
+        with Path('synthesis.log').open('ab') as log:
+            proc = subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+        if proc.returncode:
+            raise ValueError(Path(command[0]).name+' failed. See synthesis log.')
+    def netlist(name):
+        if Path(name).stat().st_size>256*1024*1024:
+            raise ValueError('Mapped netlist exceeds 256 MiB')
+        return json.loads(Path(name).read_text())
+    def synth(script):
+        Path('run.ys').write_text('read_verilog '+' '.join(inputs)+'\n'+script+'\ncheck -assert\nwrite_json mapped.json\n')
+        invoke([tool,'-T','-s','run.ys'])
+        return netlist('mapped.json')
+    try:
+        if target=='vivado':
+            invoke([tool,'-mode','batch','-source','run.tcl','-nojournal','-nolog'])
+            report=vivado_result(1000/mhz,origins,part)
+            with Path('synthesis.log').open(errors='replace') as log:
+                version.append(next((line.strip() for line in log if 'Vivado v' in line),'Vivado'))
+        else:
+            version.append(subprocess.check_output([tool,'-V'],text=True,timeout=30).strip())
+            if target=='ecp5':
+                router=sys.argv[3]
+                synth('synth_ecp5 -top flow_synthesis_top -noiopad')
+                invoke([router,'--85k','--package','CABGA381','--speed','6','--out-of-context',
+                        '--json','mapped.json','--freq',str(mhz),'--report','route.json','--timing-allow-fail'])
+                report=nextpnr_result(netlist('route.json'),mhz,origins)
+                version.append(Path(router).name)
+            else:
+                script='synth_xilinx -family xc7 -top flow_synthesis_top -noiopad -noclkbuf'
+                flat=synth(script+' -flatten')
+                report=xc7_resources(flat,TOP)
+                report.update(capacity=CAPACITIES[part], paths=structural(flat,origins))
+                del flat
+                if origins.instances:
+                    try:
+                        report['hierarchy']=hierarchy(synth(script),origins)
+                    except ValueError as exc:
+                        warnings.append('Separate hierarchy estimate unavailable: '+str(exc))
+        report.update(device=part,clockMHz=mhz,toolVersion=' / '.join(version),
+                      format='flow-utilization',formatVersion=1,sourceFingerprint='sha256:'+fingerprint,
+                      designName=design_name,warnings=warnings,timingVerified=False,
+                      diagnostics=diagnostics,target=target)
+        result={'success':True,'report':report}
+    except (ValueError,OSError,subprocess.SubprocessError) as exc:
+        result={'success':False,'error':str(exc)}
+        report=result
+    if Path('synthesis.log').exists():
+        with Path('synthesis.log').open(errors='replace') as log:
+            for line in log:
+                if 'warning:' in line.lower() and len(warnings)<50:
+                    warnings.append(line.strip()[:500])
+        with Path('synthesis.log').open('rb') as log:
+            log.seek(max(0,Path('synthesis.log').stat().st_size-65536))
+            report['log']=log.read(65536).decode('utf-8',errors='replace')
+    return result
 
 
 if __name__ == '__main__':

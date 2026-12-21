@@ -19,7 +19,7 @@ dialog.showErrorBox = (title, message) => console.error(title, message);
 setTimeout(() => { console.error('Electron smoke test timed out'); app.quit(); }, process.argv.includes('--wires') ? 900000 : 180000).unref();
 
 async function waitFor(label, check) {
-    const end = Date.now() + 60000;
+    const end = Date.now() + (process.argv.includes('--timing') ? 120000 : 60000);
     while (Date.now() < end) {
         if (await check()) return;
         await delay(process.argv.includes('--wires') ? 40 : 150);
@@ -102,6 +102,41 @@ async function run() {
     await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
         .map(e=>e.parentElement.textContent.trim()).sort().join('|')===
         'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 3 tests'`);
+    if (process.argv.includes('--timing')) {
+        await button('Modules','[role="tablist"] button');
+        await button('difi_core','[role="tabpanel"] button');
+        await until('duplex graph', "document.body.innerText.includes('receiver') && document.body.innerText.includes('transmitter')");
+        await click('[aria-label="Workspace tools"] button:last-child');
+        const panel='[aria-label="Synthesis utilization"]';
+        await until('synthesis tool', `[...document.querySelectorAll('button')].some(b=>b.textContent==='Run Synthesis'&&!b.disabled)`);
+        await button('Run Synthesis',panel+' button');
+        await until('Kintex estimate', `document.body.innerText.includes('Logic depth')`);
+        await until('hierarchy', `document.body.innerText.includes('Resources by module')`);
+        const file=join(app.getPath('userData'),'timing.json');
+        dialog.showSaveDialog=async()=>({canceled:false,filePath:file});
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});
+        await button('Save report',panel+' button');
+        await until('saved synthesis report', `document.body.innerText.includes('timing.json')`);
+        await evaluate(`{const s=document.querySelector('[aria-label="Synthesis target"]'); s.value='vivado';s.dispatchEvent(new Event('change',{bubbles:true}));}`);
+        await until('stale part', `document.body.innerText.includes('Graph or settings changed')`);
+        await button('Open report',panel+' button');
+        await until('reopened synthesis report', `!document.body.innerText.includes('Graph or settings changed')`);
+        await click(panel+' details summary');
+        await button('Highlight on graph',panel+' button');
+        await until('mapped graph', `document.querySelector('.react-flow__node[style*="outline:"]')!==null`);
+        console.log('Kintex estimate, hierarchy and graph highlight passed');
+        await button('receiver /',panel+' button');
+        await until('nested selection', `document.querySelector('.react-flow__node.selected')!==null`);
+        if(await evaluate("document.body.innerText.includes('Graph or settings changed')")) throw Error('Navigating invalidated timing');
+        if(await evaluate("!!document.querySelector('option[value=ecp5]')")) {
+            await evaluate(`{const s=document.querySelector('[aria-label="Synthesis target"]'); s.value='ecp5';s.dispatchEvent(new Event('change',{bubbles:true}));}`);
+            await until('stale estimate', `document.body.innerText.includes('Graph or settings changed')`);
+            await button('Run Synthesis',panel+' button');
+            await until('ECP5 timing', `document.body.innerText.includes('Worst slack')`);
+            console.log('Routed ECP5 out of context');
+        }
+        return;
+    }
     if (process.argv.includes('--difi')) {
         if (page.isDevToolsOpened()) throw Error('Unexpected DevTools on desktop startup');
         if (await evaluate(`performance.getEntriesByType('resource').some(r=>/\\/(ip|coreModules)\\/.*[.]json$/.test(r.name))`))
@@ -109,7 +144,11 @@ async function run() {
         await button('Modules', '[role="tablist"] button');
         await evaluate(`document.querySelector('[aria-label="Open docs for difi_core"]').click()`);
         await until('DIFI reference', `document.querySelector('dialog article')?.innerText.includes('signed_loopback')`);
-        await button('Close', 'dialog button');
+        await click('dialog .block-preview');
+        await until('DIFI pins', `document.querySelector('dialog .block-zoom:popover-open')?.innerText.includes('tx_information_class')`);
+        await click('dialog .block-zoom button');
+        await until('DIFI preview', `!document.querySelector(':popover-open') && document.querySelector('dialog[open] article')`);
+        await button('Close', 'dialog .ref-bar button');
         await button('difi_tx', '[role="tabpanel"] button');
         await until('DIFI graph', "document.body.innerText.includes('metadata') && document.body.innerText.includes('pack_iq')");
         await evaluate(`document.querySelector('[title="Open block library"]')?.click()`);
@@ -117,7 +156,7 @@ async function run() {
         await until('DIFI docs link', `document.querySelector('.library-row [aria-label="Open docs for difi_tx"]') !== null`);
         await evaluate(`document.querySelector('.library-row [aria-label="Open docs for difi_tx"]').click()`);
         await until('TX reference', `document.querySelector('dialog article')?.innerText.includes('iq_stream')`);
-        await button('Close', 'dialog button');
+        await button('Close', 'dialog .ref-bar button');
         await until('DIFI library card', "[...document.querySelectorAll('[data-library-card]')].some(el=>el.innerText.includes('DIFI transmitter'))");
         await button('Results', '[aria-label="Workspace"] button');
         await until('five DIFI tests', `document.querySelectorAll('[aria-label="Test results"] tbody').length===5`);
@@ -127,7 +166,8 @@ async function run() {
         await button('Show HDL');
         await until('DIFI Verilog', `document.body.innerText.includes('HDL up to date')`);
         console.log('Opened DIFI standalone, ran five tests and generated Verilog');
-        await page.reload();
+        // Switch modules through Home so a hidden Electron reload cannot stall graph layout.
+        await click('button[title="Home"]');
         await until('home', `document.body.innerText.includes('Open Project')`);
         await button('Modules', '[role="tablist"] button');
         await button('difi_core', '[role="tabpanel"] button');
@@ -139,13 +179,15 @@ async function run() {
             item.once("done", (_, state) => resolve(state));
         }));
         await button("Export AXI");
+        await click('dialog[open] input[aria-label="Two I/Q lanes"]');
+        await until("64-bit packet width", `document.querySelector('dialog[open] select:disabled')?.value === '64'`);
         await button("Download ZIP");
         if (await saved !== "completed") throw Error("DIFI hardware export failed");
         await button('Results', '[aria-label="Workspace"] button');
-        await until('duplex tests', `document.body.innerText.includes('signed_loopback')`);
+        await until('duplex tests', `document.body.innerText.includes('width_sweep')`);
         await button('Run all', '[aria-label="Test results"] button');
-        await until('duplex results', `document.querySelector('[aria-label="Test results"]').innerText.includes('2 passed')`);
-        console.log('Generated duplex Verilog and ran both loopbacks');
+        await until('duplex results', `document.querySelector('[aria-label="Test results"]').innerText.includes('3 passed')`);
+        console.log('Generated duplex Verilog and ran both loopbacks and the width sweep');
         return;
     }
     if (process.argv.includes('--catalog')) {

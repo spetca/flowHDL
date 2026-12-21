@@ -1,4 +1,4 @@
-import {ipcMain,type BrowserWindow,type WebContents} from 'electron';
+import {app,ipcMain,type BrowserWindow,type WebContents} from 'electron';
 import {createRequire} from 'node:module';
 import {mkdtempSync,realpathSync,statSync,rmdirSync,rmSync,writeFileSync,renameSync} from 'node:fs';
 import {dirname,join} from 'node:path';
@@ -35,7 +35,7 @@ export function registerTerminal(getWindow:()=>BrowserWindow|null) {
         const shell=process.platform==='win32'
             ? join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe')
             : userInfo().shell || '/bin/sh';
-        const {spawn}=requireNative('node-pty') as typeof import('node-pty');
+        const {spawn}=requireNative(app.isPackaged ? join(process.resourcesPath,'runtime','node-pty') : 'node-pty') as typeof import('node-pty');
         const scratch=mkdtempSync(join(tmpdir(),'flow-terminal-'));
         const cwd=project ? dirname(realpathSync(project)) : scratch;
         const signals=join(scratch,'signals.json');

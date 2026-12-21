@@ -458,6 +458,7 @@ type Props = TGraphProps & {
     refreshHdl: () => void
     traceFiles: TFileMeta[]
     traceRoot: TGraphProps["nodes"]
+    synthesisRoot: import('../../types/TModuleConfig.ts').TModuleConfig
     showOrigin: (path: string[]) => void
     workspace: Workspace
     projectPath: string | null
@@ -481,7 +482,7 @@ type Props = TGraphProps & {
 }
 
 const CenterPane = ({
-    hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin,
+    hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot,
     selectedResult, selectResult, clearInspection, currentDesignKey, showCaptureGraph, captureInspection, inspectCapture,
     searchEntries, beforeInsert,
     tabs, setTabs, activeTab, setActiveTab, closeTab, openTab,
@@ -703,7 +704,7 @@ const CenterPane = ({
                     style={{ display: activeTab === "diagram" ? "flex" : "none" }}
                 >
                     <div ref={canvas} className="min-w-0 h-full overflow-hidden" style={{width:split ? graphWidth+"%" : "100%"}}>
-                    <Graph
+                    <Graph synthesisRoot={synthesisRoot} showTimingNode={show}
                         searchEntries={searchEntries} beforeInsert={beforeInsert}
                         nodes={nodes}
                         edges={edges}

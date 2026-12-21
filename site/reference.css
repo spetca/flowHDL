@@ -11,10 +11,117 @@
 .flow-ref td:first-child {min-width:7em;max-width:16em}
 .flow-ref td:nth-child(2) {min-width:5em}
 .flow-ref td:nth-child(3) {min-width:11em}
-.reference-dialog {background:var(--panel,#252526);color:var(--text,#ddd);border:1px solid var(--border,#888);margin:auto;padding:0 24px 24px;width:min(90vw,850px);max-height:85vh;white-space:normal;--ref-accent:var(--cyan,#58bfff);font:15px/1.55 system-ui,sans-serif}
+.reference-dialog {background:var(--surface,#252526);color:var(--text,#ddd);border:1px solid var(--border,#888);margin:auto;padding:0 24px 24px;width:min(90vw,850px);max-height:85vh;white-space:normal;--ref-accent:var(--accent);--mono:Departure,monospace;font:15px/1.55 system-ui,sans-serif}
 .reference-dialog::backdrop {background:#0008}
 .reference-dialog .flow-ref {margin:1em auto}
-.reference-dialog .ref-bar {position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border,#888)}
+.reference-dialog .ref-bar {position:sticky;z-index:2;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border,#888)}
 
-.flow-ref .block-figure {margin:1.2em 0}
-.flow-ref .block-picture {display:block;max-width:100%;height:auto}
+.flow-ref .block-figure {
+    --outline:var(--block-outline,#515352);
+    --line:var(--wire,#515352);
+    --face:var(--node,#fff);
+    --field:var(--canvas,#f8f7f4);
+    --dots:var(--grid,#deddd9);
+    margin:1.3em 0;
+    container-type:inline-size;
+}
+.flow-ref .block-preview,.flow-ref .block-zoom {
+    color:inherit;
+    font:14px/1.4 Departure,monospace;
+    background:radial-gradient(var(--dots) 1px,transparent 1.3px) center/18px 18px var(--field);
+    padding:34px 48px;
+    text-align:center;
+    box-sizing:border-box;
+}
+.flow-ref .block-preview {
+    display:block;
+    width:100%;
+    position:relative;
+    cursor:zoom-in;
+    overflow-wrap:anywhere;
+}
+.flow-ref .block-preview:hover {text-decoration:none}
+.flow-ref .block-preview:focus-visible {outline:2px solid var(--accent)}
+.flow-ref .expand-mark {
+    position:absolute;
+    right:6px;
+    top:5px;
+    color:var(--accent);
+    font:20px/1 system-ui;
+}
+.flow-ref .block-zoom,.flow-ref .block-picture {overflow-wrap:anywhere}
+.flow-ref .block-picture {
+    display:block;
+    width:min(100%,26em);
+    margin:auto;
+    border:1.5px solid var(--outline);
+    background:var(--face);
+    box-shadow:0 3px var(--block-shadow,#cacac6);
+    padding:1em 0 .6em;
+}
+.flow-ref .block-picture.wide {width:min(100%,34em)}
+.flow-ref .block-label,.flow-ref .block-formula,.flow-ref .block-timing,.flow-ref .pin-group {
+    display:block;
+    padding:0 .7em;
+    margin-bottom:.5em;
+}
+.flow-ref .block-label {font-size:1.15em}
+.flow-ref .block-formula {color:var(--accent)}
+.flow-ref .block-timing,.flow-ref .pin-group {
+    border-top:1px solid var(--border,#deddd9);
+    padding-top:.55em;
+    margin:.65em .4em .3em;
+    font-size:.94em;
+    color:var(--muted,#515352);
+}
+.flow-ref .pin-group {color:var(--accent)}
+.flow-ref .pin-row {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:center;
+}
+.flow-ref .pin {display:block;position:relative;padding:.42em .9em;text-align:left}
+.flow-ref .pin-out {grid-column:2;text-align:right}
+.flow-ref .pin-type {display:block;color:var(--accent);font-size:max(12px,.9em)}
+.flow-ref .pin::before,.flow-ref .pin::after {
+    content:"";
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    background:var(--line);
+}
+.flow-ref .pin::before {width:var(--lead,36px);height:2px}
+.flow-ref .pin::after {width:7px;height:7px;border:1px solid var(--outline);background:var(--face)}
+.flow-ref .pin-in::before {right:100%}
+.flow-ref .pin-out::before {left:100%}
+.flow-ref .pin-in::after {left:-4px}
+.flow-ref .pin-out::after {right:-4px}
+.flow-ref .block-zoom {
+    width:min(96vw,1080px);
+    max-height:90vh;
+    overflow:auto;
+    margin:auto;
+    border:1px solid var(--outline);
+    padding-top:0;
+    font-size:clamp(16px,2vw,22px);
+}
+.flow-ref .block-zoom::backdrop {background:#000a}
+.flow-ref .block-zoom button {
+    position:sticky;
+    z-index:1;
+    top:0;
+    display:block;
+    margin:0 0 12px auto;
+    background:var(--field);
+    color:var(--accent);
+    font:15px Departure,monospace;
+    padding:10px;
+}
+@container (max-width:550px) {
+    .flow-ref .block-preview,.flow-ref .block-zoom {--lead:14px;padding-inline:19px}
+    .flow-ref .block-preview {font-size:13px}
+    .flow-ref .pin {padding-inline:.65em}
+    .flow-ref .wide .pin-row {display:flex;flex-wrap:wrap;justify-content:space-between}
+    .flow-ref .wide .pin {width:fit-content;max-width:100%}
+    .flow-ref .wide .pin-out {margin-left:auto}
+}

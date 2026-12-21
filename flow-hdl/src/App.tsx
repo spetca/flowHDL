@@ -442,7 +442,8 @@ const App = () => {
     const rootNodes = isDrilledIn ? breadCrumbs[0].savedNodes : nodes;
     const rootEdges = isDrilledIn ? breadCrumbs[0].savedEdges : edges;
     const rootModuleName = isDrilledIn ? breadCrumbs[0].moduleName : moduleName;
-    const currentDesignKey = React.useMemo(() => captureDesignKey(getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges)), [rootModuleName, rootNodes, rootEdges]);
+    const synthesisRoot = React.useMemo(() => getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges), [rootModuleName, rootNodes, rootEdges]);
+    const currentDesignKey = React.useMemo(() => captureDesignKey(synthesisRoot), [synthesisRoot]);
     const modifiedExample = !!example && (vectorSets.length>0 || signalUnits || example.baseline !== exampleKey(currentDesignKey,rootNodes as TReactFlowNode[],rootEdges,tests,vectorInputs,selectedProbeIds));
     discardExample.current = () => !saving.current && (!modifiedExample || window.confirm('Discard your changes to this example? Choose Cancel to return and save a copy.'));
     useEffect(() => {
@@ -826,7 +827,7 @@ const App = () => {
                     <ReactFlowProvider>
                         <CenterPane
                             hdlState={hdlState} hdlBeside={hdlBeside} setHdlBeside={setHdlBeside} refreshHdl={exportHDL}
-                            traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}
+                            synthesisRoot={synthesisRoot} traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}
                             workspace={workspace}
                             projectPath={projectPath}
                             captureInspection={captureInspection}

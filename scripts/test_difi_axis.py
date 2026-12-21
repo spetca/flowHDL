@@ -73,6 +73,62 @@ endmodule
 """
 
 
+
+# Four 256-pair frames exercise both banks twice. The fifth fills a bank exactly.
+# Packet output is always ready so the measured interval is the TX service time.
+STREAM = """
+module tb;
+reg clk=0,resetn=0;
+always #1 clk=~clk;
+wire ready,valid,last,error;
+wire [31:0] packet;
+wire [3:0] keep;
+integer t=0,n=0,frame=0,idx=0,k=0,prev=0,last_end=0;
+wire [31:0] seconds=100+(n>>8);
+wire [31:0] word={packet[7:0],packet[15:8],packet[23:16],packet[31:24]};
+difi_tx_axis dut(.aclk(clk),.aresetn(resetn),.s_axis_iq_tvalid(resetn && n<2048),
+ .s_axis_iq_tready(ready),.s_axis_iq_tdata(n),.s_axis_iq_tlast(n<1024 ? n%256==255 : n==2047),
+ .s_axis_iq_tuser({64'd0,seconds,96'd7}),.m_axis_packet_tready(1'b1),
+ .m_axis_packet_tdata(packet),.m_axis_packet_tkeep(keep),.m_axis_packet_tvalid(valid),
+ .m_axis_packet_tlast(last),.tx_error(error));
+always @(posedge clk) begin
+    t<=t+1;
+    if(t==4) resetn<=1;
+    if(t>6000 || error) $fatal(1,"timeout or TX error");
+    if(resetn && ready && n<2048) begin
+        if(n==256 && t-prev!=256) $fatal(1,"next bank blocked");
+        if(n%256==0) prev<=t;
+        n<=n+1;
+    end
+    if(valid && resetn) begin
+        if(keep!==4'hf) $fatal(1,"partial word");
+        if(frame>0) begin
+            if(idx==4 && word!==99+frame) $fatal(1,"timestamp %d",frame);
+            if(idx>=7) begin
+                if(word!==k) $fatal(1,"pair %d got %h",k,word);
+                k<=k+1;
+            end
+        end
+        if(last) begin
+            if(idx!=(frame==0 ? 26 : frame==5 ? 1030 : 262)) $fatal(1,"length");
+            if(frame>=2 && frame<=4) begin
+                $display("256 pairs in %d clocks",t-last_end);
+                if(t-last_end>266) $fatal(1,"slow packet");
+            end
+            last_end<=t;
+            if(frame==5) begin
+                if(k!=2047) $fatal(1,"count");
+                $finish;
+            end
+            frame<=frame+1;
+            idx<=0;
+        end else idx<=idx+1;
+    end
+end
+endmodule
+"""
+
+
 def run(profile, width, cdc):
     with tempfile.TemporaryDirectory() as work:
         with ZipFile(io.BytesIO(export(profile, width, cdc))) as archive:
@@ -80,11 +136,13 @@ def run(profile, width, cdc):
             assert ("driver.py" in archive.namelist()) == (profile == "difi_subsystem")
             archive.extractall(work)
         rtl = list(Path(work, "rtl").glob("*.v"))
-        if profile != "difi_subsystem":
+        if profile not in ("difi_subsystem", "difi_tx_axis"):
             subprocess.run(["iverilog", "-g2012", "-s", profile, "-tnull", *rtl], check=True)
             return
         clock = ".packet_aclk(pc)," if cdc else ""
         bench = BENCH.replace("WIDTH", str(width)).replace("PACKET_CLOCK", clock)
+        if profile == "difi_tx_axis":
+            bench = STREAM
         Path(work, "tb.sv").write_text(bench)
         subprocess.run(["iverilog", "-g2012", "-s", "tb", "-o", "sim", *rtl, "tb.sv"], cwd=work, check=True)
         subprocess.run(["vvp", "sim"], cwd=work, timeout=20, check=True)

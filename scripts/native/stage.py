@@ -1,0 +1,66 @@
+"""Prepare a clean app directory and private Python installation for electron-builder."""
+from pathlib import Path
+import sys
+import shutil
+import subprocess
+import json
+import os
+
+root = Path.cwd()
+frontend = root / "flow-hdl"
+stage = Path(sys.argv[1]).resolve()
+app = stage / "app"
+runtime = stage / "runtime"
+python = runtime / "python"
+uv = sys.argv[2]
+version = "3.11.14"
+subprocess.run([uv, "python", "install", version, "--no-bin"], check=True)
+exe = Path(subprocess.check_output([uv, "python", "find", "--managed-python", version],
+                                   text=True).strip()).resolve()
+source = exe.parent if os.name == "nt" else exe.parent.parent
+if (source / "pyvenv.cfg").exists():
+    raise RuntimeError("Expected a standalone Python runtime")
+shutil.copytree(source, python, symlinks=os.name != "nt",
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages", "EXTERNALLY-MANAGED"))
+interp = python / ("python.exe" if os.name == "nt" else "bin/python3")
+packages = python / ("Lib/site-packages" if os.name == "nt" else "lib/python3.11/site-packages")
+subprocess.run([uv, "pip", "install", "--python", interp, "--target", packages,
+                "--no-cache", "--link-mode", "copy", "--only-binary", ":all:", "--require-hashes",
+                "-r", "scripts/native/runtime.txt"], check=True)
+# Generated command wrappers contain the build machine's absolute interpreter path.
+for name in ("bin", "Scripts"):
+    if (packages / name).exists():
+        shutil.rmtree(packages / name)
+subprocess.run([interp, "-I", "-B", "-c",
+    "import flask, flask_cors, requests, numpy, scipy, amaranth, amaranth_yosys, cocotb, cocotb_tools.runner"],
+    check=True)
+for path in subprocess.check_output(["git", "ls-files", "-z", "flow-build/flowbuild"]).decode().split("\0"):
+    if path and path.endswith((".py", ".html")):
+        dest = runtime / "backend" / Path(path).relative_to("flow-build")
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(path, dest)
+(runtime / "schemas").mkdir()
+shutil.copyfile("schemas/block-contracts.v1.json", runtime / "schemas/block-contracts.v1.json")
+for name in ("LICENSE", "NOTICE"):
+    shutil.copyfile(name, runtime / name)
+shutil.copytree("third_party/notices", runtime / "third_party/notices")
+shutil.copytree(frontend / "dist", app / "dist", ignore=shutil.ignore_patterns("*.map", "surfer.js", "surfer_bg.wasm"))
+(app / "dist-electron").mkdir()
+for name in ("main.js", "preload.js"):
+    shutil.copyfile(frontend / "dist-electron" / name, app / "dist-electron" / name)
+metadata = json.loads((frontend / "package.json").read_text())
+manifest = {key: metadata[key] for key in ("name", "version", "type", "main", "license")}
+manifest.update(author="FlowHDL", description="Graph based HDL design and verification")
+(app / "package.json").write_text(json.dumps(manifest))
+pty = frontend / "node_modules/node-pty"
+target = runtime / "node-pty"
+shutil.copytree(pty / "lib", target / "lib", ignore=shutil.ignore_patterns("*.map", "*test*"))
+for name in ("package.json", "LICENSE"):
+    shutil.copyfile(pty / name, target / name)
+platform = sys.argv[3]
+native = "build/Release" if platform.startswith("linux") else "prebuilds/" + platform
+if native.startswith("build"):
+    (target / native).mkdir(parents=True)
+    shutil.copyfile(pty / native / "pty.node", target / native / "pty.node")
+else:
+    shutil.copytree(pty / native, target / native, ignore=shutil.ignore_patterns("*.pdb"))

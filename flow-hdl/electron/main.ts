@@ -310,7 +310,7 @@ function createWindow() {
         if (choice === 1) event.preventDefault()
     })
 
-    const devServerUrl = process.env['VITE_DEV_SERVER_URL']
+    const devServerUrl = app.isPackaged ? undefined : process.env['VITE_DEV_SERVER_URL']
     if (devServerUrl) {
         mainWindow.loadURL(devServerUrl)
         mainWindow.webContents.openDevTools()

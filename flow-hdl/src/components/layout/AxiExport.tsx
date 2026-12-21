@@ -14,6 +14,7 @@ export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, 
     const dialog = useRef<HTMLDialogElement>(null);
     const [profile, choose] = useState("difi_subsystem");
     const [width, setWidth] = useState(32);
+    const [dual, setDual] = useState(false);
     const [cdc, setCdc] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -23,7 +24,7 @@ export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, 
         try {
             const response = await fetch(API_BASE + "/api/generate-hdl/", {
                 method: "POST", headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({module: getFlowGraphJson(moduleName, nodes, edges), axi: {profile, width, cdc}}),
+                body: JSON.stringify({module: getFlowGraphJson(moduleName, nodes, edges), axi: {profile, width, cdc, lanes: dual ? 2 : 1}}),
             });
             if (!response.ok || !response.headers.get("content-type")?.includes("application/zip")) {
                 const detail = await response.json().catch(() => null);
@@ -52,13 +53,19 @@ export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, 
                         {Object.entries(profiles).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
                     </select>
                 </label>
+                <label><input type="checkbox" aria-label="Two I/Q lanes" checked={dual} onChange={e => {
+                    setDual(e.target.checked);
+                    if (e.target.checked) setWidth(64);
+                }}/> Two I/Q lanes (16 bits each for I and Q)</label>
                 <label>Packet stream width
-                    <select className="mt-1 block w-full bg-panel p-2" value={width} onChange={e => setWidth(Number(e.target.value))}>
+                    <select className="mt-1 block w-full bg-panel p-2" disabled={dual} value={width} onChange={e => setWidth(Number(e.target.value))}>
                         {[32, 64, 128].map(n => <option key={n} value={n}>{n} bits</option>)}
                     </select>
                 </label>
                 <label><input type="checkbox" checked={cdc} onChange={e => setCdc(e.target.checked)}/> Separate packet clock (async FIFOs)</label>
-                <p>All sources must honor TREADY. Wider beats are processed one 32-bit word at a time.</p>
+                <p>All sources must honor TREADY. {dual
+                    ? "The first pair occupies the low 32 bits. Use TKEEP to mark a single final pair. Narrow RX formats use one lane."
+                    : "Wider beats are processed one 32-bit word at a time."}</p>
                 {profile !== "difi_rx_axis" && <p>TX buffers up to 1,024 signed 16-bit I/Q pairs per frame. End each frame with TLAST.</p>}
                 {error && <p role="alert" className="text-red-400">{error}</p>}
                 <div className="flex justify-end gap-5">

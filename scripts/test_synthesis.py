@@ -1,0 +1,82 @@
+"""Exercise report boundaries without requiring proprietary tool installations."""
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import chdir
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
+from app import create_app
+from app.services.timing import KIN, PARTS, TOP, Origins, nextpnr_result, structural, vivado_result
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app().test_client()
+        self.origins = Origins({'graph':{'nodes':[], 'edges':[]}})
+
+    def test_request_is_bounded(self):
+        for extra in [dict(part='unknown'), dict(clockMHz=False), dict(clockMHz=0),
+                      dict(clockMHz=1001), dict(clockMHz='125'), dict(command='route')]:
+            response = self.client.post('/api/synthesis/run',json=dict(target='vivado',module={},**extra))
+            self.assertEqual(response.status_code,400)
+
+    def test_depth_stops_at_register(self):
+        ff=lambda d,q:dict(type='FDRE',connections={'D':[d],'Q':[q]})
+        lut=lambda i,o:dict(type='LUT1',connections={'I0':[i],'O':[o]},
+                            port_directions={'I0':'input','O':'output'})
+        cells={'a':ff(7,1),'b':lut(1,2),'c':lut(2,3),'d':ff(3,4),'e':lut(4,7)}
+        paths=structural({'modules':{TOP:dict(cells=cells,netnames={})}},self.origins)
+        self.assertEqual([p['levels'] for p in paths],[2,1])
+
+    def test_nextpnr_missing_and_failing(self):
+        usage={key:dict(used=1,available=100) for key in ['TRELLIS_COMB','TRELLIS_FF','DP16KD','MULT18X18D']}
+        data={'utilization':usage,'fmax':{}}
+        self.assertNotIn('timing',nextpnr_result(data,125,self.origins))
+        data['fmax']['clk']={'achieved':100}
+        self.assertEqual(nextpnr_result(data,125,self.origins)['timing']['slackNs'],-2)
+
+    def test_vivado_parser_fixture(self):
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path('paths.tsv').write_text('reg_a/Q\treg_b/D\t-2.000\t9.8\t10\n')
+            Path('utilization.rpt').write_text('| Slice LUTs* | 100 |\n| Slice Registers | 5 |\n'
+                                               '| Block RAM Tile | 1.5 |\n| DSPs | 2 |\n')
+            for name in ['timing.rpt','hierarchy.rpt']:
+                Path(name).write_text('fixture')
+            result=vivado_result(8,self.origins)
+            self.assertEqual(result['resources']['blockRAM18Equivalents'],3)
+            self.assertEqual(result['timing']['fmaxMHz'],100)
+            self.assertEqual(result['capacity'],KIN)
+            artix=vivado_result(8,self.origins,'xc7a200tfbg484-2')
+            self.assertEqual(artix['capacity']['logicLUTs'],134600)
+            self.assertEqual(artix['capacity']['blockRAM18Equivalents'],730)
+
+    def test_artix_kit(self):
+        part='xc7a200tfbg484-2'
+        self.assertIn(part,self.client.get('/api/synthesis/targets').json['parts'])
+        module=json.loads((ROOT/'flow-hdl/public/ip/difi_core.json').read_text(encoding='utf8'))
+        response=self.client.post('/api/synthesis/run',json=dict(module=module,kit=True,target='vivado',part=part,clockMHz=240))
+        self.assertEqual(response.status_code,200,response.status)
+        self.assertIn(part,response.headers['Content-Disposition'])
+        with ZipFile(io.BytesIO(response.data)) as kit:
+            script=kit.read('run.tcl').decode()
+            self.assertIn('set part '+part,script)
+            self.assertIn('set period 4.166667',script)
+
+    def test_vivado_kit(self):
+        module=json.loads((ROOT/'flow-hdl/public/ip/difi_core.json').read_text(encoding='utf8'))
+        response=self.client.post('/api/synthesis/run',json=dict(module=module,kit=True,target='vivado',clockMHz=200))
+        self.assertEqual(response.status_code,200,response.status)
+        with ZipFile(io.BytesIO(response.data)) as kit:
+            script=kit.read('run.tcl').decode()
+            for command in ['set period 5.000000',PARTS[0],'-mode out_of_context','route_design','get_timing_paths']:
+                self.assertIn(command,script)
+            self.assertTrue(any(name.endswith('.v') for name in kit.namelist()))
+
+
+if __name__=='__main__':
+    unittest.main()
