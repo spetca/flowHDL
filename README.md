@@ -11,16 +11,15 @@ Flow translates model-based designs into synthesizable Verilog you can verify wi
 
 ## Why Flow?
 
-Flowgraphs are plain JSON and testbenches are Python, so AI agents can edit the
-same design you see in the editor. Open a module to see the circuit inside it.
-If a test fails, follow the recorded signals on the graph one clock at a time.
+Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. It’s built to keep human engineers in the loop on complex designs while making it incredibly easy to tap into the power of agentic workflows.
+
+Everything in Flow is plain text (flowgraphs are just JSON files), so agents can modify all of it, from graphs to testbenches to the analysis of verification artifacts.
+
+The goal of Flow is to let a human track the design, understand it, and hold an architectural picture of how it all works while development moves at the speed of AI, all while making it feel natural and easy to jump into any level of the hierarchy and debug clock for clock without complex setup. Flow does this with a live graph that fully represents the HDL and shows how values move through it, clock by clock.
 
 ## How Flow works
 
-Flow translates your block diagram into an [Amaranth](https://amaranth-lang.org/)
-module for simulation and Verilog generation. During co-simulation,
-[cocotb](https://www.cocotb.org/) replays the test inputs and resets against the
-generated Verilog. Flow compares the outputs with the model on every clock.
+A `.flow` file stores the complete block diagram of your digital hardware, down to each block’s settings and the connections between ports. Flow translates that diagram into an [Amaranth](https://amaranth-lang.org/) module, then uses the same module to simulate the circuit and generate synthesizable Verilog.
 
 [See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
 
@@ -61,17 +60,25 @@ simulation. Only run testbenches you trust. They run with your account’s permi
 
 ## Flow Quick Start
 
-Open **Examples → frequency_translator** and choose **Save copy**.
-In **Testbench**, run `translate` to see how the oscillator shifts the input tone.
-To check the generated Verilog, choose **Run all with co-simulation** in **Results**.
+Let’s build a frequency translator block in Flow.
 
-Double-click empty space on the graph to add a block. In the source build, click the pencil beside the current module name above the graph to rename it. Linked library modules are read-only.
+Open **Examples → frequency_translator** and choose **Save copy**.
+
+In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
+
+![Frequency translator flowgraph](site/media/graph.png)
 
 [Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
 
+## Simulation and co-simulation
+
+Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulation model and generates synthesizable Verilog from it.
+
+When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
+
 ## FPGA synthesis
 
-Flow uses Yosys to estimate FPGA resource usage and shows timing estimates alongside your flowgraph.
+Flow uses [Yosys](https://yosyshq.net/yosys/) to map your design to FPGA resources, allowing you to quickly iterate over your design for sizing and timing for your target device.
 
 ![Frequency translator and its FPGA synthesis report](site/media/synthesis-path.png)
 
