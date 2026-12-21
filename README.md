@@ -34,15 +34,17 @@ Download [FlowHDL v0.1.0](https://github.com/spetca/flowHDL/releases/tag/v0.1.0)
 | Windows x64 | [Setup EXE](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-win-x64.exe) |
 | Linux x86-64 | [AppImage](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-linux-x86_64.AppImage) |
 
-These builds have no verified publisher signature. Download [SHA256SUMS](https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS) alongside your installer to check the file. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
+These builds have no verified publisher signature. You can use [SHA256SUMS](https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS) to check your installer. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
 
 ### Open FlowHDL on macOS
 
-1. In **About This Mac**, choose the Apple silicon download for an Apple chip or the Intel download for an Intel processor. Save the DMG and checksum file in Downloads. In Terminal, run
+1. In **About This Mac**, choose the Apple silicon download for an Apple chip or the Intel download for an Intel processor. Save the DMG in Downloads. Run this in Terminal to fetch the checksums from GitHub and verify the DMG.
 
    ```sh
-   cd ~/Downloads
-   grep 'mac-.*[.]dmg$' SHA256SUMS | shasum -a 256 --ignore-missing -c -
+   cd ~/Downloads &&
+   curl -fsSL https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS |
+     grep 'mac-.*[.]dmg$' |
+     shasum -a 256 --ignore-missing -c -
    ```
 
    Check that your DMG says `OK`. Stop if it fails.
