@@ -63,6 +63,41 @@ while stalled. The first byte occupies bits 31 through 24.
 | [difi_axil](flow-hdl/public/ip/difi_axil.json) | AXI4-Lite transmitter with a one-word body queue. Use full 32-bit aligned writes. |
 | [difi_tx](flow-hdl/public/ip/difi_tx.json) | Fixed 16-bit Basic Data Plane transmitter with built-in context. |
 
+Open `transmitter` inside `difi_core` to follow the sample path. The
+`sample_packer` registers each aligned pair before `word_assembly`
+inserts it into the payload. A two-word queue holds packed words while
+the framer sends the header. The framer registers the last-word flag and
+holds it with the word until the receiver accepts it.
+
+Run `width_sweep` in `difi_core` to see 13 packets with component widths
+from 4 through 16 bits. The transmitter captures the field shift on
+`tx_start`, so the width pins can change while the packet is in flight.
+Open `sample_packer → signed_fields → align_q` to see how Q moves
+directly into position below I. The test checks every payload word
+against the signed input samples, including the padding at the end.
+
+The TX framer captures a descriptor while checking it. Only an accepted
+descriptor starts a packet. During the first header word, the framer
+computes the counter value that marks the penultimate word.
+
+On RX, open `decode → timestamp_check` to see how the receiver checks a
+picosecond timestamp as its two words arrive. The verdict waits for the
+first body transfer, even if the input pauses. Run `fraction_guard` to
+check the one-second boundary and recovery after a truncated header.
+
+Inside `decode`, `context_commit` waits for
+the zero trailer before applying the new sample width. Run `context_guard`
+to see the old width survive a stalled or rejected context.
+
+In `unpack_samples`, `append_position` tracks the offset for the next
+word. It advances only when a pair leaves the buffer and starts fresh
+when the empty buffer takes a word. The payload registers hold the word and
+its width together while `unpack_samples` drains earlier pairs. With 16-bit
+samples and no stalls, a payload word accepted at edge N transfers as I/Q
+at edge N+2. The standalone `difi_pack` has the same two-edge latency in
+the other direction. Both can sustain one 16-bit pair per clock. For a
+12-bit example, run `stalls` in `difi_pack` and inspect the final 24 padding bits.
+
 The duplex TX uses the framer ports with a `tx_` prefix. Set `tx_pairs=0`
 for externally supplied bodies, including context. For data, set `tx_pairs`
 to 1 through 32767 and `tx_bits` to 4 through 16 before starting. Supply
@@ -97,16 +132,41 @@ timing constraints in Vivado before using the IP on hardware.
 
 Choose 32, 64 or 128 packet bits. Select **Separate packet clock** for
 asynchronous FIFOs between `packet_aclk` and `aclk`. The packet bus carries
-the DIFI payload with the first byte in the low lane. The core processes
-up to one 32-bit word per clock regardless of bus width. All sources must
+the DIFI payload with the first byte in the low lane. By default the core processes
+one 32-bit word per clock, even on a wider packet bus. All sources must
 honor TREADY. Use an upstream buffer sized for the worst stall if your
 source cannot pause.
 
-TX buffers up to 1,024 signed 16-bit I/Q pairs through TLAST and stalls
-during transmission. It sends Basic context before the first packet
+TX has two banks of up to 1,024 signed 16-bit I/Q pairs each. TLAST closes
+a frame. TX can fill the next bank while transmitting and lowers TREADY
+when both banks are full. It sends Basic context before the first packet
 and every 128 data packets by default. Set the interval in the subsystem
 or use the native graph for custom scheduling and other packet classes.
 The stream shells do not implement Ethernet, UDP or a time source.
+
+### Two I/Q lanes per clock
+
+In **Export AXI**, select **Two I/Q lanes** to use 64-bit sample and packet
+streams. Each lane runs the exported graph. Both lanes see the same header
+and transfer their samples together. The adapter adjusts the length for
+each lane internally and sends one DIFI header with the original sample count.
+
+Put the earlier sample in bits 31:0 and the next in bits 63:32. Within
+each sample, I occupies the upper 16 bits and Q the lower 16. Drive
+TKEEP with `0xff` for two samples or `0x0f` for a single sample on TLAST.
+For narrower RX formats only the low lane is valid. Check TKEEP on every beat.
+Keep the frame size constant within a stream for the consortium decoder.
+If you edit the graph, keep both lanes' handshake timing independent of sample values.
+
+```sh
+flow-build/.venv/bin/python scripts/export_axi.py --profile difi_duplex_axis --width 64 --lanes 2 --output dual.zip
+```
+
+Run `scripts/test_difi_lanes.py` to check the transmitted bytes and recovered
+samples with Icarus Verilog. The test measures steady-state packet spacing
+with a ready sink. Budget additional time for context packets and stalls.
+
+### Single-lane export
 
 To export the stock graph from the repository root, run
 
@@ -115,7 +175,12 @@ flow-build/.venv/bin/python scripts/export_axi.py --profile difi_subsystem --wid
 ```
 
 Run `scripts/test_difi_axis.py` with the same Python interpreter and Icarus
-on PATH to test the generated ZIPs.
+on PATH to test the generated ZIPs. Its TX test measures the interval between
+data packets with the output always ready. With 256 pairs per packet it
+takes 266 clocks in steady state, excluding context packets. At 240 MHz
+that would give about 231 MS/s. Sustaining 240 MS/s needs at least 249.375 MHz
+under those conditions, plus margin for context and stalls. This calculation
+assumes the implementation meets timing on your FPGA.
 
 ### AXI4-Lite and host control
 

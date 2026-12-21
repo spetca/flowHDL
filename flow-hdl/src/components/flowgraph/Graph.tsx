@@ -33,7 +33,7 @@ import {snapBlockPosition} from "../../lib/BlockSearch.ts";
 import registry from "../../lib/Registry.ts";
 import SynthesisPanel from './SynthesisPanel.tsx';
 import SimulationDisplayControls from './SimulationDisplayControls.tsx';
-import {getFlowGraphJson} from '../../lib/ModuleGeneration.ts';
+import type {TModuleConfig} from '../../types/TModuleConfig.ts';
 
 // This serves as a lookup bridge to render nodes....might even be a way to replace registry...could experiment with
 // adding to it using useState. in the meantime, need to pay attention to how its created so that Node class correctly
@@ -135,10 +135,13 @@ const Graph = ({
     isGenerating,
     onNodeDragStart,
     onNodeDragStop,
-    hierarchyPath,
+    hierarchyPath, synthesisRoot, showTimingNode,
     breadCrumbs,
     removeBreadCrumb,
-}: TGraphProps) => {
+}: TGraphProps & {synthesisRoot:TModuleConfig;showTimingNode:(ids:string[])=>void}) => {
+    const [paths,highlight]=useState<string[][]>([]);
+    const focusIds=useMemo(()=>new Set(paths.filter(p=>p.length>hierarchyPath.length &&
+        hierarchyPath.every((id,i)=>id===p[i])).map(p=>p[hierarchyPath.length])),[paths,hierarchyPath]);
     const [toolbarTab,setToolbarTab] = useState<'design'|'view'|'synthesis'>('design');
     const library = inspectedLibrary(breadCrumbs);
     const readOnly = !!library;
@@ -178,9 +181,9 @@ const Graph = ({
     ), [visibleDiagnostics]);
     const displayNodes = useMemo(() => nodes.map(node => {
         const items = nodeDiagnostics.get(node.id);
-        return {...node, draggable: readOnly ? false : node.draggable, connectable: readOnly ? false : node.connectable,
+        return {...node, style:focusIds.has(node.id)?{...node.style,outline:'3px solid var(--signal)',outlineOffset:5}:node.style, draggable: readOnly ? false : node.draggable, connectable: readOnly ? false : node.connectable,
             data: {...node.data, _compilerDiagnostics: items ?? []}};
-    }), [nodes, nodeDiagnostics, readOnly]);
+    }), [nodes, nodeDiagnostics, readOnly, focusIds]);
     const displayEdges = useMemo(() => edges.map(edge => {
         const items = edgeDiagnostics.get(edge.id);
         return {...edge, data: {...edge.data, ...edgePresentation(edge, nodes), compilerDiagnostics: items ?? []}};
@@ -218,8 +221,8 @@ const Graph = ({
                 <SimulationDisplayControls />
             </div>
             <div hidden={toolbarTab!=='synthesis'}>
-                {breadCrumbs.length===1 ? <SynthesisPanel active={toolbarTab==='synthesis'} module={getFlowGraphJson(moduleName,nodes,edges)} />
-                    : <p className="p-3 text-xs text-[var(--muted)]">Return to the top-level design to run synthesis.</p>}
+                <SynthesisPanel active={toolbarTab==='synthesis'} module={synthesisRoot}
+                    highlight={highlight} show={showTimingNode}/>
             </div>
             {library && <div role="status" className="border-b border-border bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]">
                 Inspecting linked library · {library.libraryId} · {library.revision.slice(7, 19)}.

@@ -123,8 +123,19 @@ function startDesktop() {
     delete process.env.VITE_DEV_SERVER_URL;
     npm('run','electron:preview');
 }
+async function setupSynthesis() {
+    if (win) throw Error('Local synthesis requires macOS or Linux. Export a Vivado run on Windows.');
+    const dir = '.tools/synthesis/.venv';
+    let uv = existsSync(localUv) ? localUv : ok('uv', ['--version']) ? 'uv' : null;
+    if (!uv) {await bootstrapUv(localUv); uv=localUv;}
+    if (!existsSync(dir)) run(uv,['venv','--python','3.11',dir]);
+    run(uv,['pip','install','--python',dir+'/bin/python',
+        'yowasp-yosys==0.68.0.0.post1208','yowasp-nextpnr-ecp5==0.11.1.0.post826']);
+    console.log('Restart Flow and open Flowgraph → Synthesis.');
+}
 async function main() {
     if (+process.versions.node.split('.')[0] < 24) throw Error('Install Node.js 24 and run npm start.');
+    if (args.has('--synthesis')) return setupSynthesis();
     await setupPython();
     const marker = 'flow-hdl/node_modules/.flow-installed';
     const key = stamp(['flow-hdl/package-lock.json','flow-hdl/scripts-terminal.cjs']) + process.versions.modules;

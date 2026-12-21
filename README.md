@@ -59,6 +59,35 @@ export VCD recordings for an external viewer.
 
 </details>
 
+<details>
+<summary>FPGA sizing and out-of-context timing</summary>
+
+On macOS or Linux, run `npm run setup:synthesis` and restart Flow.
+Open **Flowgraph → Synthesis**. The report covers the entire top-level
+graph, including nested modules. AXI export wrappers are separate.
+
+- **Artix-7 / Kintex-7 · Yosys estimate** compares mapped cells with the
+  [selected XC7A200T or XC7K480T resource budget](https://www.amd.com/content/dam/xilinx/support/documents/selection-guides/7-series-product-selection-guide.pdf).
+  A fitting count cannot guarantee routability. Logic depth counts mapped
+  primitives between registers, including conservative carry arcs. It
+  excludes hard macros. The hierarchy table comes from a separate pass
+  that preserves module boundaries.
+- **Artix-7 / Kintex-7 · Vivado OOC** targets the selected speed grade. Put Vivado
+  on PATH or set `FLOW_VIVADO` to its executable before launching Flow.
+  To run elsewhere, choose **Download Vivado run**. Extract the ZIP and run
+  `vivado -mode batch -source run.tcl` from that directory.
+- **ECP5 · nextpnr OOC** runs open-source place and route for an ECP5-85K.
+  Its timing applies only to that device.
+
+Choose a clock in MHz for either routed run. Negative setup slack means
+the design missed that clock. The estimated maximum frequency applies
+to internal paths on `clk`. Check hold and board I/O in your final project.
+Expand a path to highlight signals that survived optimization. Click a
+signal name to open its module. Changing the graph or run settings marks
+the report stale.
+
+</details>
+
 ## License
 
 MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

@@ -127,7 +127,7 @@ const difi = {
     ],
     difi_rx: [
         ['Read a packet', 'Start with the first DIFI header word, with the first byte in bits 31 to 24. Raise `word_last` on the final word. Tie `meta_ready` high if you do not need the metadata stream.'],
-        ['Check the result', 'At 16 bits the receiver can deliver a pair every clock. Narrower samples can take several clocks to unpack. Buffer samples until `packet_ok` and discard them on `packet_error`. A sequence gap is reported separately.'],
+        ['Check the result', 'With 16-bit samples and no stalls, the first pair transfers two clocks after its payload word arrives. The receiver can then deliver a pair every clock. Narrower samples can take several clocks to unpack. Buffer samples until `packet_ok` and discard them on `packet_error`. A sequence gap is reported separately.'],
         ['Try it', 'Run `line_rate` to see consecutive packets. Then run `backpressure` and watch what happens to `word_ready` when the consumer pauses.']
     ],
     difi_tx: [
@@ -135,7 +135,7 @@ const difi = {
         ['Send samples', 'Run `iq_stream` and inspect the first payload word. The upper 16 bits hold I and the lower 16 bits hold Q. Use difi_core if you need a different packet length.']
     ],
     difi_pack: [
-        ['Example', 'Two 12-bit pairs occupy 48 bits. The first 32-bit word contains one pair and the first eight bits of the second I sample. The last word carries the remaining 16 bits followed by 16 zero bits. Run `widths` to compare packing across sample sizes.']
+        ['Example', 'Two 12-bit pairs occupy 48 bits. The first 32-bit word contains one pair and the first eight bits of the second I sample. The last word carries the remaining 16 bits followed by 16 zero bits. Run `widths` to compare packing across sample sizes. In `stalls`, watch how the packed word and its padding count hold steady until the next transfer.']
     ],
     difi_time: [
         ['Example', 'At 3 MHz, set `period_ps` to 333333 and `remainder` to 1000000. Leave `sample_count` low. After three advances the timestamp has moved by exactly 1000000 ps. Run `drift` to check the accumulated time.']
@@ -222,11 +222,11 @@ function reference(id,item,name,purpose,use,category){
     const flow=difi[id] && id!=='difi_time' ? section('Timing',paragraph('A transfer happens when valid and ready are both high on the same clock. While ready is low, keep valid high and hold the data and last flag steady.')) : '';
     const tests=modules.get(id)?.tests?.map(t=>t.name)??[];
     const formula=(/`([^`]+)`/.exec(doc.algorithm??'')?.[1]??'');
-    const picture=blockPicture({title:name,
+    const picture=blockPicture({id,title:name,
         inputs:item.inputPorts.map(p=>({name:p.name,caption:module?type(p):''})),
         outputs:item.outputPorts.map(p=>({name:p.name,caption:module?type(p):''})),
         formula:formula.includes('=')&&formula.length<=40?formula:'',
-        footer:latency?.kind==='fixed'?'latency '+latency.value:module?category:''});
+        footer:latency?.kind==='fixed'?(latency.value===0?'Combinational':latency.value+' clock'+(latency.value===1?'':'s')):''});
     articles.push('<article class="flow-ref" id="'+id+'"><small>'+html(category)+' / '+html(id)+'</small><h1>'+html(name)+'</h1>'+paragraph(purpose)+'<figure class="block-figure">'+picture+'</figure>'+section('How to use it',paragraph(use.replace(/\b[a-z]+_[a-z_0-9]+\b|\bloopback\b/g,word=>'`'+word+'`')))+extra+sample+flow+
         section('How it works',paragraph(doc.how||doc.algorithm))+section('Timing',paragraph(timing))+
         (id==='difi_axil'?section('Register map',table(['Byte offset','Register'],offsets)):'')+
@@ -272,8 +272,8 @@ const referencePage = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hardware reference | FlowHDL</title>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="reference.css">
 <style>
+${read('site/reference.css')}
 body{max-width:900px;padding:2em 0}
 nav{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap;font:14px var(--mono);padding-bottom:1em;border-bottom:2px dotted #aaa9a5}
 article:not(:target),main:has(:target)>p{display:none}

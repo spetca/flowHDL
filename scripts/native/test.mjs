@@ -1,0 +1,90 @@
+// Exercise the shipped executable in a fresh profile without developer tools on PATH.
+import {execFileSync,spawn} from 'node:child_process';
+import {existsSync,mkdtempSync,readdirSync,readFileSync,chmodSync,mkdirSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {setTimeout as delay} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+const dir=mkdtempSync(join(tmpdir(),'flow-install-'));
+const profile=join(dir,'profile');
+const win=process.platform==='win32';
+const mac=process.platform==='darwin';
+const files=readdirSync('release').filter(f=>/\.(exe|dmg|AppImage)$/.test(f));
+assert.equal(files.length,1,'Use a clean release directory with one installer');
+const installer=resolve('release',files[0]);
+let exe;
+if(mac){
+    const volume=join(dir,'volume');
+    execFileSync('hdiutil',['attach','-readonly','-nobrowse','-mountpoint',volume,installer]);
+    try { execFileSync('ditto',[join(volume,'FlowHDL.app'),join(dir,'FlowHDL.app')]); }
+    finally { execFileSync('hdiutil',['detach',volume]); }
+    exe=join(dir,'FlowHDL.app/Contents/MacOS/FlowHDL');
+}else if(win){
+    execFileSync(installer,['/S','/D='+join(dir,'installed')],{timeout:180000});
+    exe=join(dir,'installed','FlowHDL.exe');
+}else{
+    chmodSync(installer,0o755);
+    execFileSync(installer,['--appimage-extract'],{cwd:dir,stdio:'ignore'});
+    exe=join(dir,'squashfs-root/AppRun');
+}
+const env={...process.env};
+for(const key of Object.keys(env)) if(/^(path|python.*|virtual_env|flow_.*|node_.*|vite_.*)$/i.test(key)) delete env[key];
+env.PATH=win ? join(env.SystemRoot,'System32') : '/usr/bin:/bin';
+mkdirSync(profile);
+const child=spawn(exe,['--user-data-dir='+profile,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1'],
+    {env,cwd:dir,stdio:'inherit'});
+let socket;
+async function wait(label,fn){
+    for(let n=0;n<300;n++){
+        assert.equal(child.exitCode,null,'App quit during '+label);
+        if(await fn()) return;
+        await delay(250);
+    }
+    throw Error('Timed out waiting for '+label);
+}
+try{
+    const portFile=join(profile,'DevToolsActivePort');
+    await wait('app launch',()=>existsSync(portFile));
+    const port=Number(readFileSync(portFile,'utf8').split('\n')[0]);
+    let page;
+    await wait('packaged renderer',async()=>{
+        const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+        return page=pages.find(p=>p.type==='page' && p.url.startsWith('file:') && p.url.includes('app.asar'));
+    });
+    socket=new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
+    let seq=0;
+    async function evaluate(expression){
+        const id=++seq;
+        const response=await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error('Renderer unresponsive')),15000);
+            socket.onmessage=event=>{
+                const msg=JSON.parse(event.data);
+                if(msg.id===id){clearTimeout(timer);resolve(msg);}
+            };
+            socket.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true}}));
+        });
+        if(response.error || response.result.exceptionDetails) throw Error(JSON.stringify(response));
+        return response.result.result.value;
+    }
+    async function click(selector,label=''){
+        const target='[...document.querySelectorAll('+JSON.stringify(selector)+')].find(b=>!b.disabled && b.textContent.trim().startsWith('+JSON.stringify(label)+'))';
+        await wait(label||selector,()=>evaluate('!!'+target));
+        await evaluate(target+'.click()');
+    }
+    await click('[role="tabpanel"] button','frequency_translator');
+    await click('[aria-label="Workspace"] button','Testbench');
+    await click('[aria-label="Run Python script"]');
+    await wait('simulation',()=>evaluate('document.querySelector(\'[aria-label="Workspace"] [aria-current="page"]\')?.textContent==="Results"'));
+    await click('[aria-label="Workspace"] button','Results');
+    await wait('test results',()=>evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\')?.cells[1].textContent.trim()==="Pass"'));
+    assert.equal(await evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\').cells[3].innerText.trim()'),'256');
+    await click('[aria-label="Workspace"] button','Flowgraph');
+    await click('button','Show HDL');
+    await wait('Verilog',()=>evaluate('document.body.innerText.includes("HDL up to date") && !!document.querySelector(\'[aria-label="Linked HDL"] .rtl-linked\')'));
+    console.log('Installed Flow passed 256 clocks and generated linked Verilog');
+}finally{
+    socket?.close();
+    child.kill();
+}

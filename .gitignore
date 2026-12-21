@@ -76,7 +76,6 @@ __pycache__/
 !/site/media/
 !/site/media/*.png
 !/site/media/flowhdl.svg
-!/site/media/translator.mp4
 !/site/media/frequency_translator.flow
 !/site/media/DepartureMono-Regular.woff2
 !/site/media/DepartureMono-LICENSE.txt
@@ -111,3 +110,13 @@ __pycache__/
 
 !/scripts/export_axi.py
 !/scripts/test_difi_axis.py
+!/scripts/test_difi_lanes.py
+
+!/scripts/block-picture.mjs
+!/scripts/test_synthesis.py
+!/.github/workflows/release.yml
+!/scripts/native/
+!/scripts/native/package*.json
+!/scripts/native/runtime.txt
+!/scripts/native/*.mjs
+!/scripts/native/stage.py

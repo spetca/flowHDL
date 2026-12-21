@@ -85,6 +85,49 @@ def check(oracle, name, packets, samples, work):
     print(f"{name}: {len(packets)} packets, {len(decoded)} I/Q pairs passed", flush=True)
 
 
+def programmable_tx(oracle, directory, reference, samples, simulator):
+    """Replay the fixed transmitter's samples through the duplex packer under stalls."""
+    from app.services.difi_axis import INPUTS
+
+    module, _ = normalize_and_validate_ir(json.loads((directory / "difi_core.json").read_text()))
+    header = reference[1][:28]
+    n = 32 + 3*len(samples)
+    inputs = {name: [0]*n for name in INPUTS}
+    settings = dict(tx_stream_id=int.from_bytes(header[4:8], "big"), tx_tsi=1, tx_tsf=2,
+                    tx_seconds=int.from_bytes(header[16:20], "big"),
+                    tx_fraction=int.from_bytes(header[20:28], "big"),
+                    tx_pairs=len(samples), tx_bits=16, meta_ready=1, iq_ready=1)
+    for name, value in settings.items():
+        inputs[name] = [value]*n
+    inputs["tx_start"][0] = 1
+    inputs["tx_ready"] = [int(t % 7 not in (2, 3)) for t in range(n)]
+    for j, sample in enumerate(samples):
+        t = 12 + 3*j
+        inputs["tx_iq_valid"][t] = 1
+        inputs["tx_i"][t] = int(sample.real)
+        inputs["tx_q"][t] = int(sample.imag)
+    test = dict(name="programmable_tx", script="# flow:script-v1\nrun = sim.simulate(" +
+                repr(inputs) + ', units="raw", capture="ports", vcd=False)\n')
+    with tempfile.TemporaryDirectory() as tmp:
+        bus, _, _, _ = replay(module, test, simulator, Path(tmp))
+        assert not any(bus["tx_invalid"])
+        data = bytearray()
+        for t in range(n):
+            if inputs["tx_iq_valid"][t]:
+                assert bus["tx_iq_ready"][t], t
+            if not bus["tx_valid"][t]:
+                continue
+            if not inputs["tx_ready"][t]:
+                assert t+1 < n
+                for pin in ("tx_word", "tx_last", "tx_valid"):
+                    assert bus[pin][t] == bus[pin][t+1], (pin, t)
+                continue
+            data.extend(bus["tx_word"][t].to_bytes(4, "big"))
+            assert bus["tx_last"][t] == (len(data) == len(reference[1])), t
+        assert bytes(data) == reference[1]
+        check(oracle, "programmable_tx", [reference[0], bytes(data)], samples, Path(tmp))
+
+
 def receive(module, packets, samples, simulator, work, name):
     import struct
     words, ends, valid = [], [], []
@@ -247,6 +290,7 @@ def main():
             packets, samples = transmit(module, test, args.simulator, work)
             check(certify_source, test["name"], packets, samples, work)
         if test["name"] == "iq_stream":
+            programmable_tx(certify_source, graph.parent, packets, samples, args.simulator)
             with tempfile.TemporaryDirectory() as tmp:
                 receive(receiver, packets, samples, args.simulator, Path(tmp), "TX to RX")
 

@@ -212,10 +212,30 @@ try {
         await evaluate("document.querySelector('#delay a').click()");
         await until("document.querySelector('article:target')?.id==='delay'");
         assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),72);
+        await evaluate("location.hash='subtractor'");
+        await until("document.querySelector('article:target')?.id==='subtractor'");
+        assert.ok(await evaluate(`(() => {
+            const picture = document.querySelector('#subtractor .block-preview .block-picture');
+            const inputs = picture.querySelectorAll('.pin-in');
+            const output = picture.querySelector('.pin-out');
+            return getComputedStyle(picture).display === 'block' &&
+                inputs[0].getBoundingClientRect().bottom <= inputs[1].getBoundingClientRect().top &&
+                inputs[0].getBoundingClientRect().right <= output.getBoundingClientRect().left &&
+                getComputedStyle(output, '::before').height === '2px';
+        })()`), 'Subtractor diagram lost its port layout at width ' + width);
+        await screenshot('subtractor-' + width);
         await evaluate("location.hash='difi_core'");
         await until("document.querySelector('article:target')?.innerText.includes('signed_loopback')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('difi-docs'+width);
+        await evaluate("document.querySelector('article:target .block-preview').click()");
+        await until("document.querySelector(':popover-open')?.innerText.includes('tx_information_class')");
+        assert.ok(await evaluate(`(() => {
+            const panel=document.querySelector(':popover-open');
+            return panel.scrollWidth <= panel.clientWidth+1 &&
+                panel.querySelectorAll('.pin').length===49;
+        })()`));
+        await evaluate("document.querySelector(':popover-open button').click()");
     }
     assert.deepEqual(errors,[]);
 } finally {chrome.kill();}
