@@ -31,6 +31,11 @@ if(mac){
 const env={...process.env};
 for(const key of Object.keys(env)) if(/^(path|python.*|virtual_env|flow_.*|node_.*|vite_.*)$/i.test(key)) delete env[key];
 env.PATH=win ? join(env.SystemRoot,'System32') : '/usr/bin:/bin';
+// The AppImage runtime normally supplies these when it mounts the image.
+if (process.platform === 'linux') {
+    env.APPDIR=join(dir,'squashfs-root');
+    env.APPIMAGE=installer;
+}
 mkdirSync(profile);
 const child=spawn(exe,['--user-data-dir='+profile,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1'],
     {env,cwd:dir,stdio:'inherit'});
