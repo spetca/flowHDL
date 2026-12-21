@@ -1,0 +1,20 @@
+.flow-ref {margin:2em auto;max-width:48em;line-height:1.55;overflow-wrap:anywhere;text-align:left}
+.flow-ref h1,.flow-ref h2 {font-weight:500;line-height:1.2;letter-spacing:-.025em}
+.flow-ref h1 {font-size:2.3em;margin:.35em 0}
+.flow-ref h2 {font-size:1.35em;margin:1.45em 0 .5em}
+.flow-ref p {max-width:70ch;margin:.6em 0}
+.flow-ref small,.flow-ref code,.flow-ref th,.flow-ref td:first-child {font: .85em/1.5 var(--mono,monospace);color:var(--ref-accent,#b34308)}
+.flow-ref small,.flow-ref th {text-transform:uppercase}
+.flow-ref .ref-table {overflow:auto}
+.flow-ref table {border-collapse:collapse;width:100%;font-size:.92em}
+.flow-ref th,.flow-ref td {padding:.55em .7em .55em 0;border-bottom:1px solid #8886;text-align:left;vertical-align:top}
+.flow-ref td:first-child {min-width:7em;max-width:16em}
+.flow-ref td:nth-child(2) {min-width:5em}
+.flow-ref td:nth-child(3) {min-width:11em}
+.reference-dialog {background:var(--panel,#252526);color:var(--text,#ddd);border:1px solid var(--border,#888);margin:auto;padding:0 24px 24px;width:min(90vw,850px);max-height:85vh;white-space:normal;--ref-accent:var(--cyan,#58bfff);font:15px/1.55 system-ui,sans-serif}
+.reference-dialog::backdrop {background:#0008}
+.reference-dialog .flow-ref {margin:1em auto}
+.reference-dialog .ref-bar {position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border,#888)}
+
+.flow-ref .block-figure {margin:1.2em 0}
+.flow-ref .block-picture {display:block;max-width:100%;height:auto}

@@ -8,13 +8,20 @@
     />
 
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>flow hdl</title>
+    <title>FlowHDL</title>
+    <link rel="preload" href="./src/fonts/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin/>
+    <script>
+        document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    </script>
+    <link rel="stylesheet" href="./src/branding.css"/>
 </head>
 <body>
 <div id="root">
-    <div role="status" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1e1e1e;color:#ccc;font:14px system-ui">
-        <strong style="font:600 22px monospace;color:#69b9eb;margin-bottom:12px">FlowHDL</strong>
-        Opening the editor…
+    <div class="flow-splash" role="status" aria-label="Opening FlowHDL">
+        <div class="flow-brand">
+            <img alt="FlowHDL" class="flow-wordmark" src="./branding/flowhdl.svg" width="180" height="32"/>
+            <span>graph based hdl</span>
+        </div>
     </div>
 </div>
 <script src="/src/main.tsx" type="module"></script>

@@ -1,6 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createInterface} from 'node:readline/promises';
 import {fileURLToPath} from 'node:url';
@@ -96,6 +96,33 @@ async function setupSimulator() {
     }
     console.log(available().length ? 'Detected RTL tools: ' + available().join(', ') : 'Model simulation available. RTL replay requires a simulator.');
 }
+function startDesktop() {
+    // Vite's development watcher and production build share dist-electron.
+    // Rebuild if either the sources or the last compiled entry points changed.
+    const base = 'flow-hdl/';
+    const files = readdirSync(base, {withFileTypes:true})
+        .filter(entry => entry.isFile() && /[.](ts|js|json|html)$/.test(entry.name))
+        .map(entry => base + entry.name);
+    for (const folder of ['src','electron','public']) {
+        for (const entry of readdirSync(base + folder, {recursive:true, withFileTypes:true})) {
+            if (entry.isFile()) files.push(resolve(entry.parentPath, entry.name));
+        }
+    }
+    // The in-app reference imports site/reference.html and site/reference.css.
+    for (const entry of readdirSync('site', {withFileTypes:true})) {
+        if (entry.isFile() && /[.](html|css)$/.test(entry.name)) files.push(resolve('site', entry.name));
+    }
+    const source = stamp(files.sort());
+    const marker = base + 'node_modules/.flow-desktop';
+    const outputs = ['dist/index.html','dist-electron/main.js','dist-electron/preload.js'].map(path=>base+path);
+    if (!outputs.every(path=>existsSync(path)) || !current(marker, source + stamp(outputs))) {
+        console.log('Building the desktop app. Flow reuses this build until the source changes.');
+        npm('run','build');
+        writeFileSync(marker, source + stamp(outputs));
+    }
+    delete process.env.VITE_DEV_SERVER_URL;
+    npm('run','electron:preview');
+}
 async function main() {
     if (+process.versions.node.split('.')[0] < 24) throw Error('Install Node.js 24 and run npm start.');
     await setupPython();
@@ -106,6 +133,6 @@ async function main() {
         writeFileSync(marker,key);
     }
     await setupSimulator();
-    if (args.has('--start')) npm('run','dev');
+    if (args.has('--start')) startDesktop();
 }
 main().catch(error => { console.error(error.message, error.cause?.message ?? ''); process.exitCode = 1; });

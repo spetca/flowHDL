@@ -50,14 +50,13 @@ def execute(payload):
             if path != "/api/simulate/experiment":
                 raise ValueError("Unsupported script operation")
             body = deepcopy(body)
-            body["vcd"] = True  # GUI script captures always include the same-run HDL waveform.
             response, status = run_experiment(body)
             result = response.get_json()
             if status != 200:
                 raise FlowError(result)
             runs.append({"clocks": result["clocks"], "designRevision": result["designRevision"]})
             captures.append({"id": f"run-{len(runs)}", "module": deepcopy(body["module"]), "request": body,
-                **{key: deepcopy(result[key]) for key in ("clocks", "sequential", "designRevision", "signals", "channels", "vcd")}})
+                **{key: deepcopy(result[key]) for key in ("clocks", "sequential", "designRevision", "signals", "channels", "vcd") if key in result}})
             return result
 
     def plot(*args, **kwargs):

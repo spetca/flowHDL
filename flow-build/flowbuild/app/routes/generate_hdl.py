@@ -151,6 +151,12 @@ def generate_hdl():
         files.extend(verilog_files)
 
         files.extend(extra_files)
+        if "axi" in data:
+            from flask import send_file
+            from app.services.difi_axis import bundle
+            archive = bundle(module_config, files, data["axi"])
+            return send_file(archive, mimetype="application/zip", as_attachment=True,
+                             download_name=data["axi"]["profile"] + ".zip")
 
         return jsonify({"success": True, "files": files, "diagnostics": diagnostics}), 200
 

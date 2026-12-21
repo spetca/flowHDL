@@ -27,10 +27,10 @@ export function applyExampleLayout(graph:TModuleGraph, layout:ExampleLayout) {
 export async function restoreExampleLayout(graph:TModuleGraph) {
     if (graph.nodes.length && !graph.edges.some(e => e.data?._route)) {
         const {default: layouts} = await import('virtual:example-layouts')
-        for (const [file, layout] of Object.entries(layouts)) {
-            if (graph.nodes.length !== Object.keys(layout.positions).length ||
-                graph.nodes.some(n => !Object.hasOwn(layout.positions, n.id))) continue
-            const source = await fetch('./coreModules/' + file).catch(() => null)
+        for (const {file, nodes, layout} of layouts) {
+            if (graph.nodes.length !== nodes.length ||
+                graph.nodes.some(n => !nodes.includes(n.id))) continue
+            const source = await fetch('./' + file).catch(() => null)
             if (!source?.ok) continue
             const original:TModuleGraph = (await source.json()).graph
             const sameBoard = (g:TModuleGraph) => JSON.stringify([
@@ -38,7 +38,7 @@ export async function restoreExampleLayout(graph:TModuleGraph) {
                 g.edges.map(e => [e.id, e.source, e.sourceHandle, e.target, e.targetHandle, e.data?.centerX, e.data?.centerY])
             ])
             if (sameBoard(original) !== sameBoard(graph)) continue
-            applyExampleLayout(graph, {...layout, nested:{}})
+            applyExampleLayout(graph, {...await layout(), nested:{}})
             break
         }
     }

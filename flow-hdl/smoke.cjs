@@ -102,6 +102,52 @@ async function run() {
     await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
         .map(e=>e.parentElement.textContent.trim()).sort().join('|')===
         'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 3 tests'`);
+    if (process.argv.includes('--difi')) {
+        if (page.isDevToolsOpened()) throw Error('Unexpected DevTools on desktop startup');
+        if (await evaluate(`performance.getEntriesByType('resource').some(r=>/\\/(ip|coreModules)\\/.*[.]json$/.test(r.name))`))
+            throw Error('Home loaded full graph files before selection');
+        await button('Modules', '[role="tablist"] button');
+        await evaluate(`document.querySelector('[aria-label="Open docs for difi_core"]').click()`);
+        await until('DIFI reference', `document.querySelector('dialog article')?.innerText.includes('signed_loopback')`);
+        await button('Close', 'dialog button');
+        await button('difi_tx', '[role="tabpanel"] button');
+        await until('DIFI graph', "document.body.innerText.includes('metadata') && document.body.innerText.includes('pack_iq')");
+        await evaluate(`document.querySelector('[title="Open block library"]')?.click()`);
+        await button('Modules', '.block-library button');
+        await until('DIFI docs link', `document.querySelector('.library-row [aria-label="Open docs for difi_tx"]') !== null`);
+        await evaluate(`document.querySelector('.library-row [aria-label="Open docs for difi_tx"]').click()`);
+        await until('TX reference', `document.querySelector('dialog article')?.innerText.includes('iq_stream')`);
+        await button('Close', 'dialog button');
+        await until('DIFI library card', "[...document.querySelectorAll('[data-library-card]')].some(el=>el.innerText.includes('DIFI transmitter'))");
+        await button('Results', '[aria-label="Workspace"] button');
+        await until('five DIFI tests', `document.querySelectorAll('[aria-label="Test results"] tbody').length===5`);
+        await button('Run all', '[aria-label="Test results"] button');
+        await until('DIFI suite', `document.querySelector('[aria-label="Test results"]').innerText.includes('5 passed')`);
+        await button('Flowgraph', '[aria-label="Workspace"] button');
+        await button('Show HDL');
+        await until('DIFI Verilog', `document.body.innerText.includes('HDL up to date')`);
+        console.log('Opened DIFI standalone, ran five tests and generated Verilog');
+        await page.reload();
+        await until('home', `document.body.innerText.includes('Open Project')`);
+        await button('Modules', '[role="tablist"] button');
+        await button('difi_core', '[role="tabpanel"] button');
+        await until('duplex graph', "document.body.innerText.includes('receiver') && document.body.innerText.includes('transmitter')");
+        await button('Show HDL');
+        await until('duplex Verilog', `document.body.innerText.includes('HDL up to date')`);
+        const saved = new Promise(resolve => page.session.once("will-download", (_, item) => {
+            item.setSavePath(join(app.getPath("userData"), "difi_subsystem.zip"));
+            item.once("done", (_, state) => resolve(state));
+        }));
+        await button("Export AXI");
+        await button("Download ZIP");
+        if (await saved !== "completed") throw Error("DIFI hardware export failed");
+        await button('Results', '[aria-label="Workspace"] button');
+        await until('duplex tests', `document.body.innerText.includes('signed_loopback')`);
+        await button('Run all', '[aria-label="Test results"] button');
+        await until('duplex results', `document.querySelector('[aria-label="Test results"]').innerText.includes('2 passed')`);
+        console.log('Generated duplex Verilog and ran both loopbacks');
+        return;
+    }
     if (process.argv.includes('--catalog')) {
         const file=join(__dirname,'public/coreModules/dds_synthesizer.json');
         dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});

@@ -1,4 +1,4 @@
-import {starterExamples} from './lib/LibraryOrganization.ts';
+import {isStandardModule, starterExamples} from './lib/LibraryOrganization.ts';
 import {readVectorSets,type VectorSet} from "./lib/VectorSets.ts";
 import CaptureTimeline from "./components/simulation/CaptureTimeline.tsx";
 import {hdlStatus} from './lib/HdlStatus.ts';
@@ -10,7 +10,8 @@ import {detachLibraryInstance, inspectedLibrary} from "./lib/LibrarySubsystem.ts
 import { ReactFlowProvider } from "reactflow";
 import { graphHooks } from "./hooks/flowgraph/GraphHooks.ts";
 import { fileManagerHooks } from "./hooks/controls/FileManagerHooks.ts";
-import { loadModuleConfigs, moduleHooks } from "./hooks/controls/ModuleHooks.ts";
+import catalog from 'virtual:example-layouts';
+import { loadModuleConfig, moduleHooks } from "./hooks/controls/ModuleHooks.ts";
 import { breadCrumbHooks } from "./hooks/controls/BreadCrumbHooks.ts";
 import { blockHooks } from "./hooks/controls/BlockHooks.ts";
 import { TReactFlowNode } from "./types/TReactFlowNode.ts";
@@ -46,7 +47,7 @@ import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
 import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
 import {commitHierarchy} from "./lib/HierarchyEditing.ts";
-import type {TModuleConfig, TModuleGraph} from "./types/TModuleConfig.ts";
+import type {TModuleGraph} from "./types/TModuleConfig.ts";
 import {API_BASE} from "./lib/ApiBase.ts";
 import {formatApiError} from "./lib/ApiDiagnostics.ts";
 
@@ -61,16 +62,6 @@ function exampleKey(design:string, nodes:TModuleGraph['nodes'], edges:TModuleGra
 }
 
 const App = () => {
-    const [moduleConfigs, setModuleConfigs] = useState<TModuleConfig[]>([]);
-    const [examplesFailed, setExamplesFailed] = useState(false);
-    const loadExamples = useCallback(() => {
-        setExamplesFailed(false);
-        loadModuleConfigs().then(setModuleConfigs).catch(error => {
-            console.error("Could not load examples", error);
-            setExamplesFailed(true);
-        });
-    }, []);
-    useEffect(loadExamples, [loadExamples]);
     const [appState, setAppState] = useState<'welcome' | 'editing'>('welcome');
     const [leftOpen, setLeftOpen] = useState(true);
     const [hdlBeside, setHdlBeside] = useState(false);
@@ -228,35 +219,31 @@ const App = () => {
         setAppState('editing');
     }, [clearGraph, setModuleName, pushRecentProject]);
 
-    const openExample = useCallback(async (index: number) => {
-        const config = structuredClone(moduleConfigs[index]);
-        if (!config?.graph) return;
-        try {
-            const name = config.name ?? 'top_module';
-            const exampleTests = restoreProjectTests(config.tests ?? []);
-            const document = createFlowProject(name, config.graph.nodes as TReactFlowNode[], config.graph.edges, {
-                tests: exampleTests.map(({id, name, script}) => ({id, name, script})),
-            });
-            const graph = document.graph;
-            setExample({name,baseline:exampleKey(captureDesignKey(getFlowGraphJson(name,graph.nodes,graph.edges)),
-                graph.nodes,graph.edges,exampleTests,{},[])});
-            resetHierarchyRef.current(name);
-            setNodes(document.graph.nodes as TReactFlowNode[]);
-            setEdges(document.graph.edges);
-            setModuleName(name);
-            setTests(exampleTests);
-            setProjectPath(null);
-            setVectorInputs({});
-            setSignalUnits(false);
-            setVectorSets([]);
-            setSelectedProbeIds([]);
-            setCaptureInspection(null);
-            setCenterTabs([{id: 'diagram', kind: 'diagram', label: 'Flowgraph'}]);
-            setActiveCenterTab('diagram');
-            setAppState('editing');
-
-        } catch (error) {emitter.emit('toast', {type: 'error', message: `Could not open example: ${String(error)}`});}
-    }, [moduleConfigs, setNodes, setEdges, setModuleName]);
+    const openExample = useCallback(async (entry: typeof catalog[number]) => {
+        const config = await loadModuleConfig(entry);
+        const name = config.name ?? 'top_module';
+        const exampleTests = restoreProjectTests(config.tests ?? []);
+        const document = createFlowProject(name, config.graph.nodes as TReactFlowNode[], config.graph.edges, {
+            tests: exampleTests.map(({id, name, script}) => ({id, name, script})),
+        });
+        const graph = document.graph;
+        setExample({name,baseline:exampleKey(captureDesignKey(getFlowGraphJson(name,graph.nodes,graph.edges)),
+            graph.nodes,graph.edges,exampleTests,{},[])});
+        resetHierarchyRef.current(name);
+        setNodes(document.graph.nodes as TReactFlowNode[]);
+        setEdges(document.graph.edges);
+        setModuleName(name);
+        setTests(exampleTests);
+        setProjectPath(null);
+        setVectorInputs({});
+        setSignalUnits(false);
+        setVectorSets([]);
+        setSelectedProbeIds([]);
+        setCaptureInspection(null);
+        setCenterTabs([{id: 'diagram', kind: 'diagram', label: 'Flowgraph'}]);
+        setActiveCenterTab('diagram');
+        setAppState('editing');
+    }, [setNodes, setEdges, setModuleName]);
 
     // Ref always pointing to the root (top-level) graph — updated after breadCrumbs is available
     const rootGraphRef = useRef({ nodes, edges, moduleName });
@@ -414,7 +401,7 @@ const App = () => {
     }, [tests, projectPath, vectorInputs, vectorSets, signalUnits, selectedProbeIds, example, pushRecentProject])
 
     const { blockDescriptors, importBlockFromFile } = blockHooks();
-    const { moduleDescriptors, importModuleFromFile } = moduleHooks(moduleConfigs);
+    const { moduleDescriptors, importModuleFromFile } = moduleHooks(appState === 'editing');
 
     const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy } = breadCrumbHooks({
         setNodes: setNodes as any, setEdges: setEdges as any, setModuleName, moduleName,
@@ -693,15 +680,16 @@ const App = () => {
     }, [batchResult]);
 
     if (appState === 'welcome') {
+        const modules = catalog.filter(m => isStandardModule(m.id))
         const examples = import.meta.env.DEV && import.meta.env.VITE_FLOW_ALL_EXAMPLES==='1'
-            ? moduleConfigs : moduleConfigs.filter(m=>starterExamples.includes(m.name));
+            ? catalog : catalog.filter(m=>starterExamples.includes(m.name));
         return (
             <WelcomeScreen
                 onNew={startNew}
                 onOpen={openProject}
-                retryExamples={examplesFailed ? loadExamples : undefined}
-                examples={examples.map(m => ({ name: m.name, description: m.description, count: m.tests?.length ?? 0 }))}
-                onExample={index=>openExample(moduleConfigs.indexOf(examples[index]))}
+                examples={examples}
+                modules={modules}
+                onExample={(index, standalone) => openExample((standalone ? modules : examples)[index])}
                 onOpenRecent={openRecentProject}
             />
         );

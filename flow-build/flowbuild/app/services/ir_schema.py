@@ -290,7 +290,7 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: 
                 block_name = str(node["data"].get("name", node_id))
                 diagnostics.append(IRDiagnostic(
                     "E_INPUT_UNCONNECTED", "error",
-                    f"Input port '{port_id}' on block '{block_name}' has no driver",
+                    f"Input port '{port.get('name') or port_id}' on block '{block_name}' has no driver",
                     node_id, port_id, node_path=(*path, node_id),
                 ))
 

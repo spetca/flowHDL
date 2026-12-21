@@ -39,6 +39,7 @@ def check(module, script):
 
 def main():
     files = sorted((ROOT / "flow-hdl/public/coreModules").glob("*.json"))
+    files.extend(sorted((ROOT / "flow-hdl/public/ip").glob("*.json")))
     files.append(ROOT / "site/media/frequency_translator.flow")
     total = failures = 0
     for path in files:

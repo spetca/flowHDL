@@ -1,7 +1,9 @@
+import OpenDocs from "./OpenDocs.tsx";
 import React, { useEffect, useState } from 'react'
 import { FolderOpen, FilePlus, Cpu, Clock, ChevronLeft, FolderClosed } from 'lucide-react'
 
 type ExampleEntry = {
+    id: string
     name: string
     description: string
     count: number
@@ -11,8 +13,8 @@ type Props = {
     onNew: (name: string, folderPath: string) => void
     onOpen: () => void
     examples: ExampleEntry[]
-    retryExamples?: () => void
-    onExample: (index: number) => void
+    modules: ExampleEntry[]
+    onExample: (index: number, standalone: boolean) => Promise<void>
     onOpenRecent: (path: string) => Promise<void>
 }
 
@@ -20,11 +22,15 @@ type Step = 'home' | 'new'
 
 const VERILOG_ID = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
-const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOpenRecent }: Props) => {
+const tabs = ['Recent', 'Examples', 'Modules'] as const
+type ProjectTab = typeof tabs[number]
+
+const WelcomeScreen = ({ onNew, onOpen, examples, modules, onExample, onOpenRecent }: Props) => {
     const [step, setStep] = useState<Step>('home')
     const [projectName, setProjectName] = useState('my_project')
     const [folderPath, setFolderPath] = useState<string | null>(null)
-    const [tab, setTab] = useState<'Recent' | 'Examples' | null>(null)
+    const [opening, setOpening] = useState<string | null>(null)
+    const [tab, setTab] = useState<ProjectTab | null>(null)
     const [search, setSearch] = useState('')
     const [error, setError] = useState('')
     const [recentProjects, setRecentProjects] = useState<string[]>([])
@@ -37,7 +43,7 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
     }, [])
 
     const active = tab ?? (recentProjects.length ? 'Recent' : 'Examples')
-    const select = (next: 'Recent' | 'Examples') => {
+    const select = (next: ProjectTab) => {
         setTab(next)
         setSearch('')
         setError('')
@@ -45,7 +51,8 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
     const normalize = (text:string) => text.toLowerCase().replace(/[_-]/g,' ')
     const matches = (text:string) => normalize(search).trim().split(/\s+/).every(word => normalize(text).includes(word))
     const projects = recentProjects.filter(matches)
-    const filtered = examples.map((example,index) => ({...example,index}))
+    const entries = active === "Modules" ? modules : examples
+    const filtered = entries.map((example,index) => ({...example,index}))
         .filter(item => matches(item.name+' '+item.description))
         .sort((a,b) => a.name.localeCompare(b.name))
 
@@ -58,6 +65,10 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
 
     const nameValid = VERILOG_ID.test(projectName)
     const canCreate = nameValid && !!folderPath
+
+    if (opening) return <div className="grid h-screen place-items-center bg-[var(--canvas)] text-[var(--text)]" role="status">
+        Opening {opening}…
+    </div>
 
     if (step === 'new') {
         return (
@@ -133,11 +144,9 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
         <div aria-label="Welcome screen" className="w-full h-screen overflow-y-auto overflow-x-hidden bg-[var(--canvas)]">
           <div className="min-h-full flex flex-col items-center px-6 py-8">
             {/* Brand */}
-            <div className="mb-6 text-center">
-                <img alt="FlowHDL" className="flow-wordmark" src="./branding/flowhdl.svg" width={180} />
-                <div className="mt-1.5 text-sm tracking-wide text-gray-600">
-                    graph based hdl
-                </div>
+            <div className="flow-brand mb-6">
+                <img alt="FlowHDL" className="flow-wordmark" src="./branding/flowhdl.svg" width={180} height={32} />
+                <span>graph based hdl</span>
             </div>
 
             {/* Main actions */}
@@ -160,13 +169,13 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
 
             <section className="w-full max-w-[640px]">
                 <div role="tablist" aria-label="Projects" className="sticky top-0 z-10 bg-[var(--canvas)] flex gap-6 border-b border-border">
-                    {(['Recent','Examples'] as const).map(label =>
+                    {tabs.map(label =>
                         <button key={label} role="tab" id={'tab-'+label} aria-controls="project-list"
                             aria-selected={active===label} tabIndex={active===label ? 0 : -1}
                             onKeyDown={event => {
                                 if (!['ArrowRight','ArrowLeft'].includes(event.key)) return
                                 event.preventDefault()
-                                const next = label==='Examples' ? 'Recent' : 'Examples'
+                                const next = tabs[(tabs.indexOf(label) + (event.key==='ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
                                 select(next)
                                 document.getElementById('tab-'+next)?.focus()
                             }}
@@ -179,22 +188,31 @@ const WelcomeScreen = ({ onNew, onOpen, examples, retryExamples, onExample, onOp
                 <div role="tabpanel" id="project-list" aria-labelledby={'tab-'+active}>
                     <input type="search" aria-label={'Search '+active} value={search} onChange={event => setSearch(event.target.value)}
                         className="sticky top-11 w-full rounded border border-border bg-[var(--surface)] px-3 py-2 mt-3 text-sm text-[var(--text)] focus:border-cyan"
-                        placeholder={active==='Recent' ? 'Search project names and folders' : 'Search examples by name or description'} />
+                        placeholder={active==='Recent' ? 'Search project names and folders' : 'Search '+active.toLowerCase()+' by name or description'} />
                     {error && <p className="text-red-400 text-sm my-3" role="alert">{error}</p>}
-                    {active==='Examples' ? <>
-                        <p className="my-3 text-xs text-[var(--muted)]">Explore and run any example. Save a copy to keep your edits.</p>
-                        {filtered.map(({name,description,index,count}) =>
-                            <button key={index} onClick={() => onExample(index)}
-                                className="w-full flex items-start gap-3 p-3 border-b border-border hover:bg-white/[0.06] text-left">
+                    {active!=='Recent' ? <>
+                        <p className="my-3 text-xs text-[var(--muted)]">{active==='Modules' ? 'Open a standalone module with its ports and tests.' : 'Explore and run any example.'} Save a copy to keep your edits.</p>
+                        {filtered.map(({id,name,description,index,count}) =>
+                            <div key={index} className="flex items-center border-b border-border gap-2">
+                            <button onClick={async () => {
+                                setOpening(name)
+                                setError('')
+                                try { await onExample(index, active==='Modules') }
+                                catch (reason) {
+                                    setOpening(null)
+                                    setError('Could not open '+name+'. '+String(reason))
+                                }
+                            }}
+                                className="flex-1 min-w-0 flex items-start gap-3 p-3 hover:bg-white/[0.06] text-left">
                                 <Cpu size={16} className="mt-0.5 shrink-0 text-cyan"/>
                                 <span className="min-w-0 break-words">
                                     <span className="block text-sm text-white">{name} {count>0 && <small className="text-cyan">· {count} {count===1 ? "test" : "tests"}</small>}</span>
                                     <span className="block text-xs leading-5 text-[var(--muted)]">{description}</span>
                                 </span>
-                            </button>)}
-                        {retryExamples ? <p role="alert">Couldn’t load examples. <button className="text-cyan underline" onClick={retryExamples}>Retry</button></p>
-                            : !examples.length ? <p role="status">Preparing example diagrams…</p>
-                            : !filtered.length && <p role="status">No matching examples</p>}
+                            </button>
+                            {active==="Modules" && <div className="shrink-0 pr-3"><OpenDocs id={id}/></div>}
+                            </div>)}
+                        {!filtered.length && <p role="status">No matching {active.toLowerCase()}</p>}
                     </> : <>
                         {projects.map(fp => <button key={fp} title={fp} onClick={async () => {
                             setError('')
