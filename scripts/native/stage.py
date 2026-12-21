@@ -22,6 +22,13 @@ if (source / "pyvenv.cfg").exists():
     raise RuntimeError("Expected a standalone Python runtime")
 shutil.copytree(source, python, symlinks=os.name != "nt",
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "site-packages", "EXTERNALLY-MANAGED"))
+if sys.platform == "darwin":
+    # uv also embeds the installation directory in the Mach-O library ID.
+    lib = python / "lib/libpython3.11.dylib"
+    subprocess.run(["install_name_tool", "-id", "@rpath/" + lib.name, lib], check=True)
+    subprocess.run(["codesign", "--force", "--sign", "-", lib], check=True)
+    if os.fsencode(source) in lib.read_bytes():
+        raise RuntimeError("Build path remains in Python library")
 # uv rewrites CPython's build paths at install time. Relocate them at import
 # so sysconfig follows the installed app without shipping the builder's home.
 for config in python.glob("lib/python*/_sysconfigdata_*.py"):
