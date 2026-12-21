@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } from 'electron'
 import {registerTerminal} from './terminal';
 import {validateSynthesisPath} from './synthesisSettings';
 import {listProjectEntries, readProjectText} from './projectFiles';
@@ -236,6 +236,7 @@ function registerIPC() {
         if ('synthesisYosysPath' in partial) partial.synthesisYosysPath = validateSynthesisPath(partial.synthesisYosysPath)
         const current = loadPreferences()
         savePreferences({ ...current, ...partial })
+        if (partial.theme === 'dark' || partial.theme === 'light') nativeTheme.themeSource = partial.theme
     })
 
     // Backend restart
@@ -270,13 +271,15 @@ function registerIPC() {
 const iconPath = path.join(__dirname, '..', process.env['VITE_DEV_SERVER_URL'] ? 'public' : 'dist', 'branding', 'icon.png')
 
 function createWindow() {
+    const theme = loadPreferences().theme
+    nativeTheme.themeSource = theme === 'dark' || theme === 'light' ? theme : 'system'
     mainWindow = new BrowserWindow({
         icon: iconPath,
         width: 1600,
         height: 960,
         minWidth: 900,
         minHeight: 600,
-        backgroundColor: '#050505',
+        backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#f8f7f4',
         titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
         trafficLightPosition: process.platform === 'darwin' ? { x: 16, y: 13 } : undefined,
         webPreferences: {

@@ -358,7 +358,7 @@ def simulate_batch():
     return _simulate_batch(request.get_json())
 
 
-def _simulate_batch(data):
+def _simulate_batch(data, *, record_names=None):
     """Shared hardware runner; both legacy batch and logical experiments use this."""
     if not data or "module" not in data:
         return jsonify({"success": False, "error": "Missing 'module' field"}), 400
@@ -414,6 +414,10 @@ def _simulate_batch(data):
 
         recordings: dict[str, list] = {}
         probe_manifest = build_probe_manifest(module_config)
+        recorded = dut._sigs
+        if record_names is not None:
+            recorded = {k: sig for k, sig in recorded.items() if k in record_names}
+            probe_manifest = [p for p in probe_manifest if p["runtimeName"] in record_names]
         known_probe_ids = {entry["id"] for entry in probe_manifest}
         unknown_probes = sorted(set(requested_probes or []) - known_probe_ids)
         if unknown_probes:
@@ -446,7 +450,7 @@ def _simulate_batch(data):
                     await ctx.tick()
                     check_hardware_faults(ctx, dut, i + 1)
 
-                for name, sig in dut._sigs.items():
+                for name, sig in recorded.items():
                     if name not in recordings:
                         recordings[name] = []
                     recordings[name].append(ctx.get(sig))
@@ -509,7 +513,10 @@ def run_experiment(payload):
         return _ir_validation_response(error)
     except (ValueError, TypeError, KeyError) as error:
         return jsonify({"success": False, "error": str(error)}), 422
-    response, status = _simulate_batch(batch)
+    names = None
+    if payload.get("capture") == "ports":
+        names = {pin["name"] for ch in channels for pin in ch["physical"]}
+    response, status = _simulate_batch(batch, record_names=names)
     if status != 200:
         return response, status
     result = response.get_json()

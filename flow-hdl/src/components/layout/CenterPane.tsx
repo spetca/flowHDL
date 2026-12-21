@@ -1,3 +1,6 @@
+import OpenDocs from "./OpenDocs.tsx";
+import {isStandardModule} from "../../lib/LibraryOrganization.ts";
+import AxiExport from "./AxiExport.tsx";
 import {captureHash,sameRun} from '../../lib/Cosimulation.ts';
 import {useTestSuite} from '../simulation/useTestSuite.ts';
 import TestResults from '../simulation/TestResults.tsx';
@@ -681,6 +684,8 @@ const CenterPane = ({
                         className={hdlState==="HDL up to date" ? "text-[var(--wave)]" : hdlState==="HDL not generated" ? "text-[var(--muted)]" : "text-amber-500"}>
                         {hdlState}{hdlState==="HDL up to date" && !projectPath && " · in memory"}
                     </span>
+                    {activeTab==="diagram" && isStandardModule(moduleName) && <OpenDocs id={moduleName}/>}
+                    {activeTab==="diagram" && moduleName==="difi_core" && <AxiExport moduleName={moduleName} nodes={nodes} edges={edges}/>}
                     {activeTab==="diagram" && <button aria-pressed={hdlBeside} disabled={!hdlBeside && (isGenerating || hdlState==="Checking HDL…")} onClick={toggleHdl}
                     title="View linked Verilog beside the graph"
                     className="flex items-center gap-2 text-cyan hover:underline disabled:opacity-50">

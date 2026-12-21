@@ -1,3 +1,4 @@
+import OpenDocs from "./OpenDocs.tsx";
 import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import LatexIcon from "../general/LatexIcon.tsx";
@@ -57,6 +58,7 @@ const LibraryCard = ({ descriptor, onDragStart }: {
                         : 'Configurable latency'}
                 </span>
             </span>}
+            {descriptor.isCore && <OpenDocs id={descriptor.id}/>}
             </div>
         </div>
     );

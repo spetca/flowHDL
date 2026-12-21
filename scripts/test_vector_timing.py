@@ -20,6 +20,23 @@ class VectorTiming(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.json.get('error'))
         return response.json
 
+    def test_compact_capture(self):
+        from app.routes.scripts import execute_worker
+        result, status = execute_worker({"module": self.module, "script": """
+full = sim.simulate({"x": [2, 4, 3]})
+compact = sim.simulate({"x": [2, 4, 3]}, capture="ports", vcd=False)
+assert full["y"].raw_real == compact["y"].raw_real
+"""})
+        self.assertEqual(status, 200, result.get("error"))
+        self.assertTrue(result["pass"], result.get("error"))
+        full, compact = result["captures"]
+        self.assertIn("vcd", full)
+        self.assertNotIn("vcd", compact)
+        self.assertEqual(set(compact["signals"]), {"x", "y"})
+        self.assertGreater(len(full["signals"]), len(compact["signals"]))
+        for name, values in compact["signals"].items():
+            self.assertEqual(values, full["signals"][name])
+
     def test_unit_delay(self):
         graph = self.module["graph"]
         ports = {n["id"]: n for n in graph["nodes"]}

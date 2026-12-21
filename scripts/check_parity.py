@@ -92,7 +92,8 @@ def main():
     primitives = json.loads(subprocess.check_output(
         ["node", str(ROOT / "scripts/primitive_cases.mjs")], text=True))
     examples = {f.stem: json.loads(f.read_text(encoding="utf-8"))
-                for f in sorted((ROOT / "flow-hdl/public/coreModules").glob("*.json"))}
+                for folder in ("coreModules", "ip")
+                for f in sorted((ROOT / "flow-hdl/public" / folder).glob("*.json"))}
     if len(primitives) < 35 or len(examples) < 36:
         raise RuntimeError("Incomplete block or example inventory")
     cases = {**primitives, **examples}

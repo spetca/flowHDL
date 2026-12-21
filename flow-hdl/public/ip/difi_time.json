@@ -1,0 +1,6770 @@
+{
+  "format": "flow-ir",
+  "formatVersion": 2,
+  "id": "difi_time",
+  "name": "difi_time",
+  "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+  "icon": "DIFI",
+  "params": [],
+  "combinatorial": false,
+  "parallelization": 1,
+  "hdl": "",
+  "graph": {
+    "nodes": [
+      {
+        "id": "load",
+        "type": "defaultNode",
+        "position": {
+          "x": 1410,
+          "y": 730
+        },
+        "data": {
+          "id": "inPort",
+          "name": "load",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "initial_seconds",
+        "type": "defaultNode",
+        "position": {
+          "x": 2450,
+          "y": 540
+        },
+        "data": {
+          "id": "inPort",
+          "name": "initial_seconds",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "initial_fraction",
+        "type": "defaultNode",
+        "position": {
+          "x": 1600,
+          "y": 220
+        },
+        "data": {
+          "id": "inPort",
+          "name": "initial_fraction",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "advance",
+        "type": "defaultNode",
+        "position": {
+          "x": 1380,
+          "y": 1470
+        },
+        "data": {
+          "id": "inPort",
+          "name": "advance",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "rate_hz",
+        "type": "defaultNode",
+        "position": {
+          "x": 10,
+          "y": 1350
+        },
+        "data": {
+          "id": "inPort",
+          "name": "rate_hz",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "period_ps",
+        "type": "defaultNode",
+        "position": {
+          "x": 820,
+          "y": 1100
+        },
+        "data": {
+          "id": "inPort",
+          "name": "period_ps",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "remainder",
+        "type": "defaultNode",
+        "position": {
+          "x": 1920,
+          "y": 2200
+        },
+        "data": {
+          "id": "inPort",
+          "name": "remainder",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "sample_count",
+        "type": "defaultNode",
+        "position": {
+          "x": 250,
+          "y": 260
+        },
+        "data": {
+          "id": "inPort",
+          "name": "sample_count",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "inPort",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_1",
+        "type": "defaultNode",
+        "position": {
+          "x": 210,
+          "y": 1320
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_1",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_2",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 1940
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_2",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_3",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 2170
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_3",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_4",
+        "type": "defaultNode",
+        "position": {
+          "x": 2430,
+          "y": 2180
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_4",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 34,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 34
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_5",
+        "type": "defaultNode",
+        "position": {
+          "x": 210,
+          "y": 1940
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_5",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 34,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 34
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lt_6",
+        "type": "defaultNode",
+        "position": {
+          "x": 510,
+          "y": 1330
+        },
+        "data": {
+          "id": "compare",
+          "name": "lt_6",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "compare",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "operation",
+              "name": "operation",
+              "value": "lt"
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_7",
+        "type": "defaultNode",
+        "position": {
+          "x": 780,
+          "y": 1330
+        },
+        "data": {
+          "id": "logicalNot",
+          "name": "logicalNot_7",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalNot",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "subtractor_8",
+        "type": "defaultNode",
+        "position": {
+          "x": 510,
+          "y": 1970
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "subtractor_8",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 34,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 34
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_9",
+        "type": "defaultNode",
+        "position": {
+          "x": 760,
+          "y": 1940
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_9",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 34,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 34
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_10",
+        "type": "defaultNode",
+        "position": {
+          "x": 1040,
+          "y": 2020
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_10",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "const_11",
+        "type": "defaultNode",
+        "position": {
+          "x": 1630,
+          "y": 550
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_11",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_12",
+        "type": "defaultNode",
+        "position": {
+          "x": 1030,
+          "y": 1070
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_12",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_13",
+        "type": "defaultNode",
+        "position": {
+          "x": 1030,
+          "y": 1300
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_13",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_14",
+        "type": "defaultNode",
+        "position": {
+          "x": 1330,
+          "y": 1310
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_14",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_15",
+        "type": "defaultNode",
+        "position": {
+          "x": 1590,
+          "y": 1280
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_15",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_16",
+        "type": "defaultNode",
+        "position": {
+          "x": 1890,
+          "y": 1200
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_16",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_17",
+        "type": "defaultNode",
+        "position": {
+          "x": 210,
+          "y": 30
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_17",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_18",
+        "type": "defaultNode",
+        "position": {
+          "x": 250,
+          "y": 380
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_18",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 1000000000000
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_19",
+        "type": "defaultNode",
+        "position": {
+          "x": 500,
+          "y": 270
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_19",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_20",
+        "type": "defaultNode",
+        "position": {
+          "x": 2430,
+          "y": 1010
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_20",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_21",
+        "type": "defaultNode",
+        "position": {
+          "x": 2700,
+          "y": 1210
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_21",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_22",
+        "type": "defaultNode",
+        "position": {
+          "x": 490,
+          "y": 40
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_22",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lt_23",
+        "type": "defaultNode",
+        "position": {
+          "x": 780,
+          "y": 280
+        },
+        "data": {
+          "id": "compare",
+          "name": "lt_23",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "compare",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "operation",
+              "name": "operation",
+              "value": "lt"
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_24",
+        "type": "defaultNode",
+        "position": {
+          "x": 1050,
+          "y": 280
+        },
+        "data": {
+          "id": "logicalNot",
+          "name": "logicalNot_24",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalNot",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "subtractor_25",
+        "type": "defaultNode",
+        "position": {
+          "x": 780,
+          "y": 80
+        },
+        "data": {
+          "id": "subtractor",
+          "name": "subtractor_25",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "subtractor",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_26",
+        "type": "defaultNode",
+        "position": {
+          "x": 1030,
+          "y": 50
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_26",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 42,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 42
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_27",
+        "type": "defaultNode",
+        "position": {
+          "x": 1320,
+          "y": 310
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_27",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "logicalOr_28",
+        "type": "defaultNode",
+        "position": {
+          "x": 1610,
+          "y": 730
+        },
+        "data": {
+          "id": "logicalOr",
+          "name": "logicalOr_28",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalOr",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_29",
+        "type": "defaultNode",
+        "position": {
+          "x": 1310,
+          "y": 80
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_29",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_30",
+        "type": "defaultNode",
+        "position": {
+          "x": 2180,
+          "y": 690
+        },
+        "data": {
+          "id": "adder",
+          "name": "adder_30",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "adder",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "resize_31",
+        "type": "defaultNode",
+        "position": {
+          "x": 2430,
+          "y": 660
+        },
+        "data": {
+          "id": "quantize",
+          "name": "resize_31",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "quantize",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "rounding",
+              "name": "rounding",
+              "value": "floor"
+            },
+            {
+              "id": "overflow",
+              "name": "overflow",
+              "value": "wrap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_32",
+        "type": "defaultNode",
+        "position": {
+          "x": 2700,
+          "y": 580
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_32",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "epoch",
+        "type": "defaultNode",
+        "position": {
+          "x": 1890,
+          "y": 660
+        },
+        "data": {
+          "id": "delay",
+          "name": "epoch",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "slice_33",
+        "type": "defaultNode",
+        "position": {
+          "x": 1610,
+          "y": 340
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "slice_33",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 41,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 41
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 39
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_34",
+        "type": "defaultNode",
+        "position": {
+          "x": 1890,
+          "y": 230
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_34",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "phase",
+        "type": "defaultNode",
+        "position": {
+          "x": 2170,
+          "y": 1010
+        },
+        "data": {
+          "id": "delay",
+          "name": "phase",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_35",
+        "type": "defaultNode",
+        "position": {
+          "x": 1350,
+          "y": 1870
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_35",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "slice_36",
+        "type": "defaultNode",
+        "position": {
+          "x": 1330,
+          "y": 2050
+        },
+        "data": {
+          "id": "bitSlice",
+          "name": "slice_36",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "bitSlice",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 33,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 33
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "hi",
+              "name": "hi",
+              "value": 31
+            },
+            {
+              "id": "lo",
+              "name": "lo",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_37",
+        "type": "defaultNode",
+        "position": {
+          "x": 1600,
+          "y": 1940
+        },
+        "data": {
+          "id": "mux2",
+          "name": "mux_37",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "mux2",
+          "inputPorts": [
+            {
+              "id": "sel",
+              "name": "sel",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "residue",
+        "type": "defaultNode",
+        "position": {
+          "x": 1890,
+          "y": 1940
+        },
+        "data": {
+          "id": "delay",
+          "name": "residue",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_38",
+        "type": "defaultNode",
+        "position": {
+          "x": 1610,
+          "y": 1520
+        },
+        "data": {
+          "id": "logicalNot",
+          "name": "logicalNot_38",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalNot",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "logicalAnd_39",
+        "type": "defaultNode",
+        "position": {
+          "x": 1900,
+          "y": 1500
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_39",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "logicalAnd_40",
+        "type": "defaultNode",
+        "position": {
+          "x": 2180,
+          "y": 1610
+        },
+        "data": {
+          "id": "logicalAnd",
+          "name": "logicalAnd_40",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "logicalAnd",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "din_1",
+              "name": "din_1",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": []
+        }
+      },
+      {
+        "id": "const_42",
+        "type": "defaultNode",
+        "position": {
+          "x": 2200,
+          "y": 1760
+        },
+        "data": {
+          "id": "constant",
+          "name": "const_42",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "constant",
+          "inputPorts": [],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "value",
+              "name": "value",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "event_41",
+        "type": "defaultNode",
+        "position": {
+          "x": 2440,
+          "y": 1690
+        },
+        "data": {
+          "id": "delay",
+          "name": "event_41",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "delay",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "enable",
+              "name": "enable",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 1
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            },
+            {
+              "id": "useClockEnable",
+              "name": "useClockEnable",
+              "value": true
+            },
+            {
+              "id": "useLocalReset",
+              "name": "useLocalReset",
+              "value": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "seconds",
+        "type": "defaultNode",
+        "position": {
+          "x": 2160,
+          "y": 1440
+        },
+        "data": {
+          "id": "outPort",
+          "name": "seconds",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 32,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 32
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      },
+      {
+        "id": "fraction",
+        "type": "defaultNode",
+        "position": {
+          "x": 2430,
+          "y": 890
+        },
+        "data": {
+          "id": "outPort",
+          "name": "fraction",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 40,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 40
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      },
+      {
+        "id": "rollover",
+        "type": "defaultNode",
+        "position": {
+          "x": 2700,
+          "y": 1720
+        },
+        "data": {
+          "id": "outPort",
+          "name": "rollover",
+          "type": "defaultNode",
+          "description": "Advance on each accepted I/Q pair. Use divmod(10**12, rate_hz) for period_ps and remainder.",
+          "icon": "outPort",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 1,
+              "fractionBits": 0,
+              "dataType": "int",
+              "signed": false,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": false,
+                    "width": 1
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "rate_hz_dout_0__resize_1_din_0",
+        "type": "default",
+        "source": "rate_hz",
+        "sourceHandle": "dout_0",
+        "target": "resize_1",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 100,
+              "y": 1370
+            },
+            {
+              "x": 210,
+              "y": 1370
+            }
+          ]
+        }
+      },
+      {
+        "id": "residue_dout_0__resize_2_din_0",
+        "type": "default",
+        "source": "residue",
+        "sourceHandle": "dout_0",
+        "target": "resize_2",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2020,
+              "y": 1990
+            },
+            {
+              "x": 2160,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "remainder_dout_0__resize_3_din_0",
+        "type": "default",
+        "source": "remainder",
+        "sourceHandle": "dout_0",
+        "target": "resize_3",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2020,
+              "y": 2220
+            },
+            {
+              "x": 2160,
+              "y": 2220
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_2_dout_0__adder_4_din_0",
+        "type": "default",
+        "source": "resize_2",
+        "sourceHandle": "dout_0",
+        "target": "adder_4",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2320,
+              "y": 1990
+            },
+            {
+              "x": 2360,
+              "y": 1990
+            },
+            {
+              "x": 2360,
+              "y": 2200
+            },
+            {
+              "x": 2430,
+              "y": 2200
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_3_dout_0__adder_4_din_1",
+        "type": "default",
+        "source": "resize_3",
+        "sourceHandle": "dout_0",
+        "target": "adder_4",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 2320,
+              "y": 2220
+            },
+            {
+              "x": 2430,
+              "y": 2220
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_4_dout_0__resize_5_din_0",
+        "type": "default",
+        "source": "adder_4",
+        "sourceHandle": "dout_0",
+        "target": "resize_5",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2550,
+              "y": 2200
+            },
+            {
+              "x": 2630,
+              "y": 2200
+            },
+            {
+              "x": 2630,
+              "y": 2380
+            },
+            {
+              "x": 140,
+              "y": 2380
+            },
+            {
+              "x": 140,
+              "y": 1990
+            },
+            {
+              "x": 210,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_5_dout_0__lt_6_din_0",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "lt_6",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 1990
+            },
+            {
+              "x": 410,
+              "y": 1990
+            },
+            {
+              "x": 410,
+              "y": 1350
+            },
+            {
+              "x": 510,
+              "y": 1350
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_1_dout_0__lt_6_din_1",
+        "type": "default",
+        "source": "resize_1",
+        "sourceHandle": "dout_0",
+        "target": "lt_6",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 1370
+            },
+            {
+              "x": 510,
+              "y": 1370
+            }
+          ]
+        }
+      },
+      {
+        "id": "lt_6_dout_0__logicalNot_7_din_0",
+        "type": "default",
+        "source": "lt_6",
+        "sourceHandle": "dout_0",
+        "target": "logicalNot_7",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 630,
+              "y": 1350
+            },
+            {
+              "x": 780,
+              "y": 1350
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_5_dout_0__subtractor_8_din_0",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_8",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 1990
+            },
+            {
+              "x": 510,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_1_dout_0__subtractor_8_din_1",
+        "type": "default",
+        "source": "resize_1",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_8",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 1370
+            },
+            {
+              "x": 430,
+              "y": 1370
+            },
+            {
+              "x": 430,
+              "y": 2010
+            },
+            {
+              "x": 510,
+              "y": 2010
+            }
+          ]
+        }
+      },
+      {
+        "id": "subtractor_8_dout_0__resize_9_din_0",
+        "type": "default",
+        "source": "subtractor_8",
+        "sourceHandle": "dout_0",
+        "target": "resize_9",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 630,
+              "y": 1990
+            },
+            {
+              "x": 760,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_7_dout_0__mux_10_sel",
+        "type": "default",
+        "source": "logicalNot_7",
+        "sourceHandle": "dout_0",
+        "target": "mux_10",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 900,
+              "y": 1350
+            },
+            {
+              "x": 980,
+              "y": 1350
+            },
+            {
+              "x": 980,
+              "y": 2070
+            },
+            {
+              "x": 1040,
+              "y": 2070
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_9_dout_0__mux_10_din_0",
+        "type": "default",
+        "source": "resize_9",
+        "sourceHandle": "dout_0",
+        "target": "mux_10",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 920,
+              "y": 1990
+            },
+            {
+              "x": 960,
+              "y": 1990
+            },
+            {
+              "x": 960,
+              "y": 2110
+            },
+            {
+              "x": 1040,
+              "y": 2110
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_5_dout_0__mux_10_din_1",
+        "type": "default",
+        "source": "resize_5",
+        "sourceHandle": "dout_0",
+        "target": "mux_10",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 1990
+            },
+            {
+              "x": 410,
+              "y": 1990
+            },
+            {
+              "x": 410,
+              "y": 2150
+            },
+            {
+              "x": 1040,
+              "y": 2150
+            }
+          ]
+        }
+      },
+      {
+        "id": "period_ps_dout_0__resize_12_din_0",
+        "type": "default",
+        "source": "period_ps",
+        "sourceHandle": "dout_0",
+        "target": "resize_12",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 920,
+              "y": 1120
+            },
+            {
+              "x": 1030,
+              "y": 1120
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_7_dout_0__resize_13_din_0",
+        "type": "default",
+        "source": "logicalNot_7",
+        "sourceHandle": "dout_0",
+        "target": "resize_13",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 900,
+              "y": 1350
+            },
+            {
+              "x": 1030,
+              "y": 1350
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_12_dout_0__adder_14_din_0",
+        "type": "default",
+        "source": "resize_12",
+        "sourceHandle": "dout_0",
+        "target": "adder_14",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1190,
+              "y": 1120
+            },
+            {
+              "x": 1230,
+              "y": 1120
+            },
+            {
+              "x": 1230,
+              "y": 1330
+            },
+            {
+              "x": 1330,
+              "y": 1330
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_13_dout_0__adder_14_din_1",
+        "type": "default",
+        "source": "resize_13",
+        "sourceHandle": "dout_0",
+        "target": "adder_14",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1190,
+              "y": 1350
+            },
+            {
+              "x": 1330,
+              "y": 1350
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_14_dout_0__resize_15_din_0",
+        "type": "default",
+        "source": "adder_14",
+        "sourceHandle": "dout_0",
+        "target": "resize_15",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1450,
+              "y": 1330
+            },
+            {
+              "x": 1590,
+              "y": 1330
+            }
+          ]
+        }
+      },
+      {
+        "id": "sample_count_dout_0__mux_16_sel",
+        "type": "default",
+        "source": "sample_count",
+        "sourceHandle": "dout_0",
+        "target": "mux_16",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 280
+            },
+            {
+              "x": 410,
+              "y": 280
+            },
+            {
+              "x": 410,
+              "y": 520
+            },
+            {
+              "x": 1850,
+              "y": 520
+            },
+            {
+              "x": 1850,
+              "y": 1250
+            },
+            {
+              "x": 1890,
+              "y": 1250
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_11_dout_0__mux_16_din_0",
+        "type": "default",
+        "source": "const_11",
+        "sourceHandle": "dout_0",
+        "target": "mux_16",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1750,
+              "y": 570
+            },
+            {
+              "x": 1790,
+              "y": 570
+            },
+            {
+              "x": 1790,
+              "y": 1290
+            },
+            {
+              "x": 1890,
+              "y": 1290
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_15_dout_0__mux_16_din_1",
+        "type": "default",
+        "source": "resize_15",
+        "sourceHandle": "dout_0",
+        "target": "mux_16",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1750,
+              "y": 1330
+            },
+            {
+              "x": 1890,
+              "y": 1330
+            }
+          ]
+        }
+      },
+      {
+        "id": "rate_hz_dout_0__resize_17_din_0",
+        "type": "default",
+        "source": "rate_hz",
+        "sourceHandle": "dout_0",
+        "target": "resize_17",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 100,
+              "y": 1370
+            },
+            {
+              "x": 140,
+              "y": 1370
+            },
+            {
+              "x": 140,
+              "y": 80
+            },
+            {
+              "x": 210,
+              "y": 80
+            }
+          ]
+        }
+      },
+      {
+        "id": "sample_count_dout_0__mux_19_sel",
+        "type": "default",
+        "source": "sample_count",
+        "sourceHandle": "dout_0",
+        "target": "mux_19",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 280
+            },
+            {
+              "x": 410,
+              "y": 280
+            },
+            {
+              "x": 410,
+              "y": 320
+            },
+            {
+              "x": 500,
+              "y": 320
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_17_dout_0__mux_19_din_0",
+        "type": "default",
+        "source": "resize_17",
+        "sourceHandle": "dout_0",
+        "target": "mux_19",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 80
+            },
+            {
+              "x": 430,
+              "y": 80
+            },
+            {
+              "x": 430,
+              "y": 360
+            },
+            {
+              "x": 500,
+              "y": 360
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_18_dout_0__mux_19_din_1",
+        "type": "default",
+        "source": "const_18",
+        "sourceHandle": "dout_0",
+        "target": "mux_19",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 370,
+              "y": 400
+            },
+            {
+              "x": 500,
+              "y": 400
+            }
+          ]
+        }
+      },
+      {
+        "id": "phase_dout_0__resize_20_din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "resize_20",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2300,
+              "y": 1060
+            },
+            {
+              "x": 2430,
+              "y": 1060
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_20_dout_0__adder_21_din_0",
+        "type": "default",
+        "source": "resize_20",
+        "sourceHandle": "dout_0",
+        "target": "adder_21",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2590,
+              "y": 1060
+            },
+            {
+              "x": 2630,
+              "y": 1060
+            },
+            {
+              "x": 2630,
+              "y": 1230
+            },
+            {
+              "x": 2700,
+              "y": 1230
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_16_dout_0__adder_21_din_1",
+        "type": "default",
+        "source": "mux_16",
+        "sourceHandle": "dout_0",
+        "target": "adder_21",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 2010,
+              "y": 1250
+            },
+            {
+              "x": 2700,
+              "y": 1250
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_21_dout_0__resize_22_din_0",
+        "type": "default",
+        "source": "adder_21",
+        "sourceHandle": "dout_0",
+        "target": "resize_22",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2820,
+              "y": 1230
+            },
+            {
+              "x": 2880,
+              "y": 1230
+            },
+            {
+              "x": 2880,
+              "y": 10
+            },
+            {
+              "x": 450,
+              "y": 10
+            },
+            {
+              "x": 450,
+              "y": 90
+            },
+            {
+              "x": 490,
+              "y": 90
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_22_dout_0__lt_23_din_0",
+        "type": "default",
+        "source": "resize_22",
+        "sourceHandle": "dout_0",
+        "target": "lt_23",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 650,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 300
+            },
+            {
+              "x": 780,
+              "y": 300
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_19_dout_0__lt_23_din_1",
+        "type": "default",
+        "source": "mux_19",
+        "sourceHandle": "dout_0",
+        "target": "lt_23",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 620,
+              "y": 320
+            },
+            {
+              "x": 780,
+              "y": 320
+            }
+          ]
+        }
+      },
+      {
+        "id": "lt_23_dout_0__logicalNot_24_din_0",
+        "type": "default",
+        "source": "lt_23",
+        "sourceHandle": "dout_0",
+        "target": "logicalNot_24",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 900,
+              "y": 300
+            },
+            {
+              "x": 1050,
+              "y": 300
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_22_dout_0__subtractor_25_din_0",
+        "type": "default",
+        "source": "resize_22",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_25",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 650,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 100
+            },
+            {
+              "x": 780,
+              "y": 100
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_19_dout_0__subtractor_25_din_1",
+        "type": "default",
+        "source": "mux_19",
+        "sourceHandle": "dout_0",
+        "target": "subtractor_25",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 620,
+              "y": 320
+            },
+            {
+              "x": 690,
+              "y": 320
+            },
+            {
+              "x": 690,
+              "y": 120
+            },
+            {
+              "x": 780,
+              "y": 120
+            }
+          ]
+        }
+      },
+      {
+        "id": "subtractor_25_dout_0__resize_26_din_0",
+        "type": "default",
+        "source": "subtractor_25",
+        "sourceHandle": "dout_0",
+        "target": "resize_26",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 900,
+              "y": 100
+            },
+            {
+              "x": 1030,
+              "y": 100
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_24_dout_0__mux_27_sel",
+        "type": "default",
+        "source": "logicalNot_24",
+        "sourceHandle": "dout_0",
+        "target": "mux_27",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 1170,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 360
+            },
+            {
+              "x": 1320,
+              "y": 360
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_26_dout_0__mux_27_din_0",
+        "type": "default",
+        "source": "resize_26",
+        "sourceHandle": "dout_0",
+        "target": "mux_27",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1190,
+              "y": 100
+            },
+            {
+              "x": 1270,
+              "y": 100
+            },
+            {
+              "x": 1270,
+              "y": 400
+            },
+            {
+              "x": 1320,
+              "y": 400
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_22_dout_0__mux_27_din_1",
+        "type": "default",
+        "source": "resize_22",
+        "sourceHandle": "dout_0",
+        "target": "mux_27",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 650,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 90
+            },
+            {
+              "x": 710,
+              "y": 440
+            },
+            {
+              "x": 1320,
+              "y": 440
+            }
+          ]
+        }
+      },
+      {
+        "id": "load_dout_0__logicalOr_28_din_0",
+        "type": "default",
+        "source": "load",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_28",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 750
+            },
+            {
+              "x": 1610,
+              "y": 750
+            }
+          ]
+        }
+      },
+      {
+        "id": "advance_dout_0__logicalOr_28_din_1",
+        "type": "default",
+        "source": "advance",
+        "sourceHandle": "dout_0",
+        "target": "logicalOr_28",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 1490
+            },
+            {
+              "x": 1550,
+              "y": 1490
+            },
+            {
+              "x": 1550,
+              "y": 770
+            },
+            {
+              "x": 1610,
+              "y": 770
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_24_dout_0__resize_29_din_0",
+        "type": "default",
+        "source": "logicalNot_24",
+        "sourceHandle": "dout_0",
+        "target": "resize_29",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1170,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 130
+            },
+            {
+              "x": 1310,
+              "y": 130
+            }
+          ]
+        }
+      },
+      {
+        "id": "epoch_dout_0__adder_30_din_0",
+        "type": "default",
+        "source": "epoch",
+        "sourceHandle": "dout_0",
+        "target": "adder_30",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2020,
+              "y": 710
+            },
+            {
+              "x": 2180,
+              "y": 710
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_29_dout_0__adder_30_din_1",
+        "type": "default",
+        "source": "resize_29",
+        "sourceHandle": "dout_0",
+        "target": "adder_30",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 130
+            },
+            {
+              "x": 2120,
+              "y": 130
+            },
+            {
+              "x": 2120,
+              "y": 730
+            },
+            {
+              "x": 2180,
+              "y": 730
+            }
+          ]
+        }
+      },
+      {
+        "id": "adder_30_dout_0__resize_31_din_0",
+        "type": "default",
+        "source": "adder_30",
+        "sourceHandle": "dout_0",
+        "target": "resize_31",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2300,
+              "y": 710
+            },
+            {
+              "x": 2430,
+              "y": 710
+            }
+          ]
+        }
+      },
+      {
+        "id": "load_dout_0__mux_32_sel",
+        "type": "default",
+        "source": "load",
+        "sourceHandle": "dout_0",
+        "target": "mux_32",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 110
+            },
+            {
+              "x": 2650,
+              "y": 110
+            },
+            {
+              "x": 2650,
+              "y": 630
+            },
+            {
+              "x": 2700,
+              "y": 630
+            }
+          ]
+        }
+      },
+      {
+        "id": "initial_seconds_dout_0__mux_32_din_0",
+        "type": "default",
+        "source": "initial_seconds",
+        "sourceHandle": "dout_0",
+        "target": "mux_32",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2590,
+              "y": 560
+            },
+            {
+              "x": 2630,
+              "y": 560
+            },
+            {
+              "x": 2630,
+              "y": 670
+            },
+            {
+              "x": 2700,
+              "y": 670
+            }
+          ]
+        }
+      },
+      {
+        "id": "resize_31_dout_0__mux_32_din_1",
+        "type": "default",
+        "source": "resize_31",
+        "sourceHandle": "dout_0",
+        "target": "mux_32",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 2590,
+              "y": 710
+            },
+            {
+              "x": 2700,
+              "y": 710
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_32_dout_0__epoch_din_0",
+        "type": "default",
+        "source": "mux_32",
+        "sourceHandle": "dout_0",
+        "target": "epoch",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2820,
+              "y": 630
+            },
+            {
+              "x": 2860,
+              "y": 630
+            },
+            {
+              "x": 2860,
+              "y": 1410
+            },
+            {
+              "x": 1830,
+              "y": 1410
+            },
+            {
+              "x": 1830,
+              "y": 710
+            },
+            {
+              "x": 1890,
+              "y": 710
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalOr_28_dout_0__epoch_enable",
+        "type": "default",
+        "source": "logicalOr_28",
+        "sourceHandle": "dout_0",
+        "target": "epoch",
+        "targetHandle": "enable",
+        "data": {
+          "_route": [
+            {
+              "x": 1730,
+              "y": 750
+            },
+            {
+              "x": 1890,
+              "y": 750
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_27_dout_0__slice_33_din_0",
+        "type": "default",
+        "source": "mux_27",
+        "sourceHandle": "dout_0",
+        "target": "slice_33",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1440,
+              "y": 360
+            },
+            {
+              "x": 1610,
+              "y": 360
+            }
+          ]
+        }
+      },
+      {
+        "id": "load_dout_0__mux_34_sel",
+        "type": "default",
+        "source": "load",
+        "sourceHandle": "dout_0",
+        "target": "mux_34",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 190
+            },
+            {
+              "x": 1810,
+              "y": 190
+            },
+            {
+              "x": 1810,
+              "y": 280
+            },
+            {
+              "x": 1890,
+              "y": 280
+            }
+          ]
+        }
+      },
+      {
+        "id": "initial_fraction_dout_0__mux_34_din_0",
+        "type": "default",
+        "source": "initial_fraction",
+        "sourceHandle": "dout_0",
+        "target": "mux_34",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1750,
+              "y": 240
+            },
+            {
+              "x": 1790,
+              "y": 240
+            },
+            {
+              "x": 1790,
+              "y": 320
+            },
+            {
+              "x": 1890,
+              "y": 320
+            }
+          ]
+        }
+      },
+      {
+        "id": "slice_33_dout_0__mux_34_din_1",
+        "type": "default",
+        "source": "slice_33",
+        "sourceHandle": "dout_0",
+        "target": "mux_34",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1730,
+              "y": 360
+            },
+            {
+              "x": 1890,
+              "y": 360
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_34_dout_0__phase_din_0",
+        "type": "default",
+        "source": "mux_34",
+        "sourceHandle": "dout_0",
+        "target": "phase",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2010,
+              "y": 280
+            },
+            {
+              "x": 2100,
+              "y": 280
+            },
+            {
+              "x": 2100,
+              "y": 1060
+            },
+            {
+              "x": 2170,
+              "y": 1060
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalOr_28_dout_0__phase_enable",
+        "type": "default",
+        "source": "logicalOr_28",
+        "sourceHandle": "dout_0",
+        "target": "phase",
+        "targetHandle": "enable",
+        "data": {
+          "_route": [
+            {
+              "x": 1730,
+              "y": 750
+            },
+            {
+              "x": 1810,
+              "y": 750
+            },
+            {
+              "x": 1810,
+              "y": 630
+            },
+            {
+              "x": 2080,
+              "y": 630
+            },
+            {
+              "x": 2080,
+              "y": 1100
+            },
+            {
+              "x": 2170,
+              "y": 1100
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_10_dout_0__slice_36_din_0",
+        "type": "default",
+        "source": "mux_10",
+        "sourceHandle": "dout_0",
+        "target": "slice_36",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1160,
+              "y": 2070
+            },
+            {
+              "x": 1330,
+              "y": 2070
+            }
+          ]
+        }
+      },
+      {
+        "id": "load_dout_0__mux_37_sel",
+        "type": "default",
+        "source": "load",
+        "sourceHandle": "dout_0",
+        "target": "mux_37",
+        "targetHandle": "sel",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 1990
+            },
+            {
+              "x": 1600,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_35_dout_0__mux_37_din_0",
+        "type": "default",
+        "source": "const_35",
+        "sourceHandle": "dout_0",
+        "target": "mux_37",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 1890
+            },
+            {
+              "x": 1510,
+              "y": 1890
+            },
+            {
+              "x": 1510,
+              "y": 2030
+            },
+            {
+              "x": 1600,
+              "y": 2030
+            }
+          ]
+        }
+      },
+      {
+        "id": "slice_36_dout_0__mux_37_din_1",
+        "type": "default",
+        "source": "slice_36",
+        "sourceHandle": "dout_0",
+        "target": "mux_37",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1450,
+              "y": 2070
+            },
+            {
+              "x": 1600,
+              "y": 2070
+            }
+          ]
+        }
+      },
+      {
+        "id": "mux_37_dout_0__residue_din_0",
+        "type": "default",
+        "source": "mux_37",
+        "sourceHandle": "dout_0",
+        "target": "residue",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1720,
+              "y": 1990
+            },
+            {
+              "x": 1890,
+              "y": 1990
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalOr_28_dout_0__residue_enable",
+        "type": "default",
+        "source": "logicalOr_28",
+        "sourceHandle": "dout_0",
+        "target": "residue",
+        "targetHandle": "enable",
+        "data": {
+          "_route": [
+            {
+              "x": 1730,
+              "y": 750
+            },
+            {
+              "x": 1810,
+              "y": 750
+            },
+            {
+              "x": 1810,
+              "y": 2030
+            },
+            {
+              "x": 1890,
+              "y": 2030
+            }
+          ]
+        }
+      },
+      {
+        "id": "load_dout_0__logicalNot_38_din_0",
+        "type": "default",
+        "source": "load",
+        "sourceHandle": "dout_0",
+        "target": "logicalNot_38",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 750
+            },
+            {
+              "x": 1530,
+              "y": 1540
+            },
+            {
+              "x": 1610,
+              "y": 1540
+            }
+          ]
+        }
+      },
+      {
+        "id": "advance_dout_0__logicalAnd_39_din_0",
+        "type": "default",
+        "source": "advance",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_39",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 1470,
+              "y": 1490
+            },
+            {
+              "x": 1830,
+              "y": 1490
+            },
+            {
+              "x": 1830,
+              "y": 1520
+            },
+            {
+              "x": 1900,
+              "y": 1520
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_38_dout_0__logicalAnd_39_din_1",
+        "type": "default",
+        "source": "logicalNot_38",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_39",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1730,
+              "y": 1540
+            },
+            {
+              "x": 1900,
+              "y": 1540
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalAnd_39_dout_0__logicalAnd_40_din_0",
+        "type": "default",
+        "source": "logicalAnd_39",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_40",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2020,
+              "y": 1520
+            },
+            {
+              "x": 2060,
+              "y": 1520
+            },
+            {
+              "x": 2060,
+              "y": 1630
+            },
+            {
+              "x": 2180,
+              "y": 1630
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalNot_24_dout_0__logicalAnd_40_din_1",
+        "type": "default",
+        "source": "logicalNot_24",
+        "sourceHandle": "dout_0",
+        "target": "logicalAnd_40",
+        "targetHandle": "din_1",
+        "data": {
+          "_route": [
+            {
+              "x": 1170,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 300
+            },
+            {
+              "x": 1250,
+              "y": 1650
+            },
+            {
+              "x": 2180,
+              "y": 1650
+            }
+          ]
+        }
+      },
+      {
+        "id": "logicalAnd_40_dout_0__event_41_din_0",
+        "type": "default",
+        "source": "logicalAnd_40",
+        "sourceHandle": "dout_0",
+        "target": "event_41",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2300,
+              "y": 1630
+            },
+            {
+              "x": 2360,
+              "y": 1630
+            },
+            {
+              "x": 2360,
+              "y": 1740
+            },
+            {
+              "x": 2440,
+              "y": 1740
+            }
+          ]
+        }
+      },
+      {
+        "id": "const_42_dout_0__event_41_enable",
+        "type": "default",
+        "source": "const_42",
+        "sourceHandle": "dout_0",
+        "target": "event_41",
+        "targetHandle": "enable",
+        "data": {
+          "_route": [
+            {
+              "x": 2320,
+              "y": 1780
+            },
+            {
+              "x": 2440,
+              "y": 1780
+            }
+          ]
+        }
+      },
+      {
+        "id": "epoch_dout_0__seconds_din_0",
+        "type": "default",
+        "source": "epoch",
+        "sourceHandle": "dout_0",
+        "target": "seconds",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2020,
+              "y": 710
+            },
+            {
+              "x": 2060,
+              "y": 710
+            },
+            {
+              "x": 2060,
+              "y": 1460
+            },
+            {
+              "x": 2160,
+              "y": 1460
+            }
+          ]
+        }
+      },
+      {
+        "id": "phase_dout_0__fraction_din_0",
+        "type": "default",
+        "source": "phase",
+        "sourceHandle": "dout_0",
+        "target": "fraction",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2300,
+              "y": 1060
+            },
+            {
+              "x": 2360,
+              "y": 1060
+            },
+            {
+              "x": 2360,
+              "y": 910
+            },
+            {
+              "x": 2430,
+              "y": 910
+            }
+          ]
+        }
+      },
+      {
+        "id": "event_41_dout_0__rollover_din_0",
+        "type": "default",
+        "source": "event_41",
+        "sourceHandle": "dout_0",
+        "target": "rollover",
+        "targetHandle": "din_0",
+        "data": {
+          "_route": [
+            {
+              "x": 2570,
+              "y": 1740
+            },
+            {
+              "x": 2700,
+              "y": 1740
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "tests": [
+    {
+      "id": "drift",
+      "name": "drift",
+      "script": "# flow:script-v1\n# Seven samples per second has a non-integral period. Repeated truncation loses time.\nn=38\nticks=[int(t%5!=0) for t in range(n)]\nstep,rem=divmod(10**12,7)\nrun=sim.simulate({\"load\":[int(t in [0,19]) for t in range(n)],\"initial_seconds\":[0xffffffff]*n,\n    \"initial_fraction\":[0]*n,\"advance\":ticks,\"rate_hz\":[7]*n,\"period_ps\":[step]*n,\n    \"remainder\":[rem]*n,\"sample_count\":[0]*19+[1]*19},units=\"raw\")\nfor t in range(n):\n    count=sum(ticks[(1 if t<19 else 20):t+1])\n    whole,part=divmod(count,7)\n    assert int(run[\"seconds\"].raw_real[t])==(0xffffffff+whole)%2**32\n    assert int(run[\"fraction\"].raw_real[t])==(part*10**12//7 if t<19 else part)\n"
+    }
+  ]
+}

@@ -43,7 +43,7 @@ def execute_worker(payload, timeout=WORKER_TIMEOUT):
         if process.returncode or not result_path.exists():
             return {"success": False, "error": "Script worker exited without a result"}, 500
         if result_path.stat().st_size > WORKER_RESULT_LIMIT_MIB * 1024 * 1024:
-            return {"success": False, "error": f"Script result exceeds {WORKER_RESULT_LIMIT_MIB} MiB"}, 422
+            return {"success": False, "error": f"Script result exceeds {WORKER_RESULT_LIMIT_MIB} MiB. For large tests, use sim.simulate(..., capture='ports', vcd=False) or reduce the number of clocks."}, 422
         try:
             return json.loads(result_path.read_text(encoding="utf-8")), 200
         except (ValueError, UnicodeError):

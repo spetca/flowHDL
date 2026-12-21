@@ -197,18 +197,25 @@ try {
         }
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
-        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='65 entries'");
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='72 entries'");
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),28);
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),35);
         await evaluate("document.querySelector('details#inPort summary').click()");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('library'+width);
         await evaluate("document.querySelector('.tabs button:last-child').click()");
-        assert.equal(await evaluate("document.querySelector('output').textContent"),'28 entries');
+        assert.equal(await evaluate("document.querySelector('output').textContent"),'35 entries');
         await evaluate("document.querySelector('input').value='fft 64';document.querySelector('input').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('output').textContent"),'1 entry');
         await evaluate("location.hash='delay'");
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
+        await evaluate("document.querySelector('#delay a').click()");
+        await until("document.querySelector('article:target')?.id==='delay'");
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),72);
+        await evaluate("location.hash='difi_core'");
+        await until("document.querySelector('article:target')?.innerText.includes('signed_loopback')");
+        assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
+        await screenshot('difi-docs'+width);
     }
     assert.deepEqual(errors,[]);
 } finally {chrome.kill();}

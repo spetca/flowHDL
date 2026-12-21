@@ -1,4 +1,4 @@
-import {starterExamples} from './src/lib/LibraryOrganization.ts'
+import {moduleFolders, starterExamples} from './src/lib/LibraryOrganization.ts'
 import ELK, {type ElkNode} from 'elkjs/lib/elk.bundled.js'
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
@@ -108,17 +108,20 @@ async function routeGraph(graph:TModuleGraph,spread:string[],seed:string) {
 // Compute once in Vite. Neither ELK nor its worker is shipped to the renderer.
 export function exampleLayouts():Plugin {
     const id = 'virtual:example-layouts'
+    const prefix = 'virtual:flow-layout/'
+    const paths = new Map<string, string>()
     let cacheDir: string | undefined
+    let production = false
     let dependencies: string[] = []
-    return {name:'example-layouts',resolveId(source){if(source===id) return '\0'+id},
+    return {name:'example-layouts',resolveId(source){if(source===id || paths.has(source)) return '\0'+source},
         configResolved(config) {
-            if (config.command !== 'serve') return
+            production = config.command === 'build'
             cacheDir = config.cacheDir
             // Vite bundles the layout code and its local imports into the config.
             dependencies = [...config.configFileDependencies, join(config.root,'package-lock.json')]
         },
         // Vite copies public assets before writing the renderer bundle. Keep
-        // every library graph, but ship Python benches only for starter projects.
+        // IP verification suites. Strip non-starter tests from coreModules only.
         async writeBundle(options) {
             if (!options.dir) return
             const directory = join(options.dir, 'coreModules')
@@ -132,37 +135,49 @@ export function exampleLayouts():Plugin {
             }
         },
         async load(source) {
-            if(source!=='\0'+id) return
-            const directory = join(process.cwd(),'public/coreModules')
-            const inputs = new Map<string,string>()
-            for (const file of (await readdir(directory)).sort()) {
-                if(!file.endsWith('.json')) continue
-                const path = join(directory,file)
-                this.addWatchFile(path)
-                inputs.set(file,await readFile(path,'utf8'))
+            if (source === '\0'+id) {
+                const entries = []
+                for (const folder of moduleFolders) {
+                    const dir = join(process.cwd(),'public',folder)
+                    for (const name of (await readdir(dir)).sort()) {
+                        if (!name.endsWith('.json')) continue
+                        const path = join(dir,name)
+                        this.addWatchFile(path)
+                        const file = folder+'/'+name
+                        const config = JSON.parse(await readFile(path,'utf8'))
+                        if (!config.graph) continue
+                        const entry = {file, id:config.id, name:config.name, description:config.description,
+                            count: folder==='coreModules' && production && !starterExamples.includes(config.name)
+                                ? 0 : config.tests?.length ?? 0,
+                            nodes:config.graph.nodes.map((n:{id:string})=>n.id)}
+                        paths.set(prefix+file+'.mjs',path)
+                        entries.push('{...'+JSON.stringify(entry)+', layout:()=>import('+JSON.stringify(prefix+file+'.mjs')+').then(m=>m.default)}')
+                    }
+                }
+                return 'export default ['+entries.join(',')+']'
             }
-            const cache = cacheDir && join(cacheDir,'flow-layouts.json')
-            let key: string | undefined
-            if (cache) {
+            if (!source.startsWith('\0'+prefix)) return
+            const path = paths.get(source.slice(1))
+            if (!path) return
+            this.addWatchFile(path)
+            const contents = await readFile(path,'utf8')
+            let cache: string | undefined
+            if (cacheDir) {
                 try {
-                    const hash = createHash('sha256').update(JSON.stringify([...inputs]))
+                    const hash = createHash('sha256').update(contents)
                     for (const file of dependencies) hash.update(await readFile(file))
-                    key = hash.digest('hex')
-                    const saved = JSON.parse(await readFile(cache,'utf8'))
-                    if (saved.key === key && saved.layouts) return 'export default '+JSON.stringify(saved.layouts)
-                } catch { /* First launch or unreadable cache. Rebuild from source. */ }
+                    cache = join(cacheDir,'flow-layouts',hash.digest('hex')+'.json')
+                    return 'export default '+JSON.stringify(JSON.parse(await readFile(cache,'utf8')))
+                } catch { /* Cold cache. Compute just this diagram. */ }
             }
-            const layouts:Record<string,ExampleLayout> = {}
-            for (const [file, contents] of inputs) {
-                const {graph} = JSON.parse(contents)
-                if(graph) layouts[file] = await layoutGraph(withCanonicalSignalsFromLegacy(graph))
-            }
-            if (cacheDir && cache && key) {
+            const layout = await layoutGraph(withCanonicalSignalsFromLegacy(JSON.parse(contents).graph))
+            const json = JSON.stringify(layout)
+            if (cache && cacheDir) {
                 try {
-                    await mkdir(cacheDir,{recursive:true})
-                    await writeFile(cache,JSON.stringify({key,layouts}))
-                } catch { this.warn('Could not cache example layouts. The editor will rebuild them next launch.') }
+                    await mkdir(join(cacheDir,'flow-layouts'),{recursive:true})
+                    await writeFile(cache,json)
+                } catch { this.warn('Could not cache layout for '+path) }
             }
-            return 'export default '+JSON.stringify(layouts)
+            return 'export default '+json
         }}
 }

@@ -7,6 +7,11 @@ Only run Python tests from sources you trust.
 The welcome screen shows the starter projects. The other graphs are available here for debugging.
 A graph with no tests can still be opened in Vectors.
 
+For long tests, use `run = sim.simulate(inputs, capture="ports", vcd=False)`.
+This keeps each input and output sample for RTL comparison and skips internal
+traces and waveform recording. Omit both options when you need to inspect
+internal signals. The script result limit is 128 MiB.
+
 ## Starter projects
 
 | Graph | Python tests |
@@ -28,6 +33,200 @@ A graph with no tests can still be opened in Vectors.
 | [cic_decimator](flow-hdl/public/coreModules/cic_decimator.json) | `cic_decimator` |
 | [lowpass_iir](flow-hdl/public/coreModules/lowpass_iir.json) | `lowpass_iir` |
 | [iir_average](flow-hdl/public/coreModules/iir_average.json) | `iir_average` |
+
+## DIFI modules
+
+Open **Home → Modules → difi_core** to run the duplex design on its own.
+In **Results**, choose **Run all with co-simulation**. Open `signed_loopback`
+to see a context configure the receiver for 12-bit samples. The test pauses
+the receiver while a sample spans two words, then checks the signed output.
+
+Dragging a module onto another graph creates an instance. Wire every input
+before generating HDL. Use a constant for an unused input. To experiment
+with the supplied tests, open the standalone module from Home instead.
+
+### Packet interfaces
+
+Each instance handles one stream per direction on a common clock. Keep
+`loopback` and the RX stream ID stable until the packet and its samples drain.
+One packet is one UDP payload. Supply network transport separately. A transfer
+occurs at the rising edge with valid and ready high. Hold data and last steady
+while stalled. The first byte occupies bits 31 through 24.
+
+| Module | Use |
+| --- | --- |
+| [difi_core](flow-hdl/public/ip/difi_core.json) | Connect independent TX and RX streams or set `loopback=1` to connect them internally through a one-word buffer. External RX ready and TX valid go low in loopback. |
+| [difi_rx](flow-hdl/public/ip/difi_rx.json) | Match `stream_id`. Drive `word`, `word_valid` and `word_last`. Assert `iq_ready` to take signed samples and `meta_ready` to take context and control body words. |
+| [difi_framer](flow-hdl/public/ip/difi_framer.json) | Pulse `start` while idle. The descriptor sets the seven header words. Stream exactly `packet_words - 7` body words. A rejected descriptor pulses `invalid`. |
+| [difi_pack](flow-hdl/public/ip/difi_pack.json) | Set `bit_depth` to 4 through 16. Drive signed values in range. The packer takes the low bits of I then Q. Assert `iq_last` with the final pair. |
+| [difi_time](flow-hdl/public/ip/difi_time.json) | Set `period_ps, remainder = divmod(10**12, rate_hz)`. Pulse `load` with an initial timestamp. Pulse `advance` per accepted pair. Set `sample_count=1` for fractions in samples. |
+| [difi_axil](flow-hdl/public/ip/difi_axil.json) | AXI4-Lite transmitter with a one-word body queue. Use full 32-bit aligned writes. |
+| [difi_tx](flow-hdl/public/ip/difi_tx.json) | Fixed 16-bit Basic Data Plane transmitter with built-in context. |
+
+The duplex TX uses the framer ports with a `tx_` prefix. Set `tx_pairs=0`
+for externally supplied bodies, including context. For data, set `tx_pairs`
+to 1 through 32767 and `tx_bits` to 4 through 16 before starting. Supply
+`tx_i` and `tx_q` with `tx_iq_valid` until `tx_iq_ready` accepts each pair.
+The core calculates length and padding. Basic class 0 requires a whole
+number of 32-bit words. Send a matching context before changing width.
+Use TSI 1 for UTC, 2 for GPS or 3 for POSIX. TSF 1 counts samples and
+TSF 2 counts picoseconds. Capture the time of the first sample at start.
+
+RX defaults to 16 bits. With a ready sink it accepts one 16-bit I/Q pair per
+clock. Narrower formats can stall while several pairs drain from a word. Buffer incoming datagrams if your
+source cannot stall. Samples and body words stream out before the entire
+packet has been checked. Commit them on `packet_ok` or discard them on
+`packet_error`. These flags check framing and the supported format fields.
+Inspect `sequence_gap` separately for data discontinuities. The last good
+context remains active after a malformed context.
+
+### Export DIFI for an AXI design
+
+Open **Modules → difi_core** from the home screen. Choose **Export AXI**
+beside **Show HDL**. The ZIP includes the current graph's Verilog, an
+interface guide and a Vivado packaging script. Run the script from the
+extracted folder with your target part. Check interface inference and
+timing constraints in Vivado before using the IP on hardware.
+
+| Top module | Interfaces |
+| --- | --- |
+| `difi_tx_axis` | Sample input to DIFI packet output |
+| `difi_rx_axis` | Packet input to I/Q and metadata outputs |
+| `difi_duplex_axis` | Both paths with independent streams |
+| `difi_subsystem` | Both paths with AXI4-Lite configuration and counters. Includes a Python MMIO driver. |
+
+Choose 32, 64 or 128 packet bits. Select **Separate packet clock** for
+asynchronous FIFOs between `packet_aclk` and `aclk`. The packet bus carries
+the DIFI payload with the first byte in the low lane. The core processes
+up to one 32-bit word per clock regardless of bus width. All sources must
+honor TREADY. Use an upstream buffer sized for the worst stall if your
+source cannot pause.
+
+TX buffers up to 1,024 signed 16-bit I/Q pairs through TLAST and stalls
+during transmission. It sends Basic context before the first packet
+and every 128 data packets by default. Set the interval in the subsystem
+or use the native graph for custom scheduling and other packet classes.
+The stream shells do not implement Ethernet, UDP or a time source.
+
+To export the stock graph from the repository root, run
+
+```sh
+flow-build/.venv/bin/python scripts/export_axi.py --profile difi_subsystem --width 64 --async-packets --output difi.zip
+```
+
+Run `scripts/test_difi_axis.py` with the same Python interpreter and Icarus
+on PATH to test the generated ZIPs.
+
+### AXI4-Lite and host control
+
+| Byte offset | Register |
+| --- | --- |
+| 0 | Packet class [3:0], information class [12:4], TSI [14:13], TSF [16:15], pad count [21:17] |
+| 4 | Total packet length in 32-bit words including the header |
+| 8 | Stream ID |
+| 12 | Integer seconds |
+| 16, 20 | Fraction high word, then low word |
+| 24 | Body data. Wait for status bit 1 to clear before each write. |
+| 28 | Write 1 to start. Read bit 0 for busy, bit 1 for a queued word and bit 2 for a rejected descriptor. |
+
+The optional [Python host driver](scripts/difi_control.py) uses blocking
+`write(offset, value)` and `read(offset)` callbacks. Check AXI responses
+in those callbacks. Reset after an aborted upload. For example, to send
+a context with a 1 MHz sample rate, use
+
+```python
+from scripts.difi_control import context
+
+packet = context(ic=0, bits=12, sample_rate=1_000_000,
+                 bandwidth=800_000, rf_hz=1_950_000_000)
+packet.submit(write, read, sid=7, time=(12, 0))
+```
+
+The host supplies version and timing messages. It also handles capability
+queries and replies for a discrete RF profile. Call `SinkLink.poll` with
+monotonic nanoseconds to schedule status reports. The application must
+connect RX body words to the host and check requested parameters against
+the device. Feed context errors into `SinkLink.context` before releasing data.
+
+### Interoperability limits
+
+The hardware frames packet classes 0 through 9. It does not implement a
+complete autonomous DIFI endpoint. Flow control still needs a device-specific
+buffer policy and a clock source. Long capability replies cover a discrete
+profile. Range negotiation, automatic source recovery and on-device
+interoperability remain unverified.
+
+The 1.3.0 document has conflicting lengths. Timing uses 21 words as in
+the consortium codec. The short query uses the 12-word header length
+without the extra calibration fields shown below it. The status layout
+skips word 13. The host writes zero there to preserve the indicated
+15, 17 or 21 words. Confirm these choices with the peer before deployment.
+
+### Fixed transmitter
+
+Drag **DIFI transmitter** from **Modules** into a design. To run the five testbenches,
+open [difi_tx.json](flow-hdl/public/ip/difi_tx.json) with **Open Project**.
+In **Results**, choose **Run all with co-simulation** to compare the generated
+Verilog with Flow.
+
+This module implements the transmit packet format for DIFI 1.3.0 Basic Data Plane
+(information class 0). It emits 32-bit words, most significant byte first.
+Each completed packet is one UDP payload. Supply the UDP/IP transport and packet
+schedule outside the module. Use one instance per stream.
+
+| Port | How to use it |
+| --- | --- |
+| `start`, `busy` | Pulse `start` for one clock while `busy` is low. The module ignores new requests while busy. |
+| `stream_id`, `utc_seconds`, `picoseconds` | Set these before the start edge. Use a 32-bit stream ID, 32-bit UTC seconds and 0 to 999,999,999,999 picoseconds. For data, supply the first sample’s time. |
+| `context_packet` | Use 1 for a 27-word context packet (class 1). Use 0 for a 263-word data packet (class 0). |
+| `i_sample`, `q_sample`, `iq_valid`, `iq_ready` | Hold a signed 16-bit pair and `iq_valid` until an edge with `iq_ready` high. Each data packet consumes 256 pairs. |
+| `word`, `word_valid`, `word_ready`, `word_last` | Accept a word on a rising edge with both valid and ready high. `word_last` marks the final transfer. Lower `word_ready` to stall. |
+
+Start with a context packet. The fixed profile describes a 1 MS/s stream at
+1.95 GHz RF with an 800 kHz bandwidth and zero IF. Schedule subsequent context
+packets as required by the receiver. Advance data timestamps by 256 microseconds
+per contiguous packet. The caller handles seconds rollover. Reset aborts a
+partial packet and clears both sequence counters. Discard the incomplete datagram.
+
+Open `framing` to inspect the word counter and the one-sample buffer control.
+Open `metadata` to see the header fields and independent sequence counters.
+`packet_header` captures the timestamp and stream ID. Open `signal_context`
+to inspect `frequencies`, `levels_and_rate` or `sample_format`. The top-level
+`serialize` mux selects between metadata and the output of `pack_iq`.
+
+### Check against the consortium tools
+
+The bundled tests cover context fields, signed I/Q ordering, stalls, reset
+and sequence wrap. The independent check below reads the actual RTL bus
+before each edge and passes completed packets to the consortium’s
+[certify_source.py](https://github.com/DIFI-Consortium/DIFI-Certification/blob/91fe9ffe4fdd062744a286dff45f0215a9a6be01/certify_source.py).
+It also compares decoded I/Q pairs with accepted inputs and corrupts the
+organization identifier to confirm rejection.
+
+The [DIFI 1.3.0 standard](https://dificonsortium.org/standards/) defines these
+packet layouts in tables 4-8 and 4-13. The pinned checker supports the shared
+1.2.1 fields. These offline tests do not establish full 1.3.0 certification.
+The fixed transmitter excludes version flows, timing control and sample-count classes.
+
+The same script sends control messages through the AXI4-Lite interface.
+It compares the resulting metadata with RX output and runs the consortium
+codecs for the common context, version and upstream timing fields. The
+1.3-only messages receive round-trip checks. For each consortium packet
+capture the script takes one context and one data packet from the same
+stream. It replays context first and checks every received sample against
+the consortium decoder.
+
+After Flow setup, run the following from the repository root with Icarus and
+[uv](https://docs.astral.sh/uv/) installed. Use a separate checkout for the
+consortium code. The extra Python dependencies stay outside Flow’s runtime.
+
+```sh
+git clone https://github.com/DIFI-Consortium/DIFI-Certification.git ../DIFI-Certification
+git -C ../DIFI-Certification checkout 91fe9ffe4fdd062744a286dff45f0215a9a6be01
+uv run --no-project --python flow-build/.venv/bin/python --with-requirements ../DIFI-Certification/requirements.txt python scripts/check_difi.py ../DIFI-Certification
+```
+
+Add `--simulator verilator` to the last command to check Verilator instead.
 
 ## Oscillators and rotation
 

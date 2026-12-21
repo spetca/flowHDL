@@ -30,6 +30,8 @@ generated Verilog. Flow compares the outputs with the model on every clock.
 2. Clone this repository or [download the ZIP](https://github.com/spetca/flowHDL/archive/refs/heads/main.zip) and extract it.
 3. Open a terminal in the folder containing this README and run `npm start`.
 
+The first launch builds the desktop app. Later launches reuse that build until the editor changes. For live editing with DevTools, run `npm run dev --prefix flow-hdl` after setup.
+
 [Copy the commands for macOS, Windows or Linux](https://flowhdl.org/#start)
 
 Keep the terminal open. Flow sets up Python and cocotb on first launch.

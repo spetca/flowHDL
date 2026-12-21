@@ -61,9 +61,11 @@ def prepare_experiment(payload):
         raise ValueError("Missing module")
     if type(payload.get("experimentFormatVersion", 1)) is not int or payload.get("experimentFormatVersion", 1) != 1:
         raise ValueError("Unsupported experimentFormatVersion")
-    unknown = set(payload) - {"module", "inputs", "units", "clocks", "start", "controls", "vcd", "experimentFormatVersion"}
+    unknown = set(payload) - {"module", "inputs", "units", "clocks", "start", "controls", "vcd", "capture", "experimentFormatVersion"}
     if unknown:
         raise ValueError(f"Unknown experiment options: {', '.join(sorted(unknown))}")
+    if payload.get("capture", "all") not in ("all", "ports"):
+        raise ValueError("capture must be 'all' or 'ports'")
     if type(payload.get("vcd", False)) is not bool:
         raise ValueError("vcd must be a boolean")
     module, _ = normalize_and_validate_ir(payload["module"])
@@ -73,6 +75,8 @@ def prepare_experiment(payload):
     if payload.get("start", "fresh") != "fresh":
         raise ValueError("Only start='fresh' is supported; continuation is not yet available")
     channels = describe_channels(module)
+    if payload.get("capture") == "ports":
+        channels = [ch for ch in channels if ch["role"] != "internal"]
     inputs = payload.get("inputs", {})
     if not isinstance(inputs, dict):
         raise ValueError("inputs must be an object keyed by logical input name or stable channel ID")

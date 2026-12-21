@@ -262,10 +262,12 @@ class Design:
         self._client = client
         self._module = deepcopy(module)
 
-    def simulate(self, inputs=None, *, units="raw", clocks=None, start="fresh", reset=None, vcd=True):
+    def simulate(self, inputs=None, *, units="raw", clocks=None, start="fresh", reset=None, vcd=True, capture="all"):
         """Run a fresh generated-HDL instance. No implicit padding or latency trimming."""
         payload = {"experimentFormatVersion": 1, "module": self._module, "inputs": _encode(inputs if inputs is not None else {}),
                    "units": units, "start": start, "vcd": vcd}
+        if capture != "all":
+            payload["capture"] = capture
         if clocks is not None:
             payload["clocks"] = clocks
         if reset is not None:
