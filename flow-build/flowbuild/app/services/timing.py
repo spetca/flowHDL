@@ -22,12 +22,21 @@ PARTS = tuple(CAPACITIES)
 ECP = 'LFE5U-85F-6CABGA381'
 
 
+def validate_vivado_part(part):
+    # Part names are interpolated into Tcl and used for the ZIP download name.
+    if (not isinstance(part, str) or not re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_.-]{1,126}', part)
+            or not re.search('[0-9]', part)):
+        raise ValueError('Enter a full Vivado FPGA part number including the speed grade')
+
+
 def options(payload):
     target = payload.get('target')
     if target not in ('xc7', 'vivado', 'ecp5'):
         raise ValueError('Unsupported synthesis target')
     part = payload.get('part', ECP if target == 'ecp5' else PARTS[0])
-    if part not in ((ECP,) if target == 'ecp5' else PARTS):
+    if target == 'vivado':
+        validate_vivado_part(part)
+    elif part not in ((ECP,) if target == 'ecp5' else PARTS):
         raise ValueError('Unsupported FPGA part')
     mhz = payload.get('clockMHz', 125)
     if type(mhz) not in (int, float) or not 1 <= mhz <= 1000:
@@ -172,10 +181,11 @@ def nextpnr_result(data, mhz, origins):
 
 
 def vivado_script(part, mhz):
-    # Only validated constants enter Tcl. Generated filenames are backend-owned.
+    validate_vivado_part(part)
     return f"""set part {part}
 set period {1000/mhz:.6f}
 """ + r"""
+if {[llength [get_parts -quiet $part]] != 1} {error "Part $part is unavailable in this Vivado installation"}
 read_verilog [glob input_*.v]
 set constraints [open flow_clock.xdc w]
 puts $constraints [format {create_clock -name flow_clk -period %s [get_ports clk]} $period]
@@ -215,14 +225,37 @@ def vivado_result(period, origins, part=PARTS[0]):
     if not math.isfinite(worst) or worst>=period:
         raise ValueError('Invalid Vivado slack')
     text = Path('utilization.rpt').read_text()
-    counts = {}
-    for key,label in [('logicLUTs','Slice LUTs'),('flipFlops','Slice Registers'),
-                      ('DSP48','DSPs'),('blockRAM18Equivalents','Block RAM Tile')]:
-        match = re.search(r'\|\s*'+label+r'\**\s*\|\s*([0-9.,]+)',text)
-        if not match:
-            raise ValueError('Missing Vivado utilization row '+label)
-        counts[key] = int(float(match[1].replace(',',''))*(2 if key=='blockRAM18Equivalents' else 1))
-    return dict(targetFamily='xc7',resources=counts,capacity=CAPACITIES[part],cells={},unmappedMemoryCells=0,
+    counts, capacity = vivado_resources(text)
+    return dict(targetFamily='xc7' if part in CAPACITIES else 'vivado', resources=counts,
+                capacity=capacity or CAPACITIES.get(part), utilizationText=text[:60000], cells={},unmappedMemoryCells=0,
                 timing=dict(slackNs=worst,fmaxMHz=1000/(period-worst)),paths=rows,
                 hierarchyText=Path('hierarchy.rpt').read_text()[:60000],
                 timingText=Path('timing.rpt').read_text()[:60000])
+
+
+def vivado_resources(text):
+    # Read column names because different device families include different columns.
+    keys = {'Slice LUTs':'logicLUTs', 'CLB LUTs':'logicLUTs',
+            'Slice Registers':'flipFlops', 'CLB Registers':'flipFlops',
+            'DSPs':'DSP48', 'Block RAM Tile':'blockRAM18Equivalents', 'URAM':'URAM'}
+    used, capacity = {}, {}
+    columns = {}
+    for line in text.splitlines():
+        if not line.strip().startswith('|'):
+            continue
+        fields = [s.strip().rstrip('*').strip() for s in line.strip().strip('|').split('|')]
+        if 'Used' in fields:
+            columns = {name:i for i,name in enumerate(fields)}
+            continue
+        key = keys.get(fields[0])
+        if not key or key in used:
+            continue
+        for dest, index in ((used, columns.get('Used', 1)), (capacity, columns.get('Available'))):
+            if index is None or index >= len(fields):
+                continue
+            value = fields[index].replace(',', '')
+            if re.fullmatch(r'[0-9]+(?:[.][0-9]+)?', value):
+                count = float(value) * (2 if key == 'blockRAM18Equivalents' else 1)
+                if count.is_integer():
+                    dest[key] = int(count)
+    return used, capacity

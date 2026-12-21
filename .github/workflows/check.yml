@@ -34,6 +34,7 @@ jobs:
       - run: npm run setup -- --skip-install
       - run: node scripts/test_line_coverage.mjs
       - run: node scripts/test_workspace.mjs
+      - run: node scripts/test_synthesis_report.mjs
       - run: python scripts/test_simulator_tools.py
       - name: Check vector timing
         shell: bash

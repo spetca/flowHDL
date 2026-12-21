@@ -21,7 +21,7 @@ import { emitter } from "./events/Emitter.ts";
 import { EdgeDisplayProvider } from "./context/EdgeDisplayContext.tsx";
 import {workspaceForTab, type Workspace} from './lib/Workspace.ts';
 import {experimentStarter} from './lib/ExperimentScript.ts';
-import {Workflow, FlaskConical, BarChart2, PanelLeft, ListOrdered} from 'lucide-react';
+import {Workflow, FlaskConical, BarChart2, PanelLeft, Cpu, ListOrdered} from 'lucide-react';
 import Navbar from "./components/layout/Navbar.tsx";
 import LeftPanel from "./components/layout/LeftPanel.tsx";
 import CenterPane from "./components/layout/CenterPane.tsx";
@@ -63,7 +63,8 @@ function exampleKey(design:string, nodes:TModuleGraph['nodes'], edges:TModuleGra
 
 const App = () => {
     const [appState, setAppState] = useState<'welcome' | 'editing'>('welcome');
-    const [leftOpen, setLeftOpen] = useState(true);
+    const [explorerOpen, setExplorerOpen] = useState(true);
+    const [synthesisExplorer, setSynthesisExplorer] = useState(false);
     const [hdlBeside, setHdlBeside] = useState(false);
     const [rightOpen, setRightOpen] = useState(true);
     const [projectPath, setProjectPath] = useState<string | null>(null);
@@ -102,7 +103,7 @@ const App = () => {
     const [tests, setTests] = useState<TTest[]>([]);
     const [captureInspection, setCaptureInspection] = useState<CaptureInspection | null>(null);
     // Sim vector inputs (lifted so they persist across tab switches and are saved to project)
-    const [vectorsOpen,setVectorsOpen] = useState(false);
+    const [graphMode,setGraphMode] = useState<'graph'|'vectors'|'synthesis'>('graph');
     const [vectorSets,setVectorSets]=useState<VectorSet[]>([]);
     const [signalUnits,setSignalUnits] = useState(false);
     const [vectorInputs, setVectorInputs] = useState<Record<string, string>>({});
@@ -319,7 +320,7 @@ const App = () => {
         if (result.simState?.vectorInputs) setVectorInputs(result.simState.vectorInputs); else setVectorInputs({})
         setVectorSets(readVectorSets(result.simState?.vectorSets));
         setSignalUnits(result.simState?.signalUnits===true);
-        setVectorsOpen(false);
+        setGraphMode('graph');
         setSelectedProbeIds(result.simState?.selectedProbeIds ?? [])
         await pushRecentProject(fp)
         if (identity.projectPath) await restoreGeneratedFilesRef.current?.(fp)
@@ -403,7 +404,7 @@ const App = () => {
     const { blockDescriptors, importBlockFromFile } = blockHooks();
     const { moduleDescriptors, importModuleFromFile } = moduleHooks(appState === 'editing');
 
-    const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy } = breadCrumbHooks({
+    const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy, renameCurrent } = breadCrumbHooks({
         setNodes: setNodes as any, setEdges: setEdges as any, setModuleName, moduleName,
         nodesRef, edgesRef,
     });
@@ -536,11 +537,11 @@ const App = () => {
         ? generatedFiles.filter(file => file.trace && file.designHash === traceRevision.hash) : [];
 
     // Rebuild the same breadcrumb stack as manual navigation, starting at the committed root.
-    const showOrigin = (path: string[]) => {
+    const showOrigin = (path: string[], enterModule=false) => {
         let graph = {nodes: rootNodes as TReactFlowNode[], edges: rootEdges};
         let name = rootModuleName;
         const steps: Parameters<typeof drillInto>[0][] = [];
-        for (const id of path.slice(0, -1)) {
+        for (const id of enterModule ? path : path.slice(0, -1)) {
             const child = graph.nodes.find(n => n.id === id);
             if (!child?.data.graph) return;
             steps.push({currentNodes: graph.nodes, currentEdges: graph.edges, currentModuleName: name,
@@ -549,11 +550,11 @@ const App = () => {
             graph = child.data.graph;
             name = child.data.name;
         }
-        if (!graph.nodes.some(n => n.id === path.at(-1))) return;
+        if (!enterModule && !graph.nodes.some(n => n.id === path.at(-1))) return;
         resetHierarchy(rootModuleName);
         steps.forEach(drillInto);
         setModuleName(name);
-        setNodes(graph.nodes.map(node => ({...node, selected: node.id === path.at(-1)})));
+        setNodes(graph.nodes.map(node => ({...node, selected: !enterModule && node.id === path.at(-1)})));
         setEdges(graph.edges.map(edge => edge.selected ? {...edge, selected: false} : edge));
         setActiveCenterTab("diagram");
     };
@@ -697,12 +698,21 @@ const App = () => {
     }
 
     const workspace = activeCenterTab === 'results-home' ? 'results' : workspaceForTab(centerTabs.find(tab => tab.id === activeCenterTab));
-    const viewingVectors = vectorsOpen && activeCenterTab==="diagram";
-    const navigateWorkspace = (next: Workspace | 'vectors') => {
-        setVectorsOpen(next==='vectors');
+    const viewingSynthesis = graphMode==='synthesis' && activeCenterTab==='diagram';
+    const leftOpen = viewingSynthesis ? synthesisExplorer : explorerOpen;
+    const setLeftOpen = viewingSynthesis ? setSynthesisExplorer : setExplorerOpen;
+    const viewingVectors = graphMode==='vectors' && activeCenterTab==="diagram";
+    const navigateWorkspace = (next: Workspace | 'vectors' | 'synthesis') => {
+        setGraphMode(next==='vectors'||next==='synthesis'?next:'graph');
+        if (next==='synthesis') {
+            setActiveCenterTab('diagram');
+            setCaptureInspection(null);
+            setHdlBeside(false);
+            return;
+        }
         if (next==='vectors') {
             setActiveCenterTab('diagram');
-            setLeftOpen(true);
+            setExplorerOpen(true);
             setCaptureInspection(null);
             return;
         }
@@ -736,7 +746,7 @@ const App = () => {
                         setCenterTabs([{id:'diagram',kind:'diagram',label:'Flowgraph'}]);
                         setActiveCenterTab('diagram');
                         setCaptureInspection(null);
-                        setVectorsOpen(false);
+                        setGraphMode('graph');
                         setVectorSets([]);
                         setSignalUnits(false);
                         setVectorInputs({});
@@ -749,8 +759,8 @@ const App = () => {
                 <nav aria-label="Workspace" className="workspace-navigation">
                     <button aria-label="Toggle sidebar" aria-pressed={leftOpen} onClick={() => setLeftOpen(value => !value)}><PanelLeft size={16} /></button>
                     {([{id: 'graph', label: 'Flowgraph', icon: Workflow}, {id:'vectors', label:'Vectors', icon:ListOrdered}, {id: 'testbench', label: 'Testbench', icon: FlaskConical},
-                        {id: 'results', label: 'Results', icon: BarChart2}] as const).map(({id, label, icon: Icon}) =>
-                        <button key={id} aria-current={(viewingVectors ? 'vectors' : workspace) === id ? 'page' : undefined} onClick={() => navigateWorkspace(id)}><Icon size={16} />{label}</button>)}
+                        {id: 'results', label: 'Results', icon: BarChart2}, {id:'synthesis', label:'Synthesis', icon:Cpu}] as const).map(({id, label, icon: Icon}) =>
+                        <button key={id} aria-current={(viewingSynthesis ? 'synthesis' : viewingVectors ? 'vectors' : workspace) === id ? 'page' : undefined} onClick={() => navigateWorkspace(id)}><Icon size={16} />{label}</button>)}
                     {(viewingVectors || workspace !== 'graph') && <span className="workspace-hint">
                         {viewingVectors ? "Step the current graph · No HDL export needed"
                             : workspace === 'testbench' ? 'Ctrl/Cmd + Enter to run · No HDL export needed'
@@ -827,6 +837,7 @@ const App = () => {
                     <ReactFlowProvider>
                         <CenterPane
                             hdlState={hdlState} hdlBeside={hdlBeside} setHdlBeside={setHdlBeside} refreshHdl={exportHDL}
+                            synthesisOpen={viewingSynthesis} closeSynthesis={()=>setGraphMode('graph')}
                             synthesisRoot={synthesisRoot} traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}
                             workspace={workspace}
                             projectPath={projectPath}
@@ -859,7 +870,7 @@ const App = () => {
                             onNodeDragStart={onNodeDragStart}
                             generateHDL={generateHDL}
                             moduleName={moduleName}
-                            setModuleName={setModuleName}
+                            setModuleName={renameCurrent}
                             isGenerating={isGenerating}
                             hierarchyPath={breadCrumbs.slice(1).flatMap(crumb => crumb.subsystemNodeId ? [crumb.subsystemNodeId] : [])}
                             breadCrumbs={breadCrumbs}
@@ -868,7 +879,7 @@ const App = () => {
                     </ReactFlowProvider>
 
                     {/* Right: block + module library */}
-                    {workspace === "graph" && !viewingVectors && !(hdlBeside && activeCenterTab==="diagram") && <RightPanel
+                    {workspace === "graph" && !viewingVectors && !viewingSynthesis && !(hdlBeside && activeCenterTab==="diagram") && <RightPanel
                         open={rightOpen}
                         setOpen={setRightOpen}
                         blockDescriptors={blockDescriptors}

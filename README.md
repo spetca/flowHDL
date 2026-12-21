@@ -26,15 +26,9 @@ generated Verilog. Flow compares the outputs with the model on every clock.
 
 ## Getting started
 
-Download [FlowHDL v0.1.0](https://github.com/spetca/flowHDL/releases/tag/v0.1.0) for your computer. Python and cocotb are included. You only need Node.js to build from source.
+Download the [latest FlowHDL release](https://github.com/spetca/flowHDL/releases/latest) for macOS, Windows or Linux. Python and cocotb are included. You only need Node.js to build from source.
 
-| System | Download |
-| --- | --- |
-| Mac | [Apple silicon DMG](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-arm64.dmg) · [Intel DMG](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-x64.dmg) |
-| Windows x64 | [Setup EXE](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-win-x64.exe) |
-| Linux x86-64 | [AppImage](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-linux-x86_64.AppImage) |
-
-These builds have no verified publisher signature. You can use [SHA256SUMS](https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS) to check your installer. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
+These builds have no verified publisher signature. You can use [SHA256SUMS](https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS) to check your installer. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
 
 ### Open FlowHDL on macOS
 
@@ -42,7 +36,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 
    ```sh
    cd ~/Downloads &&
-   curl -fsSL https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS |
+   curl -fsSL https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS |
      grep 'mac-.*[.]dmg$' |
      shasum -a 256 --ignore-missing -c -
    ```
@@ -71,7 +65,26 @@ Open **Examples → frequency_translator** and choose **Save copy**.
 In **Testbench**, run `translate` to see how the oscillator shifts the input tone.
 To check the generated Verilog, choose **Run all with co-simulation** in **Results**.
 
+Double-click empty space on the graph to add a block. In the source build, click the pencil beside the current module name above the graph to rename it. Linked library modules are read-only.
+
 [Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
+
+## FPGA synthesis
+
+Flow uses Yosys to estimate FPGA resource usage and shows timing estimates alongside your flowgraph.
+
+![Frequency translator and its FPGA synthesis report](site/media/synthesis-path.png)
+
+<details>
+<summary>Synthesis setup</summary>
+
+On macOS or Linux, run `npm run setup:synthesis` and restart Flow. Open **Synthesis → Run Synthesis**.
+ECP5 reference timing applies only to the ECP5.
+
+For Vivado on Linux, select `bin/vivado` in **Settings → FPGA synthesis** and restart Flow.
+Choose **Vivado · OOC** and enter the full part number. To run elsewhere, extract **Download Vivado run** and run `vivado -mode batch -source run.tcl` on a machine with Vivado.
+
+</details>
 
 <details>
 <summary>Optional waveform viewer</summary>
@@ -83,35 +96,6 @@ starting or building the editor. The folder must contain the exact upstream
 [the viewer manifest](flow-hdl/public/vendor/surfer/PROVENANCE.json).
 The original artifact link may have expired. Without these files you can still
 export VCD recordings for an external viewer.
-
-</details>
-
-<details>
-<summary>FPGA sizing and out-of-context timing</summary>
-
-On macOS or Linux, run `npm run setup:synthesis` and restart Flow.
-Open **Flowgraph → Synthesis**. The report covers the entire top-level
-graph, including nested modules. AXI export wrappers are separate.
-
-- **Artix-7 / Kintex-7 · Yosys estimate** compares mapped cells with the
-  [selected XC7A200T or XC7K480T resource budget](https://www.amd.com/content/dam/xilinx/support/documents/selection-guides/7-series-product-selection-guide.pdf).
-  A fitting count cannot guarantee routability. Logic depth counts mapped
-  primitives between registers, including conservative carry arcs. It
-  excludes hard macros. The hierarchy table comes from a separate pass
-  that preserves module boundaries.
-- **Artix-7 / Kintex-7 · Vivado OOC** targets the selected speed grade. Put Vivado
-  on PATH or set `FLOW_VIVADO` to its executable before launching Flow.
-  To run elsewhere, choose **Download Vivado run**. Extract the ZIP and run
-  `vivado -mode batch -source run.tcl` from that directory.
-- **ECP5 · nextpnr OOC** runs open-source place and route for an ECP5-85K.
-  Its timing applies only to that device.
-
-Choose a clock in MHz for either routed run. Negative setup slack means
-the design missed that clock. The estimated maximum frequency applies
-to internal paths on `clk`. Check hold and board I/O in your final project.
-Expand a path to highlight signals that survived optimization. Click a
-signal name to open its module. Changing the graph or run settings marks
-the report stale.
 
 </details>
 

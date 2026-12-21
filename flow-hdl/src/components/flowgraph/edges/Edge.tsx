@@ -62,13 +62,13 @@ const Edge = (props: EdgeProps) => {
     const active = showSimValues && data?.signalNonzero === true;
     const value = displayedSignalValue(String(label), signalValue, simValueMode);
     const parts = value.match(/^(.+?)([+-][^+-]+j)$/);
-    if (active && isValid && !compilerDiagnostics.length && !selected) {
+    if ((active || data?.timingHighlight) && isValid && !compilerDiagnostics.length && !selected) {
         edgeStyle.stroke = "var(--signal)";
         edgeStyle.strokeWidth = 2;
     }
 
     if (overview) {
-        edgeStyle.strokeWidth = selected ? 9 : 5;
+        edgeStyle.strokeWidth = selected || data?.timingHighlight ? 9 : 5;
     }
 
     useEffect(() => {

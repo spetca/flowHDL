@@ -12,6 +12,7 @@ export default function SettingsModal({onClose}: Props) {
     const [status, setStatus] = useState<'checking'|'ok'|'error'>('checking')
     const [latency, setLatency] = useState<number|null>(null)
     const [synthesisPath, setSynthesisPath] = useState('')
+    const [vivadoPath, setVivadoPath] = useState('')
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
     const dialog = useRef<HTMLDivElement>(null)
@@ -27,7 +28,7 @@ export default function SettingsModal({onClose}: Props) {
         const electron=window.electronAPI
         if(electron) {
             electron.getAppVersion().then(setVersion).catch(()=>{})
-            electron.getPreferences().then(p=>setSynthesisPath(p.synthesisYosysPath??'')).catch(error=>setMessage(String(error)))
+            electron.getPreferences().then(p=>{setSynthesisPath(p.synthesisYosysPath??'');setVivadoPath(p.synthesisVivadoPath??'')}).catch(error=>setMessage(String(error)))
         }
         void checkBackend()
         return ()=>{if(previous instanceof HTMLElement && previous.isConnected)previous.focus()}
@@ -36,8 +37,8 @@ export default function SettingsModal({onClose}: Props) {
         if(!window.electronAPI) return
         setSaving(true);setMessage('')
         try {
-            await window.electronAPI.setPreferences({synthesisYosysPath:synthesisPath})
-            setMessage('Saved. Restart Flow to apply. Executable checked; synthesis capability is checked when you run.')
+            await window.electronAPI.setPreferences({synthesisYosysPath:synthesisPath, synthesisVivadoPath:vivadoPath})
+            setMessage('Saved. Restart Flow to apply these paths.')
         } catch(error) {setMessage('Not saved: '+String(error))}
         finally {setSaving(false)}
     }
@@ -73,18 +74,23 @@ export default function SettingsModal({onClose}: Props) {
                 </section>
                 <section className="settings-section">
                     <h3>FPGA synthesis <span className="font-normal text-[var(--muted)]">· optional</span></h3>
-                    <label htmlFor="synthesis-path" className="block mb-2">Full Yosys executable</label>
-                    <div className="flex gap-2">
-                        <input id="synthesis-path" value={synthesisPath} disabled={saving}
-                            onChange={event=>{setSynthesisPath(event.target.value);setMessage('')}}
-                            placeholder="Automatic discovery" className="min-w-0 flex-1 rounded border border-border bg-[var(--sidebar)] px-3 py-2 font-mono text-xs"/>
-                        <button disabled={!window.electronAPI||saving} className="settings-button" onClick={async()=>{
-                            try {const selected=await window.electronAPI?.openFileDialog();if(selected){setSynthesisPath(selected);setMessage('')}}
-                            catch(error){setMessage(String(error))}
-                        }}>Browse…</button>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">Choose yosys or yowasp-yosys, not a folder or command with arguments. Leave empty for automatic discovery. Changes apply after restarting Flow.</p>
-                    <button disabled={!window.electronAPI||saving} onClick={savePath} className="settings-button mt-3 text-cyan">{saving?'Saving…':'Save synthesis path'}</button>
+                    {([
+                        ['synthesis-path','Yosys',synthesisPath,setSynthesisPath],
+                        ['vivado-path','Vivado',vivadoPath,setVivadoPath],
+                    ] as const).map(([id,tool,value,update])=><div className="mt-3" key={id}>
+                        <label htmlFor={id} className="block mb-2">{tool} executable</label>
+                        <div className="flex gap-2">
+                            <input id={id} value={value} disabled={saving}
+                                onChange={event=>{update(event.target.value);setMessage('')}}
+                                placeholder="Automatic discovery" className="min-w-0 flex-1 rounded border border-border bg-[var(--sidebar)] px-3 py-2 font-mono text-xs"/>
+                            <button disabled={!window.electronAPI||saving} aria-label={'Browse for '+tool} className="settings-button" onClick={async()=>{
+                                try {const selected=await window.electronAPI?.openFileDialog();if(selected){update(selected);setMessage('')}}
+                                catch(error){setMessage(String(error))}
+                            }}>Browse…</button>
+                        </div>
+                    </div>)}
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">Choose the executable file or leave the field blank for automatic discovery. For local Vivado runs on Linux, choose bin/vivado. Restart Flow after saving.</p>
+                    <button disabled={!window.electronAPI||saving} onClick={savePath} className="settings-button mt-3 text-cyan">{saving?'Saving…':'Save synthesis paths'}</button>
                     {message && <p role="status" className="mt-3 break-words text-xs leading-relaxed">{message}</p>}
                     {!window.electronAPI && <p className="mt-2 text-xs text-[var(--muted)]">Tool paths are configured in the desktop app.</p>}
                 </section>

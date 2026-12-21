@@ -1,3 +1,4 @@
+import SynthesisPanel from '../flowgraph/SynthesisPanel.tsx';
 import OpenDocs from "./OpenDocs.tsx";
 import {isStandardModule} from "../../lib/LibraryOrganization.ts";
 import AxiExport from "./AxiExport.tsx";
@@ -11,7 +12,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {workspaceForTab, type Workspace} from "../../lib/Workspace.ts";
 import TabContextMenu from './TabContextMenu.tsx';
 import {useTheme} from "../../context/ThemeContext.tsx";
-import { X, Play, BarChart2, Save, Columns } from "lucide-react";
+import { X, Play, BarChart2, Save, Columns, Maximize2, Minimize2 } from "lucide-react";
 import PlotPane from "./PlotPane.tsx";
 import Editor from "@monaco-editor/react";
 import {generatedDirectory} from "../../lib/ProjectPaths.ts";
@@ -459,7 +460,9 @@ type Props = TGraphProps & {
     traceFiles: TFileMeta[]
     traceRoot: TGraphProps["nodes"]
     synthesisRoot: import('../../types/TModuleConfig.ts').TModuleConfig
-    showOrigin: (path: string[]) => void
+    synthesisOpen:boolean
+    closeSynthesis:()=>void
+    showOrigin: (path: string[],enterModule?:boolean) => void
     workspace: Workspace
     projectPath: string | null
     selectedResult:string
@@ -482,7 +485,7 @@ type Props = TGraphProps & {
 }
 
 const CenterPane = ({
-    hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot,
+    hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot, synthesisOpen, closeSynthesis,
     selectedResult, selectResult, clearInspection, currentDesignKey, showCaptureGraph, captureInspection, inspectCapture,
     searchEntries, beforeInsert,
     tabs, setTabs, activeTab, setActiveTab, closeTab, openTab,
@@ -503,13 +506,33 @@ const CenterPane = ({
     const selected = nodes.filter(node => node.selected);
     const origin = [...hierarchyPath, selected[0]?.id];
     const [graphWidth, resizeGraph] = useState(50);
-    const split = activeTab === "diagram" && hdlBeside;
+    const split = activeTab === "diagram" && hdlBeside && !synthesisOpen;
+    const [synthesisWidth,resizeSynthesis]=useState(55);
+    const [expanded,setExpanded]=useState(false);
+    const [timingPaths,setTimingPaths]=useState<string[][]>([]);
+    const highlight=React.useCallback((paths:string[][])=>{
+        setTimingPaths(paths);
+        if (paths.length) setExpanded(false);
+    },[]);
+    const fullReport=synthesisOpen && expanded;
+    const sideBySide=split || (synthesisOpen && !expanded);
+    const wasOpen=useRef(false);
+    useEffect(()=>{
+        if (!synthesisOpen && !wasOpen.current) return;
+        wasOpen.current=synthesisOpen;
+        if (!synthesisOpen) setExpanded(false);
+        if (fullReport || activeTab!=='diagram') return;
+        let frame=requestAnimationFrame(()=>{
+            frame=requestAnimationFrame(()=>void fitView({padding:0.12,minZoom:0.01,maxZoom:1.3}));
+        });
+        return ()=>cancelAnimationFrame(frame);
+    },[synthesisOpen,fullReport,activeTab,fitView]);
     const canvas = useRef<HTMLDivElement>(null);
     // Keep the inspected block visible across window and divider resizes.
     const selectedId = selected.length===1 ? selected[0].id : undefined;
     useEffect(() => {
         const graph = canvas.current?.querySelector(".react-flow");
-        if (!split || !graph) return;
+        if (!sideBySide || !graph) return;
         let frame = 0;
         let initial = true;
         const observer = new ResizeObserver(() => {
@@ -522,8 +545,9 @@ const CenterPane = ({
         });
         observer.observe(graph);
         return () => {observer.disconnect(); cancelAnimationFrame(frame);};
-    }, [split,selectedId,fitView]);
+    }, [sideBySide,selectedId,fitView]);
     const toggleHdl = () => {
+        if (synthesisOpen) closeSynthesis();
         setHdlBeside(!hdlBeside);
         if (!hdlBeside && !traceFiles.length && !isGenerating && hdlState!=="HDL unverified") refreshHdl();
         requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -538,10 +562,20 @@ const CenterPane = ({
             return node?.data.name ?? id;
         }).join(" / ");
     };
-    const show = (path: string[]) => {
-        showOrigin(path);
+    const show = (path: string[],enterModule=false) => {
+        setExpanded(false);
+        if (enterModule) {
+            // Synthesis can keep leaf cells such as ROMs as separate instances.
+            let level=traceRoot;
+            for (const id of path) {
+                const graph=level.find(node=>node.id===id)?.data.graph;
+                if (!graph) {enterModule=false;break;}
+                level=graph.nodes;
+            }
+        }
+        showOrigin(path,enterModule);
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            void fitView({nodes: [{id: path[path.length - 1]}], padding: 1, maxZoom: 1.4, duration: 200});
+            void fitView({nodes: enterModule ? undefined : [{id: path[path.length - 1]}], padding: enterModule ? 0.12 : 1, minZoom:0.01, maxZoom: 1.4, duration: 200});
         }));
     };
     const currentTests = useRef(tests);
@@ -703,8 +737,8 @@ const CenterPane = ({
                     className="absolute inset-0"
                     style={{ display: activeTab === "diagram" ? "flex" : "none" }}
                 >
-                    <div ref={canvas} className="min-w-0 h-full overflow-hidden" style={{width:split ? graphWidth+"%" : "100%"}}>
-                    <Graph synthesisRoot={synthesisRoot} showTimingNode={show}
+                    <div ref={canvas} className="min-w-0 h-full overflow-hidden" style={{display:fullReport?"none":undefined,width:synthesisOpen?synthesisWidth+"%":split ? graphWidth+"%" : "100%"}}>
+                    <Graph paths={timingPaths}
                         searchEntries={searchEntries} beforeInsert={beforeInsert}
                         nodes={nodes}
                         edges={edges}
@@ -726,6 +760,22 @@ const CenterPane = ({
                         removeBreadCrumb={removeBreadCrumb}
                     />
                     </div>
+                    {synthesisOpen && !expanded && <PaneDivider label="Resize graph and synthesis" width={synthesisWidth} resize={resizeSynthesis}/>}
+                    <aside aria-label="Synthesis report" hidden={!synthesisOpen} className="min-w-0 flex-1 overflow-hidden bg-panel"
+                        onKeyDown={event=>event.stopPropagation()}>
+                        <div className="flex h-full flex-col">
+                            <div className="flex shrink-0 items-center gap-3 border-b border-border px-3 py-2 text-xs">
+                                <strong className="mr-auto">Synthesis</strong>
+                                <button className="flex items-center gap-2 text-cyan" onClick={()=>setExpanded(v=>!v)}
+                                    aria-label={expanded?'Show graph beside synthesis':'Expand synthesis report'}>
+                                    {expanded?<Minimize2 size={15}/>:<Maximize2 size={15}/>}
+                                    {expanded?'Show graph':'Expand'}
+                                </button>
+                                <button aria-label="Close synthesis" onClick={closeSynthesis}><X size={16}/></button>
+                            </div>
+                            <SynthesisPanel active={synthesisOpen} module={synthesisRoot} highlight={highlight} show={show}/>
+                        </div>
+                    </aside>
                     {split && <>
                         <PaneDivider width={graphWidth} resize={resizeGraph}/>
                         <section aria-label="Linked HDL" className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--canvas)]"

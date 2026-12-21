@@ -146,6 +146,12 @@ y = run["y"]</code></pre>
 </figure>
 </section>
 <div class="rule"></div>
+<section id="synthesis" class="verify">
+<h2>FPGA synthesis</h2>
+<p>Flow uses <a href="https://yosyshq.net/yosys/">Yosys</a> to map your design to FPGA resources, allowing you to quickly iterate over your design for sizing and timing for your target device.</p>
+<a class="zoom" href="media/synthesis-path.png"><img src="media/synthesis-path.png" width="3200" height="1800" loading="lazy" alt="Flow highlights the NCO beside the 19-level logic chain in the synthesis report."></a>
+</section>
+<div class="rule"></div>
 <section id="start" class="start">
 <div class="install-heading">
 <h2>Getting started</h2>
@@ -156,11 +162,11 @@ y = run["y"]</code></pre>
 </div>
 </div>
 <div class="downloads">
-<p data-os="mac"><a href="https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-arm64.dmg">Download for Apple silicon</a> · <a href="https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-x64.dmg">Intel Mac</a></p>
+<p data-os="mac"><a data-installer="mac-arm64.dmg" href="https://github.com/spetca/flowHDL/releases/latest">Download for Apple silicon</a> · <a data-installer="mac-x64.dmg" href="https://github.com/spetca/flowHDL/releases/latest">Intel Mac</a></p>
 <p data-os="mac">Drag FlowHDL into Applications. This build isn’t notarized. <a href="https://github.com/spetca/flowHDL#open-flowhdl-on-macos">Verify the DMG and open FlowHDL</a>.</p>
-<p data-os="win" hidden><a href="https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-win-x64.exe">Download for Windows x64 (.exe)</a></p>
-<p data-os="linux" hidden><a href="https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-linux-x86_64.AppImage">Download for Linux x86-64 (.AppImage)</a></p>
-<p><a href="https://github.com/spetca/flowHDL/releases/tag/v0.1.0">FlowHDL v0.1.0 on GitHub</a> · <a href="https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS">SHA256 checksums</a></p>
+<p data-os="win" hidden><a data-installer="win-x64.exe" href="https://github.com/spetca/flowHDL/releases/latest">Download for Windows x64 (.exe)</a></p>
+<p data-os="linux" hidden><a data-installer="linux-x86_64.AppImage" href="https://github.com/spetca/flowHDL/releases/latest">Download for Linux x86-64 (.AppImage)</a></p>
+<p><a href="https://github.com/spetca/flowHDL/releases/latest">Latest release on GitHub</a> · <a href="https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS">SHA256 checksums</a></p>
 </div>
 <h3>Build from source</h3>
 <ol class="install-steps">

@@ -30,7 +30,7 @@ header nav a:hover{color:var(--accent);background:none;text-decoration:underline
 .actions a:hover{text-decoration:underline}
 .actions .primary{background:var(--accent);color:white;padding:12px 19px}
 h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.16;margin:0}
-.gallery img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#1e1e1e}
+.gallery img,.verify .zoom img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#1e1e1e}
 #shot[hidden],#walkthrough[hidden]{display:none}
 .gallery,.start,.verify,#why-flow,#how-it-works{padding:4.5vw 0}
 .verify{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1em}

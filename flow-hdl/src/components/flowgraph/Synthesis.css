@@ -1,0 +1,65 @@
+.synth-pane {container-type:inline-size; flex:1; min-height:0; font-variant-numeric:tabular-nums}
+.synth-pane > section {height:100%; overflow:auto; padding:0 14px 10px}
+.synth-controls,.synth-controls label,.synth-actions,.synth-heading {
+    display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+}
+.synth-controls {gap:8px 12px; padding:10px 0; color:var(--muted)}
+.synth-controls :is(select,input[type=number],input[type=text],button) {
+    max-width:100%; min-height:30px; padding:4px 7px; border:1px solid var(--border);
+    border-radius:4px; color:var(--text); background:var(--raised)
+}
+.synth-controls label {max-width:100%}
+.synth-controls input {accent-color:var(--accent)}
+.synth-actions {margin-left:auto}
+.synth-controls button.synth-run {color:var(--accent); border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.synth-controls button:enabled:hover,.synth-pane summary:hover {background:var(--raised)}
+.synth-controls button:disabled {opacity:.55}
+.synth-pane > section > p {margin-bottom:8px}
+.synth-summary {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;margin-bottom:10px}
+.synth-card {min-width:0;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:12px 16px;background:var(--canvas)}
+.synth-heading {justify-content:space-between}
+.synth-heading h3 {font-size:14px;font-weight:600}
+.synth-heading span {color:var(--muted);padding:3px 7px;background:var(--surface);border-radius:4px}
+.synth-device,.synth-card p,.synth-card th,.synth-metrics dt {color:var(--muted);font-weight:400}
+.synth-device {margin:3px 0 8px}
+.synth-card .synth-fail {color:var(--danger)}
+.synth-card .synth-pass {color:var(--wave)}
+.synth-heading :is(.synth-pass,.synth-fail) {background:color-mix(in srgb,currentColor 12%,transparent)}
+.synth-metrics {display:flex;flex-wrap:wrap;gap:14px 6%;margin:20px 0}
+.synth-metrics dd {margin:5px 0 0;font-size:17px;line-height:24px}
+.synth-metrics div:first-child dd {font-size:21px;color:var(--accent)}
+.synth-metrics small {font-size:12px}
+.synth-card :is(th,td) {padding:3px 5px;white-space:nowrap}
+.synth-card :is(th,td):first-child {padding-left:0}
+.synth-card :is(th,td):last-child {padding-right:0}
+.synth-pane > section > details {border-top:1px solid var(--border);overflow:auto}
+.synth-pane summary {padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
+.synth-pane summary::marker {color:var(--muted)}
+.synth-length {margin:0 12px;color:var(--accent)}
+.synth-path {margin-left:12px}
+@container (max-width:520px) {
+    .synth-controls {display:grid;grid-template-columns:minmax(0,1fr)}
+    .synth-controls label {justify-content:space-between}
+    .synth-controls label:has(input[type=checkbox]) {justify-content:flex-start}
+    .synth-controls label:has(input[type=number]) {justify-content:flex-start}
+    .synth-actions {gap:4px}
+    .synth-actions button {padding:4px}
+    .synth-card {padding:10px}
+    .synth-pane > section {padding-inline:9px}
+    .synth-card :is(th,td) {padding-inline:2px}
+}
+@container (max-width:860px) {
+    .synth-summary {grid-template-columns:minmax(0,1fr)}
+    .synth-actions {margin-left:0}
+    .synth-metrics {margin:12px 0}
+}
+
+@container (max-width:315px) {
+    .synth-card tr {display:grid;grid-template-columns:auto 1fr auto;gap:0 4px}
+    .synth-card :is(th,td):first-child {grid-column:1/-1}
+    .synth-card :is(th,td):nth-child(2) {text-align:left}
+    .synth-card th:first-child {display:none}
+    .synth-card td:first-child {color:var(--accent)}
+}
+
+.synth-controls input[type=text] {width:26ch;max-width:100%;min-width:0}

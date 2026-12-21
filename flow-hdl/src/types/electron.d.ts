@@ -1,4 +1,5 @@
 export interface AppPreferences {
+    synthesisVivadoPath?: string
     synthesisYosysPath?: string
     backendMode?: 'local' | 'remote'
     localBackendPath?: string

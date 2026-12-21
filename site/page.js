@@ -5,7 +5,7 @@ const descriptions={
     vectors:'Vectors · Single-clock stepping with complex inputs',
     signals:'Signals · Captured values at clock 27',
     waveforms:'Waveforms · VCD timing diagram in Surfer',
-    synthesis:'Synthesis · FPGA resource utilization',
+    synthesis:'FPGA resource estimates and ECP5 reference timing beside the frequency translator',
     testbench:'Python testbench with the inputs dictionary and sim.simulate call highlighted on lines 17 to 22',
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
@@ -13,7 +13,7 @@ const descriptions={
 };
 const features={
     "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
-    "hierarchy": "The block labeled `nco` in the previous graph is a hierarchical block. It contains its own flowgraph.",
+    "hierarchy": "Double-click `nco` to see the oscillator’s flowgraph. Click a parent name above the graph to go back. The pencil lets you rename your own modules. Linked library modules are read-only.",
     "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
     "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
     "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
@@ -21,7 +21,7 @@ const features={
     "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
     "waveforms": "Flow’s built-in waveform viewer lets you debug without switching tools. Click a point on the waveform to read every signal at that instant.",
     "verilog": "Show HDL links the blocks in your flowgraph to the Verilog they generate. Select `mixer` to highlight its code, or click the code to find the block.",
-    "synthesis": "Click Run Synthesis to see which FPGA resources the circuit uses."
+    "synthesis": "Click Run Synthesis to estimate FPGA resource usage. Under Resources by module, select `nco` to see the oscillator on the graph."
 };
 const picker=$('#step-picker');
 const back=$('#previous-view'), next=$('#next-view');
@@ -174,3 +174,20 @@ scope.onpointermove=scope.onpointerdown=event=>{
 clock.oninput=inspectClock;
 new ResizeObserver(draw).observe(scope);
 draw();
+
+// Versioned installer names change with each release. Keep the HTML fallback usable offline.
+async function linkInstallers() {
+    const response = await fetch('https://api.github.com/repos/spetca/flowHDL/releases/latest', {
+        referrerPolicy:'no-referrer', credentials:'omit'
+    });
+    if (!response.ok) return;
+    const {tag_name:tag, assets} = await response.json();
+    if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(tag)) return;
+    for (const link of document.querySelectorAll('[data-installer]')) {
+        const name = 'FlowHDL-'+tag.slice(1)+'-'+link.dataset.installer;
+        if (assets.some(asset=>asset.name===name && asset.state==='uploaded')) {
+            link.href = 'https://github.com/spetca/flowHDL/releases/download/'+tag+'/'+name;
+        }
+    }
+}
+linkInstallers().catch(()=>{}); // GitHub rate limits or offline previews leave the release links intact.

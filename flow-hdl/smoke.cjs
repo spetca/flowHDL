@@ -53,6 +53,39 @@ async function run() {
         const directory = process.argv[process.argv.indexOf('--wires') + 1];
         return require('./check-wires.cjs')(directory, {dialog, button, click, evaluate, until});
     }
+    if (process.argv.includes('--rename')) {
+        const {readFileSync, writeFileSync} = require('node:fs');
+        const file = join(mkdtempSync(join(tmpdir(), 'flow-rename-')), 'frequency_translator.flow');
+        const project = JSON.parse(readFileSync(join(__dirname, '../site/media/frequency_translator.flow'), 'utf8'));
+        delete project.graph.nodes.find(node => node.id === 'nco').data.libraryLink;
+        writeFileSync(file, JSON.stringify(project));
+        dialog.showOpenDialog = async () => ({canceled:false, filePaths:[file]});
+        await button('Open Project');
+        const node = `document.querySelector('.react-flow__node[data-id="nco"] .flow-block')`;
+        const current = `document.querySelector('[aria-label="Hierarchy breadcrumb"] [aria-current="page"]')`;
+        const enterModule = async name => {
+            await until('oscillator', '!!' + node);
+            await evaluate(node + ".dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");
+            await until(name, current + '?.innerText === ' + JSON.stringify(name));
+        };
+        await enterModule('nco');
+        await click('[aria-label="Hierarchy breadcrumb"] [aria-current="page"]');
+        const field = `document.querySelector('[aria-label="Verilog module name"]')`;
+        await until('name editor', '!!' + field);
+        for (const name of ['mixer', 'oscillator']) {
+            await evaluate(`(() => {
+                const input = ${field};
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '${name}');
+                input.dispatchEvent(new Event('input', {bubbles:true}));
+            })()`);
+            await until('name validation', field + `.getAttribute('aria-invalid') === '${name === 'mixer'}'`);
+            await evaluate(field + ".dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        }
+        await until('new breadcrumb', current + "?.innerText === 'oscillator'");
+        await click('[aria-label="Hierarchy breadcrumb"] button:first-child');
+        await enterModule('oscillator');
+        return;
+    }
     if (process.argv.includes('--suite')) {
         const {readFileSync,writeFileSync} = require('node:fs');
         const folder=mkdtempSync(join(tmpdir(),'flow-suite-'));
@@ -106,7 +139,7 @@ async function run() {
         await button('Modules','[role="tablist"] button');
         await button('difi_core','[role="tabpanel"] button');
         await until('duplex graph', "document.body.innerText.includes('receiver') && document.body.innerText.includes('transmitter')");
-        await click('[aria-label="Workspace tools"] button:last-child');
+        await button('Synthesis','[aria-label="Workspace"] button');
         const panel='[aria-label="Synthesis utilization"]';
         await until('synthesis tool', `[...document.querySelectorAll('button')].some(b=>b.textContent==='Run Synthesis'&&!b.disabled)`);
         await button('Run Synthesis',panel+' button');
@@ -121,7 +154,13 @@ async function run() {
         await until('stale part', `document.body.innerText.includes('Graph or settings changed')`);
         await button('Open report',panel+' button');
         await until('reopened synthesis report', `!document.body.innerText.includes('Graph or settings changed')`);
-        await click(panel+' details summary');
+        await button('Results','[aria-label="Workspace"] button');
+        await button('Synthesis','[aria-label="Workspace"] button');
+        await until('retained report', `document.body.innerText.includes('timing.json')`);
+        await click('[aria-label="Expand synthesis report"]');
+        await click('[aria-label="Show graph beside synthesis"]');
+        await click(panel+' .synth-paths > summary');
+        await click(panel+' .synth-path > summary');
         await button('Highlight on graph',panel+' button');
         await until('mapped graph', `document.querySelector('.react-flow__node[style*="outline:"]')!==null`);
         console.log('Kintex estimate, hierarchy and graph highlight passed');
@@ -224,6 +263,34 @@ async function run() {
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
+    if (process.argv.includes('--vivado-settings')) {
+        // Exercise discovery only. No tool is executed.
+        const executable = process.execPath;
+        dialog.showOpenDialog = async () => ({canceled:false,filePaths:[executable]});
+        await click('[title="Settings"]');
+        await click('[aria-label="Browse for Vivado"]');
+        await until('Vivado selection', `document.querySelector('#vivado-path').value === ${JSON.stringify(executable)}`);
+        await button('Save synthesis paths');
+        await until('saved Vivado path', 'window.electronAPI.getPreferences().then(p=>p.synthesisVivadoPath === '+JSON.stringify(executable)+')');
+        await click('[aria-label="Close settings"]');
+        await button('Synthesis','[aria-label="Workspace"] button');
+        await until('Vivado target', `!!document.querySelector('option[value="vivado"]')`);
+        await evaluate(`{const s=document.querySelector('[aria-label="Synthesis target"]');s.value='vivado';s.dispatchEvent(new Event('change',{bubbles:true}));}`);
+        await until('custom FPGA part', `!!document.querySelector('input[aria-label="FPGA part"]')`);
+        await evaluate(`{const input=document.querySelector('input[aria-label="FPGA part"]');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'xczu7ev-ffvc1156-2-e');
+            input.dispatchEvent(new Event('input',{bubbles:true}));}`);
+        await until('custom part retained', `document.querySelector('input[aria-label="FPGA part"]').getAttribute('value')==='xczu7ev-ffvc1156-2-e'`);
+        const port = await evaluate('window.electronAPI.restartBackend()');
+        await waitFor('Vivado backend discovery', async () => {
+            try {
+                const response = await fetch('http://127.0.0.1:'+port+'/api/synthesis/targets');
+                return (await response.json()).targets.some(t=>t.id==='vivado' && t.available);
+            } catch {return false;}
+        });
+        console.log('Custom part and Vivado path discovery passed');
+        return;
+    }
     await button('Vectors', '[aria-label="Workspace"] button');
     const position = `document.querySelector('[aria-label="Vector position"] strong')?.textContent`;
     const clockControls = '.vector-panel details:has([aria-label="Number of clocks to step"])';

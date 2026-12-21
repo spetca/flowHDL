@@ -43,10 +43,10 @@ export default function LinkedHdl({status,files, selection, label, show, generat
     </>;
 }
 
-export function PaneDivider({width, resize}: {width:number; resize:(value:number)=>void}) {
+export function PaneDivider({width, resize, label="Resize graph and HDL"}: {label?:string; width:number; resize:(value:number)=>void}) {
     const drag = useRef<{left:number; width:number}>();
     const adjust = (value:number) => resize(Math.min(70,Math.max(30,Math.round(value))));
-    return <div role="separator" aria-label="Resize graph and HDL" aria-orientation="vertical"
+    return <div role="separator" aria-label={label} aria-orientation="vertical"
         aria-valuemin={30} aria-valuemax={70} aria-valuenow={width} tabIndex={0}
         className="w-1 shrink-0 cursor-col-resize touch-none bg-[var(--border)] hover:bg-cyan focus:bg-cyan"
         onPointerDown={event => {

@@ -72,12 +72,13 @@ async function startFlowBuild(): Promise<number> {
 
     appendLog(`[main] Spawning flow-build on port ${port} with ${launch.python}`)
 
+    const {synthesisYosysPath, synthesisVivadoPath} = loadPreferences()
     flowBuildProcess = spawn(launch.python, [launch.entry, '--port', String(port)], {
         cwd: launch.cwd,
         env: { ...launch.env,
             YOWASP_CACHE_DIR: process.env.YOWASP_CACHE_DIR || path.join(app.getPath('userData'), 'synthesis-cache'),
-            ...(typeof loadPreferences().synthesisYosysPath === 'string' && loadPreferences().synthesisYosysPath
-                ? {FLOW_SYNTH_YOSYS: String(loadPreferences().synthesisYosysPath)} : {}),
+            ...(typeof synthesisYosysPath === 'string' && synthesisYosysPath ? {FLOW_SYNTH_YOSYS: synthesisYosysPath} : {}),
+            ...(typeof synthesisVivadoPath === 'string' && synthesisVivadoPath ? {FLOW_VIVADO: synthesisVivadoPath} : {}),
         },
     })
     flowBuildProcess.on('error',error=>appendLog(`[main] Backend launch failed: ${error.message}`));
@@ -233,6 +234,7 @@ function registerIPC() {
     // Preferences
     ipcMain.handle('get-preferences', () => loadPreferences())
     ipcMain.handle('set-preferences', (_e, partial: Record<string, unknown>) => {
+        if ('synthesisVivadoPath' in partial) partial.synthesisVivadoPath = validateSynthesisPath(partial.synthesisVivadoPath)
         if ('synthesisYosysPath' in partial) partial.synthesisYosysPath = validateSynthesisPath(partial.synthesisYosysPath)
         const current = loadPreferences()
         savePreferences({ ...current, ...partial })

@@ -1,31 +1,39 @@
+import './Synthesis.css';
 import {useEffect, useState, useMemo} from 'react';
 import type {TModuleConfig} from '../../types/TModuleConfig.ts';
 import {synthesisSnapshot} from '../../lib/SynthesisSnapshot.ts';
-import {parseSynthesisReport, type SynthesisResult} from '../../lib/SynthesisReport.ts';
+import {clockEstimate, parseSynthesisReport, type SynthesisResult} from '../../lib/SynthesisReport.ts';
 
 type Target={id:string;name:string;available:boolean;reason?:string};
 import SynthesisDetails from './SynthesisDetails.tsx';
 import {digest} from '../../lib/RtlTrace.ts';
 import {API_BASE} from '../../lib/ApiBase.ts';
 
-type Props={module:TModuleConfig;active:boolean;show:(ids:string[])=>void;highlight:(paths:string[][])=>void};
+type Props={module:TModuleConfig;active:boolean;show:(ids:string[],enterModule?:boolean)=>void;highlight:(paths:string[][])=>void};
 export default function SynthesisPanel({module,active,show,highlight}:Props) {
     const [parts,setParts]=useState<string[]>([]);
-    const [part,setPart]=useState('xc7k480tffg1156-2');
+    const [yosysPart,setYosysPart]=useState('xc7k480tffg1156-2');
+    const [vivadoPart,setVivadoPart]=useState<string|null>(null);
     const [clock,setClock]=useState('125');
     const [ecp,setEcp]=useState('');
     const snapshot=useMemo(()=>synthesisSnapshot(module),[module]);
     const [targets,setTargets]=useState<Target[]>([]);
     const [target,setTarget]=useState('xc7');
+    const part=target==='vivado'?(vivadoPart??yosysPart).trim():yosysPart;
     const [busy,setBusy]=useState(false);
     const [error,setError]=useState('');
     const [failureLog,setFailureLog]=useState('');
     const [result,setResult]=useState<SynthesisResult|null>(null);
     const [reportPath,setReportPath]=useState('');
+    const [autoTime,setAutoTime]=useState(true);
+    const [routing,setRouting]=useState(false);
+    const available=(id:string)=>targets.some(t=>t.id===id && t.available);
+    const route=available('vivado')?'vivado':available('ecp5')?'ecp5':null;
+    const auto=target==='xc7' && autoTime && route;
     const selected=targets.find(item=>item.id===target);
     const stale=!!result && (result.snapshot!==snapshot || result.target!==target ||
         (!!result.report.device && result.report.device!==(target==='ecp5'?ecp:part)) ||
-        (target!=='xc7' && result.report.clockMHz!==Number(clock)));
+        ((target!=='xc7'||!!result.report.clockEstimate) && result.report.clockMHz!==Number(clock)));
     useEffect(()=>{if(stale||!active||busy) highlight([])},[stale,active,busy,highlight]);
     useEffect(()=>{
         if(!active) return;
@@ -41,9 +49,11 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
         setBusy(true);setError('');setFailureLog('');
         if(!kit) {setResult(null);setReportPath('');}
         const captured=snapshot;
+        const request=(kind:string)=>fetch(`${API_BASE}/api/synthesis/run`,{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({target:kind,kit,part:kind==='ecp5'?ecp:part,
+                    clockMHz:kind==='xc7' && !auto?125:Number(clock),module:JSON.parse(captured)})});
         try {
-            const response=await fetch(`${API_BASE}/api/synthesis/run`,{method:'POST',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({target,kit,part:target==="ecp5"?ecp:part,clockMHz:target==="xc7"?125:Number(clock),module:JSON.parse(captured)})});
+            const response=await request(target);
             if(kit && response.ok) {
                 const link=document.createElement('a');
                 link.href=URL.createObjectURL(await response.blob());link.download=part+'-ooc.zip';link.click();
@@ -52,9 +62,25 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
             }
             const body=await response.json();
             if(!response.ok || !body.success) {setFailureLog(body.log ?? '');throw Error(body.error ?? 'Synthesis failed');}
-            setResult({report:body.report,snapshot:captured,target});
+            const report=body.report;
+            setResult({report,snapshot:captured,target});
+            if (auto) {
+                setRouting(true);
+                try {
+                    const routed=await request(auto);
+                    const timing=await routed.json();
+                    if (!routed.ok || !timing.success) {
+                        setFailureLog(timing.log??'');
+                        throw Error(timing.error??'Routing failed');
+                    }
+                    const estimate=clockEstimate(report,timing.report,auto);
+                    setResult({report:{...report,clockEstimate:estimate},snapshot:captured,target});
+                } catch(reason) {
+                    setError('Timing unavailable ('+(auto==='ecp5'?'ECP5 reference':'Vivado')+'). '+String(reason));
+                }
+            }
         } catch(reason) {setError(String(reason));}
-        finally {setBusy(false);}
+        finally {setRouting(false);setBusy(false);}
     };
     const save=async()=>{
         if(!result) return;
@@ -80,33 +106,47 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
             const separator=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'));
             const loaded=parseSynthesisReport(await electron.readProjectText(path.slice(0,separator+1),path.slice(separator+1)));
             if(loaded.snapshot==='sha256:'+await digest(snapshot)) loaded.snapshot=snapshot;
-            highlight([]); if(loaded.report.device && loaded.target!=="ecp5")setPart(loaded.report.device); if(loaded.report.clockMHz)setClock(String(loaded.report.clockMHz));setResult(loaded);setTarget(loaded.target);setReportPath(path);setError('');setFailureLog('');
+            highlight([]); if(loaded.report.device && loaded.target==='vivado') setVivadoPart(loaded.report.device);
+            if(loaded.report.device && loaded.target==='xc7') setYosysPart(loaded.report.device);
+            if(loaded.report.clockMHz)setClock(String(loaded.report.clockMHz));setResult(loaded);setTarget(loaded.target);setReportPath(path);setError('');setFailureLog('');
         } catch(reason){setError(`Unable to open report: ${String(reason)}`);}
     };
-    return <div className="shrink-0 border-b border-border bg-[var(--surface)] text-xs text-[var(--text)]">
-        <p className="px-4 py-2 text-[var(--muted)]">FPGA synthesis{busy ? ' · Running…' : stale ? ' · Stale report' : result ? ' · Complete' : ''}</p>
-        <section aria-label="Synthesis utilization" className="max-h-80 overflow-auto px-4 pb-3 space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
+    return <div className="synth-pane shrink-0 border-b border-border bg-[var(--surface)] text-xs text-[var(--text)]">
+        <section aria-label="Synthesis utilization">
+            <div className="synth-controls">
                 <label>Target <select aria-label="Synthesis target" value={target} onChange={event=>setTarget(event.target.value)} disabled={busy}
-                    className="ml-2 rounded border border-border bg-[var(--surface)] px-2 py-1">
-                    {targets.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+                    className="synth-target">
+                    {targets.map(item=><option key={item.id} value={item.id}>{item.id==='xc7'?'Yosys · 7-series':item.id==='vivado'?'Vivado · OOC':item.name}</option>)}
                 </select></label>
-                {target!=='ecp5'?<label>Part <select className="bg-[var(--surface)] border border-border p-1" disabled={busy} value={part} onChange={e=>setPart(e.target.value)}>
+                {target==='vivado'?<label>Part <input type="text" list="vivado-parts" aria-label="FPGA part"
+                    placeholder="Vivado part number" value={vivadoPart??yosysPart} disabled={busy}
+                    onFocus={e=>e.target.select()} onChange={e=>setVivadoPart(e.target.value)}/>
+                    <datalist id="vivado-parts">{parts.map(p=><option key={p} value={p}/>)}</datalist>
+                </label>:target==='xc7'?<label>Part <select className="bg-[var(--surface)] border border-border p-1" disabled={busy} value={part} aria-label="FPGA part" onChange={e=>setYosysPart(e.target.value)}>
                     {parts.map(p=><option key={p}>{p}</option>)}</select></label>:<span>{ecp}</span>}
-                {target!=='xc7' && <label>Clock <input aria-label="Clock MHz" type="number" min="1" max="1000" step="any"
-                    className="w-20 border border-border bg-[var(--surface)] p-1" disabled={busy} value={clock} onChange={e=>setClock(e.target.value)}/> MHz</label>}
-                {target==='vivado' && <button disabled={busy} className="text-cyan" onClick={()=>run(true)}>Download Vivado run</button>}
-                <button onClick={()=>run()} disabled={busy || !selected?.available} className="rounded border border-cyan/40 bg-cyan/10 text-cyan px-3 py-1.5 disabled:opacity-50">{busy ? 'Synthesizing…' : 'Run Synthesis'}</button>
-                {result && <button className="rounded border border-border px-3 py-1.5" onClick={save}>Save report…</button>}
-                {window.electronAPI && <button disabled={busy} className="rounded border border-border px-3 py-1.5 disabled:opacity-50" onClick={openReport}>Open report…</button>}
+                {target==='xc7' && route && <label className="flex items-center gap-1">
+                    <input type="checkbox" checked={autoTime} disabled={busy} onChange={e=>setAutoTime(e.target.checked)}/>
+                    {route==='vivado'?'Vivado timing':'ECP5 timing'}
+                </label>}
+                {(target!=='xc7'||auto) && <label>Clock <input aria-label="Clock MHz" type="number" min="1" max="1000" step="any"
+                    className="w-16" disabled={busy} value={clock} onChange={e=>setClock(e.target.value)}/> MHz</label>}
+                <div className="synth-actions">
+                    {target==='vivado' && <button disabled={busy} className="text-cyan" onClick={()=>run(true)}>Download Vivado run</button>}
+                    <button className="synth-run" onClick={()=>run()} disabled={busy || !selected?.available}>{routing ? 'Routing…' : busy ? 'Synthesizing…' : 'Run Synthesis'}</button>
+                    {result && !busy && <button className="rounded border border-border px-3 py-1.5" onClick={save}>Save report…</button>}
+                    {window.electronAPI && <button disabled={busy} className="rounded border border-border px-3 py-1.5 disabled:opacity-50" onClick={openReport}>Open report…</button>}
+                </div>
             </div>
             {reportPath && <p className="break-all text-[var(--muted)]">Report file: {reportPath}</p>}
+            {target==='xc7' && selected?.available && !route && <p>Clock estimate unavailable. Install Vivado for this part or nextpnr-ecp5 for an ECP5 reference.</p>}
             {selected && !selected.available && target!=='vivado' && <p>On macOS or Linux, run <code>npm run setup:synthesis</code> in the project folder and restart Flow.</p>}
             {!selected?.available && <p role="status">{selected?.reason ?? 'Checking backend synthesis tools…'}</p>}
-            {target==="vivado" && <p>Extract the ZIP and run <code>vivado -mode batch -source run.tcl</code> in that folder. Open timing.rpt for routed setup and hold.</p>}
-            {busy && <p role="status">Running on the captured graph. You can keep editing.</p>}
+            {target==="vivado" && <p>Enter the full part name from Vivado, including package and speed grade.</p>}
+            {target==="vivado" && !selected?.available && <p>Extract the ZIP and run <code>vivado -mode batch -source run.tcl</code> in that folder. Open timing.rpt for routed setup and hold.</p>}
+            {busy && !routing && <p role="status">Running on the captured graph. You can keep editing.</p>}
             {error && <p role="alert" className="text-[var(--danger)]">{error}</p>}
             {stale && <p role="status" className="text-[var(--danger)]">Graph or settings changed. Run again to update the report.</p>}
+            {routing && <p role="status">Routing the captured graph…</p>}
             {result && <>
                 <SynthesisDetails result={result} stale={stale} show={show} highlight={highlight}/>
                 {result.report.unmappedMemoryCells>0 && <p className="text-[var(--danger)]">Warning: unmapped memory cells remain.</p>}
@@ -116,7 +156,7 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
                     {result.report.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
                 </details>
             </>}
-            {(result?.report.log || failureLog) && <details><summary className="cursor-pointer">Synthesis log (last 64 KiB)</summary><pre className="max-h-48 overflow-auto whitespace-pre-wrap py-2">{result?.report.log || failureLog}</pre></details>}
+            {(result?.report.log || failureLog) && <details><summary className="cursor-pointer">Synthesis log (last 64 KiB)</summary><pre className="max-h-48 overflow-auto whitespace-pre-wrap py-2">{failureLog || result?.report.log}</pre></details>}
         </section>
     </div>;
 }

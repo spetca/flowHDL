@@ -60,11 +60,18 @@ def execute_synthesis(payload,tool,timeout=120,router=None):
 
 
 def tools():
+    yosys = synthesis_tool()
     def locate(var,*names):
         value=os.environ.get(var) or next((shutil.which(n) for n in names if shutil.which(n)),None)
-        if not value and var=='FLOW_NEXTPNR_ECP5': value=BIN/'yowasp-nextpnr-ecp5'
+        if not value and var=='FLOW_NEXTPNR_ECP5':
+            # The installed app can use the same YoWASP environment as the editor.
+            value=BIN/'yowasp-nextpnr-ecp5'
+            if yosys and Path(yosys).name=='yowasp-yosys':
+                sibling=Path(yosys).with_name('yowasp-nextpnr-ecp5')
+                if sibling.is_file() and os.access(sibling,os.X_OK):
+                    value=sibling
         return str(Path(value).absolute()) if value and os.path.isfile(value) and os.access(value,os.X_OK) else None
-    return synthesis_tool(),locate('FLOW_VIVADO','vivado'),locate('FLOW_NEXTPNR_ECP5','nextpnr-ecp5','yowasp-nextpnr-ecp5')
+    return yosys,locate('FLOW_VIVADO','vivado'),locate('FLOW_NEXTPNR_ECP5','nextpnr-ecp5','yowasp-nextpnr-ecp5')
 
 
 @synthesis_bp.route('/targets',methods=['GET'])
@@ -76,7 +83,7 @@ def targets():
                     reason if os.name=='posix' else 'Local synthesis currently requires macOS or Linux.')
     return jsonify(targets=[
         item('xc7','Artix-7 / Kintex-7 · Yosys estimate',yosys,'Select Yosys in Settings → FPGA synthesis and restart Flow.'),
-        item('vivado','Artix-7 / Kintex-7 · Vivado OOC',vivado,'Set FLOW_VIVADO to the Vivado executable and restart Flow, or download the run for another machine.'),
+        item('vivado','Vivado · Out of context',vivado,'Select Vivado in Settings → FPGA synthesis and restart Flow, or download the run for another machine.'),
         item('ecp5','ECP5 · nextpnr OOC',yosys and router,'Install Yosys and nextpnr-ecp5 on PATH or set FLOW_NEXTPNR_ECP5.')],
         parts=list(PARTS),ecp5Part=ECP)
 

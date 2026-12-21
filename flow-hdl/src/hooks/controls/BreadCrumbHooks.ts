@@ -128,7 +128,28 @@ export const breadCrumbHooks = ({setNodes, setEdges, setModuleName, moduleName, 
         });
     };
 
+    function renameCurrent(name: string) {
+        if (name === moduleName) return;
+        setModuleName(name);
+        setBreadCrumbs(prev => {
+            const last = prev.length - 1;
+            const current = prev[last];
+            const next = [...prev];
+            next[last] = {...current, moduleName: name};
+            if (!last) return next;
+
+            // The parent owns the instance name. Keep node and port IDs stable.
+            const parent = prev[last - 1];
+            next[last - 1] = {...parent, savedNodes: parent.savedNodes.map(node =>
+                node.id === current.subsystemNodeId
+                    ? {...node, data: Object.assign(Object.create(Object.getPrototypeOf(node.data)), node.data, {name})}
+                    : node)};
+            return _commitToParent(next, nodesRef.current, edgesRef.current);
+        });
+    }
+
     return {
+        renameCurrent,
         resetHierarchy: (name: string) => setBreadCrumbs([{moduleName: name, level: 0, savedNodes: [], savedEdges: []}]),
         breadCrumbs,
         drillInto,

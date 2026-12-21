@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from contextlib import chdir
 from pathlib import Path
 from zipfile import ZipFile
@@ -19,8 +20,20 @@ class ReportTests(unittest.TestCase):
         self.client = create_app().test_client()
         self.origins = Origins({'graph':{'nodes':[], 'edges':[]}})
 
+    def test_router_beside_configured_yosys(self):
+        from app.routes.synthesis import tools
+        with tempfile.TemporaryDirectory() as tmp:
+            yosys, router = [Path(tmp).resolve()/name for name in ('yowasp-yosys','yowasp-nextpnr-ecp5')]
+            for tool in (yosys, router):
+                tool.touch(mode=0o700)
+            with patch.dict('os.environ', {'PATH':'', 'FLOW_SYNTH_YOSYS':str(yosys)},clear=True):
+                self.assertEqual(tools()[2], str(router))
+                with patch.dict('os.environ', {'FLOW_NEXTPNR_ECP5':str(router)+'-missing'}):
+                    self.assertIsNone(tools()[2])
+
     def test_request_is_bounded(self):
-        for extra in [dict(part='unknown'), dict(clockMHz=False), dict(clockMHz=0),
+        for extra in [dict(part='unknown'), dict(part='xc7;exit'), dict(part='xc7[exit]'),
+                      dict(part='../xc7'), dict(part='xc7\n'), dict(part=['xc7']), dict(clockMHz=False), dict(clockMHz=0),
                       dict(clockMHz=1001), dict(clockMHz='125'), dict(command='route')]:
             response = self.client.post('/api/synthesis/run',json=dict(target='vivado',module={},**extra))
             self.assertEqual(response.status_code,400)
@@ -54,6 +67,30 @@ class ReportTests(unittest.TestCase):
             artix=vivado_result(8,self.origins,'xc7a200tfbg484-2')
             self.assertEqual(artix['capacity']['logicLUTs'],134600)
             self.assertEqual(artix['capacity']['blockRAM18Equivalents'],730)
+
+    def test_custom_vivado_part(self):
+        part = 'xczu7ev-ffvc1156-2-e'
+        module = json.loads((ROOT/'flow-hdl/public/ip/difi_core.json').read_text(encoding='utf8'))
+        response = self.client.post('/api/synthesis/run', json=dict(module=module,kit=True,target='vivado',part=part))
+        self.assertEqual(response.status_code,200)
+        with ZipFile(io.BytesIO(response.data)) as kit:
+            script = kit.read('run.tcl').decode()
+            self.assertIn('set part '+part,script)
+            self.assertIn('get_parts -quiet $part',script)
+        self.assertEqual(self.client.post('/api/synthesis/run',json=dict(module={},target='xc7',part=part)).status_code,400)
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path('paths.tsv').write_text('a/Q\tb/D\t1.0\t7.0\t3\n')
+            Path('utilization.rpt').write_text(
+                '| Site Type | Used | Fixed | Prohibited | Available | Util% |\n'
+                '| CLB LUTs* | 97 | 0 | 0 | 230,400 | 0.04 |\n'
+                '| CLB Registers | 45 | 0 | 0 | 460800 | 0.01 |\n'
+                '| Block RAM Tile | 2.5 | 0 | 0 | 312 | 0.8 |\n'
+                '| URAM | 0 | 0 | 0 | 96 | 0 |\n')
+            for name in ['timing.rpt','hierarchy.rpt']:
+                Path(name).write_text('fixture')
+            report = vivado_result(8,self.origins,part)
+            self.assertEqual(report['resources'],dict(logicLUTs=97,flipFlops=45,blockRAM18Equivalents=5,URAM=0))
+            self.assertEqual(report['capacity'],dict(logicLUTs=230400,flipFlops=460800,blockRAM18Equivalents=624,URAM=96))
 
     def test_artix_kit(self):
         part='xc7a200tfbg484-2'

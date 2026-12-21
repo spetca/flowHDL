@@ -31,9 +31,7 @@ import {GraphReadOnlyContext} from "../../context/GraphReadOnlyContext.ts";
 import BlockSearch from "./BlockSearch.tsx";
 import {snapBlockPosition} from "../../lib/BlockSearch.ts";
 import registry from "../../lib/Registry.ts";
-import SynthesisPanel from './SynthesisPanel.tsx';
 import SimulationDisplayControls from './SimulationDisplayControls.tsx';
-import type {TModuleConfig} from '../../types/TModuleConfig.ts';
 
 // This serves as a lookup bridge to render nodes....might even be a way to replace registry...could experiment with
 // adding to it using useState. in the meantime, need to pay attention to how its created so that Node class correctly
@@ -78,19 +76,11 @@ const ToggleBtn = ({ active, onClick, children }: { active: boolean; onClick: ()
 const GRID_PRESETS = [10, 5, 1] as const;
 const VERILOG_ID = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
-const DesignControls = ({hdlState, addBlock, moduleName, setModuleName, generateHDL, isGenerating, readOnly}: {
-    hdlState:TGraphProps["hdlState"]; addBlock:()=>void;
-    moduleName: string; setModuleName: (value: string) => void; generateHDL: () => void; isGenerating: boolean;
-    readOnly: boolean;
+const DesignControls = ({hdlState, moduleName, generateHDL, isGenerating}: {
+    hdlState:TGraphProps["hdlState"];
+    moduleName: string; generateHDL: () => void; isGenerating: boolean;
 }) => (
     <div className="flex flex-wrap items-center gap-2">
-        {!readOnly && <button className="rounded border border-border px-2 py-1 text-cyan" onClick={addBlock} title="Search blocks or double-click the canvas">+ Block</button>}
-        <span className="text-xs text-[var(--muted)]">Module</span>
-        <input aria-label="Verilog module name" value={moduleName} readOnly={readOnly}
-            onChange={event => setModuleName(event.target.value.replace(/[^a-zA-Z0-9_]/g, ""))}
-            className={`w-32 rounded border bg-black/20 px-2 py-1 font-mono text-xs outline-none focus:border-cyan/60 ${
-                moduleName && VERILOG_ID.test(moduleName) ? "border-border text-gray-200" : "border-red-500/60 text-red-400"
-            }`} />
         {hdlState!=="HDL up to date" && hdlState!=="Checking HDL…" && <button onClick={generateHDL} disabled={isGenerating || !VERILOG_ID.test(moduleName)}
             className="rounded border border-cyan/40 bg-cyan/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan hover:bg-cyan/15 disabled:cursor-not-allowed disabled:opacity-50">
             {isGenerating ? "Generating…" : hdlState==="HDL out of date" ? "Update HDL" : "Generate HDL"}
@@ -135,14 +125,13 @@ const Graph = ({
     isGenerating,
     onNodeDragStart,
     onNodeDragStop,
-    hierarchyPath, synthesisRoot, showTimingNode,
+    hierarchyPath, paths,
     breadCrumbs,
     removeBreadCrumb,
-}: TGraphProps & {synthesisRoot:TModuleConfig;showTimingNode:(ids:string[])=>void}) => {
-    const [paths,highlight]=useState<string[][]>([]);
+}: TGraphProps & {paths:string[][]}) => {
     const focusIds=useMemo(()=>new Set(paths.filter(p=>p.length>hierarchyPath.length &&
         hierarchyPath.every((id,i)=>id===p[i])).map(p=>p[hierarchyPath.length])),[paths,hierarchyPath]);
-    const [toolbarTab,setToolbarTab] = useState<'design'|'view'|'synthesis'>('design');
+    const [toolbarTab,setToolbarTab] = useState<'design'|'view'>('design');
     const library = inspectedLibrary(breadCrumbs);
     const readOnly = !!library;
     const selectedLibrary = nodes.filter(node => node.selected).length === 1
@@ -151,15 +140,7 @@ const Graph = ({
     const [compilerDiagnostics, setCompilerDiagnostics] = useState<CompilerDiagnostic[]>([]);
     const [dismissedDiagnostics,setDismissedDiagnostics] = useState('');
     const {fitView, screenToFlowPosition} = useReactFlow();
-    const canvas = React.useRef<HTMLDivElement>(null);
     const [search, setSearch] = useState<{x: number; y: number; position: {x: number; y: number}} | null>(null);
-    const addBlock = () => {
-        const bounds=canvas.current?.getBoundingClientRect();
-        if (!bounds) return;
-        const x=bounds.width/2, y=bounds.height/2;
-        setSearch({x:Math.max(0,x-160), y:Math.max(0,y-160),
-            position:snapBlockPosition(screenToFlowPosition({x:bounds.left+x-60,y:bounds.top+y-40}),gridSize)});
-    };
     const scope = hierarchyPath.join("/");
     useEffect(() => {setSearch(null);}, [scope, readOnly]);
     useEffect(() => {
@@ -186,8 +167,9 @@ const Graph = ({
     }), [nodes, nodeDiagnostics, readOnly, focusIds]);
     const displayEdges = useMemo(() => edges.map(edge => {
         const items = edgeDiagnostics.get(edge.id);
-        return {...edge, data: {...edge.data, ...edgePresentation(edge, nodes), compilerDiagnostics: items ?? []}};
-    }), [edges, nodes, edgeDiagnostics]);
+        return {...edge, data: {...edge.data, ...edgePresentation(edge, nodes),
+            timingHighlight:focusIds.has(edge.source)&&focusIds.has(edge.target), compilerDiagnostics: items ?? []}};
+    }), [edges, nodes, edgeDiagnostics, focusIds]);
 
     const focusDiagnostic = (diagnostic: VisibleDiagnostic) => {
         const node = nodes.find(item => item.id === diagnostic.focusNodeId);
@@ -213,16 +195,12 @@ const Graph = ({
         <div className="flex h-full min-h-0 flex-col">
             <div className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-[var(--surface)] px-3 py-2" aria-label="Graph toolbar">
                 <div aria-label="Workspace tools" className="flex gap-1">
-                    {(['design','view','synthesis'] as const).map(tab => <button key={tab} aria-pressed={toolbarTab===tab}
+                    {(['design','view'] as const).map(tab => <button key={tab} aria-pressed={toolbarTab===tab}
                         onClick={() => setToolbarTab(tab)} className={`rounded px-3 py-2 text-xs capitalize ${toolbarTab===tab ? 'bg-cyan/10 text-cyan' : 'text-[var(--text)] hover:bg-cyan/5'}`}>{tab}</button>)}
                 </div>
-                {toolbarTab==='design' && <DesignControls hdlState={hdlState} addBlock={addBlock} moduleName={moduleName} setModuleName={setModuleName} generateHDL={generateHDL} isGenerating={isGenerating} readOnly={readOnly} />}
+                {toolbarTab==='design' && <DesignControls hdlState={hdlState} moduleName={moduleName} generateHDL={generateHDL} isGenerating={isGenerating} />}
                 {toolbarTab==='view' && <EdgeDisplayControls gridSize={gridSize} setGridSize={setGridSize} />}
                 <SimulationDisplayControls />
-            </div>
-            <div hidden={toolbarTab!=='synthesis'}>
-                <SynthesisPanel active={toolbarTab==='synthesis'} module={synthesisRoot}
-                    highlight={highlight} show={showTimingNode}/>
             </div>
             {library && <div role="status" className="border-b border-border bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]">
                 Inspecting linked library · {library.libraryId} · {library.revision.slice(7, 19)}.
@@ -238,7 +216,7 @@ const Graph = ({
                 </button>
                 <span>Keeps the internal graph; changes only this instance. Undo available here.</span>
             </div>}
-            <div ref={canvas} className="relative min-h-0 flex-1" onDoubleClick={event => {
+            <div className="relative min-h-0 flex-1" onDoubleClick={event => {
                 if (readOnly || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
                 event.preventDefault();
                 const bounds = event.currentTarget.getBoundingClientRect();
@@ -300,7 +278,7 @@ const Graph = ({
                 size={Math.min(1, gridSize / 5)}
                 color="var(--grid)"
             />
-            <Panel position="top-left" className="m-3"><BreadCrumbs breadCrumbs={breadCrumbs} removeBreadCrumb={removeBreadCrumb} /></Panel>
+            <Panel position="top-left" className="m-3 max-w-[calc(100%-24px)]"><BreadCrumbs key={scope} name={moduleName} rename={readOnly ? undefined : setModuleName} breadCrumbs={breadCrumbs} removeBreadCrumb={removeBreadCrumb} /></Panel>
             {visibleDiagnostics.length > 0 && (
                 <Panel position="top-right" className="m-2 w-[min(420px,36vw)]" aria-live="polite">
                     {dismissedDiagnostics===diagnosticKey ? <button
