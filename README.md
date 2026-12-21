@@ -26,6 +26,31 @@ generated Verilog. Flow compares the outputs with the model on every clock.
 
 ## Getting started
 
+Download [FlowHDL v0.1.0](https://github.com/spetca/flowHDL/releases/tag/v0.1.0) for your computer. Python and cocotb are included. You only need Node.js to build from source.
+
+| System | Download |
+| --- | --- |
+| Mac | [Apple silicon DMG](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-arm64.dmg) · [Intel DMG](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-mac-x64.dmg) |
+| Windows x64 | [Setup EXE](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-win-x64.exe) |
+| Linux x86-64 | [AppImage](https://github.com/spetca/flowHDL/releases/download/v0.1.0/FlowHDL-0.1.0-linux-x86_64.AppImage) |
+
+These builds have no verified publisher signature. Download [SHA256SUMS](https://github.com/spetca/flowHDL/releases/download/v0.1.0/SHA256SUMS) alongside your installer to check the file. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
+
+### Open FlowHDL on macOS
+
+1. In **About This Mac**, choose the Apple silicon download for an Apple chip or the Intel download for an Intel processor. Save the DMG and checksum file in Downloads. In Terminal, run
+
+   ```sh
+   cd ~/Downloads
+   grep 'mac-.*[.]dmg$' SHA256SUMS | shasum -a 256 --ignore-missing -c -
+   ```
+
+   Check that your DMG says `OK`. Stop if it fails.
+2. Open the DMG, drag FlowHDL into Applications and eject the disk image. Launch it from Applications or run `open /Applications/FlowHDL.app`.
+3. This build is not notarized by Apple. If Apple says it cannot verify FlowHDL, dismiss the alert. If you trust the download, go to **System Settings → Privacy & Security**, click **Open Anyway** next to FlowHDL and confirm. [Apple’s guide](https://support.apple.com/en-us/102445) explains the warning. Stop if macOS reports malware or a damaged app.
+
+### Build from source
+
 1. Install [Node.js](https://nodejs.org/en/download) 24 or newer.
 2. Clone this repository or [download the ZIP](https://github.com/spetca/flowHDL/archive/refs/heads/main.zip) and extract it.
 3. Open a terminal in the folder containing this README and run `npm start`.
