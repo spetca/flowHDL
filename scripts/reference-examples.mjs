@@ -142,7 +142,7 @@ const algorithms = {
         "For a real impulse of 1024 with shift set to zero, the first bin reads 127 + 0j. The fixed scaling makes this different from the unscaled DFT."
     ],
     pid_wishbone: [
-        String.raw`e_n=r_n-y_n;I_n=I_{n-1}+K_i e_n;u_n=I_n+K_p e_n+K_d(e_n-e_{n-1})`,
+        String.raw`e_n=r_n-y_n;I_n=I_{n-1}+K_i e_n;D_n=K_d(e_n-e_{n-1});u_n=I_n+K_p e_n+D_n`,
         "One multiplier computes the terms on successive clocks. The register interface uses 32-bit words with signed 16-bit gains and measurements.",
         "With proportional gain 2 and both other gains at zero, a setpoint of 15 and a measurement of 10 give a control value of 10."
     ],
