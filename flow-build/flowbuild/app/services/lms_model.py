@@ -10,6 +10,14 @@ filter: ``y = sum w x``, ``w += mu e conj(x)`` (optionally normalized).
 """
 
 
+from collections import deque
+
+
+def _pending(taps, gradient_delay):
+    """A separate queue per coefficient, advanced once per accepted sample."""
+    return [deque([0] * gradient_delay) for _ in range(taps)]
+
+
 def round_shift(value, shift, rounding):
     if shift <= 0:
         return value << -shift
@@ -42,12 +50,13 @@ def nlms_formats(taps, data_bits, norm_precision, *, complex_data=False):
 
 
 def lms_model(x, d, *, taps, data_bits, weight_bits, data_fraction=None, weight_fraction=None, mu_shift=6,
-              variant='lms', rounding='half_up', initial_weights=None, epsilon_bits=16, norm_precision=10):
+              variant='lms', rounding='half_up', initial_weights=None, epsilon_bits=16, norm_precision=10, gradient_delay=0):
     """Run the filter over ``x``/``d``; returns ``(y, e, weights_before_each_update)``."""
     fx = data_bits - 1 if data_fraction is None else data_fraction
     wf = weight_bits - 2 if weight_fraction is None else weight_fraction
     dw, norm_q = nlms_formats(taps, data_bits, norm_precision)
     shift = update_shift(variant, fx, wf, mu_shift, norm_q)
+    pending = _pending(taps, gradient_delay)
     w = list(initial_weights or [0] * taps)
     history = [0] * taps
     ys, es, trace = [], [], []
@@ -75,12 +84,13 @@ def lms_model(x, d, *, taps, data_bits, weight_bits, data_fraction=None, weight_
                 if shift > 0:
                     raise ValueError('sign_sign needs mu_shift <= weight_fraction')
                 step = sign_e * sign_x * (1 << -shift)
-            w[k] = saturate(w[k] + saturate(step, weight_bits), weight_bits)
+            pending[k].append(saturate(step, weight_bits))
+            w[k] = saturate(w[k] + pending[k].popleft(), weight_bits)
     return ys, es, trace
 
 
 def complex_lms_model(xr, xi, dr, di, *, taps, data_bits, weight_bits, data_fraction=None, weight_fraction=None, mu_shift=6,
-                      variant='lms', rounding='half_up', initial_weights=None, epsilon_bits=16, norm_precision=10):
+                      variant='lms', rounding='half_up', initial_weights=None, epsilon_bits=16, norm_precision=10, gradient_delay=0):
     """Complex LMS / NLMS over integer real and imaginary streams.
 
     Returns ``(yr, yi, er, ei, wr_trace, wi_trace)``; the weights are those used to form each output. ``initial_weights`` is a
@@ -90,6 +100,7 @@ def complex_lms_model(xr, xi, dr, di, *, taps, data_bits, weight_bits, data_frac
     wf = weight_bits - 2 if weight_fraction is None else weight_fraction
     dw, norm_q = nlms_formats(taps, data_bits, norm_precision, complex_data=True)
     shift = update_shift(variant, fx, wf, mu_shift, norm_q)
+    real, imag = _pending(taps, gradient_delay), _pending(taps, gradient_delay)
     wr = [p[0] for p in (initial_weights or [(0, 0)] * taps)]
     wi = [p[1] for p in (initial_weights or [(0, 0)] * taps)]
     hr, hi = [0] * taps, [0] * taps
@@ -109,6 +120,8 @@ def complex_lms_model(xr, xi, dr, di, *, taps, data_bits, weight_bits, data_frac
         for k in range(taps):                       # w += mu * e_bar * conj(x)
             dr_ = round_shift(br * hr[k] + bi * hi[k], shift, rounding)
             di_ = round_shift(bi * hr[k] - br * hi[k], shift, rounding)
-            wr[k] = saturate(wr[k] + saturate(dr_, weight_bits), weight_bits)
-            wi[k] = saturate(wi[k] + saturate(di_, weight_bits), weight_bits)
+            real[k].append(saturate(dr_, weight_bits))
+            wr[k] = saturate(wr[k] + real[k].popleft(), weight_bits)
+            imag[k].append(saturate(di_, weight_bits))
+            wi[k] = saturate(wi[k] + imag[k].popleft(), weight_bits)
     return out

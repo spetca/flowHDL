@@ -8,6 +8,7 @@
   "hdl": "",
   "params": [],
   "graph": {
+    "dataLatency": 0,
     "nodes": [
       {
         "id": "inp_x",

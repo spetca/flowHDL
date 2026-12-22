@@ -37,3 +37,15 @@ export function blockLatencyLabel(contract: BlockContract | undefined, params: T
         ? params.find(param => param.id === timing.parameter)?.value ?? contract.parameters[timing.parameter]?.default : undefined;
     return typeof value === "number" && Number.isInteger(value) && value > 0 ? `${value} clk` : undefined;
 }
+
+/** Only a linked snapshot retains the generator's timing guarantee. */
+export function moduleLatencyLabel(data?: {
+    graph?: TModuleGraph
+    libraryLink?: {state: string, libraryId: string}
+}): string | undefined {
+    const link = data?.libraryLink;
+    const delay = data?.graph?.dataLatency;
+    if (link?.state !== 'linked' || delay === undefined || !Number.isSafeInteger(delay) || delay < 0) return;
+    const enabled = link.libraryId === 'flow.lms' || link.libraryId === 'flow.fft';
+    return delay + (enabled ? ' enabled clk' : ' clk');
+}

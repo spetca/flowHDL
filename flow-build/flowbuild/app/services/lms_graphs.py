@@ -5,7 +5,8 @@ adder tree, ``e = d - y``, and every tap has its own update ``w_k += mu * e * x_
 register. ``mu = 2**-muShift``. The ``lms`` variant uses a multiplier per tap for the update; ``sign_error``,
 ``sign_data`` and ``sign_sign`` replace one or both factors by their sign and need no (or fewer) multipliers.
 Data ports are raw integers (the binary point is the ``dataFraction`` parameter). Arithmetic equals ``lms_model.lms_model`` bit for bit. ``y``, ``e`` and the weights ``w0...`` are outputs for the
-current sample; the weights shown are the ones used to form ``y``.
+same sample. The exposed weights are those used to form ``y``. In delayed LMS, the update
+after sample n uses the gradient computed for sample n - gradientDelay. Stalls freeze both paths.
 """
 from app.services.dsp_graphs import GraphBuilder, fmt
 from app.services.graph_dsl import Dsl
@@ -36,7 +37,8 @@ def lms_summary(p, candidate):
     multipliers = per_tap * p['taps'] * 2 if p['variant'] in ('lms', 'nlms') else p['taps']
     dw, q = nlms_formats(p['taps'], p['dataBits'], p['normPrecision'], complex_data=p['complex'])
     return {'taps': p['taps'], 'variant': p['variant'], 'complex': p['complex'], 'mu': 2.0 ** -p['muShift'],
-            'multipliers': multipliers, 'latency': 1, 'energyBits': dw if p['variant'] == 'nlms' else 0,
+            'multipliers': multipliers, 'latency': candidate['graph'].get('dataLatency', 1),
+            'gradientDelay': candidate['graph'].get('gradientDelay', 0), 'energyBits': dw if p['variant'] == 'nlms' else 0,
             'normalizerFractionBits': q if p['variant'] == 'nlms' else 0, 'nodeCount': len(candidate['graph']['nodes'])}
 
 
@@ -90,6 +92,7 @@ def build_lms_graph(p):
         d.reg(f'xh{k}', sources[k], enable)
     primed = d.declare('primed', 1, signed=False)         # high once a real sample has been registered
     d.reg('primed', d.const(1, 1, False), enable)
+    updates = []
     adapt = d.logic('logicalAnd', enable, primed)
     desired_reg = d.declare('dreg', db)
     d.reg('dreg', desired, enable)
@@ -148,7 +151,9 @@ def build_lms_graph(p):
             unit = 1 << -shift
             step = d.mux(negative, d.const(-unit, wb), d.const(unit, wb))
         step = saturate_to(step, wb)
+        start = len(g.edges)
         total_w = d.add(weights[k], step, wb + 1)
+        updates.extend(e for e in g.edges[start:] if e['source'] == step[0])
         d.reg(f'w{k}', saturate_to(total_w, wb), adapt, init=initial[k])
 
     g.output(y, 'y')
@@ -156,7 +161,7 @@ def build_lms_graph(p):
     for k in range(taps):
         if p['exposeWeights']:
             g.output(weights[k], f'w{k}_out')
-    return g.module()
+    return _finish_lms(g, p, updates, enable, primed, adapt)
 
 
 def normalizer_gain(g, enable, pairs, taps, db, epsilon_bits, precision, dw, q, prefix):
@@ -234,6 +239,7 @@ def build_complex_lms_graph(p):
         d.reg(f'xh{k}_im', ([x_im] + h_im[:-1])[k], enable)
     primed = d.declare('primed', 1, signed=False)
     d.reg('primed', d.const(1, 1, False), enable)
+    updates = []
     adapt = d.logic('logicalAnd', enable, primed)
     dreg_re, dreg_im = d.declare('dreg_re', db), d.declare('dreg_im', db)
     d.reg('dreg_re', d_re, enable)
@@ -260,7 +266,10 @@ def build_complex_lms_graph(p):
         delta_im = d.sub(mult(b_im, h_re[k]), mult(b_re, h_im[k]), b_re[2]['widthValue'] + db + 1)
         for name, weight, delta in ((f'w{k}_re', w_re[k], delta_re), (f'w{k}_im', w_im[k], delta_im)):
             step = saturate_to(d.shift_right(delta, shift, rounding), wb)
-            d.reg(name, saturate_to(d.add(weight, step, wb + 1), wb), adapt, init=initial[k][0 if name.endswith('re') else 1])
+            start = len(g.edges)
+            total_w = d.add(weight, step, wb + 1)
+            updates.extend(e for e in g.edges[start:] if e['source'] == step[0])
+            d.reg(name, saturate_to(total_w, wb), adapt, init=initial[k][0 if name.endswith('re') else 1])
 
     split = p.get('splitOutput', True)
     g.complex_output(y_re, y_im, 'y', split=split)
@@ -268,4 +277,79 @@ def build_complex_lms_graph(p):
     if p['exposeWeights']:
         for k in range(taps):
             g.complex_output(w_re[k], w_im[k], f'w{k}', split=split, suffix='_out')
-    return g.module()
+    return _finish_lms(g, p, updates, enable, primed, adapt)
+
+
+def _finish_lms(g, p, updates, enable, primed, adapt):
+    """Balance the forward DAG. Keep the final saturating weight recurrence single-cycle."""
+    from collections import defaultdict
+    from functools import lru_cache
+
+    if not p.get('pipelined'):
+        return g.module()
+    nodes = {node['id']: node['data'] for node in g.nodes}
+    inputs = defaultdict(list)
+    for edge in g.edges:
+        inputs[edge['target']].append(edge)
+
+    def connect(edge, signal):
+        src, handle, _ = signal
+        edge.update(source=src, sourceHandle=handle,
+                    id=f"{src}_{handle}__{edge['target']}_{edge['targetHandle']}")
+
+    registers = {}
+
+    def align(signal, age, goal):
+        if age == goal or nodes.get(signal[0], {}).get('id') == 'constant':
+            return signal
+        key = (*signal[:2], goal - age)
+        if key not in registers:
+            registers[key] = g.node(f'pipe_{len(registers)}', 'delay', [signal, enable], signal[2],
+                                    params={'delay': goal - age, 'initialValue': 0,
+                                            'useClockEnable': True, 'useLocalReset': False},
+                                    input_names=['din_0', 'enable'])
+        return registers[key]
+
+    @lru_cache(None)
+    def balance(name):
+        kind = nodes[name]['id']
+        if kind == 'delay' or not inputs[name]:
+            return 0
+        sources = [visit(e['source'], e['sourceHandle']) for e in inputs[name]]
+        age = max(t for _, t in sources)
+        for edge, (pin, t) in zip(inputs[name], sources):
+            connect(edge, align(pin, t, age))
+        return age
+
+    @lru_cache(None)
+    def visit(name, handle):
+        node = nodes[name]
+        port = next(p for p in node['outputPorts'] if p['id'] == handle)
+        pin = (name, handle, {k: v for k, v in port.items() if k not in ('id', 'name')})
+        age = balance(name)
+        # Width-only casts are wiring. Keep the divider compare, subtract and
+        # select together so each quotient bit takes one enabled cycle.
+        arithmetic = node['id'] in {'adder', 'subtractor', 'multiplier', 'mux2'}
+        if name.startswith('n_div_') and node['id'] == 'subtractor':
+            arithmetic = False
+        if arithmetic:
+            return align(pin, age, age + 1), age + 1
+        return pin, age
+
+    # Only the gradient operand crosses the feedback boundary. Sample the
+    # exposed coefficients alongside y/e so they describe that exact result.
+    sinks = [inputs[name][0] for name, node in nodes.items() if node['id'] == 'outPort']
+    def align_outputs(edges):
+        pins = [visit(e['source'], e['sourceHandle']) for e in edges]
+        depth = max(t for _, t in pins)
+        for edge, (pin, t) in zip(edges, pins):
+            connect(edge, align(pin, t, depth))
+        return depth
+
+    forward = align_outputs(sinks)
+    depth = align_outputs(updates)
+    valid = next(e for e in inputs[adapt[0]] if e['source'] == primed[0])
+    connect(valid, align(primed, 0, depth))
+    result = g.module()
+    result['graph'].update(dataLatency=1 + forward, gradientDelay=depth)
+    return result

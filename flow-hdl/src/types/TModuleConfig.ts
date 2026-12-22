@@ -47,6 +47,8 @@ export type TFlowProject = Omit<TModuleConfig, "format" | "formatVersion" | "tes
 }
 
 export type TModuleGraph = {
+    dataLatency?: number
+    gradientDelay?: number
     nodes: TReactFlowNode[]
     edges: Edge[]
 }

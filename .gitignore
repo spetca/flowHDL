@@ -122,3 +122,5 @@ __pycache__/
 !/scripts/native/stage.py
 !/scripts/native/README.md
 !/scripts/test_synthesis_report.mjs
+
+!/scripts/reference-examples.mjs

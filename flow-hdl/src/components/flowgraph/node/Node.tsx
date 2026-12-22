@@ -11,7 +11,7 @@ import { NodeParameters } from "./NodeParameters.tsx";
 import { emitter } from "../../../events/Emitter.ts";
 import { TNodeUpdatePayload } from "../../../types/TNodeUpdatePayload.ts";
 import {LibraryBadge} from "./LibraryBadge.tsx";
-import {blockLatencyLabel, portDisplayName} from "../../../lib/BlockPresentation.ts";
+import {blockLatencyLabel, moduleLatencyLabel, portDisplayName} from "../../../lib/BlockPresentation.ts";
 import {getBlockContract} from "../../../lib/BlockContracts.ts";
 import {formatPortType} from "../../../lib/PortType.ts";
 import {useEdgeDisplay} from "../../../context/EdgeDisplayContext.tsx";
@@ -113,7 +113,7 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
                         {compilerDiagnostics.length}
                     </span>
                 )}
-                {!isPort && <NodeTitle name={name} latency={blockLatencyLabel(getBlockContract(options.data.id), params)} />}
+                {!isPort && <NodeTitle name={name} latency={moduleLatencyLabel(options.data) ?? blockLatencyLabel(getBlockContract(options.data.id), params)} />}
                 {hasGraph && <LibraryBadge link={options.data.libraryLink} />}
                 <div className={`absolute left-0 right-0 flex items-center justify-center pointer-events-none ${labeledLayout ? "top-1 h-6" : "top-0"}`}
                     style={isPort ? {top: boundaryAnchor, transform: 'translateY(-50%)'} : labeledLayout ? undefined : {bottom:parameterCount ? parameterCount * 14 + 12 : 0}}>

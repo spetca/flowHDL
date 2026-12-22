@@ -10,6 +10,7 @@
   "parallelization": 1,
   "hdl": "",
   "graph": {
+    "dataLatency": 7,
     "nodes": [
       {
         "id": "x",
@@ -120,6 +121,7 @@
           ],
           "params": [],
           "graph": {
+            "dataLatency": 7,
             "nodes": [
               {
                 "id": "x",

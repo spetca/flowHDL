@@ -366,6 +366,7 @@ GENERATORS[('flow.fft','1.0.0')] = GeneratorDefinition(
     name='Streaming FFT', description='Radix-2 single-path delay-feedback FFT, 4 to 4096 points, one complex sample per clock',
     parameters={
         'splitOutput':{'type':'boolean','default':True},
+        'pipelined':{'type':'boolean','default':False},
         'points':{'type':'integer','minimum':4,'maximum':4096,'default':64},
         'dataBits':{'type':'integer','minimum':4,'maximum':32,'default':16},
         'twiddleBits':{'type':'integer','minimum':4,'maximum':24,'default':18},
@@ -381,6 +382,7 @@ GENERATORS[('flow.lms','1.0.0')] = GeneratorDefinition(
     name='LMS adaptive filter', description='Transversal LMS filter, real or complex: y = w.x, e = d - y, w += mu e conj(x), mu = 2^-muShift; nlms normalizes by eps + energy',
     parameters={
         'splitOutput':{'type':'boolean','default':True},
+        'pipelined':{'type':'boolean','default':False},
         'taps':{'type':'integer','minimum':2,'maximum':64,'default':8},
         'dataBits':{'type':'integer','minimum':4,'maximum':32,'default':16},
         'dataFraction':{'type':'integer','minimum':-1,'maximum':31,'default':-1},
@@ -400,15 +402,17 @@ GENERATORS[('flow.lms','1.0.0')] = GeneratorDefinition(
 GENERATORS[('flow.booth_multiplier','1.0.0')] = GeneratorDefinition(
     name='Booth multiplier', description='Radix-4 modified Booth multiplier: half the partial products of shift-and-add',
     parameters={
+        'pipelined':{'type':'boolean','default':False},
         'multiplierBits':{'type':'integer','minimum':2,'maximum':32,'default':8},
         'multiplicandBits':{'type':'integer','minimum':2,'maximum':32,'default':8},
         'signed':{'type':'boolean','default':True},
-    }, constraints=('Output has multiplierBits + multiplicandBits bits and is exact','Combinational'),
+    }, constraints=('Output has multiplierBits + multiplicandBits bits and is exact','Optional registers after partial products and each adder level'),
     validate=validate_booth_parameters, build=build_booth_graph, summarize=booth_summary)
 
 GENERATORS[('flow.csd_multiplier','1.0.0')] = GeneratorDefinition(
     name='Constant multiplier (CSD)', description='Multiply by a fixed constant with shifts and adds from its canonical signed digits',
     parameters={
+        'pipelined':{'type':'boolean','default':False},
         'constant':{'type':'integer','minimum':-1073741824,'maximum':1073741824,'default':45},
         'dataBits':{'type':'integer','minimum':2,'maximum':32,'default':8},
     }, constraints=('Signed input; exact output of dataBits + bits(constant) + 1 bits','Adders = non-zero CSD digits - 1'),
@@ -417,6 +421,7 @@ GENERATORS[('flow.csd_multiplier','1.0.0')] = GeneratorDefinition(
 GENERATORS[('flow.carry_save_adder','1.0.0')] = GeneratorDefinition(
     name='Carry-save adder', description='3:2 compressor tree reducing several unsigned words to a sum word and a carry word',
     parameters={
+        'pipelined':{'type':'boolean','default':False},
         'operands':{'type':'integer','minimum':3,'maximum':16,'default':4},
         'width':{'type':'integer','minimum':1,'maximum':32,'default':8},
     }, constraints=('sum_word + carry_word equals the total of all operands','total finishes with one carry-propagate adder'),
@@ -424,13 +429,16 @@ GENERATORS[('flow.carry_save_adder','1.0.0')] = GeneratorDefinition(
 
 GENERATORS[('flow.ripple_carry_adder','1.0.0')] = GeneratorDefinition(
     name='Ripple-carry adder', description='Gate-level ripple-carry adder built from XOR/AND/OR blocks, one full adder per bit',
-    parameters={'width':{'type':'integer','minimum':1,'maximum':32,'default':8}},
+    parameters={
+        'pipelined':{'type':'boolean','default':False},
+        'width':{'type':'integer','minimum':1,'maximum':32,'default':8}},
     constraints=('Unsigned; carry_in and carry_out are one bit',),
     validate=validate_ripple_parameters, build=build_ripple_adder_graph, summarize=ripple_summary)
 
 GENERATORS[('flow.number_code','1.0.0')] = GeneratorDefinition(
     name='Number-code converter', description='Gray, sign-magnitude, one\'s/two\'s complement, BCD and the book\'s 2421 and decimal Gray codes',
     parameters={
+        'pipelined':{'type':'boolean','default':False},
         'mode':{'type':'enum','allowed':CODE_MODES,'default':'binary_to_gray'},
         'width':{'type':'integer','minimum':2,'maximum':32,'default':8},
     }, constraints=('Operates on raw bit patterns','twos_to_sign_magnitude maps the most negative value to the pattern for "-0"; ones_to_twos/twos_to_ones wrap at that value','digit_to_* modes take a 4-bit decimal digit'),
@@ -447,6 +455,7 @@ GENERATORS[('flow.fir_distributed','1.0.0')] = GeneratorDefinition(
 GENERATORS[('flow.reciprocal','1.0.0')] = GeneratorDefinition(
     name='Reciprocal (table + Newton-Raphson)', description='1/b for b in [1, 2): a ROM seed refined by x <- x(2 - b x), precision doubling each iteration',
     parameters={
+        'pipelined':{'type':'boolean','default':False},
         'inputBits':{'type':'integer','minimum':4,'maximum':24,'default':12},
         'tableBits':{'type':'integer','minimum':2,'maximum':10,'default':6},
         'guardBits':{'type':'integer','minimum':0,'maximum':4,'default':2},
@@ -486,12 +495,19 @@ def expand_library(request):
     definition.validate(parameters)
     candidate, diagnostics = normalize_and_validate_ir(definition.build(parameters))
     provenance = {"id": id, "version": version, "parameters": parameters}
-    if id in {"flow.fft", "flow.lms"} and parameters["splitOutput"]:
+    if id in {"flow.fft", "flow.lms", "flow.reciprocal",
+              "flow.booth_multiplier", "flow.csd_multiplier", "flow.carry_save_adder", "flow.ripple_carry_adder",
+              "flow.number_code"}:
         # The default interface predates this option. Keep its pinned revision.
-        provenance["parameters"] = {k:v for k,v in parameters.items() if k != "splitOutput"}
+        provenance["parameters"] = {k:v for k,v in parameters.items() if not (k == "splitOutput" and v)
+                                    and not (k == "pipelined" and not v)}
     content = json.dumps({"generator": provenance, "graph": candidate["graph"]}, sort_keys=True,
                          separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode()
     candidate["libraryLink"] = {"formatVersion": 1, "libraryId": id, "state": "linked",
                                 "revision": "sha256:" + hashlib.sha256(content).hexdigest(), "generator": provenance}
-    return {"success": True, "module": candidate, "diagnostics": diagnostics,
-            "summary": definition.summarize(parameters, candidate)}
+    summary = definition.summarize(parameters, candidate)
+    # Display metadata is derived from the snapshot and does not change its revision.
+    latency = summary.get("latency", summary.get("latencyToFirstOutput"))
+    if type(latency) is int:
+        candidate["graph"]["dataLatency"] = latency
+    return {"success": True, "module": candidate, "diagnostics": diagnostics, "summary": summary}

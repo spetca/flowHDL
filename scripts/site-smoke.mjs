@@ -224,10 +224,19 @@ try {
                 getComputedStyle(output, '::before').height === '2px';
         })()`), 'Subtractor diagram lost its port layout at width ' + width);
         await screenshot('subtractor-' + width);
+        await evaluate("location.hash='reciprocal_newton'");
+        await until("document.querySelector('article:target')?.innerText.includes('Raw y = 10923')");
+        assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
+        await evaluate("document.querySelector('article:target .ref-equation').scrollIntoView({behavior:'instant'})");
+        await screenshot('newton-'+width);
         await evaluate("location.hash='difi_core'");
         await until("document.querySelector('article:target')?.innerText.includes('signed_loopback')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('difi-docs'+width);
+        assert.ok(await evaluate("document.querySelector('article:target').innerText.includes('F001002F')"));
+        await evaluate("document.querySelector('article:target .word-map').scrollIntoView({behavior:'instant'})");
+        await screenshot('difi-packet-'+width);
+        await evaluate("document.querySelector('article:target').scrollIntoView()");
         await evaluate("document.querySelector('article:target .block-preview').click()");
         await until("document.querySelector(':popover-open')?.innerText.includes('tx_information_class')");
         assert.ok(await evaluate(`(() => {
@@ -236,6 +245,20 @@ try {
                 panel.querySelectorAll('.pin').length===49;
         })()`));
         await evaluate("document.querySelector(':popover-open button').click()");
+        // Measure the hidden articles too, including the widest equations on phones.
+        assert.deepEqual(await evaluate(`(async () => {
+            const style=document.createElement('style');
+            style.textContent='article:not(:target){display:block}';
+            document.head.append(style);
+            try {
+                const equations=[...document.querySelectorAll('.ref-equation')];
+                if (!equations.length) return ['Missing equations'];
+                document.body.getBoundingClientRect();
+                await document.fonts.ready;
+                return equations.filter(el => !el.querySelector('math') || el.querySelector('merror') ||
+                    el.scrollWidth>el.clientWidth+1).map(el => el.closest('article').id);
+            } finally {style.remove()}
+        })()`), [], 'Equation rendering at width '+width);
     }
     assert.deepEqual(errors,[]);
 } finally {chrome.kill();}

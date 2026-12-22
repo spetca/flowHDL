@@ -1,5 +1,5 @@
 import {getBlockContract} from "./BlockContracts.ts";
-import {blockLatencyLabel} from "./BlockPresentation.ts";
+import {blockLatencyLabel, moduleLatencyLabel} from "./BlockPresentation.ts";
 import {formatPortType} from "./PortType.ts";
 import {inspectSignal, indexProbes, wirePins, legacyWireName} from "./SignalInspection.ts";
 import type {Edge} from "reactflow";
@@ -23,7 +23,7 @@ export function displayWires({nodes,edges,probes,hierarchy,subsystemPrefix,signa
         const srcNode = sources.get(e.source);
         const srcPort = srcNode?.data?.outputPorts?.find(p => p.id === e.sourceHandle);
         const contract = srcNode && getBlockContract(srcNode.data.id);
-        const delay = blockLatencyLabel(contract, srcNode?.data.params ?? []) ??
+        const delay = moduleLatencyLabel(srcNode?.data) ?? blockLatencyLabel(contract, srcNode?.data.params ?? []) ??
             (contract?.timing.latency.kind === "fixed" && contract.timing.latency.value === 0 ? "0 clk" : undefined);
         const names = rtlNets.get(JSON.stringify([...hierarchy, e.source, e.sourceHandle]));
         const typeData = srcPort ? {

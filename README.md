@@ -11,11 +11,11 @@ Flow translates model-based designs into synthesizable Verilog you can verify wi
 
 ## Why Flow?
 
-Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. It’s built to keep human engineers in the loop on complex designs while making it incredibly easy to tap into the power of agentic workflows.
+Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license.
 
-Everything in Flow is plain text (flowgraphs are just JSON files), so agents can modify all of it, from graphs to testbenches to the analysis of verification artifacts.
+Flow stores each graph as plain JSON in a `.flow` file. An AI agent can edit that file and run your Python tests. You can review the changes as a circuit in the editor.
 
-The goal of Flow is to let a human track the design, understand it, and hold an architectural picture of how it all works while development moves at the speed of AI, all while making it feel natural and easy to jump into any level of the hierarchy and debug clock for clock without complex setup. Flow does this with a live graph that fully represents the HDL and shows how values move through it, clock by clock.
+Suppose a filter output arrives one clock late. You can open the filter on the graph and step through the recorded signals to find the extra delay.
 
 ## How Flow works
 
@@ -70,7 +70,7 @@ Let’s build a frequency translator block in Flow.
 
 Open **Examples → frequency_translator** and choose **Save copy**.
 
-In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
+The numerically controlled oscillator (NCO) uses `tuning` for the frequency shift and `phase_offset` for the starting angle. Multiplying its output by the input `x` gives the shifted signal at `y`.
 
 ![Frequency translator flowgraph](site/media/graph.png)
 
@@ -82,9 +82,17 @@ Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulat
 
 When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
 
+### Pipeline delay
+
+The number below a linked module shows its data delay. For the FFT, count enabled clocks from the first sample to the first valid output. A stall pauses the count.
+
+Double-click a linked module to preview how a pipeline change affects its delay. In an LMS filter, the added delay means each weight update uses an older gradient. If the filter stops converging in your testbench, try a smaller step by increasing `muShift`.
+
+For example, the four-tap NLMS filter adds 49 enabled clocks to the feedback path when pipelined. To repeat its quiet-input test with the pipeline on, set `muShift` to 5 and run 600 samples. The original 100-sample test uses a larger step and assumes immediate feedback.
+
 ## FPGA synthesis
 
-Flow uses [Yosys](https://yosyshq.net/yosys/) to map your design to FPGA resources, allowing you to quickly iterate over your design for sizing and timing for your target device.
+Flow uses [Yosys](https://yosyshq.net/yosys/) to estimate how much of the FPGA your design uses. The timing report names the device used to estimate the maximum clock frequency.
 
 ![Frequency translator and its FPGA synthesis report](site/media/synthesis-path.png)
 

@@ -1,7 +1,8 @@
 # Flow examples
 
-Choose **Open Project** in Flow and select a JSON file from [coreModules](flow-hdl/public/coreModules).
-If you use GitHub, download the raw file first. Save edits as a separate `.flow` project.
+Flow can open any JSON file in [coreModules](flow-hdl/public/coreModules) through **Open Project**. If you’re browsing on GitHub, download the raw file first.
+
+Save your changes in a separate `.flow` project.
 Only run Python tests from sources you trust.
 
 The welcome screen shows the starter projects. The other graphs are available here for debugging.

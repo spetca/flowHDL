@@ -12,8 +12,8 @@ const descriptions={
     verilog:'Verilog · Mixer block and generated RTL'
 };
 const features={
-    "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
-    "hierarchy": "Double-click `nco` to see the oscillator’s flowgraph. Click a parent name above the graph to go back. The pencil lets you rename your own modules. Linked library modules are read-only.",
+    "graph": "The numerically controlled oscillator (NCO) uses `tuning` for the frequency shift and `phase_offset` for the starting angle. Multiplying its output by the input `x` gives the shifted signal at `y`.",
+    "hierarchy": "Double-click `nco` to see the circuit inside the oscillator. To return to the translator, click its name above the graph.",
     "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
     "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
     "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",

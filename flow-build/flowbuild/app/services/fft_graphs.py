@@ -26,21 +26,24 @@ def validate_fft_parameters(p):
         raise ValueError('twiddleBits must be at least 4')
 
 
-def fft_offsets(n):
+def fft_offsets(n, pipelined=False):
     """Cumulative latency in front of each stage and at the output (``O_{L}``)."""
     offsets, total = [], 0
     for s in range(stages_of(n)):
         offsets.append(total)
-        total += (n >> (s + 1)) + 1
+        half = n >> (s + 1)
+        total += half + 1
+        if pipelined and half >= 2:
+            total += 2
     return offsets, total
 
 
 def fft_summary(p, candidate):
     n = p['points']
-    _, total = fft_offsets(n)
+    _, total = fft_offsets(n, p.get('pipelined', False))
     widths = stage_widths(n, p['dataBits'], p['scaling'])
     words = sum(n >> (s + 1) for s in range(stages_of(n)))
-    return {'points': n, 'stages': stages_of(n), 'latencyToFirstOutput': total + (n if p['outputOrder'] == 'natural' else 0) + 1,
+    return {'points': n, 'stages': stages_of(n), 'latencyToFirstOutput': total + (n if p['outputOrder'] == 'natural' else 0),
             'pipelineLatency': total, 'outputWidth': widths[-1], 'feedbackWords': words,
             'twiddleWords': words, 'multipliers': 4 * (stages_of(n) - 1),
             'ramDelayLines': sum(1 for s in range(stages_of(n)) if (n >> (s + 1)) >= p['ramDelayThreshold']),
@@ -52,7 +55,7 @@ def build_fft_graph(p):
     scaling, rounding, order, inverse = p['scaling'], p['rounding'], p['outputOrder'], p['inverse']
     count = stages_of(n)
     widths = stage_widths(n, data_bits, scaling)
-    offsets, total = fft_offsets(n)
+    offsets, total = fft_offsets(n, p.get('pipelined', False))
     g = GraphBuilder('fft', 'Generated streaming FFT', 'FFT')
     bit = fmt(1, 0, False)
     dd = Dsl(g, signed=True, prefix='d_')
@@ -162,17 +165,23 @@ def build_fft_graph(p):
             def mult(id, a, b):
                 sh = fmt(w_out + tw_bits, tw_bits - 2, True)
                 node = g.node(dd.uid(id), 'multiplier', [a, b], sh)
-                return (node[0], 'dout_0', sh)
+                pin = (node[0], 'dout_0', sh)
+                return gated(node[0] + '_pipe', pin, pin) if p.get('pipelined') else pin
             def combine_products(kind, a, b):
                 sh = fmt(w_out + tw_bits + 1, tw_bits - 2, True)
                 node = g.node(dd.uid(kind), kind, [a, b], sh)
-                return (node[0], 'dout_0', sh)
+                pin = (node[0], 'dout_0', sh)
+                return gated(node[0] + '_pipe', pin, pin) if p.get('pipelined') else pin
             def to_data(v):
                 node = g.node(dd.uid('round'), 'quantize', [v], shape, params={'rounding': rounding, 'overflow': 'saturate'},
                               outputs=[('dout_0', shape), ('overflow', fmt(1, 0, False))])
                 return (node[0], 'dout_0', shape)
             prod_re = to_data(combine_products('subtractor', mult('p_rr', f_re, wr), mult('p_ii', f_im, wi)))
             prod_im = to_data(combine_products('adder', mult('p_ri', f_re, wi), mult('p_ir', f_im, wr)))
+            if p.get('pipelined'):
+                sum_re = gated(dd.uid('sum_re_pipe'), sum_re, sum_re, 2)
+                sum_im = gated(dd.uid('sum_im_pipe'), sum_im, sum_im, 2)
+                sel = gated(dd.uid('select_pipe'), sel, sel, 2)
             out_re, out_im = dd.mux(sel, sum_re, prod_re), dd.mux(sel, sum_im, prod_im)
         else:
             out_re, out_im = dd.mux(sel, sum_re, f_re), dd.mux(sel, sum_im, f_im)

@@ -5,7 +5,7 @@ import {API_BASE} from "../../lib/ApiBase.ts";
 import {formatApiError} from "../../lib/ApiDiagnostics.ts";
 import {prepareLibraryReplacement, type LibraryReplacement} from "../../lib/LibraryRegeneration.ts";
 
-type Spec = {type: string; minimum?: number; maximum?: number; allowed?: string[]};
+type Spec = {type: string; default?: unknown; minimum?: number; maximum?: number; allowed?: string[]};
 type CatalogEntry = {id: string; version: string; parameters: Record<string, Spec>; constraints: string[]};
 
 export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
@@ -76,9 +76,9 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
             {catalog && <fieldset disabled={busy} className="space-y-3">
                 {Object.entries(catalog.parameters).map(([key, spec]) => <label key={key} className="flex items-center justify-between gap-3">
                     <span>{key}{spec.minimum !== undefined ? ` (${spec.minimum}–${spec.maximum})` : ""}</span>
-                    {spec.type === "boolean" ? <select aria-label={`Generator ${key}`} value={fields[key]} onChange={event => {setFields({...fields, [key]:event.target.value}); setCandidate(undefined); setSummary(undefined);}} className="rounded border border-border bg-[var(--surface)] p-1">
+                    {spec.type === "boolean" ? <select aria-label={`Generator ${key}`} value={fields[key] ?? String(spec.default)} onChange={event => {setFields({...fields, [key]:event.target.value}); setCandidate(undefined); setSummary(undefined);}} className="rounded border border-border bg-[var(--surface)] p-1">
                         <option value="false">false</option><option value="true">true</option>
-                    </select> : spec.type === 'enum' ? <select aria-label={`Generator ${key}`} value={fields[key]} onChange={event => {setFields({...fields,[key]:event.target.value});setCandidate(undefined);setSummary(undefined);}} className="rounded border border-border bg-[var(--surface)] p-1">
+                    </select> : spec.type === 'enum' ? <select aria-label={`Generator ${key}`} value={fields[key] ?? String(spec.default)} onChange={event => {setFields({...fields,[key]:event.target.value});setCandidate(undefined);setSummary(undefined);}} className="rounded border border-border bg-[var(--surface)] p-1">
                         {spec.allowed?.map(value => <option key={value} value={value}>{value}</option>)}
                     </select> : <input aria-label={`Generator ${key}`} value={fields[key] ?? ""} onChange={event => {setFields({...fields, [key]:event.target.value}); setCandidate(undefined); setSummary(undefined);}}
                         className="w-48 rounded border border-border bg-[var(--surface)] p-1 font-mono" />}
@@ -86,7 +86,11 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
                 <p className="text-xs">{catalog.constraints.join("; ")}. Stage lists use JSON, for example [1, 2].</p>
             </fieldset>}
             {summary && <div role="status" className="my-3 rounded border border-border p-3">
-                <p>Preview: latency {String(summary.latency)} clocks · II {String(summary.initiationInterval)}</p>
+                {typeof (summary.latency ?? summary.latencyToFirstOutput) === 'number' &&
+                    <p>Data delay {String(summary.latency ?? summary.latencyToFirstOutput)} {['flow.lms', 'flow.fft'].includes(generator.id) ? 'enabled clocks' : 'clocks'}</p>}
+                {typeof summary.gradientDelay === 'number' && summary.gradientDelay > 0 &&
+                    <p>Weight updates use gradients from {summary.gradientDelay} enabled clocks earlier. Check convergence and reduce the step size if needed.</p>}
+                {typeof summary.initiationInterval === 'number' && <p>Initiation interval {summary.initiationInterval} clk</p>}
                 <p>External ports and wiring unchanged.</p>
                 {generator.id === 'flow.fir' && <pre className="mt-2 overflow-auto text-xs">{JSON.stringify(summary,null,2)}</pre>}
                 <pre className="mt-2 overflow-auto text-xs">{JSON.stringify({before: candidate?.oldParameters, after: candidate?.newParameters}, null, 2)}</pre>

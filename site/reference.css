@@ -125,3 +125,19 @@
     .flow-ref .wide .pin {width:fit-content;max-width:100%}
     .flow-ref .wide .pin-out {margin-left:auto}
 }
+
+.flow-ref .word-map {margin:1.2em 0;overflow-x:auto}
+.flow-ref .word-map figcaption {margin-bottom:.5em}
+.flow-ref .word-map>div {display:grid;grid-template-columns:repeat(32,1fr);min-width:34em;border:1px solid #8887}
+.flow-ref .word-map span {display:grid;text-align:center;padding:.5em 0;font: .84em/1.6 var(--mono,monospace)}
+.flow-ref .word-map span+span {border-left:1px solid #8887}
+.flow-ref .word-map span:nth-child(odd) {background:#8881}
+.flow-ref .word-map span:last-child {background:color-mix(in srgb,var(--ref-accent,#b34308) 9%,transparent)}
+.flow-ref .ref-equation {
+    display:flex; flex-wrap:wrap; align-items:center; gap:1em 1.5em;
+    border-left:3px solid var(--ref-accent,#b34308); background:#8881;
+    padding:1em .65em; overflow-x:auto; container-type:inline-size;
+}
+.flow-ref .ref-equation .katex {flex:none; margin:0; font-size:clamp(17px,6.2cqi,1.2em)}
+.flow-ref:is(#divider_restoring,#multiplier,#halfband_filter,#waveform_generator,#nco_complex,#quantize,#accumulator,#carry_save_adder) .ref-equation .katex {font-size:clamp(14px,5.35cqi,1.2em)}
+.flow-ref .ref-equation math {font-family:math; color:inherit}

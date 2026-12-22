@@ -65,6 +65,8 @@ const enrichNode = (node: TReactFlowNode): TReactFlowNode => {
  * Returns a fresh graph and recursively processes subsystem graphs.
  */
 export const withCanonicalSignalsFromLegacy = (graph: TModuleGraph): TModuleGraph => ({
+    ...(graph.dataLatency !== undefined && {dataLatency: graph.dataLatency}),
+    ...(graph.gradientDelay !== undefined && {gradientDelay: graph.gradientDelay}),
     nodes: (graph.nodes ?? []).map(enrichNode),
     edges: [...(graph.edges ?? [])] as Edge[],
 });

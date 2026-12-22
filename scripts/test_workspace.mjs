@@ -1,3 +1,4 @@
+import {moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
 import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
 import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {indexProbes, wirePins, inspectSignal} from '../flow-hdl/src/lib/SignalInspection.ts'
@@ -45,6 +46,16 @@ for (const version of [0,1]) {
     const reopened = parseFlowDocument(JSON.stringify(migrated.document))
     assert.deepEqual(reopened.document,migrated.document)
     assert.ok(reopened.document.graph.nodes[0].data.outputPorts[0].signal)
+}
+for (const [file, label] of [['fft_64','133 enabled clk'],['lms_filter','1 enabled clk'],['reciprocal_newton','1 clk']]) {
+    const data = JSON.parse(await readFile(new URL('../flow-hdl/public/coreModules/'+file+'.json',import.meta.url)))
+    const project = {format:'flow-project',formatVersion:2,name:'pipeline',
+        graph:{nodes:[{id:'dut',data}],edges:[]}}
+    const saved = parseFlowDocument(JSON.stringify(project)).document
+    const reopened = parseFlowDocument(JSON.stringify(saved)).document.graph.nodes[0].data
+    assert.equal(moduleLatencyLabel(reopened),label)
+    reopened.libraryLink.state = 'detached'
+    assert.equal(moduleLatencyLabel(reopened),undefined)
 }
 const probes = ['_re_0','_im_0','_re_1','_im_1'].map((suffix,i)=>({
     nodePath:['parent','unit'],direction:'output',portId:'data',physicalHandle:'data'+suffix,runtimeName:'custom__'+(2+i)

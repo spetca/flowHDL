@@ -82,6 +82,95 @@ class Contracts(unittest.TestCase):
             self.assertEqual(expected, fixture['output'], fixture['id'])
 
 
+class PipelineTiming(unittest.TestCase):
+    def run_graph(self, name, params, inputs):
+        from app.services.library_generators import expand_library
+        result = expand_library(dict(generatorId='flow.' + name, generatorVersion='1.0.0', parameters=params))
+        module = result['module']
+        response = internal_client().post('/api/simulate/batch', json=dict(module=module, inputs=inputs))
+        self.assertEqual(response.status_code, 200, response.json.get('error'))
+        return module['graph'], response.json['signals']
+
+    def test_bundled_delays(self):
+        from app.services.library_generators import GENERATORS
+
+        def inspect(module):
+            link = module.get('libraryLink', {})
+            if link.get('generator') and link['state'] == 'linked':
+                gen = link['generator']
+                info = GENERATORS[gen['id'], gen['version']].summarize(gen['parameters'], module)
+                latency = info.get('latency', info.get('latencyToFirstOutput'))
+                if type(latency) is int:
+                    self.assertEqual(module['graph'].get('dataLatency'), latency, module['name'])
+            for node in module['graph']['nodes']:
+                if 'graph' in node['data']:
+                    inspect(node['data'])
+
+        for path in (ROOT/'flow-hdl/public/coreModules').glob('*.json'):
+            inspect(json.loads(path.read_text(encoding='utf-8')))
+
+    def test_clock_enabled_fft(self):
+        for order in ['natural', 'bit_reversed']:
+            for pipelined in (False, True):
+                enable = [int(i % 5 != 2) for i in range(48)]
+                graph, signals = self.run_graph('fft', dict(points=8, outputOrder=order, pipelined=pipelined),
+                    dict(enable=enable, x_re=[1000]+[0]*47, x_im=[0]*48, sync=[1]+[0]*47))
+                first = signals['valid'].index(1)
+                self.assertEqual(sum(enable[:first+1]), graph['dataLatency'])
+                self.assertEqual(signals['index'][first], 0)
+                self.assertEqual(signals['y_re'][first], 125)
+
+    def test_delayed_updates(self):
+        from app.services.lms_model import lms_model, complex_lms_model
+        from random import Random
+        rng = Random(41)
+        for complex_data in (False, True):
+            for variant in ('lms', 'nlms'):
+                enabled = [int(i % 7 != 2) for i in range(144)]
+                names = ['x_re','x_im','d_re','d_im'] if complex_data else ['x','d']
+                inputs = {k:[rng.randrange(-120,120) for _ in enabled] for k in names}
+                graph, signals = self.run_graph('lms',
+                    dict(variant=variant, complex=complex_data, taps=2, dataBits=8, weightBits=12,
+                         pipelined=True, epsilonBits=6), dict(inputs, enable=enabled))
+                accepted = [[v for v, fire in zip(samples, enabled) if fire] for samples in inputs.values()]
+                model = complex_lms_model if complex_data else lms_model
+                traces = model(*accepted, taps=2, data_bits=8, weight_bits=12, variant=variant,
+                               epsilon_bits=6, gradient_delay=graph['gradientDelay'])
+                pins = ['y_re','y_im','e_re','e_im'] if complex_data else ['y','e']
+                expected = dict(zip(pins, traces))
+                for suffix, rows in zip(['_re','_im'] if complex_data else [''], traces[len(pins):]):
+                    for k in range(2):
+                        expected[f'w{k}{suffix}_out'] = [row[k] for row in rows]
+                index = -graph['dataLatency']
+                for clock, fire in enumerate(enabled):
+                    index += fire
+                    if index >= 0:
+                        for pin, samples in expected.items():
+                            self.assertEqual(signals[pin][clock], samples[index], (variant, pin, clock))
+
+    def test_arithmetic_alignment(self):
+        cases = [
+            ('booth_multiplier', {}, ['multiplier','multiplicand'], ['product']),
+            ('csd_multiplier', {'constant':-53}, ['x'], ['y']),
+            ('carry_save_adder', {'operands':7}, ['a'+str(i) for i in range(7)], ['sum_word','carry_word','total']),
+            ('ripple_carry_adder', {'width':13}, ['a','b','carry_in'], ['sum','carry_out']),
+            ('number_code', {'mode':'binary_to_bcd'}, ['x'], ['y']),
+            ('number_code', {'mode':'bcd_to_binary'}, ['x'], ['y']),
+            ('reciprocal', {'iterations':2}, ['b'], ['y']),
+        ]
+        for name, params, inputs, outputs in cases:
+            data = {pin:[((i+3)*(j+1)*19) % (2 if pin == 'carry_in' else 128) for i in range(32)]
+                    for j,pin in enumerate(inputs)}
+            if name == 'reciprocal':
+                data['b'] = [2048 + 63*i for i in range(32)]
+            original, plain = self.run_graph(name, params, data)
+            graph, registered = self.run_graph(name, dict(params,pipelined=True), data)
+            shift = graph['dataLatency'] - max(1, original['dataLatency'])
+            self.assertGreater(shift, 0)
+            for pin in outputs:
+                self.assertEqual(registered[pin][shift:], plain[pin][:-shift], (name, pin))
+
+
 class VectorTiming(unittest.TestCase):
     def setUp(self):
         self.client = internal_client()

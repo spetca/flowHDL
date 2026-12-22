@@ -182,9 +182,30 @@ def booth_groups(p):
     return (n + 1) // 2
 
 
+class _Stages:
+    """Advance every active operand at a reduction boundary, including odd leftovers."""
+    def __init__(self, graph, parameters):
+        self.graph = graph
+        self.enabled = parameters.get('pipelined', False)
+        self.count = 0
+
+    def advance(self, terms):
+        if not self.enabled:
+            return terms
+        self.count += 1
+        return [self.graph.delay(f'stage{self.count}_word{i}', pin, 1)
+                for i, pin in enumerate(terms)]
+
+    def module(self):
+        result = self.graph.module()
+        if self.enabled:
+            result['graph']['dataLatency'] = self.count
+        return result
+
+
 def booth_summary(p, candidate):
-    return {'partialProducts': booth_groups(p), 'schoolbookPartialProducts': p['multiplierBits'],
-            'outputBits': p['multiplierBits'] + p['multiplicandBits'], 'latency': 0,
+    return {'latency': candidate['graph'].get('dataLatency', 0), 'partialProducts': booth_groups(p), 'schoolbookPartialProducts': p['multiplierBits'],
+            'outputBits': p['multiplierBits'] + p['multiplicandBits'],
             'nodeCount': len(candidate['graph']['nodes'])}
 
 
@@ -196,6 +217,7 @@ def build_booth_graph(p):
     """
     n, m, signed = p['multiplierBits'], p['multiplicandBits'], p['signed']
     g = GraphBuilder('booth_multiplier', 'Generated radix-4 Booth multiplier', 'Booth')
+    stages = _Stages(g, p)
     d = Dsl(g, signed=True)
     mr_in = g.node('multiplier', 'inPort', [], fmt(n, 0, signed))
     md_in = g.node('multiplicand', 'inPort', [], fmt(m, 0, signed))
@@ -227,15 +249,15 @@ def build_booth_graph(p):
         product = d.mux(negative, negated, magnitude)
         shifted = d.concat([product, d.const(0, 2 * gi, False)]) if gi else product
         total_terms.append(d.sx(shifted, width))
-    level = total_terms
+    level = stages.advance(total_terms)
     while len(level) > 1:
         nxt = [d.add(level[i], level[i + 1], width) if i + 1 < len(level) else level[i] for i in range(0, len(level), 2)]
-        level = nxt
+        level = stages.advance(nxt)
     out = level[0]
     if not signed:
         out = d.sx(out, width, False)
     g.output(out, 'product')
-    return g.module()
+    return stages.module()
 
 
 # --- Constant multiplier from canonical signed digits ------------------------------------------------------
@@ -260,7 +282,7 @@ def validate_csd_parameters(p):
 
 def csd_summary(p, candidate):
     digits = csd_digits(p['constant'])
-    return {'digits': [(s, k) for s, k in digits], 'adders': max(0, len(digits) - 1),
+    return {'latency': candidate['graph'].get('dataLatency', 0), 'digits': [(s, k) for s, k in digits], 'adders': max(0, len(digits) - 1),
             'binaryAdders': max(0, bin(abs(p['constant'])).count('1') - 1), 'outputBits': csd_output_bits(p),
             'nodeCount': len(candidate['graph']['nodes'])}
 
@@ -274,13 +296,14 @@ def build_csd_multiplier_graph(p):
     bits = p['dataBits']
     out_bits = csd_output_bits(p)
     g = GraphBuilder('csd_multiplier', 'Generated constant multiplier', 'CSD')
+    stages = _Stages(g, p)
     d = Dsl(g, signed=True)
     x = g.node('x', 'inPort', [], fmt(bits, 0, True))
     x = (x[0], 'dout_0', x[2])
     digits = csd_digits(p['constant'])
     if not digits:
         g.output(d.const(0, out_bits), 'y')
-        return g.module()
+        return stages.module()
     acc = None
     for sign, shift in sorted(digits, key=lambda t: (-t[0], t[1])):          # positive digits first
         term = d.sx(d.concat([x, d.const(0, shift, False)]) if shift else x, out_bits)
@@ -291,8 +314,9 @@ def build_csd_multiplier_graph(p):
             acc = term
         else:
             acc = d.arith('adder' if sign > 0 else 'subtractor', acc, term, out_bits)
+        acc, x = stages.advance([acc, x])
     g.output(acc, 'y')
-    return g.module()
+    return stages.module()
 
 
 # --- Carry-save adder and ripple-carry adder (book 3.3) ------------------------------------------------------
@@ -307,7 +331,7 @@ def validate_csa_parameters(p):
 
 
 def csa_summary(p, candidate):
-    return {'compressors': p['operands'] - 2, 'wordBits': csa_total_bits(p), 'nodeCount': len(candidate['graph']['nodes'])}
+    return {'latency': candidate['graph'].get('dataLatency', 0), 'compressors': p['operands'] - 2, 'wordBits': csa_total_bits(p), 'nodeCount': len(candidate['graph']['nodes'])}
 
 
 def build_carry_save_graph(p):
@@ -319,6 +343,7 @@ def build_carry_save_graph(p):
     k, w = p['operands'], p['width']
     bits = csa_total_bits(p)
     g = GraphBuilder('carry_save_adder', 'Generated carry-save adder', 'CSA')
+    stages = _Stages(g, p)
     d = Dsl(g, signed=False)
     words = []
     for i in range(k):
@@ -333,11 +358,11 @@ def build_carry_save_graph(p):
             carry = d.sx(d.concat([d.bits(majority, bits - 2, 0, False), d.const(0, 1, False)], signed=False), bits, False)
             nxt += [s, carry]
         nxt += words[len(words) - (len(words) % 3):] if len(words) % 3 else []
-        words = nxt
+        words = stages.advance(nxt)
     g.output(words[0], 'sum_word')
     g.output(words[1], 'carry_word')
     g.output(d.add(words[0], words[1], bits), 'total')
-    return g.module()
+    return stages.module()
 
 
 def validate_ripple_parameters(p):
@@ -346,13 +371,14 @@ def validate_ripple_parameters(p):
 
 
 def ripple_summary(p, candidate):
-    return {'fullAdders': p['width'], 'gateDelays': 2 * p['width'] + 1, 'nodeCount': len(candidate['graph']['nodes'])}
+    return {'latency': candidate['graph'].get('dataLatency', 0), 'fullAdders': p['width'], 'gateDelays': 2 * p['width'] + 1, 'nodeCount': len(candidate['graph']['nodes'])}
 
 
 def build_ripple_adder_graph(p):
     """Gate-level ripple-carry adder: one full adder per bit from XOR/AND/OR blocks (book Figure 3.4(b), eqs 3.5-3.7)."""
     w = p['width']
     g = GraphBuilder('ripple_carry_adder', 'Generated ripple-carry adder', 'RCA')
+    stages = _Stages(g, p)
     d = Dsl(g, signed=False)
     a = g.node('a', 'inPort', [], fmt(w, 0, False))
     b = g.node('b', 'inPort', [], fmt(w, 0, False))
@@ -364,9 +390,11 @@ def build_ripple_adder_graph(p):
         axb = d.logic('logicalXor', ai, bi)                                  # shared term of eq. (3.7)
         sums.append(d.logic('logicalXor', axb, carry))
         carry = d.logic('logicalOr', d.logic('logicalAnd', axb, carry), d.logic('logicalAnd', ai, bi))
+        if (i + 1) % 4 == 0 and i + 1 < w:
+            a, b, carry, *sums = stages.advance([a, b, carry, *sums])
     g.output(d.concat(list(reversed(sums)), signed=False) if w > 1 else sums[0], 'sum')
     g.output(carry, 'carry_out')
-    return g.module()
+    return stages.module()
 
 
 # --- Number-system conversions (book section 3.2) ----------------------------------------------------------
@@ -439,7 +467,8 @@ def validate_code_parameters(p):
 
 
 def code_summary(p, candidate):
-    return {'mode': p['mode'], 'inputBits': p['width'] if p['mode'] != 'bcd_to_binary' else 4 * bcd_digits(p['width']),
+    return {'latency': candidate['graph'].get('dataLatency', int(p['mode'].startswith('digit_to_'))),
+            'mode': p['mode'], 'inputBits': p['width'] if p['mode'] != 'bcd_to_binary' else 4 * bcd_digits(p['width']),
             'outputBits': code_output_bits(p['mode'], p['width']), 'nodeCount': len(candidate['graph']['nodes'])}
 
 
@@ -447,6 +476,7 @@ def build_code_convert_graph(p):
     """Number-code conversion on raw bit patterns: Gray, sign-magnitude, one's/two's complement, BCD (double dabble), 2421."""
     mode, w = p['mode'], p['width']
     g = GraphBuilder('number_code', 'Generated number-code converter', 'Code')
+    stages = _Stages(g, p)
     d = Dsl(g, signed=False)
     in_bits = 4 * bcd_digits(w) if mode == 'bcd_to_binary' else w
     x_in = g.node('x', 'inPort', [], fmt(in_bits, 0, False))
@@ -495,6 +525,7 @@ def build_code_convert_graph(p):
                 adjusted.append(d.mux(big, plus, digit))
             carries = [d.bit(x, i)] + [d.bit(adjusted[k], 3) for k in range(digits - 1)]
             regs = [d.concat([d.bits(adjusted[k], 2, 0, False), carries[k]], signed=False) for k in range(digits)]
+            x, *regs = stages.advance([x, *regs])
         y = d.concat(list(reversed(regs)), signed=False)
     elif mode == 'bcd_to_binary':
         digits = bcd_digits(w)
@@ -504,11 +535,17 @@ def build_code_convert_graph(p):
             tenfold = d.sx(d.add(d.sx(d.concat([total, d.const(0, 3, False)], signed=False), w + 8, False),
                                  d.sx(d.concat([total, d.const(0, 1, False)], signed=False), w + 8, False), w + 8), w + 4, False)
             total = d.sx(d.add(tenfold, digit, w + 4), w + 4, False)
+            x, total = stages.advance([x, total])
         y = d.sx(total, w, False)
     else:
         raise ValueError(mode)
+    # The decimal digit lookups already have a synchronous ROM.
+    if mode.startswith('digit_to_'):
+        stages.count = 1
+    elif not stages.count:
+        y, = stages.advance([y])
     g.output(d.sx(y, out_bits, False), 'y')
-    return g.module()
+    return stages.module()
 
 
 # --- Distributed-arithmetic FIR (book section 6.5) ----------------------------------------------------------------
@@ -625,7 +662,8 @@ def validate_reciprocal_parameters(p):
 
 def reciprocal_summary(p, candidate):
     return {'tableWords': 1 << p['tableBits'], 'tableBits': p['tableBits'] + p['guardBits'] + 1, 'iterations': p['iterations'],
-            'multipliers': 2 * p['iterations'], 'outputBits': p['outputFraction'] + 1, 'latency': 1,
+            'multipliers': 2 * p['iterations'], 'outputBits': p['outputFraction'] + 1,
+            'latency': 1 + (4 * p['iterations'] if p.get('pipelined') else 0),
             'seedPrecisionBits': p['tableBits'] + 1 - log2(1 + 2.0 ** -(p['guardBits'] + 1)),
             'nodeCount': len(candidate['graph']['nodes'])}
 
@@ -646,12 +684,24 @@ def build_reciprocal_graph(p):
     for i in range(k):
         di = Dsl(g, signed=False, prefix=f'nr{i}_')
         product = di.mul(b_aligned, x)                                   # B + F + 1 bits
+        if p.get('pipelined'):
+            product = g.delay(f'nr{i}_bx', product, 1)
+            x = g.delay(f'nr{i}_estimate', x, 2)
         t = di.sx(di.shift_right(product, B - 1, rounding), F + 2, False)
         e = di.sx(di.sub(di.const(2 * one, F + 2), t, F + 2), F + 2, False)
-        refined = di.shift_right(di.mul(x, e), F, rounding)
+        if p.get('pipelined'):
+            e = g.delay(f'nr{i}_error', e, 1)
+        correction = di.mul(x, e)
+        if p.get('pipelined'):
+            correction = g.delay(f'nr{i}_correction', correction, 1)
+        refined = di.shift_right(correction, F, rounding)
         x = di.sx(refined, F + 1, False)
         over = di.lt(di.const(one, F + 1), x)
         x = di.mux(over, di.const(one, F + 1), x)
+        if p.get('pipelined'):
+            x = g.delay(f'nr{i}_result', x, 1)
+            if i + 1 < k:
+                b_aligned = g.delay(f'nr{i}_divisor', b_aligned, 4)
     g.output(d.sx(x, F + 1, False), 'y')
     return g.module()
 

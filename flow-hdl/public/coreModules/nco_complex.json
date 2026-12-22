@@ -10,6 +10,7 @@
   "parallelization": 1,
   "hdl": "",
   "graph": {
+    "dataLatency": 3,
     "nodes": [
       {
         "id": "tuning",

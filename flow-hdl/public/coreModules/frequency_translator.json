@@ -373,6 +373,7 @@
           ],
           "params": [],
           "graph": {
+            "dataLatency": 2,
             "nodes": [
               {
                 "id": "tuning",

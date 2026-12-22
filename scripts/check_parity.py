@@ -38,6 +38,8 @@ def check(module, count=8, simulator="icarus"):
             if name in ("en", "enable", "clken"):
                 values = [int(i % 5 != 2) for i in range(count)]
             inputs[name] = values[:count]
+    if module["name"] == "fft":
+        inputs["sync"] = [int(i in (0, 5)) for i in range(count)]
     if module["name"] == "check_logicalOr":
         # Toggle each input independently so a stale or swapped operand is visible.
         inputs["x0"][:4] = [1, 0, 0, 4]
@@ -112,10 +114,22 @@ def main():
     for name, (kind, options) in grouped.items():
         cases[name] = expand_library({"generatorId":"flow."+kind, "generatorVersion":"1.0.0",
                                       "parameters":{**options, "splitOutput":False}})["module"]
+    pipelines = {
+        "fft": {"points":8},
+        "lms": {"complex":True, "taps":2},
+        "reciprocal": {"iterations":2},
+        "booth_multiplier": {"multiplierBits":9},
+        "csd_multiplier": {"constant":-53},
+        "carry_save_adder": {"operands":7},
+        "ripple_carry_adder": {"width":13},
+    }
+    for kind, options in pipelines.items():
+        cases["pipeline_"+kind] = expand_library({"generatorId":"flow."+kind, "generatorVersion":"1.0.0",
+                                      "parameters":{**options, "pipelined":True}})["module"]
     failed = 0
     for name, module in cases.items():
         try:
-            data = check(module, count=24 if name in grouped else 8)
+            data = check(module, count=48 if name.startswith("pipeline_") else 24 if name in grouped else 8)
             print(name, "PASS", len(data["pre_edge"]), data["signals"], flush=True)
             if len(sys.argv) > 1:
                 directory = Path(sys.argv[1])
