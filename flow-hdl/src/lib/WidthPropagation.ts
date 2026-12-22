@@ -1,3 +1,4 @@
+import {getBlockContract} from "./BlockContracts.ts";
 import type {IPort, TDataType} from "../interfaces/IPort.ts";
 import {Block} from "../containers/Block.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
@@ -42,15 +43,13 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
     const eitherComplex = (a?: IPort, b?: IPort): TDataType | undefined =>
         (a?.dataType === "complex" || b?.dataType === "complex") ? "complex" : undefined;
 
-    switch (blockId) {
+    switch (getBlockContract(blockId)?.inferenceRule) {
         case 'trueDualRAM': {
             const input = get('din_1');
             if (!input) return [];
             const fields = {...legacyPortFieldsFromSignalDescriptor(descriptorForPort(input)), signal:descriptorForPort(input)};
             return [{...fields},{...fields},{widthValue:1,signed:false,dataType:'int',fractionBits:0,parallelization:1}];
         }
-        case "simpleDualRAM":
-        case "dualRAM":
         case "ram": {
             const input = get("din_1");
             return input ? Array.from({length:blockId === 'dualRAM' ? 2 : 1},()=>({...legacyPortFieldsFromSignalDescriptor(descriptorForPort(input)), signal: descriptorForPort(input)})) : [];
@@ -74,23 +73,20 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
             const count = blockId === "complexToRealImag" ? 2 : blockId === "laneUnpack" ? outputCount : 1;
             return Array.from({length: count}, () => ({...fields, signal: signalDescriptorFromLegacyPort(fields)}));
         }
-        case 'adder':
-        case 'subtractor': {
+        case 'binary_add':
+        case 'binary_subtract': {
             const a = get('din_0'), b = get('din_1');
             if (!a || !b) return [];
             return [arithmeticOutput("add", a, b)];
         }
-        case 'multiplier': {
+        case 'binary_multiply': {
             const a = get('din_0'), b = get('din_1');
             if (!a || !b) return [];
             return [arithmeticOutput("multiply", a, b)];
         }
-        case 'gain':
-        case 'delay':
-        case 'bitShiftLeft':
-        case 'bitShiftRight':
-        case 'bitRotate':
-        case 'logicalNot': {
+        case 'integer_gain':
+        case 'preserve':
+        case 'bitwise_unary': {
             const inp = inputs[0];
             if (!inp) return [];
             return [{widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType, fractionBits: inp.fractionBits}];
@@ -100,43 +96,36 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
             if (!inp) return [];
             return [{widthValue: clamp(inp.widthValue + 1), signed: true, dataType: inp.dataType}];
         }
-        case 'abs': {
+        case 'absolute': {
             const inp = inputs[0];
             if (!inp) return [];
             return [{widthValue: inp.widthValue + (inp.dataType === 'complex' && !inp.signed ? 1 : 0),
                 signed: false, dataType: inp.dataType === 'complex' ? (inp.fractionBits ? 'fixed' : 'int') : inp.dataType,
                 fractionBits: inp.fractionBits, parallelization: inp.parallelization}];
         }
-        case 'logicalAnd':
-        case 'logicalOr':
-        case 'logicalXor': {
+        case 'bitwise_binary': {
             const a = get('din_0'), b = get('din_1');
             if (!a || !b) return [];
             return [{widthValue: Math.max(a.widthValue, b.widthValue), signed: a.signed || b.signed,
                 dataType: eitherComplex(a, b)}];
         }
-        case 'compare': {
+        case 'declared_output': {
+            if (blockId !== 'compare') return [];
             if (!get('din_0') || !get('din_1')) return [];
             return [{widthValue: 1, signed: false, dataType: 'int', fractionBits: 0, parallelization: 1}];
         }
-        case 'mux2': {
-            const a = get('din_0');
-            if (!a) return [];
-            return [{widthValue: a.widthValue, signed: a.signed, dataType: a.dataType}];
-        }
-        case 'muxN':
-        case 'multiportSwitch': {
+        case 'mux': {
             const d0 = get('din_0');
             if (!d0) return [];
             return [{widthValue: d0.widthValue, signed: d0.signed, dataType: d0.dataType}];
         }
-        case 'demux2': {
+        case 'demux': {
             const inp = get('din_0');
             if (!inp) return [];
             return [{widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType},
                     {widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType}];
         }
-        case 'bitConcat': {
+        case 'concatenate': {
             // Sum all input widths (all ports are data ports, no sel)
             if (inputs.length === 0) return [];
             const total = inputs.reduce((sum, p) => sum + p.widthValue, 0);

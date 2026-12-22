@@ -8,7 +8,7 @@ from typing import Any
 
 from app.services.type_inference import infer_binary_arithmetic
 from app.services.graph_analysis import combinational_cycles
-from app.services.block_contracts import annotate_and_validate_block_contracts
+from app.services.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
 from app.services.hdl_generator.graph_utils import sanitize_identifier
 
 
@@ -355,12 +355,14 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: 
 
 
 def _validate_arithmetic_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
-    operations = {"adder": "add", "subtractor": "add", "multiplier": "multiply"}
+    operations = {"binary_add": "add", "binary_subtract": "add", "binary_multiply": "multiply"}
+    catalog = get_block_contract_catalog()["blocks"]
     for node in nodes:
         if not isinstance(node, dict) or not isinstance(node.get("data"), dict):
             continue
         data = node["data"]
-        operation = operations.get(data.get("id"))
+        kind = "module" if "graph" in data and isinstance(data["graph"], dict) else data.get("id")
+        operation = operations.get(catalog.get(kind, {}).get("inferenceRule"))
         inputs = data.get("inputPorts", [])
         outputs = data.get("outputPorts", [])
         if operation and len(inputs) >= 2 and outputs:

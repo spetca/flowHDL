@@ -44,6 +44,16 @@ class GraphBuilder:
     def output(self, signal, name, x=0, y=0):
         return self.node(name, 'outPort', [signal], None, x, y)
 
+    def complex_output(self, real, imag, name, *, split, suffix=""):
+        """Keep legacy split pins or group the same components without a register."""
+        if split:
+            self.output(real, name + "_re" + suffix)
+            self.output(imag, name + "_im" + suffix)
+        else:
+            shape = {**real[2], "dataType": "complex"}
+            pair = self.node(name + "_join", "realImagToComplex", [real, imag], shape)
+            self.output(pair, name + suffix)
+
     def delay(self, id, source, count, x=0, y=0, **params):
         if not count:
             return source

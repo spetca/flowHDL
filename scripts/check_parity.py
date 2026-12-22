@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import internal_client
 from app.services.cosim import cosimulate
+from app.services.library_generators import expand_library
 from app.services.experiments import describe_channels
 from app.services.ir_schema import normalize_and_validate_ir
 
@@ -103,10 +104,18 @@ def main():
     cases = {**primitives, **examples}
     if len(cases) != len(primitives) + len(examples):
         raise RuntimeError("Duplicated parity case name")
+    grouped = {
+        "fft_grouped": ("fft", {"points":4}),
+        "fft_grouped_reversed": ("fft", {"points":4, "outputOrder":"bit_reversed"}),
+        "lms_grouped": ("lms", {"complex":True, "taps":2}),
+    }
+    for name, (kind, options) in grouped.items():
+        cases[name] = expand_library({"generatorId":"flow."+kind, "generatorVersion":"1.0.0",
+                                      "parameters":{**options, "splitOutput":False}})["module"]
     failed = 0
     for name, module in cases.items():
         try:
-            data = check(module)
+            data = check(module, count=24 if name in grouped else 8)
             print(name, "PASS", len(data["pre_edge"]), data["signals"], flush=True)
             if len(sys.argv) > 1:
                 directory = Path(sys.argv[1])

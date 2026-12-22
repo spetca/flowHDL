@@ -61,6 +61,9 @@ simulation. Flow asks before running Python tests from a project you opened. Onl
 Give each signal a unique wire name. Branches of the same wire share a name.
 Flow flags names that conflict with generated code before simulation or export.
 
+The FFT and complex LMS generators keep separate real and imaginary outputs by default.
+Turn off `splitOutput` to route each pair as one complex wire.
+
 ## Flow Quick Start
 
 Let’s build a frequency translator block in Flow.

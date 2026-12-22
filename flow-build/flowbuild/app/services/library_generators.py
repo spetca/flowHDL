@@ -365,6 +365,7 @@ GENERATORS[('flow.sqrt','1.0.0')] = GeneratorDefinition(
 GENERATORS[('flow.fft','1.0.0')] = GeneratorDefinition(
     name='Streaming FFT', description='Radix-2 single-path delay-feedback FFT, 4 to 4096 points, one complex sample per clock',
     parameters={
+        'splitOutput':{'type':'boolean','default':True},
         'points':{'type':'integer','minimum':4,'maximum':4096,'default':64},
         'dataBits':{'type':'integer','minimum':4,'maximum':32,'default':16},
         'twiddleBits':{'type':'integer','minimum':4,'maximum':24,'default':18},
@@ -379,6 +380,7 @@ GENERATORS[('flow.fft','1.0.0')] = GeneratorDefinition(
 GENERATORS[('flow.lms','1.0.0')] = GeneratorDefinition(
     name='LMS adaptive filter', description='Transversal LMS filter, real or complex: y = w.x, e = d - y, w += mu e conj(x), mu = 2^-muShift; nlms normalizes by eps + energy',
     parameters={
+        'splitOutput':{'type':'boolean','default':True},
         'taps':{'type':'integer','minimum':2,'maximum':64,'default':8},
         'dataBits':{'type':'integer','minimum':4,'maximum':32,'default':16},
         'dataFraction':{'type':'integer','minimum':-1,'maximum':31,'default':-1},
@@ -484,6 +486,9 @@ def expand_library(request):
     definition.validate(parameters)
     candidate, diagnostics = normalize_and_validate_ir(definition.build(parameters))
     provenance = {"id": id, "version": version, "parameters": parameters}
+    if id in {"flow.fft", "flow.lms"} and parameters["splitOutput"]:
+        # The default interface predates this option. Keep its pinned revision.
+        provenance["parameters"] = {k:v for k,v in parameters.items() if k != "splitOutput"}
     content = json.dumps({"generator": provenance, "graph": candidate["graph"]}, sort_keys=True,
                          separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode()
     candidate["libraryLink"] = {"formatVersion": 1, "libraryId": id, "state": "linked",

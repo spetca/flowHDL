@@ -33,6 +33,55 @@ class SessionBoundary(unittest.TestCase):
 
 
 
+class Contracts(unittest.TestCase):
+    def test_lowerings(self):
+        from app.services.block_contracts import get_block_contract_catalog
+        from app.services.hdl_generator.amaranth_generator import resolve_lowering, COMPONENTS, WHOLE_BLOCKS
+        used = set()
+        for kind, contract in get_block_contract_catalog()['blocks'].items():
+            if contract['status'] in ('boundary','hierarchy','experimental'):
+                continue
+            lower, _ = resolve_lowering(kind)
+            self.assertTrue(callable(lower), kind)
+            used.add(contract['implementation']['lowering'])
+        self.assertEqual(used, set(COMPONENTS) | set(WHOLE_BLOCKS))
+
+    def test_complex_interfaces(self):
+        from app.services.library_generators import expand_library
+        client = internal_client()
+        for name, params, inputs, outputs in [
+            ('fft', {'points':4}, ['x_re','x_im','sync'], ['y']),
+            ('fft', {'points':4,'outputOrder':'bit_reversed'}, ['x_re','x_im','sync'], ['y']),
+            ('lms', {'complex':True,'taps':2}, ['x_re','x_im','d_re','d_im'], ['y','e','w0_out','w1_out'])
+        ]:
+            samples = {pin:[(i+1)*n if pin != 'sync' else 0 for n in range(20)] for i,pin in enumerate(inputs)}
+            samples['enable'] = [1]*20
+            def run(options):
+                module = expand_library({'generatorId':'flow.'+name,'generatorVersion':'1.0.0',
+                                         'parameters':{**params,**options}})['module']
+                response = client.post('/api/simulate/batch', json=dict(module=module, inputs=samples))
+                self.assertEqual(response.status_code, 200, response.json.get('error'))
+                return response.json['signals']
+            split, grouped = run({}), run({'splitOutput':False})
+            for pin in outputs:
+                for part in ['_re','_im']:
+                    key = pin.replace('_out',part+'_out') if pin.endswith('_out') else pin+part
+                    self.assertEqual(split[key], grouped[pin+part])
+
+    def test_editor_parity(self):
+        import subprocess
+        from app.services.ir_schema import _canonical_from_legacy
+        from app.services.type_inference import infer_binary_arithmetic
+        from app.services.hdl_generator.graph_utils import sanitize_identifier
+        fixtures = json.loads(subprocess.check_output(['node', str(ROOT/'scripts/primitive_cases.mjs'), '--contracts']))
+        for name, expected in fixtures['names']:
+            self.assertEqual(sanitize_identifier(name), expected)
+        for fixture in fixtures['arithmetic']:
+            op = 'multiply' if fixture['id'] == 'multiplier' else 'add'
+            expected = infer_binary_arithmetic(op, *map(_canonical_from_legacy,fixture['inputs']))
+            self.assertEqual(expected, fixture['output'], fixture['id'])
+
+
 class VectorTiming(unittest.TestCase):
     def setUp(self):
         self.client = internal_client()

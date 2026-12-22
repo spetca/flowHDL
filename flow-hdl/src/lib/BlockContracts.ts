@@ -1,4 +1,4 @@
-import rawCatalog from "../../../schemas/block-contracts.v1.json";
+import rawCatalog from "../../../schemas/block-contracts.v1.json" with {type:"json"};
 import type {TParam} from "../types/TBlockProps.ts";
 
 export type BlockStatus = "verified" | "implemented" | "boundary" | "hierarchy" | "external" | "experimental";

@@ -262,10 +262,10 @@ def build_complex_lms_graph(p):
             step = saturate_to(d.shift_right(delta, shift, rounding), wb)
             d.reg(name, saturate_to(d.add(weight, step, wb + 1), wb), adapt, init=initial[k][0 if name.endswith('re') else 1])
 
-    for name, sig in (('y_re', y_re), ('y_im', y_im), ('e_re', e_re), ('e_im', e_im)):
-        g.output(sig, name)
+    split = p.get('splitOutput', True)
+    g.complex_output(y_re, y_im, 'y', split=split)
+    g.complex_output(e_re, e_im, 'e', split=split)
     if p['exposeWeights']:
         for k in range(taps):
-            g.output(w_re[k], f'w{k}_re_out')
-            g.output(w_im[k], f'w{k}_im_out')
+            g.complex_output(w_re[k], w_im[k], f'w{k}', split=split, suffix='_out')
     return g.module()

@@ -192,7 +192,7 @@ def build_fft_graph(p):
 
     if order == 'bit_reversed':
         valid_raw = dc.eq_const(age_now, limit)
-        g.output(y_re, 'y_re'); g.output(y_im, 'y_im')
+        g.complex_output(y_re, y_im, 'y', split=p.get('splitOutput', True))
         g.output(valid_raw, 'valid')
         g.output(dc.bits(c_out, count - 1, 0, False), 'index')
         return g.module()
@@ -212,8 +212,12 @@ def build_fft_graph(p):
     g.node('reorder_ram', 'simpleDualRAM', [write_addr, data, read_addr, wr_enable], ram_shape, params={
         'depth': 2 * n, 'words': '0', 'mode': 'read_first'}, input_names=['din_0', 'din_1', 'din_2', 'we'])
     ram = ('reorder_ram', 'dout_0', ram_shape)
-    g.output(dd.bits(ram, word - 1, out_w), 'y_re')
-    g.output(dd.bits(ram, out_w - 1, 0), 'y_im')
+    # Keep the split graph's original node order for existing linked projects.
+    if p.get('splitOutput', True):
+        g.output(dd.bits(ram, word - 1, out_w), 'y_re')
+        g.output(dd.bits(ram, out_w - 1, 0), 'y_im')
+    else:
+        g.complex_output(dd.bits(ram, word - 1, out_w), dd.bits(ram, out_w - 1, 0), 'y', split=False)
     g.output(dc.eq_const(age_now, limit), 'valid')
     g.output(dc.bits(c_out, count - 1, 0, False), 'index')
     return g.module()

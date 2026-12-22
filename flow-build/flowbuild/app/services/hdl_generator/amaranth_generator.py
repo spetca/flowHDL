@@ -8,6 +8,7 @@ The generated file:
 """
 
 import json
+from app.services.block_contracts import get_block_contract_catalog
 
 from .graph_utils import (
     natural_port_key,
@@ -1000,54 +1001,154 @@ def gen_submodule(node, signal_map, edges, simulation_mode: bool = False):
     return lines, []
 
 
-GENERATORS = {
-    "rom": lambda n, sm, es: ([], []),  # Dedicated memory lowering, before component expansion.
-    "ram": lambda n, sm, es: ([], []),
-    "simpleDualRAM": lambda n, sm, es: ([], []),
-    "dualRAM": lambda n, sm, es: ([], []),
-    "trueDualRAM": lambda n, sm, es: ([], []),
-    **{kind: None for kind in ROUTING_KINDS},  # Dedicated logical wiring path below.
-    # Arithmetic
-    "adder": lambda n, sm, es: (gen_adder(n, sm, es), []),
-    "subtractor": lambda n, sm, es: (gen_subtractor(n, sm, es), []),
-    "multiplier": lambda n, sm, es: (gen_multiplier(n, sm, es), []),
-    "gain": lambda n, sm, es: (gen_gain(n, sm, es), []),
-    "negate": lambda n, sm, es: (gen_negate(n, sm, es), []),
-    "abs": lambda n, sm, es: (gen_abs(n, sm, es), []),
-    "quantize": lambda n, sm, es: (gen_quantize(n, sm, es), []),
-    # Bit operations
-    "bitShiftLeft": lambda n, sm, es: (gen_bit_shift_left(n, sm, es), []),
-    "bitShiftRight": lambda n, sm, es: (gen_bit_shift_right(n, sm, es), []),
-    "bitConcat": lambda n, sm, es: (gen_bit_concat(n, sm, es), []),
-    "bitSlice": lambda n, sm, es: (gen_bit_slice(n, sm, es), []),
-    "bitRotate": lambda n, sm, es: (gen_bit_rotate(n, sm, es), []),
-    # Logic
-    "logicalAnd": lambda n, sm, es: (gen_logical_and(n, sm, es), []),
-    "logicalOr": lambda n, sm, es: (gen_logical_or(n, sm, es), []),
-    "logicalXor": lambda n, sm, es: (gen_logical_xor(n, sm, es), []),
-    "compare": lambda n, sm, es: (gen_compare(n, sm, es), []),
-    "logicalNot": lambda n, sm, es: (gen_logical_not(n, sm, es), []),
-    # Sources / Sinks
-    "constant": lambda n, sm, es: (gen_constant(n, sm, es), []),
-    "ground": lambda n, sm, es: (gen_ground(n, sm, es), []),
-    "terminate": lambda n, sm, es: ([], []),  # sink — absorbs signal, no HDL output
-    # Routing
-    "mux2": lambda n, sm, es: (gen_mux2(n, sm, es), []),
-    "muxN": lambda n, sm, es: (gen_mux_n(n, sm, es), []),
-    "demux2": lambda n, sm, es: (gen_demux2(n, sm, es), []),
-    "multiportSwitch": lambda n, sm, es: (gen_multiport_switch(n, sm, es), []),
-    # Sequential
-    "delay": lambda n, sm, es: (gen_delay(n, sm, es), []),  # simulation_mode injected below
-    "accumulator": lambda n, sm, es: (gen_accumulator(n, sm, es), []),
-    "fir": lambda n, sm, es: (gen_fir(n, sm, es), []),
-    # DSP
-    "fft": lambda n, sm, es: (gen_fft(n, sm, es), []),
-    "cordic": lambda n, sm, es: (gen_cordic(n, sm, es), []),
-    "nco": lambda n, sm, es: (gen_nco(n, sm, es), []),
-    # Custom
-    "blackbox": gen_blackbox,
-    "module": gen_submodule,  # legacy ID kept for backward-compat
+def _memory_lines(node, signal_map, edges, simulation_mode):
+    """Lower a complete memory once, including its physical ports and simulation state."""
+    L = []
+    block_id = node["data"]["id"]
+    if block_id == "trueDualRAM":
+        instance = "_trueDualRAM_" + sanitize_identifier(node["id"])
+        port = node["data"]["outputPorts"][0]
+        storage_width, storage_signed = ram_storage_format(port)
+        words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0")).split(",")]
+        words = resolve_ram_image(words, get_param_value(node, "depth", 0))
+        L.extend([
+            f"        {instance} = _FlowTrueDualRAMKernel(width={storage_width}, words={words!r}, signed_data={storage_signed!r}, mode_a={get_param_value(node, 'modeA', 'read_first')!r}, mode_b={get_param_value(node, 'modeB', 'read_first')!r})",
+            f"        m.submodules.{instance} = {instance}",
+            f"        m.d.comb += [{instance}.enable.eq(1), {instance}.reset.eq(self.rst)]",
+        ])
+        for index, field in enumerate(("addr_a", "write_data_a", "addr_b", "write_data_b", "we_a", "we_b")):
+            L.append(f"        m.d.comb += {instance}.{field}.eq({_memory_input(node, index, signal_map)})")
+        for index, field in enumerate(("data_a", "data_b", "collision")):
+            L.extend('        ' + line for line in _memory_output(node, index, f'{instance}.{field}', edges))
+        if simulation_mode:
+            L.append(f"        self._memories[{instance!r}] = {instance}.memory.data")
+            L.append(f"        self._fault_sigs[{node['id']!r}] = ({instance}.collision, {node['data'].get('name', node['id'])!r})")
+            registers = [(f"read_{i}", f"{instance}.reads[{i}].data") for i in range(2)]
+            registers += [(f"valid_{i}", f"{instance}.valids[{i}]") for i in range(2)]
+            registers += [("collision", f"{instance}.collision")]
+            for suffix, signal in registers:
+                key = instance + "_" + suffix
+                L.extend([f"        self._sigs[{key!r}] = {signal}", f"        self._state_sigs[{key!r}] = {signal}"])
+        return L
+
+    if block_id in {"rom", "ram", "simpleDualRAM", "dualRAM"}:
+        writable = block_id != "rom"
+        output = _out(node["id"], _op(node, 0), edges)
+        address = _in(node["id"], _ip(node, 0), signal_map)
+        port = node["data"]["outputPorts"][0]
+        storage_width, storage_signed = ram_storage_format(port)
+        words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0" if writable else "0,1,2,3")).split(",")]
+        if writable:
+            words = resolve_ram_image(words, get_param_value(node, "depth", 0))
+        instance = "_" + block_id + "_" + sanitize_identifier(node["id"])
+        # A ROM read can be held by a clock enable (like a vendor block RAM's CE pin).
+        enable_port = next((p for p in node["data"].get("inputPorts", []) if p.get("id") == "enable"), None)
+        use_enable = block_id == "rom" and bool(get_param_value(node, "useClockEnable", False)) and enable_port is not None
+        enable_expression = _in(node["id"], "enable", signal_map) if use_enable else "1"
+        kernel = {"ram":"_FlowRAMKernel", "rom":"_FlowROMKernel", "simpleDualRAM":"_FlowSimpleDualRAMKernel", "dualRAM":"_FlowDualRAMKernel"}[block_id]
+        options = f", mode={get_param_value(node, 'mode', 'read_first')!r}" if writable else ""
+        if block_id == "dualRAM":
+            options += f", writer_mode={get_param_value(node, 'writerMode', 'read_first')!r}"
+        L.extend([
+            f"        {instance} = {kernel}(width={storage_width}, words={words!r}, signed_data={storage_signed!r}{options})",
+            f"        m.submodules.{instance} = {instance}",
+            f"        m.d.comb += [{instance}.addr.eq({address}), {instance}.enable.eq({enable_expression}), {instance}.reset.eq(self.rst)]",
+        ])
+        L.extend('        ' + line for line in _memory_output(node, 0, f'{instance}.data', edges))
+        if block_id in {"simpleDualRAM", "dualRAM"}:
+            L.append(f"        m.d.comb += {instance}.read_addr.eq({_in(node['id'], _ip(node, 2), signal_map)})")
+        if block_id == "dualRAM":
+            L.extend('        ' + line for line in _memory_output(node, 1, f'{instance}.writer_data', edges))
+        if writable:
+            L.append(f"        m.d.comb += [{instance}.write_data.eq({_memory_input(node, 1, signal_map)}), {instance}.write_enable.eq({_in(node['id'], 'we', signal_map)})]")
+            if simulation_mode:
+                L.append(f"        self._memories[{instance!r}] = {instance}.memory.data")
+        if simulation_mode:
+            registers = [("read", f"{instance}.read.data"), ("valid", f"{instance}.valid")]
+            if block_id == "dualRAM":
+                registers += [("writer_read", f"{instance}.writer_read.data"), ("writer_valid", f"{instance}.writer_valid")]
+            for suffix, signal in registers:
+                key = instance + "_" + suffix
+                L.extend([f"        self._sigs[{key!r}] = {signal}", f"        self._state_sigs[{key!r}] = {signal}"])
+        return L
+
+    raise ValueError(f"Unsupported memory {block_id!r}")
+
+
+def _routing_lines(node, signal_map, edges, simulation_mode):
+    lines = []
+    for output, source in routing_assignments(node):
+        lines.append(f"        m.d.comb += {_out(node['id'], output, edges)}.eq({_in(node['id'], source, signal_map)})")
+    return lines
+
+
+def _quantize_lines(node, signal_map, edges, simulation_mode):
+    return ["        " + line for line in gen_quantize(node, signal_map, edges)]
+
+
+def _scalar(generate):
+    def lower(node, signal_map, edges, simulation_mode):
+        return generate(node, signal_map, edges), []
+    return lower
+
+
+def _stateful(generate):
+    def lower(node, signal_map, edges, simulation_mode):
+        return generate(node, signal_map, edges, simulation_mode), []
+    return lower
+
+
+# Keys are implementation.lowering from the shared catalog. Whole-block
+# implementations own lane expansion. Component implementations share it.
+WHOLE_BLOCKS = {
+    **{kind: _memory_lines for kind in ("rom", "ram", "simpleDualRAM", "dualRAM", "trueDualRAM")},
+    **{kind: _routing_lines for kind in ROUTING_KINDS},
+    "quantize": _quantize_lines,
 }
+
+COMPONENTS = {
+    "adder": _scalar(gen_adder),
+    "subtractor": _scalar(gen_subtractor),
+    "multiplier": _scalar(gen_multiplier),
+    "gain": _scalar(gen_gain),
+    "negate": _scalar(gen_negate),
+    "abs": _scalar(gen_abs),
+    "bit_shift_left": _scalar(gen_bit_shift_left),
+    "bit_shift_right": _scalar(gen_bit_shift_right),
+    "bit_concat": _scalar(gen_bit_concat),
+    "bit_slice": _scalar(gen_bit_slice),
+    "bit_rotate": _scalar(gen_bit_rotate),
+    "logical_and": _scalar(gen_logical_and),
+    "logical_or": _scalar(gen_logical_or),
+    "logical_xor": _scalar(gen_logical_xor),
+    "compare": _scalar(gen_compare),
+    "logical_not": _scalar(gen_logical_not),
+    "constant": _scalar(gen_constant),
+    "ground": _scalar(gen_ground),
+    "mux2": _scalar(gen_mux2),
+    "mux_n": _scalar(gen_mux_n),
+    "demux2": _scalar(gen_demux2),
+    "multiport_switch": _scalar(gen_multiport_switch),
+    "delay": _stateful(gen_delay),
+    "accumulator": _stateful(gen_accumulator),
+    "fir": _stateful(gen_fir),
+    "nco": _stateful(gen_nco),
+    "terminate": lambda node, signals, edges, simulation: ([], []),
+    "blackbox_instance": lambda node, signals, edges, simulation: gen_blackbox(node, signals, edges),
+}
+
+
+def resolve_lowering(kind):
+    contract = get_block_contract_catalog()["blocks"].get(kind)
+    if not contract:
+        raise ValueError(f"Missing block contract for {kind!r}")
+    key = contract["implementation"]["lowering"]
+    if key in WHOLE_BLOCKS:
+        return WHOLE_BLOCKS[key], True
+    if key in COMPONENTS:
+        return COMPONENTS[key], False
+    raise ValueError(f"No HDL lowering {key!r} for {kind!r}")
+
 
 
 # ---------------------------------------------------------------------------
@@ -1283,89 +1384,10 @@ def _generate_single_class(
             L.append("")
             continue
 
-        gen = GENERATORS.get(block_id)
-
-        if block_id == "trueDualRAM":
-            instance = "_trueDualRAM_" + sanitize_identifier(node["id"])
-            port = node["data"]["outputPorts"][0]
-            storage_width, storage_signed = ram_storage_format(port)
-            words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0")).split(",")]
-            words = resolve_ram_image(words, get_param_value(node, "depth", 0))
-            L.extend([
-                f"        {instance} = _FlowTrueDualRAMKernel(width={storage_width}, words={words!r}, signed_data={storage_signed!r}, mode_a={get_param_value(node, 'modeA', 'read_first')!r}, mode_b={get_param_value(node, 'modeB', 'read_first')!r})",
-                f"        m.submodules.{instance} = {instance}",
-                f"        m.d.comb += [{instance}.enable.eq(1), {instance}.reset.eq(self.rst)]",
-            ])
-            for index, field in enumerate(("addr_a", "write_data_a", "addr_b", "write_data_b", "we_a", "we_b")):
-                L.append(f"        m.d.comb += {instance}.{field}.eq({_memory_input(node, index, signal_map)})")
-            for index, field in enumerate(("data_a", "data_b", "collision")):
-                L.extend('        ' + line for line in _memory_output(node, index, f'{instance}.{field}', edges))
-            if simulation_mode:
-                L.append(f"        self._memories[{instance!r}] = {instance}.memory.data")
-                L.append(f"        self._fault_sigs[{node['id']!r}] = ({instance}.collision, {node['data'].get('name', node['id'])!r})")
-                registers = [(f"read_{i}", f"{instance}.reads[{i}].data") for i in range(2)]
-                registers += [(f"valid_{i}", f"{instance}.valids[{i}]") for i in range(2)]
-                registers += [("collision", f"{instance}.collision")]
-                for suffix, signal in registers:
-                    key = instance + "_" + suffix
-                    L.extend([f"        self._sigs[{key!r}] = {signal}", f"        self._state_sigs[{key!r}] = {signal}"])
-            continue
-
-        if block_id in {"rom", "ram", "simpleDualRAM", "dualRAM"}:
-            writable = block_id != "rom"
-            output = _out(node["id"], _op(node, 0), edges)
-            address = _in(node["id"], _ip(node, 0), signal_map)
-            port = node["data"]["outputPorts"][0]
-            storage_width, storage_signed = ram_storage_format(port)
-            words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0" if writable else "0,1,2,3")).split(",")]
-            if writable:
-                words = resolve_ram_image(words, get_param_value(node, "depth", 0))
-            instance = "_" + block_id + "_" + sanitize_identifier(node["id"])
-            # A ROM read can be held by a clock enable (like a vendor block RAM's CE pin).
-            enable_port = next((p for p in node["data"].get("inputPorts", []) if p.get("id") == "enable"), None)
-            use_enable = block_id == "rom" and bool(get_param_value(node, "useClockEnable", False)) and enable_port is not None
-            enable_expression = _in(node["id"], "enable", signal_map) if use_enable else "1"
-            kernel = {"ram":"_FlowRAMKernel", "rom":"_FlowROMKernel", "simpleDualRAM":"_FlowSimpleDualRAMKernel", "dualRAM":"_FlowDualRAMKernel"}[block_id]
-            options = f", mode={get_param_value(node, 'mode', 'read_first')!r}" if writable else ""
-            if block_id == "dualRAM":
-                options += f", writer_mode={get_param_value(node, 'writerMode', 'read_first')!r}"
-            L.extend([
-                f"        {instance} = {kernel}(width={storage_width}, words={words!r}, signed_data={storage_signed!r}{options})",
-                f"        m.submodules.{instance} = {instance}",
-                f"        m.d.comb += [{instance}.addr.eq({address}), {instance}.enable.eq({enable_expression}), {instance}.reset.eq(self.rst)]",
-            ])
-            L.extend('        ' + line for line in _memory_output(node, 0, f'{instance}.data', edges))
-            if block_id in {"simpleDualRAM", "dualRAM"}:
-                L.append(f"        m.d.comb += {instance}.read_addr.eq({_in(node['id'], _ip(node, 2), signal_map)})")
-            if block_id == "dualRAM":
-                L.extend('        ' + line for line in _memory_output(node, 1, f'{instance}.writer_data', edges))
-            if writable:
-                L.append(f"        m.d.comb += [{instance}.write_data.eq({_memory_input(node, 1, signal_map)}), {instance}.write_enable.eq({_in(node['id'], 'we', signal_map)})]")
-                if simulation_mode:
-                    L.append(f"        self._memories[{instance!r}] = {instance}.memory.data")
-            if simulation_mode:
-                registers = [("read", f"{instance}.read.data"), ("valid", f"{instance}.valid")]
-                if block_id == "dualRAM":
-                    registers += [("writer_read", f"{instance}.writer_read.data"), ("writer_valid", f"{instance}.writer_valid")]
-                for suffix, signal in registers:
-                    key = instance + "_" + suffix
-                    L.extend([f"        self._sigs[{key!r}] = {signal}", f"        self._state_sigs[{key!r}] = {signal}"])
-            continue
-
-        if block_id in ROUTING_KINDS:
-            L.append(f"        # {block_name} ({block_id}) — lossless signal wiring")
-            for output_handle, input_handle in routing_assignments(node):
-                L.append(f"        m.d.comb += {_out(node['id'], output_handle, edges)}.eq({_in(node['id'], input_handle, signal_map)})")
-            continue
-
-        if gen is None:
-            raise ValueError(f"No HDL lowering for {block_id!r} on {node['id']}")
-
-        if block_id == "quantize":
-            L.append(f"        # {block_name} ({block_id}) — explicit fixed-point cast")
-            code_lines = gen_quantize(node, signal_map, edges)
-            for line in code_lines:
-                L.append(f"        {line}")
+        gen, whole = resolve_lowering(block_id)
+        if whole:
+            L.append(f"        # {block_name} ({block_id})")
+            L.extend(gen(node, signal_map, edges, simulation_mode))
             L.append("")
             continue
 
@@ -1407,16 +1429,7 @@ def _generate_single_class(
 
         if not has_complex and rep_port is None:
             # Scalar path — call generator once, unchanged
-            if block_id == "delay":
-                code_lines, node_files = gen_delay(node, signal_map, edges, simulation_mode), []
-            elif block_id == "accumulator":
-                code_lines, node_files = gen_accumulator(node, signal_map, edges, simulation_mode), []
-            elif block_id == "fir":
-                code_lines, node_files = gen_fir(node, signal_map, edges, simulation_mode), []
-            elif block_id == "nco":
-                code_lines, node_files = gen_nco(node, signal_map, edges, simulation_mode), []
-            else:
-                code_lines, node_files = gen(node, signal_map, edges)
+            code_lines, node_files = gen(node, signal_map, edges, simulation_mode)
             extra_files.extend(node_files)
             L.append(f"        # {block_name} ({block_id})")
             for line in code_lines:
@@ -1452,14 +1465,7 @@ def _generate_single_class(
                     "data": {**node["data"], "inputPorts": virtual_in, "outputPorts": virtual_out},
                 }
 
-                if block_id == "delay":
-                    code_lines, node_files = gen_delay(virtual_node, signal_map, edges, simulation_mode), []
-                elif block_id == "accumulator":
-                    code_lines, node_files = gen_accumulator(virtual_node, signal_map, edges, simulation_mode), []
-                elif block_id == "fir":
-                    code_lines, node_files = gen_fir(virtual_node, signal_map, edges, simulation_mode), []
-                else:
-                    code_lines, node_files = gen(virtual_node, signal_map, edges)
+                code_lines, node_files = gen(virtual_node, signal_map, edges, simulation_mode)
                 extra_files.extend(node_files)
                 for line in code_lines:
                     L.append(f"        {line}")
