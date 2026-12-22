@@ -117,7 +117,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
 // Equations describe the operation. Examples state when a result is ideal or scaled.
 const algorithms = {
     multiplier: [
-        String.raw`(a+jb)(c+jd)=(ac-bd)+j(ad+bc)`,
+        String.raw`(a+jb)(c+jd);{}=(ac-bd)+j(ad+bc)`,
         'Multiplication by j rotates a complex signal through 90°. The original imaginary component becomes the negative real component.',
         'Multiplying 0.25 + 0.5j by j rotates it a quarter turn to −0.5 + 0.25j. The input format must be able to represent +1.'
     ],
