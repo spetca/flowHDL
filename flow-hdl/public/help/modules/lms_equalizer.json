@@ -1,0 +1,33 @@
+{
+  "id": "lms_equalizer",
+  "title": "Five-tap LMS equalizer",
+  "summary": "Adapts a five-tap filter to a training signal.",
+  "timing": "The shortest input path takes 10 clocks. Each successive tap adds two clocks, and the target path takes 20 clocks.",
+  "ports": [
+    {
+      "name": "xin",
+      "direction": "input",
+      "description": "Signed received sample."
+    },
+    {
+      "name": "dxin",
+      "direction": "input",
+      "description": "Signed training target."
+    },
+    {
+      "name": "adapt_en",
+      "direction": "input",
+      "description": "Enables the error feedback path."
+    },
+    {
+      "name": "yout",
+      "direction": "output",
+      "description": "Equalized sample."
+    },
+    {
+      "name": "err",
+      "direction": "output",
+      "description": "Signed error. Zero when adaptation is off."
+    }
+  ]
+}

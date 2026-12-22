@@ -373,6 +373,38 @@
 <dl><dt>Inputs</dt><dd>x, y, z</dd><dt>Outputs</dt><dd>x_out, y_out, z_out</dd></dl>
 <a href="reference.html#cordic_sincos" aria-label="Open docs for CORDIC sincos">Open docs →</a></div></details>
 </section>
+<section data-kind="Modules"><h3>Modules / Fixed streaming modules</h3>
+<details id="cic_decimate4">
+<summary><strong>CIC decimator ×4</strong><span>Reduces the sample rate by a factor of four.</span></summary>
+<div class="usage"><p>Supply a signed byte on data_in every clock. The comb output changes one clock after out_dv, so delay the strobe by one clock before using it as an output enable.</p>
+<dl><dt>Inputs</dt><dd>data_in</dd><dt>Outputs</dt><dd>out_dv, data_out</dd></dl>
+<a href="reference.html#cic_decimate4" aria-label="Open docs for CIC decimator ×4">Open docs →</a></div></details>
+<details id="cic_interpolate4">
+<summary><strong>CIC interpolator ×4</strong><span>Produces four output samples for each input sample.</span></summary>
+<div class="usage"><p>Raise in_dv once every four clocks with the new sample on data_in. The output runs at the full clock rate.</p>
+<dl><dt>Inputs</dt><dd>data_in, in_dv</dd><dt>Outputs</dt><dd>data_out</dd></dl>
+<a href="reference.html#cic_interpolate4" aria-label="Open docs for CIC interpolator ×4">Open docs →</a></div></details>
+<details id="hilbert_11">
+<summary><strong>11-tap Hilbert transformer</strong><span>Computes the quadrature component of a real signal.</span></summary>
+<div class="usage"><p>The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response.</p>
+<dl><dt>Inputs</dt><dd>filter_in, clk_enable</dd><dt>Outputs</dt><dd>filter_out</dd></dl>
+<a href="reference.html#hilbert_11" aria-label="Open docs for 11-tap Hilbert transformer">Open docs →</a></div></details>
+<details id="lms_equalizer">
+<summary><strong>Five-tap LMS equalizer</strong><span>Adapts a five-tap filter to a training signal.</span></summary>
+<div class="usage"><p>Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps.</p>
+<dl><dt>Inputs</dt><dd>xin, dxin, adapt_en</dd><dt>Outputs</dt><dd>yout, err</dd></dl>
+<a href="reference.html#lms_equalizer" aria-label="Open docs for Five-tap LMS equalizer">Open docs →</a></div></details>
+<details id="fft64_stream">
+<summary><strong>Streaming FFT-64</strong><span>Computes a forward 64-point transform of signed complex samples.</span></summary>
+<div class="usage"><p>Pulse start one enabled clock before the first pair on dr and di. With ed high, supply 64 consecutive pairs. Bin zero follows rdy by one enabled clock.</p>
+<dl><dt>Inputs</dt><dd>dr, di, ed, start, reset_in, shift</dd><dt>Outputs</dt><dd>ovf1, ovf2, addr, dor, doi, rdy</dd></dl>
+<a href="reference.html#fft64_stream" aria-label="Open docs for Streaming FFT-64">Open docs →</a></div></details>
+<details id="pid_wishbone">
+<summary><strong>Wishbone PID controller</strong><span>Calculates a control value on each measurement write.</span></summary>
+<div class="usage"><p>The gains occupy byte offsets 0 through 8 in steps of four. Write the setpoint at offset 12. A write to offset 16 supplies the measurement and starts the update.</p>
+<dl><dt>Inputs</dt><dd>i_wb_cyc, i_wb_stb, i_wb_we, i_wb_adr, i_wb_data</dd><dt>Outputs</dt><dd>o_wb_ack, o_wb_data, o_un, o_valid</dd></dl>
+<a href="reference.html#pid_wishbone" aria-label="Open docs for Wishbone PID controller">Open docs →</a></div></details>
+</section>
 <section data-kind="Modules"><h3>Modules / Integer and fixed-point math</h3>
 <details id="bcd_converter">
 <summary><strong>BCD converter</strong><span>Converts an unsigned byte to three binary-coded decimal digits.</span></summary>

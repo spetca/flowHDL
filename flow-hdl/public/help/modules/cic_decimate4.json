@@ -1,0 +1,23 @@
+{
+  "id": "cic_decimate4",
+  "title": "CIC decimator ×4",
+  "summary": "Reduces the sample rate by a factor of four.",
+  "timing": "The first strobe occurs at clock 4 when counting from zero. Each subsequent strobe is four clocks later.",
+  "ports": [
+    {
+      "name": "data_in",
+      "direction": "input",
+      "description": "Signed input sample."
+    },
+    {
+      "name": "out_dv",
+      "direction": "output",
+      "description": "Downsampling strobe, one clock ahead of the comb result."
+    },
+    {
+      "name": "data_out",
+      "direction": "output",
+      "description": "Signed result after bit selection."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "hilbert_11",
+  "title": "11-tap Hilbert transformer",
+  "summary": "Computes the quadrature component of a real signal.",
+  "timing": "With clk_enable high, the response starts at clock 2 and is centered on clock 7. A low enable pauses the delay line.",
+  "ports": [
+    {
+      "name": "filter_in",
+      "direction": "input",
+      "description": "Signed 16-bit input. Bits 15 through 8 form the sample."
+    },
+    {
+      "name": "clk_enable",
+      "direction": "input",
+      "description": "Advances the filter when high."
+    },
+    {
+      "name": "filter_out",
+      "direction": "output",
+      "description": "Signed quadrature sample."
+    }
+  ]
+}

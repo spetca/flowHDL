@@ -1,0 +1,53 @@
+{
+  "id": "pid_wishbone",
+  "title": "Wishbone PID controller",
+  "summary": "Calculates a control value on each measurement write.",
+  "timing": "Hold the bus request through acknowledgement. The controller raises o_valid seven clocks after the calculation starts.",
+  "ports": [
+    {
+      "name": "i_wb_cyc",
+      "direction": "input",
+      "description": "Wishbone cycle."
+    },
+    {
+      "name": "i_wb_stb",
+      "direction": "input",
+      "description": "Transfer strobe."
+    },
+    {
+      "name": "i_wb_we",
+      "direction": "input",
+      "description": "High for a write."
+    },
+    {
+      "name": "i_wb_adr",
+      "direction": "input",
+      "description": "Byte address."
+    },
+    {
+      "name": "i_wb_data",
+      "direction": "input",
+      "description": "Write data."
+    },
+    {
+      "name": "o_wb_ack",
+      "direction": "output",
+      "description": "Transfer acknowledgement."
+    },
+    {
+      "name": "o_wb_data",
+      "direction": "output",
+      "description": "Read data."
+    },
+    {
+      "name": "o_un",
+      "direction": "output",
+      "description": "Control word."
+    },
+    {
+      "name": "o_valid",
+      "direction": "output",
+      "description": "High when the result is available."
+    }
+  ]
+}

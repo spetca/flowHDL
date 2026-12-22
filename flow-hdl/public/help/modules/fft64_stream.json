@@ -1,0 +1,68 @@
+{
+  "id": "fft64_stream",
+  "title": "Streaming FFT-64",
+  "summary": "Computes a forward 64-point transform of signed complex samples.",
+  "timing": "The first input reaches the first output after 231 enabled clocks. This fixed interface uses start ahead of the input. The configurable FFT uses sync with its first sample.",
+  "ports": [
+    {
+      "name": "dr",
+      "direction": "input",
+      "description": "Real input."
+    },
+    {
+      "name": "di",
+      "direction": "input",
+      "description": "Imaginary input."
+    },
+    {
+      "name": "ed",
+      "direction": "input",
+      "description": "Clock enable."
+    },
+    {
+      "name": "start",
+      "direction": "input",
+      "description": "Frame start one enabled clock before sample zero."
+    },
+    {
+      "name": "reset_in",
+      "direction": "input",
+      "description": "Resets the frame control."
+    },
+    {
+      "name": "shift",
+      "direction": "input",
+      "description": "Scaling fields for the two passes."
+    },
+    {
+      "name": "ovf1",
+      "direction": "output",
+      "description": "First pass overflow."
+    },
+    {
+      "name": "ovf2",
+      "direction": "output",
+      "description": "Second pass overflow."
+    },
+    {
+      "name": "addr",
+      "direction": "output",
+      "description": "Output address."
+    },
+    {
+      "name": "dor",
+      "direction": "output",
+      "description": "Real output."
+    },
+    {
+      "name": "doi",
+      "direction": "output",
+      "description": "Imaginary output."
+    },
+    {
+      "name": "rdy",
+      "direction": "output",
+      "description": "High one enabled clock before bin zero."
+    }
+  ]
+}

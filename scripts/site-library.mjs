@@ -18,7 +18,7 @@ for(const [,name] of source.matchAll(/addBlock\((\w+), true\)/g)){
     if(isDiscoverableBlock(block.id)) catalog.set(block.id,block);
 }
 
-const aliases={difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'};
+const aliases={cic_decimate4:"CIC decimator ×4",cic_interpolate4:"CIC interpolator ×4",hilbert_11:"11-tap Hilbert transformer",lms_equalizer:"Five-tap LMS equalizer",fft64_stream:"Streaming FFT-64",pid_wishbone:"Wishbone PID controller",difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'};
 for(const directory of moduleFolders){
     const folder='flow-hdl/public/'+directory+'/';
     for(const file of readdirSync(new URL(folder,root)).filter(f=>f.endsWith('.json'))){
@@ -104,6 +104,14 @@ complex_lms:['Learns a complex response from paired I and Q samples.','On each e
 fft_64:['Computes a 64-point fast Fourier transform.','On the first clock with `enable` high, present the first sample on x_re and x_im and pulse `sync`. While `valid` is high, `index` gives the position of the sample on y_re and y_im in the output frame.'],
 cordic_rotator:['Rotates a two-dimensional vector with shift-and-add stages.','The angle input uses 2²³ counts per π radians. The rotation also scales the vector on x and y, so allow for gain at x_out and y_out.'],
 cordic_sincos:['Calculates scaled sine and cosine by rotating a vector.','For a vector of amplitude x starting on the real axis, set y to zero. For a rotation through angle z, divide x_out and y_out by about 1.647 to recover the scaled cosine and sine.']},
+'Fixed streaming modules':{
+cic_decimate4:["Reduces the sample rate by a factor of four.","Supply a signed byte on data_in every clock. The comb output changes one clock after out_dv, so delay the strobe by one clock before using it as an output enable."],
+cic_interpolate4:["Produces four output samples for each input sample.","Raise in_dv once every four clocks with the new sample on data_in. The output runs at the full clock rate."],
+hilbert_11:["Computes the quadrature component of a real signal.","The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response."],
+lms_equalizer:["Adapts a five-tap filter to a training signal.","Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps."],
+fft64_stream:["Computes a forward 64-point transform of signed complex samples.","Pulse start one enabled clock before the first pair on dr and di. With ed high, supply 64 consecutive pairs. Bin zero follows rdy by one enabled clock."],
+pid_wishbone:["Calculates a control value on each measurement write.","The gains occupy byte offsets 0 through 8 in steps of four. Write the setpoint at offset 12. A write to offset 16 supplies the measurement and starts the update."],
+},
 'Integer and fixed-point math':{
 bcd_converter:['Converts an unsigned byte to three binary-coded decimal digits.','An input of 123 gives the packed word 0x123, with one decimal digit per four-bit field.'],
 booth_multiplier:['Forms a product using radix-4 Booth encoding.','The product output holds the full result for the pair on multiplier and multiplicand.'],
@@ -220,7 +228,7 @@ function reference(id,item,name,purpose,use,category){
     const timing=latency?.kind==='fixed' ? (latency.value===0?'The output follows the input within the same clock cycle.':'Latency in clocks: '+latency.value) : id==='delay'?'The Delay setting determines how many enabled clocks a sample spends in the block.':doc.timing;
     const example=workedExample(id,{section,paragraph,table});
     if(module && !difi[id]) assert(example,'Missing worked example for '+id);
-    const extra=(difi[id]??[]).map(([h,p])=>section(h,paragraph(p))).join('');
+    const extra=(category==='Fixed streaming modules' ? paragraph('The examples count clocks from zero in Vectors, before the rising edge. Python records outputs after the edge, so a register update at index 3 in the test appears at clock 4 in Vectors.') : '')+(difi[id]??[]).map(([h,p])=>section(h,paragraph(p))).join('');
     const sample=id==='delay' ? section('Example',paragraph('With Delay set to 2 and Initial Value set to 0, the first input appears at the output on clock 2.')+table(['Clock','Input','Output'],[[0,10,0],[1,20,0],[2,30,10],[3,40,20]])) : '';
     const flow=difi[id] && id!=='difi_time' ? section('Timing',paragraph('A transfer takes place on the clock when both valid and ready are high. If ready drops, the sender holds the current word and its last flag with valid high until the receiver accepts it.')) : '';
     const tests=modules.get(id)?.tests?.map(t=>t.name)??[];

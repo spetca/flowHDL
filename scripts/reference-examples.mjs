@@ -116,6 +116,37 @@ export function packetReference(id,{section,paragraph:p,table}) {
 
 // Equations describe the operation. Examples state when a result is ideal or scaled.
 const algorithms = {
+    cic_decimate4: [
+        String.raw`H(z)=(1+z^{-1}+z^{-2}+z^{-3})^4`,
+        "Four integrators run at the input rate. Every fourth sample enters a chain of four combs. The equation describes the response before the hardware drops low bits.",
+        "With 64 at clock 0 followed by zeros, out_dv is high at clock 20. The output reads 2 at clock 21 and 5 at clock 25."
+    ],
+    cic_interpolate4: [
+        String.raw`H(z)=(1+z^{-1}+z^{-2}+z^{-3})^4`,
+        "Four combs advance on each input strobe. The first integrator receives zero on the other three clocks.",
+        "An impulse of 64 at clock 0 produces a peak of 2816 at clock 26. The response is symmetric around that peak."
+    ],
+    hilbert_11: [
+        String.raw`h[10-k]=-h[k]`,
+        "The coefficients are antisymmetric about the center tap. The middle coefficient is zero, so the filter needs only three distinct nonzero coefficient magnitudes.",
+        "For a single input of 256, the first two nonzero outputs are −32 and −54 at clocks 2 and 4. The last two have opposite signs in reverse order."
+    ],
+    lms_equalizer: [
+        String.raw`e[n]=y[n]-d[n-20]`,
+        "During adaptation the equalizer subtracts the delayed target from the filtered output. This sign convention matters when you compare the error with a reference model.",
+        "With xin held at zero, a target of 16 at clock 0 gives an error of −16 at clock 20."
+    ],
+    fft64_stream: [
+        String.raw`X[k]=\sum_{n=0}^{63}x[n]\,e^{-j2\pi kn/64}`,
+        "Two radix-8 passes compute the transform. The equation gives the unscaled DFT. The hardware scales intermediate results and rounds or truncates them to finite widths.",
+        "For a real impulse of 1024 with shift set to zero, the first bin reads 127 + 0j. The fixed scaling makes this different from the unscaled DFT."
+    ],
+    pid_wishbone: [
+        String.raw`e_n=r_n-y_n;I_n=I_{n-1}+K_i e_n;u_n=I_n+K_p e_n+K_d(e_n-e_{n-1})`,
+        "One multiplier computes the terms on successive clocks. The register interface uses 32-bit words with signed 16-bit gains and measurements.",
+        "With proportional gain 2 and both other gains at zero, a setpoint of 15 and a measurement of 10 give a control value of 10."
+    ],
+
     multiplier: [
         String.raw`(a+jb)(c+jd);{}=(ac-bd)+j(ad+bc)`,
         'Multiplication by j rotates a complex signal through 90°. The original imaginary component becomes the negative real component.',

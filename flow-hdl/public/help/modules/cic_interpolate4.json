@@ -1,0 +1,23 @@
+{
+  "id": "cic_interpolate4",
+  "title": "CIC interpolator ×4",
+  "summary": "Produces four output samples for each input sample.",
+  "timing": "With the first strobe at clock 0, the first impulse term appears at clock 20.",
+  "ports": [
+    {
+      "name": "data_in",
+      "direction": "input",
+      "description": "Signed sample at the lower rate."
+    },
+    {
+      "name": "in_dv",
+      "direction": "input",
+      "description": "High for one clock per input sample."
+    },
+    {
+      "name": "data_out",
+      "direction": "output",
+      "description": "Interpolated sample at the higher rate."
+    }
+  ]
+}

@@ -341,3 +341,18 @@ Add `--simulator verilator` to the last command to check Verilator instead.
 
 The [extended frequency translator](site/media/frequency_translator.flow) includes six phase settings.
 Copy that project to a working folder before opening it. Flow autosaves changes to `.flow` files.
+
+## Fixed streaming modules
+
+Open **Modules** and select a module by name. Each of these [Flow graphs](flow-hdl/public/ip) includes a Python test named `timing`. The test uses the fixed interface of the corresponding OpenCores design. See [NOTICE](NOTICE) for the upstream revisions.
+
+| Module | What the test checks |
+| --- | --- |
+| `cic_decimate4` | Output timing relative to the downsampling strobe |
+| `cic_interpolate4` | Impulse response at four times the input rate |
+| `hilbert_11` | Opposite signs on either side of the center tap |
+| `fft64_stream` | All 64 bins of an impulse in the registered memory configuration |
+| `lms_equalizer` | Delay and sign of the training error |
+| `pid_wishbone` | Acknowledged writes and the first valid control value |
+
+For the streaming FFT, pulse `start` one enabled clock **before** the first input. The configurable `fft_64` takes `sync` **with** the first sample.
