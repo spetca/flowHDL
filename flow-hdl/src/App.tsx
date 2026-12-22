@@ -16,7 +16,7 @@ import { breadCrumbHooks } from "./hooks/controls/BreadCrumbHooks.ts";
 import { blockHooks } from "./hooks/controls/BlockHooks.ts";
 import { TReactFlowNode } from "./types/TReactFlowNode.ts";
 import Toast from "./components/general/Toast.tsx";
-import { simulationHooks, signalName, sanitizeIdentifier } from "./hooks/simulation/SimulationHooks.ts";
+import { simulationHooks, sanitizeIdentifier } from "./hooks/simulation/SimulationHooks.ts";
 import { emitter } from "./events/Emitter.ts";
 import { EdgeDisplayProvider } from "./context/EdgeDisplayContext.tsx";
 import {workspaceForTab, type Workspace} from './lib/Workspace.ts';
@@ -42,7 +42,7 @@ import { useUndoRedo } from "./hooks/flowgraph/UndoRedoHooks.ts";
 import { createFlowProject } from "./lib/FlowFormat.ts";
 import {projectFileIdentity} from "./lib/ProjectFileIdentity.ts";
 import {useGraphPreflight} from "./hooks/flowgraph/GraphPreflightHooks.ts";
-import {inspectSignal, subsystemOutputSignal} from "./lib/SignalInspection.ts";
+import {inspectSignal, indexProbes, wirePins, legacyWireName} from "./lib/SignalInspection.ts";
 import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
 import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
@@ -627,6 +627,9 @@ const App = () => {
         return nets;
     }, [traceRevision, currentDesignKey, generatedFiles, hdlState]);
 
+    const probes = captureInspection ? captureInspection.capture.probeManifest : probeManifest
+    const pins = React.useMemo(() => indexProbes(probes ?? []), [probes])
+    const hierarchy = breadCrumbs.slice(1).map(item => item.subsystemNodeId ?? "")
     // Enrich edges with source port type info + sim values
     const edgesWithLabels = edges.map(e => {
         const srcNode = (nodes as any[]).find(n => n.id === e.source);
@@ -643,15 +646,13 @@ const App = () => {
             portFractionBits: srcPort.fractionBits ?? 0,
         } : {};
 
-        // Mirror inport_signal_name: wireName > node name > nodeId_portId
-        const namedEdge = edges.find(x => x.source === e.source && x.sourceHandle === e.sourceHandle && (x.data as any)?.wireName);
-        const wireName = (namedEdge?.data as any)?.wireName;
-        const inPortName = srcNode?.data?.id === "inPort" ? sanitizeIdentifier(srcNode?.data?.name ?? "") : null;
-        const localSig = wireName ? sanitizeIdentifier(wireName) : (inPortName || signalName(e.source, e.sourceHandle ?? ""));
-        // When drilled into a subsystem, signal names in the flat sim are prefixed
-        const observedBase = srcNode ? subsystemOutputSignal(srcNode, e.sourceHandle ?? "") ?? localSig : localSig;
-        const sig = subsystemPrefix ? subsystemPrefix + observedBase : observedBase;
-        const inspection = srcPort ? inspectSignal(sig, srcPort, captureInspection ? capturedSignals : simSignals) : undefined;
+        const handle = e.sourceHandle ?? ""
+        let signal: string | Map<string,string> | undefined = srcPort && wirePins(pins,hierarchy,srcNode,handle)
+        if (srcPort && captureInspection && !probes) {
+            const named = edges.find(x => x.source === e.source && x.sourceHandle === handle && (x.data as any)?.wireName)
+            signal = (subsystemPrefix ?? "") + legacyWireName(srcNode, handle, (named?.data as any)?.wireName)
+        }
+        const inspection = signal ? inspectSignal(signal, srcPort, captureInspection ? capturedSignals : simSignals) : undefined
         return {
             ...e,
             data: {

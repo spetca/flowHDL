@@ -55,7 +55,10 @@ def execute(payload):
             if status != 200:
                 raise FlowError(result)
             runs.append({"clocks": result["clocks"], "designRevision": result["designRevision"]})
-            captures.append({"id": f"run-{len(runs)}", "module": deepcopy(body["module"]), "request": body,
+            # Persist physical identities so replay never needs a live vector session.
+            probes = [{key: entry[key] for key in ("nodePath", "direction", "portId", "physicalHandle", "runtimeName")}
+                      for entry in result.get("probeManifest", [])]
+            captures.append({"probeManifest": probes, "id": f"run-{len(runs)}", "module": deepcopy(body["module"]), "request": body,
                 **{key: deepcopy(result[key]) for key in ("clocks", "sequential", "designRevision", "signals", "channels", "vcd") if key in result}})
             return result
 

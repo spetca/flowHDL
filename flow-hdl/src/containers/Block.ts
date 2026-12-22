@@ -62,11 +62,11 @@ export class Block implements IBlock {
     // Accepts an update block object, whose entries if non-empty should
     // represent the entire state of the new object, not just the delta.
     update(updates: IBlockEditable) {
-        this.name = updates.name || this.name;
-        this.combinatorial = updates.combinatorial || this.combinatorial;
-        this.inputPorts = updates.inputPorts || this.inputPorts;
-        this.outputPorts = updates.outputPorts || this.outputPorts;
-        this.params = updates.params || this.params;
+        this.name = updates.name ?? this.name;
+        this.combinatorial = updates.combinatorial ?? this.combinatorial;
+        this.inputPorts = updates.inputPorts ?? this.inputPorts;
+        this.outputPorts = updates.outputPorts ?? this.outputPorts;
+        this.params = updates.params ?? this.params;
     }
 
     async generateVerilog(): Promise<string> {

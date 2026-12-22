@@ -75,7 +75,9 @@ def _subscriptable(sig: str) -> str:
 
 def _in(node_id, port_id, signal_map):
     sig = signal_map.get((node_id, port_id))
-    return sig if sig is not None else "0"
+    if sig is None:
+        raise ValueError(f"Missing input driver for {node_id}.{port_id}")
+    return sig
 
 
 def _ip(node, index, fallback="din_0"):
@@ -1357,8 +1359,7 @@ def _generate_single_class(
             continue
 
         if gen is None:
-            L.append(f"        # WARNING: unknown block '{block_id}' — skipped")
-            continue
+            raise ValueError(f"No HDL lowering for {block_id!r} on {node['id']}")
 
         if block_id == "quantize":
             L.append(f"        # {block_name} ({block_id}) — explicit fixed-point cast")

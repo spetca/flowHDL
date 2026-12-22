@@ -228,6 +228,65 @@ def _validate_hierarchy_interfaces(nodes: list, diagnostics: list[IRDiagnostic])
         _validate_hierarchy_interfaces(children, diagnostics)
 
 
+def _validate_signal_names(graph, diagnostics, path=()):
+    """Check the namespace actually used by the generator and the simulator."""
+    from .hdl_generator.graph_utils import (expand_port, inport_signal_name,
+        physical_output_signal_name, sanitize_identifier)
+    reserved = set("m self platform Signal Module Mux Cat Const signed unsigned ClockDomain "
+                   "ClockSignal ResetSignal Array Memory ports elaborate clk rst _sigs _state_sigs "
+                   "_memories _create_domain _submodules range len int bool max min".split())
+    labels, owners, sinks = {}, {}, set()
+    edges = graph["edges"]
+    drivers = {(e["target"], e["targetHandle"]): (e["source"], e["sourceHandle"]) for e in edges}
+    internal = {n["id"] for n in graph["nodes"] if n["data"]["id"] != "inPort"}
+    for edge in edges:
+        data = edge.get("data") or {}
+        if not isinstance(data, dict):
+            diagnostics.append(IRDiagnostic("E_EDGE_INVALID", "error", "Invalid wire data", edge_id=edge.get("id")))
+            return
+        label = data.get("wireName")
+        if not label:
+            continue
+        key = (edge["source"], edge["sourceHandle"])
+        name = sanitize_identifier(str(label))
+        reason = None
+        if name in reserved or name.startswith("__"):
+            reason = f"Wire name {name!r} is reserved"
+        elif labels.setdefault(key, name) != name:
+            reason = "Branches of one signal must use the same wire name"
+        if reason:
+            diagnostics.append(IRDiagnostic("E_WIRE_NAME", "error", reason, *key,
+                edge_id=edge.get("id"), node_path=(*path, key[0])))
+    for node in graph["nodes"]:
+        data, nid = node["data"], node["id"]
+        if isinstance(data.get("graph"), dict):
+            _validate_signal_names(data["graph"], diagnostics, (*path, nid))
+            continue
+        output = data["id"] == "outPort"
+        for port in data.get("inputPorts" if output else "outputPorts", []):
+            for expanded in expand_port(port):
+                handle = expanded["handleId"]
+                if output:
+                    name = sanitize_identifier(data.get("name", nid)) + handle[len(port["id"]):]
+                elif data["id"] == "inPort":
+                    name = inport_signal_name(node, port, handle, edges)
+                else:
+                    name = physical_output_signal_name(nid, port, handle, edges)
+                owner = (nid, handle)
+                duplicate_sink = output and name in sinks
+                if output:
+                    sinks.add(name)
+                    # An output port may repeat its own driver's wire label.
+                    source, source_handle = drivers[(nid, port["id"])]
+                    if source in internal:
+                        owner = (source, source_handle + handle[len(port["id"]):])
+                previous = owners.setdefault(name, owner)
+                if previous != owner or duplicate_sink:
+                    diagnostics.append(IRDiagnostic("E_SIGNAL_COLLISION", "error",
+                        f"Signal {name!r} also belongs to {previous[0]}.{previous[1]}. Rename one signal.",
+                        nid, port["id"], node_path=(*path, nid)))
+
+
 def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: bool,
                           path: tuple[str, ...] = ()) -> None:
     """Validate logical connectivity before lowering can zip or overwrite wires."""
@@ -456,6 +515,8 @@ def normalize_and_validate_ir(
         ))
     if not any(item.severity == "error" for item in diagnostics):
         _validate_graph_edges(graph, diagnostics, source_version == CURRENT_IR_VERSION)
+        if not any(item.severity == "error" for item in diagnostics):
+            _validate_signal_names(graph, diagnostics)
         _validate_combinational_cycles(graph, diagnostics)
     # New v2 documents opt into strict semantic validation. Legacy documents
     # retain migration compatibility until their editor has recomputed outputs.

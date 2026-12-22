@@ -1,3 +1,7 @@
+import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
+import {indexProbes, wirePins, inspectSignal} from '../flow-hdl/src/lib/SignalInspection.ts'
+import {sanitizeIdentifier} from '../flow-hdl/src/lib/SignalNames.ts'
+import {InPort} from '../flow-hdl/src/containers/InPort.ts'
 import {PathAccess} from '../flow-hdl/electron/pathAccess.ts'
 import {symlink} from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -18,6 +22,25 @@ function files(id,name,source) {
         createdAt:startedAt,files:['sim.py','results.json']}
     return {'manifest.json':JSON.stringify(manifest),'sim.py':source,'results.json':'{}'}
 }
+const input = new InPort()
+input.update({combinatorial:false})
+assert.equal(input.combinatorial,false)
+assert.equal(sanitizeIdentifier('a🧪b'),'a_b')
+for (const version of [0,1]) {
+    const original = {name:'legacy',graph:{nodes:[{id:'input',data:input}],edges:[]},
+        ...(version ? {format:'flow-project', formatVersion:version} : {})}
+    const migrated = parseFlowDocument(JSON.stringify(original))
+    assert.equal(migrated.migratedFrom, version)
+    const reopened = parseFlowDocument(JSON.stringify(migrated.document))
+    assert.deepEqual(reopened.document,migrated.document)
+    assert.ok(reopened.document.graph.nodes[0].data.outputPorts[0].signal)
+}
+const probes = ['_re_0','_im_0','_re_1','_im_1'].map((suffix,i)=>({
+    nodePath:['parent','unit'],direction:'output',portId:'data',physicalHandle:'data'+suffix,runtimeName:'custom__'+(2+i)
+}))
+const pins = wirePins(indexProbes(probes),['parent'],{id:'unit',data:{}},'data')
+assert.equal(inspectSignal(pins,{dataType:'complex',parallelization:2},
+    {custom__2:1,custom__3:-2,custom__4:3,custom__5:4}).raw,'[1-2j, 3+4j]')
 try {
     const project=await createExampleProject(root,'example',JSON.stringify({format:'flow-project',formatVersion:2,graph:{}}))
     const access = new PathAccess()

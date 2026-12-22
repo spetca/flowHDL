@@ -1,6 +1,10 @@
 import type {TModuleConfig} from "../types/TModuleConfig.ts";
 
+export type SignalProbe = {
+    nodePath:string[]; direction:"input"|"output"; portId:string; physicalHandle:string; runtimeName:string;
+}
 export type ScriptCapture = {
+    probeManifest?: SignalProbe[];
     id: string; clocks: number; sequential: boolean; designRevision: string;
     signals: Record<string, string[]>; designKey: string;
 };
@@ -36,7 +40,14 @@ export function parseScriptCaptures(values: unknown): ScriptCapture[] {
         for (const samples of Object.values(value.signals)) {
             if (!Array.isArray(samples) || samples.length !== value.clocks || samples.some(sample => typeof sample !== "string" || !/^-?\d+$/.test(sample))) throw Error("Script captures require exact decimal-string samples.");
         }
-        return {id: value.id, clocks: value.clocks, sequential: value.sequential, designRevision: value.designRevision,
+        if (value.probeManifest !== undefined && (!Array.isArray(value.probeManifest) ||
+            !value.probeManifest.every((p:SignalProbe) => Array.isArray(p?.nodePath) &&
+                p.nodePath.every(id => typeof id === "string") && ["input","output"].includes(p.direction) &&
+                typeof p.portId === "string" && typeof p.physicalHandle === "string" &&
+                p.physicalHandle.startsWith(p.portId) && typeof p.runtimeName === "string"))) {
+            throw Error("Invalid recording signal map.")
+        }
+        return {probeManifest:value.probeManifest, id: value.id, clocks: value.clocks, sequential: value.sequential, designRevision: value.designRevision,
             signals: value.signals, designKey: captureDesignKey(value.module)};
     });
 }

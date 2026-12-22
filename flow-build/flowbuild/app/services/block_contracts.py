@@ -131,7 +131,7 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
             if param_type == "integer" and spec.get("minimum") is not None and spec.get("maximum") is not None:
                 label = f"an integer between {spec['minimum']:g} and {spec['maximum']:g}"
             else:
-                label = "comma-separated integers" if param_type == "integerList" else param_type
+                label = "comma-separated integers with no empty entries or trailing comma" if param_type == "integerList" else param_type
             violations.append(ContractViolation(
                 "E_BLOCK_PARAMETER_TYPE", f"Parameter '{param_id}' must be {label}", node_id
             ))

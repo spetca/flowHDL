@@ -58,6 +58,9 @@ Keep the terminal open. Flow sets up Python and cocotb on first launch.
 You can skip the optional Icarus Verilog installation if you only need model
 simulation. Flow asks before running Python tests from a project you opened. Only run testbenches you trust. They run with your account’s permissions.
 
+Give each signal a unique wire name. Branches of the same wire share a name.
+Flow flags names that conflict with generated code before simulation or export.
+
 ## Flow Quick Start
 
 Let’s build a frequency translator block in Flow.

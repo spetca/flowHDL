@@ -44,6 +44,23 @@ class VectorTiming(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.json.get('error'))
         return response.json
 
+    def test_signal_identity(self):
+        from app.services.ir_schema import normalize_and_validate_ir, IRValidationError
+        edges = self.module['graph']['edges']
+        first = next(e for e in edges if e['source'] == 'window')
+        other = next(e for e in edges if e['source'] != 'window')
+        for label in ('m', 'self', 'Signal', 'platform', 'Mux', 'Cat'):
+            first['data'] = {'wireName': label}
+            with self.assertRaisesRegex(IRValidationError, 'reserved'):
+                normalize_and_validate_ir(self.module)
+        first['data'] = {'wireName':'foo-bar'}
+        other['data'] = {'wireName':'foo_bar'}
+        with self.assertRaisesRegex(IRValidationError, 'also belongs'):
+            normalize_and_validate_ir(self.module)
+        other['data'] = {}
+        result = self.simulate('batch', inputs={'x':self.samples}, samplePhase='pre_edge')
+        self.assertEqual(result['signals']['foo_bar'], [0]*8+[2,4])
+
     def test_compact_capture(self):
         from app.routes.scripts import execute_worker
         result, status = execute_worker({"module": self.module, "script": """
