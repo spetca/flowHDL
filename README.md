@@ -64,18 +64,6 @@ The x86-64 AppImage requires FUSE and access to unprivileged user namespaces. If
 
 The first launch builds the desktop app. Later launches reuse that build until the editor changes. For live editing with DevTools, run `npm run dev --prefix flow-hdl` after setup.
 
-[Copy the commands for macOS, Windows or Linux](https://flowhdl.org/#start)
-
-Keep the terminal open. Flow sets up Python and cocotb on first launch.
-You can skip the optional Icarus Verilog installation if you only need model
-simulation. Flow asks before running Python tests from a project you opened. Only run testbenches you trust. They run with your account’s permissions.
-
-Give each signal a unique wire name. Branches of the same wire share a name.
-Flow flags names that conflict with generated code before simulation or export.
-
-The FFT and complex LMS generators keep separate real and imaginary outputs by default.
-Turn off `splitOutput` to route each pair as one complex wire.
-
 ## Flow Quick Start
 
 Let’s build a frequency translator block in Flow.
@@ -93,14 +81,6 @@ In the image below, we’ve placed a numerically controlled oscillator (NCO) on 
 Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulation model and generates synthesizable Verilog from it.
 
 When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
-
-### Pipeline delay
-
-The number below a linked module shows its data delay. For the FFT, count enabled clocks from the first sample to the first valid output. A stall pauses the count.
-
-Double-click a linked module to preview how a pipeline change affects its delay. In an LMS filter, the added delay means each weight update uses an older gradient. If the filter stops converging in your testbench, try a smaller step by increasing `muShift`.
-
-For example, the four-tap NLMS filter adds 49 enabled clocks to the feedback path when pipelined. To repeat its quiet-input test with the pipeline on, set `muShift` to 5 and run 600 samples. The original 100-sample test uses a larger step and assumes immediate feedback.
 
 ## FPGA synthesis
 
