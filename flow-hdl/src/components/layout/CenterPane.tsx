@@ -481,6 +481,7 @@ type Props = TGraphProps & {
     // Test management
     tests: TTest[]
     setTests: React.Dispatch<React.SetStateAction<TTest[]>>
+    authorizeTests: () => Promise<boolean>
     runTest: (script: string, trusted?: boolean) => Promise<TTestResult | null>
 }
 
@@ -489,7 +490,7 @@ const CenterPane = ({
     selectedResult, selectResult, clearInspection, currentDesignKey, showCaptureGraph, captureInspection, inspectCapture,
     searchEntries, beforeInsert,
     tabs, setTabs, activeTab, setActiveTab, closeTab, openTab,
-    tests, setTests, runTest,
+    tests, setTests, runTest, authorizeTests,
     // Graph props
     nodes, edges, setNodes, setEdges,
     onNodesChange, onEdgesChange, onConnect,
@@ -605,6 +606,8 @@ const CenterPane = ({
     const runSelectedTest = async (test: TTest, fromSummary=false):Promise<TTest|undefined> => {
         if (!fromSummary && suite.locked.current) return;
         if (running.current.has(test.id)) return;
+        if (!await authorizeTests()) return
+        if (running.current.has(test.id)) return
         running.current.add(test.id);
         try {
             const previous=tabs.filter((tab):tab is Extract<TCenterTab,{kind:'saved-run'}> =>

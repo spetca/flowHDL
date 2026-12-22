@@ -6,13 +6,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
-from app import create_app
+from app import internal_client
 from app.services.difi_axis import PROFILES
 
 
 def export(profile, width, cdc, lanes=1):
     module = json.loads((ROOT / "flow-hdl/public/ip/difi_core.json").read_text(encoding="utf8"))
-    response = create_app().test_client().post("/api/generate-hdl/", json={
+    response = internal_client().post("/api/generate-hdl/", json={
         "module": module, "axi": dict(profile=profile, width=width, cdc=cdc, lanes=lanes)})
     if response.status_code != 200:
         raise RuntimeError(response.get_data(as_text=True))

@@ -39,10 +39,17 @@ export default defineConfig({
                     options.reload()
                 },
                 vite: {
-                    plugins: [bundleEvidence('preload')],
+                    plugins: [bundleEvidence('preload'), {
+                        name: 'sandbox-preload',
+                        config(config) {
+                            // Replace the Electron plugin's ES format instead of merging arrays.
+                            if (config.build?.lib) config.build.lib.formats = ['cjs']
+                        },
+                    }],
                     build: {
                         outDir: 'dist-electron',
                         rollupOptions: {
+                            output: {format:'cjs', entryFileNames:'preload.js'},
                             external: ['electron'],
                         },
                     },

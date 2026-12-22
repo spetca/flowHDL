@@ -6,12 +6,36 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
-from app import create_app
+from app import create_app, internal_client
+
+
+class SessionBoundary(unittest.TestCase):
+    def test_permissions(self):
+        token = 'a' * 64
+        client = create_app(token).test_client()
+        auth = {'Authorization': 'Bearer ' + token}
+        url = '/api/scripts/run'
+        self.assertEqual(client.get('/health/').status_code, 401)
+        self.assertEqual(client.post(url, json={}).status_code, 401)
+        self.assertEqual(client.post(url, headers={'Authorization':'Bearer wrong'}).status_code, 401)
+        foreign = {**auth, 'Origin':'https://example.invalid'}
+        self.assertEqual(client.post(url, headers=foreign).status_code, 403)
+        self.assertNotIn('Access-Control-Allow-Origin', client.options(url, headers=foreign).headers)
+        self.assertEqual(client.options(url, headers={'Origin':'null'}).headers['Access-Control-Allow-Origin'], 'null')
+        self.assertEqual(client.get('/health/', headers=auth).status_code, 200)
+        for route in ['testbench', 'run_test']:
+            self.assertEqual(client.post('/api/simulate/'+route, headers=auth).status_code, 404)
+
+    def test_worker_deadline(self):
+        from app.routes.scripts import execute_worker
+        _, status = execute_worker({}, timeout=0.001)
+        self.assertEqual(status, 408)
+
 
 
 class VectorTiming(unittest.TestCase):
     def setUp(self):
-        self.client = create_app().test_client()
+        self.client = internal_client()
         self.module = json.loads((ROOT / 'flow-hdl/public/coreModules/boxcar_moving_sum.json').read_text())
         self.samples = [2, 4, 3, 6, 1, 0, 8, 7, 9, 5]
 

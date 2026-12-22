@@ -6,6 +6,7 @@ const apiPort = ipcRenderer.sendSync('get-api-port') as number
 const platform = process.platform  // available synchronously in preload
 
 contextBridge.exposeInMainWorld('electronAPI', {
+    sandboxed: process.sandboxed,
     terminal: {
         start:(id:string,project:string|null,cols:number,rows:number)=>ipcRenderer.invoke('terminal:start',id,project,cols,rows),
         write:(id:string,data:string)=>ipcRenderer.send('terminal:write',id,data),

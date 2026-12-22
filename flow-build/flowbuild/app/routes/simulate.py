@@ -8,7 +8,6 @@ import uuid
 import hashlib
 import json
 import io
-from app.services.simulator_manager import SimulatorManager
 from app.services.hdl_generator import generate_amaranth
 from app.services.hdl_generator.graph_utils import has_sequential_blocks, build_signal_info_map
 from app.services.ir_schema import IRValidationError
@@ -19,7 +18,6 @@ from app.services.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTER
 
 simulate_bp = Blueprint('simulation', __name__)
 logger = logging.getLogger(__name__)
-sim_manager = SimulatorManager()
 
 
 def _merge_sim_signals(dut):
@@ -299,42 +297,6 @@ def simulate_amaranth():
 # ---------------------------------------------------------------------------
 # Python testbench — execute user script to generate input vectors
 # ---------------------------------------------------------------------------
-@simulate_bp.route('/testbench', methods=['POST'])
-def run_testbench():
-    """
-    Execute a Python script that defines an `inputs` dict to generate vectors.
-
-    Request:
-        {"script": "import numpy as np\\ninputs = {'x_out': list((np.sin(...)*1000).astype(int))}"}
-
-    Response:
-        {"success": true, "inputs": {"signal_name": [v0, v1, ...]}}
-    """
-    data = request.get_json()
-    if not data or "script" not in data:
-        return jsonify({"success": False, "error": "Missing 'script' field"}), 400
-
-    script = data["script"]
-    try:
-        local_ns: dict = {"__builtins__": __builtins__}
-        exec(compile(script, "<testbench>", "exec"), local_ns)
-        inputs = local_ns.get("inputs")
-        if not isinstance(inputs, dict):
-            return jsonify({"success": False, "error": "Script must define 'inputs' as a dict"}), 400
-        sanitised = {str(k): [int(round(float(v))) for v in vs] for k, vs in inputs.items()}
-        # Optional: expected outputs for pass/fail assertion
-        expected_raw = local_ns.get("expected")
-        expected = None
-        if isinstance(expected_raw, dict):
-            expected = {str(k): [int(round(float(v))) for v in vs] for k, vs in expected_raw.items()}
-        return jsonify({"success": True, "inputs": sanitised, "expected": expected}), 200
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 400
-
-
-# ---------------------------------------------------------------------------
-# Batch simulation — full input vector in one continuous run
-# ---------------------------------------------------------------------------
 @simulate_bp.route('/batch', methods=['POST'])
 def simulate_batch():
     """
@@ -533,36 +495,6 @@ def run_experiment(payload):
 
 # Run test — exec script, batch simulate, call verify() — single round-trip
 # ---------------------------------------------------------------------------
-@simulate_bp.route('/run_test', methods=['POST'])
-def run_test():
-    """
-    Execute a full testbench in one call:
-      1. Exec the Python script to get `inputs` dict
-      2. Run batch simulation with those inputs against the provided module config
-      3. Call `verify(signals)` if defined — pass if no exception, fail on AssertionError
-         verify() may return a dict of metadata (SNR, latency, etc.) that is forwarded to the client
-
-    Request:
-        {
-            "script": "...",        # Python script defining inputs + optional verify()
-            "module": <TModuleConfig>
-        }
-
-    Response:
-        {
-            "success": true,
-            "pass": true,
-            "clocks": N,
-            "signals": {...},
-            "metadata": {...},       # whatever verify() returned (or null)
-            "error": null
-        }
-    """
-    import traceback
-
-    return run_legacy_test(request.get_json())
-
-
 def run_legacy_test(data):
     """Compatibility adapter for saved inputs/verify scripts."""
     import traceback

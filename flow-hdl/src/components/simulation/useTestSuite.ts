@@ -31,7 +31,8 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
                 const label=(i+1)+' / '+list.length+' · '+item.name;
                 setActivity({id:item.id,label,rtl:reuse});
                 const test=reuse ? item : await run(item,true);
-                if(!simulator || !test) continue;
+                if(!test) break;
+                if(!simulator) continue;
                 if(!valid()) throw Error('Run stopped because the project, graph or test changed.');
                 const json=test.runFiles?.['results.json'];
                 if(!test.meta?.captureHash || !json || !test.captures?.length) {

@@ -11,13 +11,13 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
-from app import create_app
+from app import internal_client
 from app.services.timing import KIN, PARTS, TOP, Origins, nextpnr_result, structural, vivado_result
 
 
 class ReportTests(unittest.TestCase):
     def setUp(self):
-        self.client = create_app().test_client()
+        self.client = internal_client()
         self.origins = Origins({'graph':{'nodes':[], 'edges':[]}})
 
     def test_router_beside_configured_yosys(self):

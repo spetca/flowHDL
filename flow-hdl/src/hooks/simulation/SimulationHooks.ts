@@ -271,24 +271,6 @@ export const simulationHooks = (
         setSimInputs(next);
     }, []);
 
-    const runTestbench = useCallback(async (script: string): Promise<{ inputs: Record<string, number[]>; expected: Record<string, number[]> | null } | null> => {
-        try {
-            const response = await fetch(`${API_BASE}/api/simulate/testbench`, {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({script}),
-            });
-            const result = await response.json();
-            if (!response.ok || !result.success) {
-                throw new Error(formatApiError(result, response.status));
-            }
-            return { inputs: result.inputs as Record<string, number[]>, expected: result.expected ?? null };
-        } catch (err: any) {
-            emitter.emit("toast", {message: `Testbench error: ${err?.message ?? err}`, type: "error"});
-            return null;
-        }
-    }, []);
-
     const runTest = useCallback(async (script: string, trusted = false): Promise<TTestResult | null> => {
         const moduleConfig = getFlowGraphJson(moduleName, nodes, edges);
         const experiment = isExperimentScript(script);
@@ -411,7 +393,6 @@ export const simulationHooks = (
         setInput,
         runBatch,
         runTest,
-        runTestbench,
         batchResult,
         isBatchRunning,
         probeManifest,

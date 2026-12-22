@@ -36,6 +36,12 @@ async function run() {
     });
     page.setBackgroundThrottling(false);
     const evaluate = code => page.executeJavaScript(code);
+    const base = await evaluate('window.electronAPI?.apiBase');
+    if (!base || !await evaluate("window.electronAPI.sandboxed")) throw Error('Sandboxed preload unavailable');
+    if ((await fetch(base+'/health/')).status !== 401) throw Error('Backend accepted anonymous request');
+    if (!await evaluate("fetch(window.electronAPI.apiBase+'/health/').then(r=>r.ok)")) throw Error('Editor authentication failed');
+    if (await evaluate("window.electronAPI.readFile("+JSON.stringify(__filename)+").then(()=>true,()=>false)"))
+        throw Error('File read outside selection');
     const until = (label, code) => waitFor(label, () => evaluate(code));
     const click = async selector => {
         const target = 'document.querySelector(' + JSON.stringify(selector) + ')';
@@ -88,6 +94,12 @@ async function run() {
     }
     if (process.argv.includes('--suite')) {
         const {readFileSync,writeFileSync} = require('node:fs');
+        let trusted = false, prompts = 0;
+        dialog.showMessageBox = async (_, options) => {
+            if (!options.message.startsWith('Run Python testbenches')) throw Error('Unexpected confirmation');
+            prompts++;
+            return {response: Number(trusted)};
+        };
         const folder=mkdtempSync(join(tmpdir(),'flow-suite-'));
         const file=join(folder,'frequency_translator.flow');
         const project=JSON.parse(readFileSync(join(__dirname,'../site/media/frequency_translator.flow'),'utf8'));
@@ -102,7 +114,13 @@ async function run() {
         const matches=`[...document.querySelectorAll('[aria-label="RTL comparison"]')].filter(td=>td.innerText.includes('Matched · Current')).length`;
         const done=`!document.querySelector('[aria-label="Test results"]').innerText.includes('Stop after test')`;
         await button('Run all with co-simulation');
+        await waitFor('trust decision',()=>prompts===1);
+        await until('cancelled suite', done);
+        if (await evaluate(matches) !== 0) throw Error('Cancelled suite produced results');
+        trusted = true;
+        await button('Run all with co-simulation');
         await until('suite replay',matches+'===6 && '+done);
+        if(prompts!==2) throw Error('Expected one confirmation per suite');
         console.log('All six translator tests co-simulated');
         const summary=JSON.parse(readFileSync(join(folder,'sim/meta.json'),'utf8'));
         for (const test of summary.tests) {
@@ -284,8 +302,8 @@ async function run() {
         const port = await evaluate('window.electronAPI.restartBackend()');
         await waitFor('Vivado backend discovery', async () => {
             try {
-                const response = await fetch('http://127.0.0.1:'+port+'/api/synthesis/targets');
-                return (await response.json()).targets.some(t=>t.id==='vivado' && t.available);
+                const response = await evaluate(`fetch('http://127.0.0.1:${port}/api/synthesis/targets').then(r=>r.json())`);
+                return response.targets.some(t=>t.id==='vivado' && t.available);
             } catch {return false;}
         });
         console.log('Custom part and Vivado path discovery passed');

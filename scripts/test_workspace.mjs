@@ -1,3 +1,5 @@
+import {PathAccess} from '../flow-hdl/electron/pathAccess.ts'
+import {symlink} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {mkdtemp,readFile,readdir,writeFile,rm,mkdir,realpath} from 'node:fs/promises'
@@ -18,6 +20,13 @@ function files(id,name,source) {
 }
 try {
     const project=await createExampleProject(root,'example',JSON.stringify({format:'flow-project',formatVersion:2,graph:{}}))
+    const access = new PathAccess()
+    assert.throws(()=>access.check(project))
+    access.file(project)
+    assert.equal(access.check(join(dirname(project),'hdl','top.v')),join(dirname(project),'hdl','top.v'))
+    assert.throws(()=>access.check(join(dirname(project),'..','outside')))
+    await symlink(root,join(dirname(project),'outside'),'junction')
+    assert.throws(()=>access.check(join(dirname(project),'outside','new.txt')))
     const sim=join(dirname(project),'sim')
     assert.deepEqual(await readdir(generatedDirectory(project)),[])
     assert.equal(generatedDirectory('C:\\demo\\test.flow',true),'C:/demo/generated')

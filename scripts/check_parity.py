@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
-from app import create_app
+from app import internal_client
 from app.services.cosim import cosimulate
 from app.services.experiments import describe_channels
 from app.services.ir_schema import normalize_and_validate_ir
@@ -48,7 +48,7 @@ def check(module, count=8, simulator="icarus"):
     if not outputs:
         raise AssertionError("No observable output")
     reset = [i == 4 for i in range(count)]
-    client = create_app().test_client()
+    client = internal_client()
 
     def run(route, **options):
         response = client.post("/api/simulate/"+route, json={"module": module, **options})

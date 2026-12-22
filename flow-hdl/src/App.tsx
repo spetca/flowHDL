@@ -67,6 +67,16 @@ const App = () => {
     const [synthesisExplorer, setSynthesisExplorer] = useState(false);
     const [hdlBeside, setHdlBeside] = useState(false);
     const [rightOpen, setRightOpen] = useState(true);
+    const pendingTrust = useRef<{file:string} | null>(null)
+    const authorizeTests = useCallback(async () => {
+        const pending = pendingTrust.current
+        if (!pending) return true
+        const accepted = await window.electronAPI?.confirm(
+            'Run Python testbenches from ' + pending.file + '? They run with your account’s permissions. Only continue if you trust this project.')
+        if (!accepted || pending !== pendingTrust.current) return false
+        pendingTrust.current = null
+        return true
+    }, [])
     const [projectPath, setProjectPath] = useState<string | null>(null);
     const [example, setExample] = useState<{name:string; baseline:string} | null>(null);
     const saving = useRef(false);
@@ -211,6 +221,7 @@ const App = () => {
             await window.electronAPI.writeFile(flowFile, JSON.stringify(initialData, null, 2))
             await pushRecentProject(flowFile)
         }
+        pendingTrust.current = null
         setExample(null);
         clearGraph();
         setProjectPath(window.electronAPI ? flowFile : null);
@@ -228,6 +239,7 @@ const App = () => {
             tests: exampleTests.map(({id, name, script}) => ({id, name, script})),
         });
         const graph = document.graph;
+        pendingTrust.current = null
         setExample({name,baseline:exampleKey(captureDesignKey(getFlowGraphJson(name,graph.nodes,graph.edges)),
             graph.nodes,graph.edges,exampleTests,{},[])});
         resetHierarchyRef.current(name);
@@ -312,6 +324,7 @@ const App = () => {
         setExample(null);
         clearHistory();
         setHdlBeside(false);
+        pendingTrust.current = result.tests?.length ? {file:fp} : null
         setProjectPath(identity.projectPath)
         setCenterTabs([{id: 'diagram', kind: 'diagram', label: 'Flowgraph'}]);
         setActiveCenterTab('diagram');
@@ -508,7 +521,7 @@ const App = () => {
         simActive, beforeEdge, edgeView, simClock, simSignals, simInterpreted,
         simHistory, simInputs, inputSignals,
         isSimulating, tick, resetSim, setInput,
-        runBatch, runTest, runTestbench,
+        runBatch, runTest,
         batchResult, isBatchRunning,
         probeManifest,
     } = simulationHooks(
@@ -835,7 +848,7 @@ const App = () => {
 
                     {/* Center: tabbed pane (diagram + editors) */}
                     <ReactFlowProvider>
-                        <CenterPane
+                        <CenterPane authorizeTests={authorizeTests}
                             hdlState={hdlState} hdlBeside={hdlBeside} setHdlBeside={setHdlBeside} refreshHdl={exportHDL}
                             synthesisOpen={viewingSynthesis} closeSynthesis={()=>setGraphMode('graph')}
                             synthesisRoot={synthesisRoot} traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}

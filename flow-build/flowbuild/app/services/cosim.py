@@ -33,9 +33,9 @@ def compare(actual, expected, source):
 
 def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
     """Write the same API export and source map for all RTL simulators."""
-    from app import create_app
+    from app import internal_client
     tmp_path.mkdir(parents=True, exist_ok=True)
-    response = create_app().test_client().post("/api/generate-hdl/", json={"module": module})
+    response = internal_client().post("/api/generate-hdl/", json={"module": module})
     if response.status_code != 200:
         raise ValueError(response.get_json())
     trace_files = []
