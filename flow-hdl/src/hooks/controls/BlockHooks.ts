@@ -53,7 +53,7 @@ export const blockHooks = () => {
                 ...descriptors,
                 {
                     id: block.id,
-                    name: block.name,
+                    name: block.id === "muxN" ? "Multiplexer" : block.name,
                     description: libraryDescriptions[block.id] ?? block.description,
                     icon: block.icon,
                     isCore: isCore

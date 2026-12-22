@@ -170,26 +170,16 @@
 <div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Outputs</dd></dl>
 <a href="reference.html#laneUnpack" aria-label="Open docs for Lane Demux (Unpack)">Open docs →</a></div></details>
-<details id="mux2">
-<summary><strong>2-to-1 Multiplexer</strong><span>Selects one of two inputs.</span></summary>
-<div class="usage">
-<dl><dt>Inputs</dt><dd>sel, din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#mux2" aria-label="Open docs for 2-to-1 Multiplexer">Open docs →</a></div></details>
 <details id="muxN">
-<summary><strong>N-to-1 Multiplexer</strong><span>Selects a data input by index.</span></summary>
+<summary><strong>Multiplexer</strong><span>Selects one of 2 to 16 inputs by index.</span></summary>
 <div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
-<a href="reference.html#muxN" aria-label="Open docs for N-to-1 Multiplexer">Open docs →</a></div></details>
+<a href="reference.html#muxN" aria-label="Open docs for Multiplexer">Open docs →</a></div></details>
 <details id="demux2">
 <summary><strong>1-to-2 Demultiplexer</strong><span>Routes one input to one of two outputs.</span></summary>
 <div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#demux2" aria-label="Open docs for 1-to-2 Demultiplexer">Open docs →</a></div></details>
-<details id="multiportSwitch">
-<summary><strong>Multiport switch</strong><span>Switches between several sources using an unsigned index.</span></summary>
-<div class="usage">
-<dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
-<a href="reference.html#multiportSwitch" aria-label="Open docs for Multiport switch">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Counters</h3>
 <details id="stop_counter">
@@ -207,27 +197,27 @@
 <details id="rom">
 <summary><strong>ROM</strong><span>Reads a constant table on a clock edge.</span></summary>
 <div class="usage">
-<dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Words</dd></dl>
+<dl><dt>Inputs</dt><dd>addr</dd><dt>Outputs</dt><dd>dout</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Words</dd></dl>
 <a href="reference.html#rom" aria-label="Open docs for ROM">Open docs →</a></div></details>
 <details id="ram">
 <summary><strong>Single-port RAM</strong><span>Reads and writes through one address port.</span></summary>
 <div class="usage">
-<dl><dt>Inputs</dt><dd>din_0, din_1, we</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
+<dl><dt>Inputs</dt><dd>addr, din, wr_en</dd><dt>Outputs</dt><dd>dout</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
 <a href="reference.html#ram" aria-label="Open docs for Single-port RAM">Open docs →</a></div></details>
 <details id="simpleDualRAM">
 <summary><strong>Simple dual-port RAM</strong><span>Writes one address while reading another.</span></summary>
 <div class="usage">
-<dl><dt>Inputs</dt><dd>din_0, din_1, din_2, we</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
+<dl><dt>Inputs</dt><dd>wr_addr, din, read_addr, wr_en</dd><dt>Outputs</dt><dd>dout</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
 <a href="reference.html#simpleDualRAM" aria-label="Open docs for Simple dual-port RAM">Open docs →</a></div></details>
 <details id="dualRAM">
 <summary><strong>Dual-port RAM</strong><span>Adds readback at the write address to an independent read port.</span></summary>
 <div class="usage">
-<dl><dt>Inputs</dt><dd>din_0, din_1, din_2, we</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words), Writer read during write</dd></dl>
+<dl><dt>Inputs</dt><dd>wr_addr, din, read_addr, wr_en</dd><dt>Outputs</dt><dd>dout, wr_dout</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words), Writer read during write</dd></dl>
 <a href="reference.html#dualRAM" aria-label="Open docs for Dual-port RAM">Open docs →</a></div></details>
 <details id="trueDualRAM">
 <summary><strong>True dual-port RAM</strong><span>Provides two read/write ports on a shared clock.</span></summary>
 <div class="usage">
-<dl><dt>Inputs</dt><dd>din_0, din_1, din_2, din_3, we_a, we_b</dd><dt>Outputs</dt><dd>dout_0, dout_1, collision</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Depth (words), A read during write, B read during write</dd></dl>
+<dl><dt>Inputs</dt><dd>addr_a, din_a, addr_b, din_b, wr_en_a, wr_en_b</dd><dt>Outputs</dt><dd>dout_a, dout_b, collision</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Depth (words), A read during write, B read during write</dd></dl>
 <a href="reference.html#trueDualRAM" aria-label="Open docs for True dual-port RAM">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Packet framing</h3>

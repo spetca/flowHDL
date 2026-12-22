@@ -1,5 +1,6 @@
 import type { IPort } from "../interfaces/IPort.ts";
 import type { TParam } from "../types/TBlockProps.ts";
+import {signalDescriptorFromLegacyPort} from './SignalType.ts';
 import {isRAM, ramInputPorts} from './MemoryConfiguration.ts';
 
 // Create a plain IPort-compatible object (id === name, matching Port class behavior)
@@ -90,10 +91,12 @@ export const rebuildPorts = (
         case "multiportSwitch": {
             if (numInputs === undefined) return null;
             const n = clamp(numInputs, 2, 16);
-            const sel = currentInputPorts.find(p => p.id === "sel") ?? SEL_PORT;
+            const sel = {...(currentInputPorts.find(p => p.id === "sel") ?? SEL_PORT),
+                widthValue: Math.ceil(Math.log2(n)), signed: false, dataType: "int" as const,
+                parallelization: 1, fractionBits: 0};
             return {
                 inputPorts: [
-                    sel,
+                    {...sel, signal: signalDescriptorFromLegacyPort(sel)},
                     ...Array.from({ length: n }, (_, i) =>
                         dp(i, currentInputPorts.find(p => p.id === `din_${i}`))),
                 ],

@@ -1,6 +1,6 @@
 /** Discovery policy is separate from registration/import compatibility. */
 export const isDiscoverableBlock = (id: string): boolean =>
-    !['fft', 'cordic', 'nco', 'blackbox', 'fir', 'ground'].includes(id);
+    !['fft', 'cordic', 'nco', 'blackbox', 'fir', 'ground', 'mux2', 'multiportSwitch'].includes(id);
 
 export const moduleFolders = ['coreModules', 'ip'] as const;
 
@@ -43,10 +43,8 @@ export const libraryDescriptions: Readonly<Record<string, string>> = {
     "complexToRealImag": "Splits a complex wire into two real signals.",
     "lanePack": "Groups parallel samples on one wire.",
     "laneUnpack": "Separates parallel samples into lane groups.",
-    "mux2": "Selects one of two inputs.",
-    "muxN": "Selects a data input by index.",
+    "muxN": "Selects one of 2 to 16 inputs by index.",
     "demux2": "Routes one input to one of two outputs.",
-    "multiportSwitch": "Switches between several sources using an unsigned index.",
     "stop_counter": "Counts up to a limit and holds it until reset.",
     "rollover_counter": "Counts up to a limit and starts again at zero.",
     "rom": "Reads a constant table on a clock edge.",

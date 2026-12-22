@@ -1,8 +1,14 @@
+import {DualRAM} from '../flow-hdl/src/containers/DualRAM.ts'
+import {TrueDualRAM} from '../flow-hdl/src/containers/TrueDualRAM.ts'
+import {MuxN} from '../flow-hdl/src/containers/MuxN.ts'
+import {rebuildPorts} from '../flow-hdl/src/lib/PortRebuilder.ts'
+import {isDiscoverableBlock} from '../flow-hdl/src/lib/LibraryOrganization.ts'
+
 import {Module} from '../flow-hdl/src/containers/Module.ts'
 import {prepareLibraryReplacement} from '../flow-hdl/src/lib/LibraryRegeneration.ts'
 import {defaultWirePoints,simplifyWirePoints,sameRow} from '../flow-hdl/src/lib/WireRouting.ts'
 import {matchesEditorUrl} from '../flow-hdl/electron/editorUrl.ts'
-import {moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
+import {portDisplayName,moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
 import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
 import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {indexProbes, wirePins, inspectSignal} from '../flow-hdl/src/lib/SignalInspection.ts'
@@ -142,4 +148,23 @@ for(const mode of ['stop','rollover']){
     const saved=parseFlowDocument(JSON.stringify({format:'flow-project',formatVersion:2,name:'counter_test',graph:next})).document
     assert.equal(saved.graph.nodes[0].data.outputPorts.find(p=>p.id===handle).widthValue,8)
     assert.equal(data.outputPorts.find(p=>p.id===handle).widthValue,2)
+}
+
+for (const [memory,inputs,outputs] of [
+    [new DualRAM(), ['wr_addr','din','read_addr','wr_en'], ['dout','wr_dout']],
+    [new TrueDualRAM(), ['addr_a','din_a','addr_b','din_b','wr_en_a','wr_en_b'], ['dout_a','dout_b','collision']]
+]) {
+    const ram = JSON.parse(JSON.stringify(memory))
+    assert.deepEqual(ram.inputPorts.map((p,i)=>portDisplayName(ram.id,p,'input',i)),inputs)
+    assert.deepEqual(ram.outputPorts.map((p,i)=>portDisplayName(ram.id,p,'output',i)),outputs)
+    assert.equal(portDisplayName(ram.id,{...ram.inputPorts[0],name:'custom'},'input',0),'custom')
+}
+assert.deepEqual(['mux2','muxN','multiportSwitch'].filter(isDiscoverableBlock),['muxN'])
+const mux = new MuxN()
+for (let n=2;n<=16;n++) {
+    const ports = rebuildPorts(mux.id,[{id:'numInputs',value:n}],mux.inputPorts,mux.outputPorts).inputPorts
+    assert.equal(ports.length,n+1)
+    assert.equal(ports[0].widthValue,Math.ceil(Math.log2(n)))
+    assert.equal(ports[0].signal.type.scalar.width,ports[0].widthValue)
+    assert.equal(ports[n].id,'din_'+(n-1))
 }

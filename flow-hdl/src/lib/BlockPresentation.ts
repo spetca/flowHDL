@@ -4,11 +4,11 @@ import type {TParam} from "../types/TBlockProps.ts";
 import type {BlockContract} from "./BlockContracts.ts";
 
 const roles: Record<string, {input: string[]; output: string[]}> = {
-    ram: {input: ["Address", "Write data", "Write enable"], output: ["Read data"]},
-    simpleDualRAM: {input: ["Write address", "Write data", "Read address", "Write enable"], output: ["Read data"]},
-    dualRAM: {input: ["Write address", "Write data", "Read address", "Write enable"], output: ["Read data", "Writer readback"]},
-    trueDualRAM: {input: ["Address A", "Write data A", "Address B", "Write data B", "Write enable A", "Write enable B"], output: ["Read data A", "Read data B", "Collision"]},
-    rom: {input: ["Address"], output: ["Read data"]},
+    ram: {input: ["addr", "din", "wr_en"], output: ["dout"]},
+    simpleDualRAM: {input: ["wr_addr", "din", "read_addr", "wr_en"], output: ["dout"]},
+    dualRAM: {input: ["wr_addr", "din", "read_addr", "wr_en"], output: ["dout", "wr_dout"]},
+    trueDualRAM: {input: ["addr_a", "din_a", "addr_b", "din_b", "wr_en_a", "wr_en_b"], output: ["dout_a", "dout_b", "collision"]},
+    rom: {input: ["addr"], output: ["dout"]},
     realImagToComplex: {input: ["Real", "Imag"], output: ["Complex"]},
     complexToRealImag: {input: ["Complex"], output: ["Real", "Imag"]},
 };
@@ -20,7 +20,8 @@ export function portDisplayName(kind: string, port: IPort, direction: "input" | 
         const boundary = graph.nodes.find(node => node.id === port.boundaryRef?.nodeId);
         if (boundary) return boundary.data.name;
     }
-    if (port.name && !isGeneratedPortName(port.name) && port.name !== "we") return port.name;
+    if (port.name && !isGeneratedPortName(port.name) && !(port.name === port.id && /^we(?:_[ab])?$/.test(port.name))) return port.name;
+    if (kind === "muxN") return port.id;
     const role = roles[kind]?.[direction][index];
     if (role) return role;
     if (port.id === "we") return "Write enable";

@@ -20,8 +20,8 @@ for (const [,name] of source.matchAll(/addBlock\((\w+), true\)/g)) {
     const block = new defs[name]();
     assert.ok(!registered.has(block.id), 'Duplicate constructor '+block.id);
     registered.add(block.id);
-    // Legacy graphs still need Ground in the step, batch and RTL comparison.
-    if ((!isDiscoverableBlock(block.id) && block.id !== 'ground') || ['inPort','outPort'].includes(block.id)) continue;
+    // Legacy graphs still need hidden primitives in the step, batch and RTL comparison.
+    if ((!isDiscoverableBlock(block.id) && !['ground','mux2','multiportSwitch'].includes(block.id)) || ['inPort','outPort'].includes(block.id)) continue;
     const nodes = [], edges = [];
     function add(data,id,x,y) {
         data.name = id;

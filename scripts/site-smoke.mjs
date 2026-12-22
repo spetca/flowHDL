@@ -197,12 +197,14 @@ try {
         }
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
-        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='71 entries'");
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),36);
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='69 entries'");
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),34);
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),35);
-        assert.ok(await evaluate("!document.querySelector('#ground,#bcd_converter,#booth_multiplier,#csd_multiplier,#carry_save_adder,#reciprocal_newton')"));
+        assert.ok(await evaluate("!document.querySelector('#ground,#mux2,#multiportSwitch,#bcd_converter,#booth_multiplier,#csd_multiplier,#carry_save_adder,#reciprocal_newton')"));
         assert.equal(await evaluate("document.querySelector('#multiplier summary span').textContent"),'Multiplies two real or complex signals.');
         assert.equal(await evaluate("document.querySelectorAll('details .usage p').length"),0);
+        assert.equal(await evaluate("document.querySelector('#dualRAM dd').textContent"),'wr_addr, din, read_addr, wr_en');
+        assert.ok(await evaluate("document.querySelector('#muxN summary').textContent.includes('Multiplexer')"));
         await evaluate("document.querySelector('details#inPort summary').click()");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('library'+width);
@@ -215,7 +217,7 @@ try {
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
         await evaluate("document.querySelector('#delay a').click()");
         await until("document.querySelector('article:target')?.id==='delay'");
-        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),71);
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),69);
         await evaluate("location.hash='subtractor'");
         await until("document.querySelector('article:target')?.id==='subtractor'");
         assert.ok(await evaluate(`(() => {

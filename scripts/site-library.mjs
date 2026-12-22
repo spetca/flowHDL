@@ -1,3 +1,4 @@
+import {portDisplayName} from '../flow-hdl/src/lib/BlockPresentation.ts';
 // node --experimental-strip-types scripts/site-library.mjs [--check]
 import {packetReference,workedExample,mathBlock} from './reference-examples.mjs';
 import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
@@ -18,7 +19,7 @@ for(const [,name] of source.matchAll(/addBlock\((\w+), true\)/g)){
     if(isDiscoverableBlock(block.id)) catalog.set(block.id,block);
 }
 
-const aliases={stop_counter:'Stop Counter',rollover_counter:'Rollover Counter',inPort:'Input Port',outPort:'Output Port',mux2:'2-to-1 Multiplexer',muxN:'N-to-1 Multiplexer',demux2:'1-to-2 Demultiplexer',cic_decimate4:"CIC decimator ×4",cic_interpolate4:"CIC interpolator ×4",hilbert_11:"11-tap Hilbert transformer",lms_equalizer:"Five-tap LMS equalizer",fft64_stream:"Streaming FFT-64",pid_wishbone:"Wishbone PID controller",difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'};
+const aliases={stop_counter:'Stop Counter',rollover_counter:'Rollover Counter',inPort:'Input Port',outPort:'Output Port',muxN:'Multiplexer',demux2:'1-to-2 Demultiplexer',cic_decimate4:"CIC decimator ×4",cic_interpolate4:"CIC interpolator ×4",hilbert_11:"11-tap Hilbert transformer",lms_equalizer:"Five-tap LMS equalizer",fft64_stream:"Streaming FFT-64",pid_wishbone:"Wishbone PID controller",difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'};
 for(const directory of moduleFolders){
     const folder='flow-hdl/public/'+directory+'/';
     for(const file of readdirSync(new URL(folder,root)).filter(f=>f.endsWith('.json'))){
@@ -60,18 +61,16 @@ realImagToComplex:'Real carries I and Imag carries Q. Both components need the s
 complexToRealImag:'The Real output carries the in-phase component. The Imag output carries the quadrature component. Both retain the input binary point.',
 lanePack:'Lane numbering begins with the samples on `din_0`. The samples on `din_1` follow in their original order.',
 laneUnpack:'The first output contains the lowest numbered lanes. Each subsequent output contains the next group in the original lane order.',
-mux2:'A high sel selects din_0. A low sel selects din_1.',
-muxN:'The value of sel is the input number, starting at 0 for din_0.',
-demux2:'A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.',
-multiportSwitch:'The selector is the zero-based index of the data port connected to the output.'},
+muxN:'The unsigned index `sel` selects an input, starting at 0 for `din_0`. The selector width is the number of bits needed for the highest input index. The output is zero for an index outside the input range.',
+demux2:'A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.'},
 'Counters':{
 stop_counter:'The Stop Counter increments on each enabled rising edge until `count` reaches the terminal count. At that edge, `terminal` goes high. The count remains at the limit until a synchronous reset.',
 rollover_counter:'The Rollover Counter asserts `terminal` when `count` reaches the limit. The next enabled edge clears the count. For a limit of L and continuous enable, the period is L + 1 clocks.'},
 'Memory':{
 rom:'Address 0 selects the first word in the initialization list. The unsigned address must be wide enough to reach the last word.',
-ram:'A write takes one clock with Write enable high. Address selects which word in the memory receives Write data.',
-simpleDualRAM:'When `we` is high, the memory writes din_1 at address din_0. The read address on din_2 is independent.',
-dualRAM:'One output reads back the write address while the other reads an independent address. Each has its own policy for a read during a write.',
+ram:'The port `addr` selects the word to read. When `wr_en` is high, the same address receives `din` on the rising edge.',
+simpleDualRAM:'When `wr_en` is high, the memory writes `din` at `wr_addr`. The registered output `dout` reads the word at `read_addr`.',
+dualRAM:'The output `dout` reads `read_addr`. The second output `wr_dout` reads back `wr_addr`. When `wr_en` is high, the memory writes `din` to `wr_addr`.',
 trueDualRAM:'Each port has its own address and write controls. Avoid writing the same address from both ports on the same clock.'},
 'Packet framing':{
 difi_core:'For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a prepacked payload.',
@@ -122,7 +121,11 @@ integer_sqrt:'For x = 20, the largest square that fits is 4². That gives root =
 const acronyms=new Set(['fir','cic','iir','da','lms','nlms','fft','cordic','bcd','csd','dds','nco','ram','rom','difi','axi']);
 const display=id=>id.replaceAll('_',' ').split(' ').map(word=>acronyms.has(word.toLowerCase())?word.toUpperCase():word).join(' ');
 const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const names=ports=>ports.map(p=>p.name).join(', ');
+function pinName(id,port,direction,index){
+    if(!['rom','ram','simpleDualRAM','dualRAM','trueDualRAM'].includes(id)) return port.name;
+    return portDisplayName(id,port,direction,index);
+}
+const names=(id,ports,direction)=>ports.map((p,i)=>pinName(id,p,direction,i)).join(', ');
 const difi = {
     difi_core: [
         ['Loopback example', 'The `signed_loopback` test in `difi_core` needs no network connection. With `loopback` high, the transmitter sends a context packet announcing 12-bit samples, followed by four I/Q pairs. Keep `loopback` high until both paths drain.'],
@@ -262,7 +265,7 @@ const simpleExamples={
     lanePack:'Packing the pairs [1, 2] and [3, 4] produces [1, 2, 3, 4] in lane order.',
     laneUnpack:'Splitting [1, 2, 3, 4] into two equal groups produces [1, 2] on the first output and [3, 4] on the second.',
     demux2:'For an input of 7 and a selector value of 1, the first output is 0 and the second is 7.',
-    multiportSwitch:'For the inputs 5, 8 and 13, a selector value of 2 returns 13.',
+    muxN:'For the inputs 5, 8 and 13, a selector value of 2 returns 13.',
     ram:'A write of 17 to address 3 replaces its previous contents. A subsequent read of address 3 returns 17.',
     simpleDualRAM:'A write to address 3 can occur on the same edge as a read of address 5. The write leaves the contents of address 5 unchanged.',
     dualRAM:'With the write port at address 3 and the independent read port at address 5, only the first port can encounter a read during write at address 3.',
@@ -321,15 +324,15 @@ function fftReference(doc,picture) {
 function reference(id,item,name,purpose,use,category){
     const module=isStandardModule(id);
     const doc=difi[id] ? {} : JSON.parse(read('flow-hdl/public/help/'+(module?'modules':'primitives')+'/'+id+'.json'));
-    const info = (doc.ports??[]);
+    const info = (doc.ports??[]).filter(p=>p.name!=='(see parameters)');
     const type=p=>(p.dataType==='complex'?'complex ':'')+(p.signed?'s':'u')+(p.fractionBits?'Q'+(p.widthValue-p.fractionBits-Number(p.signed))+'.'+p.fractionBits:p.widthValue);
     function ports(list, direction){
         const known=info.filter(p=>p.direction.startsWith(direction));
-        const rows=list.map(p=>{
+        const rows=list.map((p,i)=>{
             const detail=known.find(x=>x.name===p.name);
             const usage=difi[id] ? difiPorts[p.name] || difiPorts[p.name.replace(/^(tx|rx)_/,'')] : detail?.description || p.description || (module && modulePort(id,p.name));
             if(module && id!=='fft_64') assert(usage,id+' '+p.name);
-            return [p.name,type(p),usage||''];
+            return [pinName(id,p,direction==='in'?'input':'output',i),type(p),usage||''];
         });
         if(!module) for(const p of known) if(!list.some(x=>x.name===p.name)) rows.push([p.name,'Optional',p.description]);
         return rows.length ? '<h3>'+(direction==='in'?'Input':'Output')+'</h3>'+(rows.some(r=>r[2]) ? table(['Port','Default type','Use'],rows) : table(['Port','Default type'],rows.map(r=>r.slice(0,2)))) : '';
@@ -359,8 +362,8 @@ function reference(id,item,name,purpose,use,category){
     const tests=modules.get(id)?.tests?.map(t=>t.name)??[];
     const formula=(/`([^`]+)`/.exec(doc.algorithm??'')?.[1]??'');
     const picture=blockPicture({id,title:name,
-        inputs:item.inputPorts.map(p=>({name:p.name,caption:module?type(p):''})),
-        outputs:item.outputPorts.map(p=>({name:p.name,caption:module?type(p):''})),
+        inputs:item.inputPorts.map((p,i)=>({name:pinName(id,p,'input',i),caption:module?type(p):''})),
+        outputs:item.outputPorts.map((p,i)=>({name:pinName(id,p,'output',i),caption:module?type(p):''})),
         formula:formula.includes('=')&&formula.length<=40?formula:'',
         footer:latency?.kind==='fixed'?(latency.value===0?'Combinational':latency.value+' clock'+(latency.value===1?'':'s')):''});
     if(id==='fft_64') return articles.push(fftReference(doc,picture));
@@ -390,7 +393,7 @@ const categories=Object.entries(guide).map(([title,entries])=>{
         const title=aliases[id]??display(item.name);
         const name=title[0].toUpperCase()+title.slice(1);
         reference(id,item,name,purpose,use,title);
-        const details=[['Inputs',names(item.inputPorts)],['Outputs',names(item.outputPorts)]];
+        const details=[['Inputs',names(id,item.inputPorts,'input')],['Outputs',names(id,item.outputPorts,'output')]];
         const latency=contracts[id]?.timing.latency;
         if(latency){
             details.push(['Timing',latency.kind==='parameter'?'Set by Delay':latency.value===0?'Combinational':latency.value+' clock']);
