@@ -93,7 +93,13 @@ try{
     assert.equal(await evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\').cells[3].innerText.trim()'),'258');
     await click('[aria-label="Workspace"] button','Flowgraph');
     await click('button','Show HDL');
-    await wait('Verilog',()=>evaluate('document.body.innerText.includes("HDL up to date") && !!document.querySelector(\'[aria-label="Linked HDL"] .rtl-linked\')'));
+    // Monaco only renders visible lines. Reveal a specific assignment even
+    // when the first linked line is below the fold on a short display.
+    await wait('generated Verilog',()=>evaluate(`document.body.innerText.includes('HDL up to date') && !!document.querySelector('[aria-label="Linked HDL"] .view-line')`));
+    await evaluate(`document.querySelector('.react-flow__node[data-id="mixer"]').dispatchEvent(
+        new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+    await wait('linked mixer assignment',()=>evaluate(`!!document.querySelector('[aria-label="Linked HDL"] .rtl-linked') &&
+        document.querySelector('[aria-label="Linked HDL"]').innerText.includes('Show block · mixer')`));
     console.log('Installed Flow passed 258 clocks and generated linked Verilog');
 }finally{
     socket?.close();

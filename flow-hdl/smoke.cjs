@@ -366,7 +366,13 @@ async function run() {
     }
     await button('Flowgraph', '[aria-label="Workspace"] button');
     await button('Show HDL');
-    await until('linked Verilog', `document.body.innerText.includes('HDL up to date') && !!document.querySelector('[aria-label="Linked HDL"] .rtl-linked')`);
+    // Monaco only renders visible lines. Reveal a specific assignment even
+    // when the first linked line is below the fold on a short display.
+    await until('generated Verilog',`document.body.innerText.includes('HDL up to date') && !!document.querySelector('[aria-label="Linked HDL"] .view-line')`);
+    await evaluate(`document.querySelector('.react-flow__node[data-id="mixer"]').dispatchEvent(
+        new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+    await until('linked mixer assignment',`!!document.querySelector('[aria-label="Linked HDL"] .rtl-linked') &&
+        document.querySelector('[aria-label="Linked HDL"]').innerText.includes('Show block · mixer')`);
     console.log('Generated Verilog linked to graph');
 }
 run().then(() => { passed = true; }).catch(error => console.error(error)).finally(() => app.quit());
