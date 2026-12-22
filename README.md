@@ -11,11 +11,11 @@ Flow translates model-based designs into synthesizable Verilog you can verify wi
 
 ## Why Flow?
 
-Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license.
+Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. It’s built to keep human engineers in the loop on complex designs while making it incredibly easy to tap into the power of agentic workflows.
 
-Flow stores each graph as plain JSON in a `.flow` file. An AI agent can edit that file and run your Python tests. You can review the changes as a circuit in the editor.
+Everything in Flow is plain text (flowgraphs are just JSON files), so agents can modify all of it, from graphs to testbenches to the analysis of verification artifacts.
 
-Suppose a filter output arrives one clock late. You can open the filter on the graph and step through the recorded signals to find the extra delay.
+The goal of Flow is to let a human track the design, understand it, and hold an architectural picture of how it all works while development moves at the speed of AI, all while making it feel natural and easy to jump into any level of the hierarchy and debug clock for clock without complex setup. Flow does this with a live graph that fully represents the HDL and shows how values move through it, clock by clock.
 
 ## How Flow works
 
