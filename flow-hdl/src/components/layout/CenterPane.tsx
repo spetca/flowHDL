@@ -1,13 +1,10 @@
+import {executeTest} from "../../lib/TestExecution.ts";
 import SynthesisPanel from '../flowgraph/SynthesisPanel.tsx';
 import OpenDocs from "./OpenDocs.tsx";
 import {isStandardModule} from "../../lib/LibraryOrganization.ts";
 import AxiExport from "./AxiExport.tsx";
-import {captureHash,sameRun} from '../../lib/Cosimulation.ts';
 import {useTestSuite} from '../simulation/useTestSuite.ts';
 import TestResults from '../simulation/TestResults.tsx';
-import {digest} from '../../lib/RtlTrace.ts';
-import type {TestMeta} from '../../lib/TestMeta.ts';
-import {storeTestRun} from '../../lib/StoreTestRun.ts';
 import React, { useEffect, useRef, useState } from "react";
 import {workspaceForTab, type Workspace} from "../../lib/Workspace.ts";
 import TabContextMenu from './TabContextMenu.tsx';
@@ -617,43 +614,14 @@ const CenterPane = ({
             setTabs(prev=>prev.filter(tab=>tab.id!=='plot-'+test.id && tab.id!=='capture-'+test.id &&
                 !tab.id.startsWith('vcd:'+test.id+':') && !previous.some(old=>tab.id===old.id || tab.id.startsWith(old.path+':'))));
             setTests(prev => prev.map(t => t.id === test.id ? { ...t, status: "running", plots:null, captures:undefined, runFiles:undefined, meta:undefined, metadata:null, clocks:null, errorMsg:null, console:undefined, storageError:undefined } : t));
-            // The explicit Run action authorizes this local execution. Opening or
-            // editing a project never executes its Python scripts.
-            const git=projectPath ? window.electronAPI?.projectGitHash?.(projectPath).catch(()=>null) : null;
-            const startedAt=new Date().toISOString();
-            const start=performance.now();
-            const result = await runTest(test.script, true);
-            const durationMs=Math.round(performance.now()-start);
-            const status=result?.pass ? "pass" : result?.failureKind==="assertion" ? "fail" : "error";
-            const meta:TestMeta={startedAt,durationMs,status,clocks:result?.clocks ?? 0,
-                metrics:result?.metadata ?? {},gitHash:await git ?? null,scriptHash:await digest(test.script),designHash:await digest(currentDesignKey)};
-            if (result?.runFiles) {
-                const files=result.runFiles;
-                if(result.captures?.length) meta.captureHash=await captureHash(files['results.json']);
-                if(sameRun(test.meta,meta)) meta.cosim=test.meta?.cosim;
-                files['manifest.json']=JSON.stringify({...JSON.parse(files['manifest.json']),meta,test:{id:test.id,name:test.name}});
-            }
-            const {savedRunPath,storageError} = projectPath && result?.runFiles
-                ? await storeTestRun(projectPath,test,result.runFiles) : {savedRunPath:undefined,storageError:undefined};
-            if (currentProject.current !== projectPath || currentTests.current.find(item => item.id === test.id)?.script !== test.script) return;
-            const plots = result?.plots ?? null;
-            const completed:TTest={
-                ...test,
-                status, meta,
-                failureKind: result?.failureKind,
-                clocks: result?.clocks ?? null,
-                errorMsg: result?.error ?? null,
-                metadata: result?.metadata ?? null,
-                plots,
-                console: result?.console,
-                captures: result?.captures,
-                runFiles: result?.runFiles,
-                savedRunPath,
-                storageError,
-            };
+            const completed = await executeTest(test, projectPath, currentDesignKey, runTest,
+                () => currentProject.current === projectPath &&
+                    currentTests.current.find(item => item.id === test.id)?.script === test.script)
+            if (!completed) return
+            const {plots, storageError} = completed
             setTests(prev=>prev.map(t=>t.id===test.id ? {...completed,name:t.name} : t));
             // Open plot tab if plots returned and not in quiet mode
-            if (!fromSummary && result?.pass && !storageError && plots && plots.length > 0 && !test.quiet) {
+            if (!fromSummary && completed.status === "pass" && !storageError && plots && plots.length > 0 && !test.quiet) {
                 const plotTabId = `plot-${test.id}`;
                 openTab({ id: plotTabId, kind: "plot", label: `${test.name} · plots`, plots, testName: test.name });
             }

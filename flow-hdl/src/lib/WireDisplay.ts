@@ -1,0 +1,60 @@
+import {getBlockContract} from "./BlockContracts.ts";
+import {blockLatencyLabel} from "./BlockPresentation.ts";
+import {formatPortType} from "./PortType.ts";
+import {inspectSignal, indexProbes, wirePins, legacyWireName} from "./SignalInspection.ts";
+import type {Edge} from "reactflow";
+import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
+import type {SignalProbe} from "./ScriptCapture.ts";
+
+type WireDisplay = {
+    nodes: TReactFlowNode[];
+    edges: Edge[];
+    probes?: SignalProbe[];
+    hierarchy: string[];
+    subsystemPrefix: string | null;
+    signals: Record<string,number|string> | null;
+    rtlNets: Map<string,Set<string>>;
+};
+
+export function displayWires({nodes,edges,probes,hierarchy,subsystemPrefix,signals,rtlNets}:WireDisplay) {
+    const sources = new Map(nodes.map(node => [node.id,node]))
+    const pins = indexProbes(probes ?? [])
+    return edges.map(e => {
+        const srcNode = sources.get(e.source);
+        const srcPort = srcNode?.data?.outputPorts?.find(p => p.id === e.sourceHandle);
+        const contract = srcNode && getBlockContract(srcNode.data.id);
+        const delay = blockLatencyLabel(contract, srcNode?.data.params ?? []) ??
+            (contract?.timing.latency.kind === "fixed" && contract.timing.latency.value === 0 ? "0 clk" : undefined);
+        const names = rtlNets.get(JSON.stringify([...hierarchy, e.source, e.sourceHandle]));
+        const typeData = srcPort ? {
+            portWidth: srcPort.widthValue,
+            portSigned: srcPort.signed,
+            portPara: srcPort.parallelization ?? 1,
+            portDataType: srcPort.dataType ?? "int",
+            portFractionBits: srcPort.fractionBits ?? 0,
+        } : {};
+
+        const handle = e.sourceHandle ?? ""
+        let signal: string | Map<string,string> | undefined = srcNode && srcPort && wirePins(pins,hierarchy,srcNode,handle)
+        if (srcNode && srcPort && !probes) {
+            const named = edges.find(x => x.source === e.source && x.sourceHandle === handle && (x.data as any)?.wireName)
+            signal = (subsystemPrefix ?? "") + legacyWireName(srcNode, handle, (named?.data as any)?.wireName)
+        }
+        const inspection = signal && srcPort ? inspectSignal(signal, srcPort, signals) : undefined
+        return {
+            ...e,
+            data: {
+                ...(e.data ?? {}),
+                ...typeData,
+                portQValue: undefined,
+                signalValue: inspection?.interpreted,
+                signalDetail: inspection?.detail,
+                signalNonzero: inspection?.nonzero,
+                wireHint: [srcPort && formatPortType(srcPort), delay && "Source latency " + delay,
+                    names && "RTL " + [...names].join(", "), inspection?.interpreted && "Value " + inspection.interpreted,
+                    inspection?.raw && "Raw " + inspection.raw].filter(Boolean).join("\n"),
+            },
+            label: inspection?.raw,
+        };
+    });
+}

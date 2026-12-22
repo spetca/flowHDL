@@ -12,8 +12,6 @@ export class Registry {
             return false;
         }
 
-        console.log(`${key} block added to registry!`);
-
         this.registry.set(key, blockGenerator);
 
         return true;

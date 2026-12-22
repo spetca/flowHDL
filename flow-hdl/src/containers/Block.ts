@@ -68,9 +68,4 @@ export class Block implements IBlock {
         this.outputPorts = updates.outputPorts ?? this.outputPorts;
         this.params = updates.params ?? this.params;
     }
-
-    async generateVerilog(): Promise<string> {
-        console.log('Verilog generation not currently implemented.');
-        return '';
-    }
 }

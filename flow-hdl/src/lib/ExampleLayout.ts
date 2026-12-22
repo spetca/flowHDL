@@ -1,3 +1,4 @@
+import {placeGeneratedGraph} from './GeneratedLayout.ts'
 import type {TModuleGraph} from '../types/TModuleConfig.ts'
 import {terminalRow} from './NodeLayout.ts'
 import type {Point} from './WireRouting.ts'
@@ -24,7 +25,7 @@ export function applyExampleLayout(graph:TModuleGraph, layout:ExampleLayout) {
 
 // Saved copies and direct imports can contain a generator's placeholder positions.
 // Only repair an exact match for the bundled board, including its original positions.
-export async function restoreExampleLayout(graph:TModuleGraph) {
+export async function restoreExampleLayout(graph:TModuleGraph, generated=false) {
     if (graph.nodes.length && !graph.edges.some(e => e.data?._route)) {
         const {default: layouts} = await import('virtual:example-layouts')
         for (const {file, nodes, layout} of layouts) {
@@ -42,7 +43,8 @@ export async function restoreExampleLayout(graph:TModuleGraph) {
             break
         }
     }
+    if (generated) placeGeneratedGraph(graph)
     for (const node of graph.nodes) {
-        if (node.data.graph) await restoreExampleLayout(node.data.graph)
+        if (node.data.graph) await restoreExampleLayout(node.data.graph, !!node.data.libraryLink?.generator)
     }
 }

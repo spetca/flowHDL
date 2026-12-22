@@ -4,7 +4,7 @@ import importlib.util
 import tempfile
 import os
 import re
-import uuid
+from functools import lru_cache
 import hashlib
 import json
 import io
@@ -65,26 +65,38 @@ def _interpret_signals(signals: dict, module_config: dict) -> dict:
 
 def _load_amaranth_class(source: str, tag: str = "_flow_sim"):
     """Generate, write, load, and return the top-level Elaboratable class from source."""
-    from amaranth import Elaboratable
-    # Amaranth's simulator caches compiled designs by class name. Reusing the
-    # same class name across multiple sim runs causes stale cache hits.
-    # Only rename the LAST (top-level) class — submodule classes must keep their
-    # original names so the top-level's m.submodules references still resolve.
-    unique_name = f"FlowSim_{uuid.uuid4().hex[:8]}"
+    # Keep class identity stable for identical generated hardware.
+    unique_name = "FlowSim_" + hashlib.sha256(source.encode()).hexdigest()[:24]
     matches = list(re.finditer(r'(?m)^class (\w+)\(Elaboratable\):', source))
     if matches:
         last = matches[-1]
         source = source[:last.start()] + f'class {unique_name}(Elaboratable):' + source[last.end():]
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
-        f.write(source)
-        tmp = f.name
-    try:
+    with tempfile.TemporaryDirectory(prefix="flow-model-") as directory:
+        tmp = os.path.join(directory, "model.py")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(source)
         spec = importlib.util.spec_from_file_location(tag, tmp)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return getattr(mod, unique_name)
-    finally:
-        os.unlink(tmp)
+
+
+def _compile_model(module):
+    source, _, _, _ = generate_amaranth(module, simulation_mode=True)
+    return _load_amaranth_class(source), hashlib.sha256(source.encode()).hexdigest()
+
+
+@lru_cache(maxsize=4)
+def _cached_model(document):
+    # Cache only the class. Every request creates its own DUT and simulator.
+    return _compile_model(json.loads(document))
+
+
+def _interactive_model(module):
+    document = json.dumps(module, sort_keys=True, separators=(",", ":"))
+    if len(document) > 4 * 1024 * 1024:
+        return _compile_model(module)
+    return _cached_model(document)
 
 
 # ---------------------------------------------------------------------------
@@ -139,14 +151,11 @@ def simulate_amaranth():
         return jsonify({"success": False, "error": "'clocks' must be an integer from 0 to 1000"}), 400
 
     try:
-        source, _, _, _ = generate_amaranth(module_config, simulation_mode=True)
+        cls, revision = _interactive_model(module_config)
     except IRValidationError as e:
         return _ir_validation_response(e)
     except ValueError as e:
         return jsonify({"success": False, "error": str(e)}), 422
-
-    try:
-        cls = _load_amaranth_class(source)
     except Exception as e:
         logger.exception("Failed to load module for tick simulation")
         return jsonify({"success": False, "error": f"Module load failed: {e}"}), 500
@@ -166,7 +175,6 @@ def simulate_amaranth():
         _merge_sim_signals(dut)
         from app.services.memory_session import validate_memory_session, restore_memory_session, capture_memory_session
         memory_session = None
-        revision = hashlib.sha256(source.encode("utf-8")).hexdigest()
         has_memories = bool(dut._memories)
         if has_memories or (session_state is not None and session_state.get("version") == 2):
             try:
@@ -295,7 +303,7 @@ def simulate_amaranth():
 
 
 # ---------------------------------------------------------------------------
-# Python testbench — execute user script to generate input vectors
+# Batch simulation of supplied vectors
 # ---------------------------------------------------------------------------
 @simulate_bp.route('/batch', methods=['POST'])
 def simulate_batch():

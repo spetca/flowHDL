@@ -146,6 +146,23 @@ assert full["y"].raw_real == compact["y"].raw_real
         self.assertEqual(batch["signals"]["y"], [0, 2, 4, -3, 6, 1])
         self.assertEqual(self.simulate("batch", inputs=inputs)["signals"]["y"], inputs["x"])
 
+    def test_interactive_cache(self):
+        from app.routes.simulate import _cached_model
+        _cached_model.cache_clear()
+        first = self.simulate('amaranth', inputs={'x':7}, clocks=1)
+        fresh = self.simulate('amaranth', inputs={'x':2}, clocks=1)
+        resumed = self.simulate('amaranth', inputs={'x':2}, clocks=1, sessionState=first['sessionState'])
+        self.assertEqual(fresh['steps'][0]['signals']['y'], 0)
+        self.assertEqual(resumed['steps'][0]['signals']['y'], 7)
+        self.assertEqual(_cached_model.cache_info().hits, 2)
+        self.module['graph']['edges'][0]['data'] = {'wireName':'renamed'}
+        self.simulate('amaranth', inputs={}, clocks=0)
+        self.assertEqual(_cached_model.cache_info().misses, 2)
+        for i in range(5):
+            self.module['name'] = 'example_' + str(i)
+            self.simulate('amaranth', inputs={}, clocks=0)
+        self.assertEqual(_cached_model.cache_info().currsize, 4)
+
     def test_step_batch_and_default_phase(self):
         batch = self.simulate('batch', inputs={'x': self.samples}, samplePhase='pre_edge', vcd=True)
         legacy = self.simulate('batch', inputs={'x': self.samples})

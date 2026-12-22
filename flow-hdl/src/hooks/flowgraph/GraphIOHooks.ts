@@ -44,7 +44,7 @@ export const graphIOHooks = ({
             const parsed = parseFlowDocument(content)
             const config = parsed.document
             if (config.graph?.nodes && config.graph?.edges) {
-                await restoreExampleLayout(config.graph)
+                await restoreExampleLayout(config.graph, !!config.libraryLink?.generator)
                 setNodes(config.graph.nodes)
                 setEdges(config.graph.edges)
                 if (config.name) setModuleName(config.name)

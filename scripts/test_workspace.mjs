@@ -1,3 +1,4 @@
+import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
 import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {indexProbes, wirePins, inspectSignal} from '../flow-hdl/src/lib/SignalInspection.ts'
 import {sanitizeIdentifier} from '../flow-hdl/src/lib/SignalNames.ts'
@@ -22,6 +23,16 @@ function files(id,name,source) {
         createdAt:startedAt,files:['sim.py','results.json']}
     return {'manifest.json':JSON.stringify(manifest),'sim.py':source,'results.json':'{}'}
 }
+const generated = {
+    nodes:['x','delay','adder'].map(id=>({id,position:{x:0,y:0},data:{inputPorts:[],outputPorts:[]}})),
+    edges:[{source:'x',target:'adder'},{source:'adder',target:'delay'},{source:'delay',target:'adder'}]
+}
+placeGeneratedGraph(generated)
+assert.equal(new Set(generated.nodes.map(n=>JSON.stringify(n.position))).size,3)
+generated.nodes[1].position = {x:15,y:23}
+const edited = structuredClone(generated)
+placeGeneratedGraph(generated)
+assert.deepEqual(generated,edited)
 const input = new InPort()
 input.update({combinatorial:false})
 assert.equal(input.combinatorial,false)

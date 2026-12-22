@@ -1,0 +1,43 @@
+import {captureHash,sameRun} from './Cosimulation.ts';
+import {digest} from './RtlTrace.ts';
+import type {TestMeta} from './TestMeta.ts';
+import {storeTestRun} from './StoreTestRun.ts';
+import type {TTest} from "../types/TTest.ts"
+import type {TTestResult} from "../hooks/simulation/SimulationHooks.ts"
+
+export async function executeTest(test:TTest, projectPath:string|null, currentDesignKey:string,
+    runTest:(script:string,trusted:boolean)=>Promise<TTestResult|null>, current:()=>boolean):Promise<TTest|undefined> {
+    const git=projectPath ? window.electronAPI?.projectGitHash?.(projectPath).catch(()=>null) : null;
+    const startedAt=new Date().toISOString();
+    const start=performance.now();
+    const result = await runTest(test.script, true);
+    const durationMs=Math.round(performance.now()-start);
+    const status=result?.pass ? "pass" : result?.failureKind==="assertion" ? "fail" : "error";
+    const meta:TestMeta={startedAt,durationMs,status,clocks:result?.clocks ?? 0,
+        metrics:result?.metadata ?? {},gitHash:await git ?? null,scriptHash:await digest(test.script),designHash:await digest(currentDesignKey)};
+    if (result?.runFiles) {
+        const files=result.runFiles;
+        if(result.captures?.length) meta.captureHash=await captureHash(files['results.json']);
+        if(sameRun(test.meta,meta)) meta.cosim=test.meta?.cosim;
+        files['manifest.json']=JSON.stringify({...JSON.parse(files['manifest.json']),meta,test:{id:test.id,name:test.name}});
+    }
+    if (!current()) return
+    const {savedRunPath,storageError} = projectPath && result?.runFiles
+        ? await storeTestRun(projectPath,test,result.runFiles) : {savedRunPath:undefined,storageError:undefined};
+    if (!current()) return
+    const plots = result?.plots ?? null;
+    return {
+        ...test,
+        status, meta,
+        failureKind: result?.failureKind,
+        clocks: result?.clocks ?? null,
+        errorMsg: result?.error ?? null,
+        metadata: result?.metadata ?? null,
+        plots,
+        console: result?.console,
+        captures: result?.captures,
+        runFiles: result?.runFiles,
+        savedRunPath,
+        storageError,
+    };
+}

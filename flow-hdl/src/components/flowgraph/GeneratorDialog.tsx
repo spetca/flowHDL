@@ -1,3 +1,4 @@
+import {placeGeneratedGraph} from '../../lib/GeneratedLayout.ts'
 import {useEffect, useRef, useState} from "react";
 import type {TModuleConfig, TModuleGraph} from "../../types/TModuleConfig.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
@@ -45,6 +46,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
             });
             const result = await response.json();
             if (!response.ok || !result.success) throw new Error(formatApiError(result, response.status));
+            placeGeneratedGraph(result.module.graph)
             setCandidate(prepareLibraryReplacement(graph, nodeId, result.module as TModuleConfig));
             setSummary(result.summary);
         } catch (reason) {setError(reason instanceof Error ? reason.message : String(reason));}

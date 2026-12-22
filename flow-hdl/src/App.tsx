@@ -1,3 +1,4 @@
+import {displayWires} from "./lib/WireDisplay.ts";
 import {isStandardModule, starterExamples} from './lib/LibraryOrganization.ts';
 import {readVectorSets,type VectorSet} from "./lib/VectorSets.ts";
 import CaptureTimeline from "./components/simulation/CaptureTimeline.tsx";
@@ -31,9 +32,6 @@ import BackendLogPanel from "./components/layout/BackendLogPanel.tsx";
 import SettingsModal from "./components/layout/SettingsModal.tsx";
 import { TCenterTab } from "./types/TCenterTab.ts";
 import { TTest } from "./types/TTest.ts";
-import {getBlockContract} from "./lib/BlockContracts.ts";
-import {blockLatencyLabel} from "./lib/BlockPresentation.ts";
-import {formatPortType} from "./lib/PortType.ts";
 import {digest} from "./lib/RtlTrace.ts";
 import { getFlowGraphJson } from "./lib/ModuleGeneration.ts";
 import WelcomeScreen from "./components/layout/WelcomeScreen.tsx";
@@ -42,7 +40,6 @@ import { useUndoRedo } from "./hooks/flowgraph/UndoRedoHooks.ts";
 import { createFlowProject } from "./lib/FlowFormat.ts";
 import {projectFileIdentity} from "./lib/ProjectFileIdentity.ts";
 import {useGraphPreflight} from "./hooks/flowgraph/GraphPreflightHooks.ts";
-import {inspectSignal, indexProbes, wirePins, legacyWireName} from "./lib/SignalInspection.ts";
 import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
 import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
@@ -628,47 +625,11 @@ const App = () => {
     }, [traceRevision, currentDesignKey, generatedFiles, hdlState]);
 
     const probes = captureInspection ? captureInspection.capture.probeManifest : probeManifest
-    const pins = React.useMemo(() => indexProbes(probes ?? []), [probes])
-    const hierarchy = breadCrumbs.slice(1).map(item => item.subsystemNodeId ?? "")
-    // Enrich edges with source port type info + sim values
-    const edgesWithLabels = edges.map(e => {
-        const srcNode = (nodes as any[]).find(n => n.id === e.source);
-        const srcPort = srcNode?.data?.outputPorts?.find((p: any) => p.id === e.sourceHandle);
-        const contract = srcNode && getBlockContract(srcNode.data.id);
-        const delay = blockLatencyLabel(contract, srcNode?.data.params ?? []) ??
-            (contract?.timing.latency.kind === "fixed" && contract.timing.latency.value === 0 ? "0 clk" : undefined);
-        const names = rtlNets.get(JSON.stringify([...breadCrumbs.slice(1).map(c => c.subsystemNodeId), e.source, e.sourceHandle]));
-        const typeData = srcPort ? {
-            portWidth: srcPort.widthValue,
-            portSigned: srcPort.signed,
-            portPara: srcPort.parallelization ?? 1,
-            portDataType: srcPort.dataType ?? "int",
-            portFractionBits: srcPort.fractionBits ?? 0,
-        } : {};
-
-        const handle = e.sourceHandle ?? ""
-        let signal: string | Map<string,string> | undefined = srcPort && wirePins(pins,hierarchy,srcNode,handle)
-        if (srcPort && captureInspection && !probes) {
-            const named = edges.find(x => x.source === e.source && x.sourceHandle === handle && (x.data as any)?.wireName)
-            signal = (subsystemPrefix ?? "") + legacyWireName(srcNode, handle, (named?.data as any)?.wireName)
-        }
-        const inspection = signal ? inspectSignal(signal, srcPort, captureInspection ? capturedSignals : simSignals) : undefined
-        return {
-            ...e,
-            data: {
-                ...(e.data ?? {}),
-                ...typeData,
-                portQValue: undefined,
-                signalValue: inspection?.interpreted,
-                signalDetail: inspection?.detail,
-                signalNonzero: inspection?.nonzero,
-                wireHint: [srcPort && formatPortType(srcPort), delay && "Source latency " + delay,
-                    names && "RTL " + [...names].join(", "), inspection?.interpreted && "Value " + inspection.interpreted,
-                    inspection?.raw && "Raw " + inspection.raw].filter(Boolean).join("\n"),
-            },
-            label: inspection?.raw,
-        };
-    });
+    const wireSignals = captureInspection ? capturedSignals : simSignals
+    const edgesWithLabels = React.useMemo(() => displayWires({
+        nodes: nodes as TReactFlowNode[], edges, probes, signals:wireSignals, rtlNets, subsystemPrefix,
+        hierarchy:breadCrumbs.slice(1).map(item => item.subsystemNodeId ?? "")
+    }), [nodes, edges, probes, wireSignals, rtlNets, subsystemPrefix, breadCrumbs])
 
     // Keep center tabs in sync when files regenerate (update fileContent in existing HDL tabs)
     useEffect(() => {
