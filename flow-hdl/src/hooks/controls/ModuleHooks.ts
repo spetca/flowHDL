@@ -7,7 +7,7 @@ import registry from "../../lib/Registry.ts";
 import { emitter } from "../../events/Emitter.ts";
 import {pinLibrarySnapshot} from "../../lib/LibrarySubsystem.ts";
 import {parseFlowDocument} from "../../lib/FlowFormat.ts";
-import {isStandardModule} from '../../lib/LibraryOrganization.ts';
+import {libraryDescriptions,isStandardModule} from '../../lib/LibraryOrganization.ts';
 
 import catalog from 'virtual:example-layouts';
 
@@ -36,7 +36,7 @@ export const moduleHooks = (editing: boolean) => {
                 {
                     id: module.id,
                     name: ({difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'} as Record<string,string>)[source.id] ?? module.name,
-                    description: module.description,
+                    description: (isCore ? libraryDescriptions[source.id] : undefined) ?? module.description,
                     icon: ({nco_complex:'NCO',phase_to_complex:'e^{j\\phi}',nco_address:'ADDR'} as Record<string,string>)[source.id] ?? module.icon,
                     isCore: isCore
                 }]);

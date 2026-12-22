@@ -107,6 +107,8 @@ __pycache__/
 !/flow-hdl/public/ip/*.json
 !/scripts/check_difi.py
 !/scripts/difi_control.py
+!/scripts/difi/
+!/scripts/difi/README.md
 
 !/scripts/export_axi.py
 !/scripts/test_difi_axis.py

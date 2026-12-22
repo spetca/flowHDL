@@ -197,14 +197,17 @@ try {
         }
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
-        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='77 entries'");
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),40);
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='71 entries'");
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),36);
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),35);
+        assert.ok(await evaluate("!document.querySelector('#ground,#bcd_converter,#booth_multiplier,#csd_multiplier,#carry_save_adder,#reciprocal_newton')"));
+        assert.equal(await evaluate("document.querySelector('#multiplier summary span').textContent"),'Multiplies two real or complex signals.');
+        assert.equal(await evaluate("document.querySelectorAll('details .usage p').length"),0);
         await evaluate("document.querySelector('details#inPort summary').click()");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('library'+width);
         await evaluate("document.querySelector('.tabs button:last-child').click()");
-        assert.equal(await evaluate("document.querySelector('output').textContent"),'40 entries');
+        assert.equal(await evaluate("document.querySelector('output').textContent"),'35 entries');
         await evaluate("document.querySelector('input').value='fft 64';document.querySelector('input').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('output').textContent"),'2 entries');
         assert.ok(await evaluate("['fft_64','fft64_stream'].every(id=>!document.getElementById(id).hidden)"));
@@ -212,7 +215,7 @@ try {
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
         await evaluate("document.querySelector('#delay a').click()");
         await until("document.querySelector('article:target')?.id==='delay'");
-        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),77);
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),71);
         await evaluate("location.hash='subtractor'");
         await until("document.querySelector('article:target')?.id==='subtractor'");
         assert.ok(await evaluate(`(() => {
@@ -232,11 +235,11 @@ try {
         await evaluate("document.querySelector('#fft_64 .ref-source summary').click()");
         await until("document.querySelector('#fft_64 pre')?.innerText.includes('sim.simulate')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
-        await evaluate("location.hash='reciprocal_newton'");
-        await until("document.querySelector('article:target')?.innerText.includes('Raw y = 10923')");
+        await evaluate("location.hash='rollover_counter'");
+        await until("document.querySelector('article:target')?.innerText.includes('ten enabled clocks')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await evaluate("document.querySelector('article:target .ref-equation').scrollIntoView({behavior:'instant'})");
-        await screenshot('newton-'+width);
+        await screenshot('rollover-'+width);
         await evaluate("location.hash='difi_core'");
         await until("document.querySelector('article:target')?.innerText.includes('signed_loopback')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);

@@ -34,7 +34,7 @@ import { FFT } from "../../containers/FFT.ts";
 import { CORDIC } from "../../containers/CORDIC.ts";
 import { NCO } from "../../containers/NCO.ts";
 import registry from "../../lib/Registry.ts";
-import {isDiscoverableBlock} from '../../lib/LibraryOrganization.ts';
+import {libraryDescriptions,isDiscoverableBlock} from '../../lib/LibraryOrganization.ts';
 import {ROM} from "../../containers/ROM.ts";
 import {RAM} from "../../containers/RAM.ts";
 import {SimpleDualRAM} from "../../containers/SimpleDualRAM.ts";
@@ -54,7 +54,7 @@ export const blockHooks = () => {
                 {
                     id: block.id,
                     name: block.name,
-                    description: block.description,
+                    description: libraryDescriptions[block.id] ?? block.description,
                     icon: block.icon,
                     isCore: isCore
                 }]);

@@ -2,7 +2,7 @@
 import {packetReference,workedExample,mathBlock} from './reference-examples.mjs';
 import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {isDiscoverableBlock,isStandardModule,moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
+import {libraryDescriptions,isDiscoverableBlock,isStandardModule,moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 import {Module} from '../flow-hdl/src/containers/Module.ts';
 import {blockPicture} from './block-picture.mjs';
 const root=new URL('../',import.meta.url);
@@ -29,100 +29,94 @@ for(const directory of moduleFolders){
 }
 const guide={
 'Ports and constants':{
-inPort:['Brings a signal into the design.','The port name identifies the input in a Python testbench. For an input named `x`, element n of `inputs["x"]` supplies the sample for clock n.'],
-outPort:['Exposes a signal outside the design.','The port name identifies the output in a simulation recording. For an output named `y`, `run["y"]` contains the samples of the connected signal.'],
-constant:['Supplies the same value every clock.','The output is independent of the clock and of other signals in the graph. The output type determines the representation of the constant.'],
-ground:['Drives a signal to zero.','The output remains zero for every clock. A Ground block connected to an active-high reset keeps the reset inactive.'],
-terminate:['Ends a signal path without adding an output.','A terminated signal has no corresponding output port in the generated module.']},
+inPort:'The port name identifies the input in a Python testbench. For an input named `x`, element n of `inputs["x"]` supplies the sample for clock n.',
+outPort:'The port name identifies the output in a simulation recording. For an output named `y`, `run["y"]` contains the samples of the connected signal.',
+constant:'The output is independent of the clock and of other signals in the graph. The output type determines the representation of the constant.',
+terminate:'A terminated signal has no corresponding output port in the generated module.'},
 'Arithmetic and precision':{
-adder:['Adds two signals.','For two unsigned 8-bit inputs, the maximum sum is 510. A 9-bit unsigned output represents the full range.'],
-subtractor:['Subtracts the second input from the first.','For a control loop, put the target on din_0 and the measured value on din_1. A positive error means the measurement is below target.'],
-multiplier:['Multiplies two signals.','To shift a signal in frequency, multiply each complex sample by the corresponding sample from a complex oscillator.'],
-gain:['Multiplies a signal by a fixed integer.','With Gain set to 3, an input of 4 gives 12.'],
-negate:['Changes the sign of a value.','A signed input of −3 becomes 3. On a complex wire, both components change sign.'],
-abs:['Returns absolute value or complex magnitude.','The complex input 3 + 4j has magnitude 5. The output is unsigned.'],
-quantize:['Converts a signal to a chosen fixed-point format.','An output with F fractional bits has a step size of 2⁻ᶠ. The overflow mode determines the result when a rounded value exceeds the output range.']},
+adder:'For two unsigned 8-bit inputs, the maximum sum is 510. A 9-bit unsigned output represents the full range.',
+subtractor:'The block subtracts `din_1` from `din_0`. For complex inputs, it subtracts the real and imaginary components separately.',
+multiplier:'The output `dout_0` is the product of `din_0` and `din_1`. For complex inputs, the block computes the complex product.',
+gain:'With Gain set to 3, an input of 4 gives 12.',
+negate:'A signed input of −3 becomes 3. On a complex wire, both components change sign.',
+abs:'The complex input 3 + 4j has magnitude 5. The output is unsigned.',
+quantize:'An output with F fractional bits has a step size of 2⁻ᶠ. The overflow mode determines the result when a rounded value exceeds the output range.'},
 'Registers and feedback':{
-delay:['Stores samples for a chosen number of clocks.','For a delay of D enabled clocks, the output at clock n is the input at clock n − D. The output holds the initial value for the first D enabled clocks.'],
-accumulator:['Adds each new sample to a running sum.','If the sum starts at zero, adding 12 followed by 5 brings it to 17. A four-bit unsigned register wraps to 1.']},
+delay:'For a delay of D enabled clocks, the output at clock n is the input at clock n − D. The output holds the initial value for the first D enabled clocks.',
+accumulator:'If the sum starts at zero, adding 12 followed by 5 brings it to 17. A four-bit unsigned register wraps to 1.'},
 'Bits and logic':{
-bitShiftLeft:['Moves bits toward the most significant end.','A left shift of two bits multiplies by four if the result fits. For example, 3 becomes 12.'],
-bitShiftRight:['Moves bits toward the least significant end.','For signed data, an arithmetic right shift copies the sign bit into the vacated positions.'],
-bitConcat:['Joins several bit fields into one word.','The field on din_0 occupies the high end of the word. Successive inputs occupy lower bit positions.'],
-bitSlice:['Extracts an inclusive range of bits.','The output contains bits `hi` through `lo`, inclusive. Bit `lo` becomes bit 0 of the output.'],
-bitRotate:['Wraps bits from one end of a word to the other.','Rotating 10000001 left by one bit gives 00000011 because the leftmost bit wraps around.'],
-logicalAnd:['Keeps bits set in both inputs.','A mask of 00001111 keeps the low four bits of a byte and clears the rest.'],
-logicalOr:['Sets a bit if either input has it set.','A mask of 1 sets the low bit without changing any other bit.'],
-logicalXor:['Marks bits that differ between inputs.','The bit at position k is 1 if the input bits at position k differ.'],
-logicalNot:['Inverts every bit of a word.','On a one-bit wire, this turns an active-low control into an active-high control.'],
-compare:['Tests a numeric relation and returns one bit.','With gt selected, the output goes high when the sample on din_0 exceeds the threshold on din_1.']},
+bitShiftLeft:'A left shift of two bits multiplies by four if the result fits. For example, 3 becomes 12.',
+bitShiftRight:'For signed data, an arithmetic right shift copies the sign bit into the vacated positions.',
+bitConcat:'The field on din_0 occupies the high end of the word. Successive inputs occupy lower bit positions.',
+bitSlice:'The output contains bits `hi` through `lo`, inclusive. Bit `lo` becomes bit 0 of the output.',
+bitRotate:'Rotating 10000001 left by one bit gives 00000011 because the leftmost bit wraps around.',
+logicalAnd:'A mask of 00001111 keeps the low four bits of a byte and clears the rest.',
+logicalOr:'A mask of 1 sets the low bit without changing any other bit.',
+logicalXor:'The bit at position k is 1 if the input bits at position k differ.',
+logicalNot:'On a one-bit wire, this turns an active-low control into an active-high control.',
+compare:'With gt selected, the output goes high when the sample on din_0 exceeds the threshold on din_1.'},
 'Routing and complex signals':{
-realImagToComplex:['Combines real and imaginary components into one complex wire.','Real carries I and Imag carries Q. Both components need the same width and binary point.'],
-complexToRealImag:['Splits a complex wire into two real signals.','The Real output carries the in-phase component. The Imag output carries the quadrature component. Both retain the input binary point.'],
-lanePack:['Groups parallel samples on one wire.','Lane numbering begins with the samples on `din_0`. The samples on `din_1` follow in their original order.'],
-laneUnpack:['Separates parallel samples into lane groups.','The first output contains the lowest numbered lanes. Each subsequent output contains the next group in the original lane order.'],
-mux2:['Selects one of two inputs.','A high sel selects din_0. A low sel selects din_1.'],
-muxN:['Selects a data input by index.','The value of sel is the input number, starting at 0 for din_0.'],
-demux2:['Routes one input to one of two outputs.','A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.'],
-multiportSwitch:['Switches between several sources using an unsigned index.','The selector is the zero-based index of the data port connected to the output.']},
+realImagToComplex:'Real carries I and Imag carries Q. Both components need the same width and binary point.',
+complexToRealImag:'The Real output carries the in-phase component. The Imag output carries the quadrature component. Both retain the input binary point.',
+lanePack:'Lane numbering begins with the samples on `din_0`. The samples on `din_1` follow in their original order.',
+laneUnpack:'The first output contains the lowest numbered lanes. Each subsequent output contains the next group in the original lane order.',
+mux2:'A high sel selects din_0. A low sel selects din_1.',
+muxN:'The value of sel is the input number, starting at 0 for din_0.',
+demux2:'A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.',
+multiportSwitch:'The selector is the zero-based index of the data port connected to the output.'},
 'Counters':{
-stop_counter:['Count up to a specified value and hold the result.','The Stop Counter increments on each enabled rising edge until `count` reaches the terminal count. At that edge, `terminal` goes high. The count remains at the limit until a synchronous reset.'],
-rollover_counter:['Count repeatedly from zero through a specified value.','The Rollover Counter asserts `terminal` when `count` reaches the limit. The next enabled edge clears the count. For a limit of L and continuous enable, the period is L + 1 clocks.']},
+stop_counter:'The Stop Counter increments on each enabled rising edge until `count` reaches the terminal count. At that edge, `terminal` goes high. The count remains at the limit until a synchronous reset.',
+rollover_counter:'The Rollover Counter asserts `terminal` when `count` reaches the limit. The next enabled edge clears the count. For a limit of L and continuous enable, the period is L + 1 clocks.'},
 'Memory':{
-rom:['Reads a constant table on a clock edge.','Address 0 selects the first word in the initialization list. The unsigned address must be wide enough to reach the last word.'],
-ram:['Reads and writes through one address port.','A write takes one clock with Write enable high. Address selects which word in the memory receives Write data.'],
-simpleDualRAM:['Writes one address while reading another.','When `we` is high, the memory writes din_1 at address din_0. The read address on din_2 is independent.'],
-dualRAM:['Adds readback at the write address to an independent read port.','One output reads back the write address while the other reads an independent address. Each has its own policy for a read during a write.'],
-trueDualRAM:['Provides two read/write ports on a shared clock.','Each port has its own address and write controls. Avoid writing the same address from both ports on the same clock.']},
+rom:'Address 0 selects the first word in the initialization list. The unsigned address must be wide enough to reach the last word.',
+ram:'A write takes one clock with Write enable high. Address selects which word in the memory receives Write data.',
+simpleDualRAM:'When `we` is high, the memory writes din_1 at address din_0. The read address on din_2 is independent.',
+dualRAM:'One output reads back the write address while the other reads an independent address. Each has its own policy for a read during a write.',
+trueDualRAM:'Each port has its own address and write controls. Avoid writing the same address from both ports on the same clock.'},
 'Packet framing':{
-difi_core:['Send and receive DIFI packets on independent 32-bit interfaces.', 'For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a prepacked payload.'],
-difi_rx:['Recover signed I/Q and forward metadata for one stream.', 'The receiver uses 16-bit components until a signal context packet for stream_id sets bit_depth. Your sample consumer controls iq_ready independently of the metadata consumer’s meta_ready.'],
-difi_framer:['Add a seven-word header to a variable-length packet.', 'A one-clock start pulse while idle captures the class codes and timestamp. The length in packet_words includes the header. The framer raises `invalid` if it rejects the descriptor. Hold body_word with body_valid high until body_ready accepts it.'],
-difi_pack:['Pack signed samples into network-order payload words.', 'Each component takes 4 to 16 bits, as set by bit_depth. Mark the final pair with iq_last so the packer can pad the last word.'],
-difi_time:['Track sample count or picoseconds without accumulating rounding error.', 'For a sample rate of rate_hz, divide 10¹² by rate_hz. The integer quotient goes in period_ps and the leftover part goes in remainder. After one load pulse, pulse advance once per sample.'],
-difi_axil:['Program a DIFI transmitter with 32-bit AXI4-Lite writes.', 'The descriptor occupies byte offsets 0 through 20. Offset 24 accepts body words, and a write of 1 to offset 28 starts transmission.'],
-difi_tx:['Encodes DIFI Basic Data Plane context and 16-bit I/Q packets.','A one-clock pulse on start while idle selects the packet to send. A high context_packet selects context and a low value selects 256 I/Q pairs. Keep each pair on the bus with iq_valid high until iq_ready accepts it.']},
+difi_core:'For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a prepacked payload.',
+difi_rx:'The receiver uses 16-bit components until a signal context packet for stream_id sets bit_depth. Your sample consumer controls iq_ready independently of the metadata consumer’s meta_ready.',
+difi_framer:'A one-clock start pulse while idle captures the class codes and timestamp. The length in packet_words includes the header. The framer raises `invalid` if it rejects the descriptor. Hold body_word with body_valid high until body_ready accepts it.',
+difi_pack:'Each component takes 4 to 16 bits, as set by bit_depth. Mark the final pair with iq_last so the packer can pad the last word.',
+difi_time:'For a sample rate of rate_hz, divide 10¹² by rate_hz. The integer quotient goes in period_ps and the leftover part goes in remainder. After one load pulse, pulse advance once per sample.',
+difi_axil:'The descriptor occupies byte offsets 0 through 20. Offset 24 accepts body words, and a write of 1 to offset 28 starts transmission.',
+difi_tx:'A one-clock pulse on start while idle selects the packet to send. A high context_packet selects context and a low value selects 256 I/Q pairs. Keep each pair on the bus with iq_valid high until iq_ready accepts it.'},
 'Oscillators and phase':{
-nco_complex:['Generates a complex sinusoid from a tuning word.','The phase of sample n is the sum of the accumulator value and `phase_offset` at clock n. The increment on `tuning` first affects sample n + 1.'],
-phase_to_complex:['Converts a phase word into a complex sample.','To rotate a signal by a fixed angle, hold phase constant and multiply the signal by y.'],
-nco_address:['Decodes a phase into quarter-wave lookup addresses and signs.','The quadrant of phase determines which way to read the tables. Use sin_addr and cos_addr for the lookups and the sign bits to restore the full waveform.'],
+nco_complex:'The phase of sample n is the sum of the accumulator value and `phase_offset` at clock n. The increment on `tuning` first affects sample n + 1.',
+phase_to_complex:'To rotate a signal by a fixed angle, hold phase constant and multiply the signal by y.',
+nco_address:'The quadrant of phase determines which way to read the tables. Use sin_addr and cos_addr for the lookups and the sign bits to restore the full waveform.',
 
-quadrature_oscillator:['Generates sine and cosine together by recursive rotation.','The oscillator advances while en is high. A low en holds both outputs at their current values.'],
+quadrature_oscillator:'The oscillator advances while en is high. A low en holds both outputs at their current values.',
 },
 'Filters and sample rates':{
-fir_filter:['Applies a configurable finite impulse response filter.','For a unit impulse at `x`, the samples at `y` are the filter coefficients in tap order, beginning after the pipeline delay.'],
-boxcar_moving_sum:['Sums the latest eight samples.','With a steady input of 1, the sum rises to 8 as the window fills.'],
-cic_decimator:['Reduces the sample rate by eight using integrators and comb filters.','The filter takes a sample on x every clock. A high valid marks a new sample on y.'],
-halfband_filter:['Filters a signal with a symmetric 31-tap halfband response.','For decimation by two, filter the full-rate stream at x before taking every other sample from y.'],
-iir_average:['Smooths a signal with an exponential average.','With the default weighting, each update moves y about one sixteenth of the remaining distance to x.'],
-lowpass_iir:['Filters samples with a programmable low-pass response.','A pulse on `ef` loads the cutoff word from `freq`. Each sample on `di` must stay in place for the full eight-clock frame.'],
-programmable_fir:['Filters data using four parallel coefficient inputs.','Each enabled clock accepts a sample on data_in with coefficients k0 through k3. A high valid_out marks the result on data_out.'],
-serial_fir:['Shares one multiplier across eight filter taps.','A pulse on `clken` starts a nine-clock frame. The value of `data_in` must remain constant throughout the frame. The `valid` output marks the filtered sample.'],
+fir_filter:'For a unit impulse at `x`, the samples at `y` are the filter coefficients in tap order, beginning after the pipeline delay.',
+boxcar_moving_sum:'With a steady input of 1, the sum rises to 8 as the window fills.',
+cic_decimator:'The filter takes a sample on x every clock. A high valid marks a new sample on y.',
+halfband_filter:'For decimation by two, filter the full-rate stream at x before taking every other sample from y.',
+iir_average:'With the default weighting, each update moves y about one sixteenth of the remaining distance to x.',
+lowpass_iir:'A pulse on `ef` loads the cutoff word from `freq`. Each sample on `di` must stay in place for the full eight-clock frame.',
+programmable_fir:'Each enabled clock accepts a sample on data_in with coefficients k0 through k3. A high valid_out marks the result on data_out.',
+serial_fir:'A pulse on `clken` starts a nine-clock frame. The value of `data_in` must remain constant throughout the frame. The `valid` output marks the filtered sample.',
 },
 'Adaptive filters':{
-lms_filter:['Adjusts filter weights using the least mean squares algorithm.','The error signal `e` is the difference between the desired response `d` and the filter output `y`. Each enabled update uses this error to adjust the tap weights.'],
-nlms_filter:['Scales each weight update by the input energy.','For the same error, increasing the input power reduces the effective step size. The regularization term limits the step size at low input power.'],
-complex_lms:['Learns a complex response from paired I and Q samples.','On each enabled clock, x_re and x_im carry one complex sample. The complex error is the difference between the reference (`d_re`, `d_im`) and the filter output.']},
+lms_filter:'The error signal `e` is the difference between the desired response `d` and the filter output `y`. Each enabled update uses this error to adjust the tap weights.',
+nlms_filter:'For the same error, increasing the input power reduces the effective step size. The regularization term limits the step size at low input power.',
+complex_lms:'On each enabled clock, x_re and x_im carry one complex sample. The complex error is the difference between the reference (`d_re`, `d_im`) and the filter output.'},
 'Transforms and rotation':{
-fft_64:['Computes a streaming FFT or inverse FFT of 4 to 4096 points.','The first enabled sample of a frame coincides with `sync`. When `valid` is high, `index` identifies the output position of the complex pair (`y_re`, `y_im`).'],
-cordic_rotator:['Rotates a two-dimensional vector with shift-and-add stages.','The angle input uses 2²³ counts per π radians. The rotation also scales the vector on x and y, so allow for gain at x_out and y_out.'],
-cordic_sincos:['Calculates scaled sine and cosine by rotating a vector.','For a vector of amplitude x starting on the real axis, set y to zero. For a rotation through angle z, divide x_out and y_out by about 1.647 to recover the scaled cosine and sine.']},
+fft_64:'The first enabled sample of a frame coincides with `sync`. When `valid` is high, `index` identifies the output position of the complex pair (`y_re`, `y_im`).',
+cordic_rotator:'The angle input uses 2²³ counts per π radians. The rotation also scales the vector on x and y, so allow for gain at x_out and y_out.',
+cordic_sincos:'For a vector of amplitude x starting on the real axis, set y to zero. For a rotation through angle z, divide x_out and y_out by about 1.647 to recover the scaled cosine and sine.'},
 'Fixed streaming modules':{
-cic_decimate4:["Reduces the sample rate by a factor of four.","The decimator accepts one signed byte per clock. The comb output changes one clock after `out_dv`. A one-clock delay on the strobe aligns it with `data_out`."],
-cic_interpolate4:["Produces four output samples for each input sample.","A high `in_dv` marks the first clock of each four-clock input interval. The interpolator accepts `data_in` on this clock and produces one output per clock at the higher rate."],
-hilbert_11:["Computes the quadrature component of a real signal.","The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response."],
-lms_equalizer:["Adapts a five-tap filter to a training signal.","Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps."],
-fft64_stream:["Computes a forward 64-point transform of signed complex samples.","The first of 64 complex samples on `dr` and `di` follows `start` by one enabled clock. Bin 0 appears one enabled clock after `rdy`. Only clocks with `ed` high count toward either interval."],
-pid_wishbone:["Calculates a control value on each measurement write.","Byte offsets 0 through 8 hold the gains in successive 32-bit registers. Offset 12 holds the setpoint. A write to offset 16 supplies the measurement and starts a controller update."],
+cic_decimate4:"The decimator accepts one signed byte per clock. The comb output changes one clock after `out_dv`. A one-clock delay on the strobe aligns it with `data_out`.",
+cic_interpolate4:"A high `in_dv` marks the first clock of each four-clock input interval. The interpolator accepts `data_in` on this clock and produces one output per clock at the higher rate.",
+hilbert_11:"The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response.",
+lms_equalizer:"Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps.",
+fft64_stream:"The first of 64 complex samples on `dr` and `di` follows `start` by one enabled clock. Bin 0 appears one enabled clock after `rdy`. Only clocks with `ed` high count toward either interval.",
+pid_wishbone:"Byte offsets 0 through 8 hold the gains in successive 32-bit registers. Offset 12 holds the setpoint. A write to offset 16 supplies the measurement and starts a controller update.",
 },
 'Integer and fixed-point math':{
-bcd_converter:['Converts an unsigned byte to three binary-coded decimal digits.','An input of 123 gives the packed word 0x123, with one decimal digit per four-bit field.'],
-booth_multiplier:['Forms a product using radix-4 Booth encoding.','The product output holds the full result for the pair on multiplier and multiplicand.'],
-csd_multiplier:['Multiplies by −45 using shifts and additions.','With x = 2, the shifts and additions give y = −90.'],
-carry_save_adder:['Adds five operands using carry-save stages.','The total output gives the sum of a0 through a4. To see the intermediate representation, compare sum_word with carry_word.'],
-divider_restoring:['Divides unsigned integers and returns the remainder.','With dividend = 17 and divisor = 5, quotient is 3 and remainder is 2.'],
-integer_sqrt:['Finds the integer square root and remainder.','For x = 20, the largest square that fits is 4². That gives root = 4 and remainder = 4.'],
-reciprocal_newton:['Approximates a reciprocal using a lookup table and a Newton step.','The lookup table expects a normalized input in the range 1 ≤ b < 2. The result on y has 14 fractional bits.']}
+divider_restoring:'With dividend = 17 and divisor = 5, quotient is 3 and remainder is 2.',
+integer_sqrt:'For x = 20, the largest square that fits is 4². That gives root = 4 and remainder = 4.'}
 };
 
 const acronyms=new Set(['fir','cic','iir','da','lms','nlms','fft','cordic','bcd','csd','dds','nco','ram','rom','difi','axi']);
@@ -250,7 +244,6 @@ function modulePort(id,name){
         nco_complex:'Complex oscillator sample. The real part is cosine and the imaginary part is sine.',
         phase_to_complex:'Complex phasor at the specified angle.',reciprocal_newton:'Fixed-point estimate of the reciprocal.',
         boxcar_moving_sum:'Sum of the samples in the current window.',bcd_converter:'Converted value in the selected output encoding.',
-        csd_multiplier:'Product of the input and the constant coefficient.'
     })[id] || 'Filter output sample.';
     if(/^w[0-9]/.test(name)) return 'Tap '+name.match(/\d+/)[0]+' coefficient'+(name.includes('_im')?', imaginary part':name.includes('_re')?', real part':'')+'.';
     if(/^k[0-9]/.test(name))return 'Coefficient of tap '+name.slice(1)+'.';
@@ -263,7 +256,6 @@ const simpleExamples={
     inPort:'For an input named `x`, the testbench expression `inputs = {"x": [3, 7]}` supplies 3 on the first clock and 7 on the second.',
     outPort:'For a signal connected directly from `x` to `y`, the samples in `run["y"].raw_real` equal the raw real input samples on `x`.',
     constant:'With the value set to 2, a multiplier connected to this block produces 14 for an input of 7.',
-    ground:'A grounded select input on the 2-to-1 Multiplexer selects `din_1` on every clock.',
     terminate:'A divider with its remainder connected to Terminate can supply the quotient to another block without exposing a remainder port.',
     realImagToComplex:'An in-phase input of 3 and a quadrature input of −4 produce the complex value 3 − 4j.',
     complexToRealImag:'For an input of 3 − 4j, the real output is 3 and the imaginary output is −4.',
@@ -390,7 +382,8 @@ function reference(id,item,name,purpose,use,category){
 
 const used=new Set();
 const categories=Object.entries(guide).map(([title,entries])=>{
-    const rows=Object.entries(entries).map(([id,[purpose,use]])=>{
+    const rows=Object.entries(entries).map(([id,use])=>{
+        const purpose=libraryDescriptions[id];
         const item=catalog.get(id);
         assert(item && !used.has(id) && purpose && use,id);
         used.add(id);
@@ -405,7 +398,7 @@ const categories=Object.entries(guide).map(([title,entries])=>{
         }
         return `<details id="${id}">
 <summary><strong>${html(name)}</strong><span>${html(purpose)}</span></summary>
-<div class="usage"><p>${markup(use)}</p>
+<div class="usage">
 <dl>${details.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${html(v)}</dd>`).join('')}</dl>
 <a href="reference.html#${id}" aria-label="Open docs for ${html(name)}">Open docs →</a></div></details>`;
     });

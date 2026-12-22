@@ -191,7 +191,7 @@ const WelcomeScreen = ({ onNew, onOpen, examples, modules, onExample, onOpenRece
                         placeholder={active==='Recent' ? 'Search project names and folders' : 'Search '+active.toLowerCase()+' by name or description'} />
                     {error && <p className="text-red-400 text-sm my-3" role="alert">{error}</p>}
                     {active!=='Recent' ? <>
-                        <p className="my-3 text-xs text-[var(--muted)]">{active==='Modules' ? 'Open a standalone module with its ports and tests.' : 'Explore and run any example.'} Save a copy to keep your edits.</p>
+                        <p className="my-3 text-xs text-[var(--muted)]">Save a copy to keep your changes.</p>
                         {filtered.map(({id,name,description,index,count}) =>
                             <div key={index} className="flex items-center border-b border-border gap-2">
                             <button onClick={async () => {

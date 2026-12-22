@@ -1,4 +1,4 @@
-import {moduleFolders, starterExamples} from './src/lib/LibraryOrganization.ts'
+import {libraryDescriptions, moduleFolders, starterExamples} from './src/lib/LibraryOrganization.ts'
 import ELK, {type ElkNode} from 'elkjs/lib/elk.bundled.js'
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
@@ -151,7 +151,7 @@ export function exampleLayouts():Plugin {
                         const file = folder+'/'+name
                         const config = JSON.parse(await readFile(path,'utf8'))
                         if (!config.graph) continue
-                        const entry = {file, id:config.id, name:config.name, description:config.description,
+                        const entry = {file, id:config.id, name:config.name, description:libraryDescriptions[config.id] ?? config.description,
                             count: folder==='coreModules' && production && !starterExamples.includes(config.name)
                                 ? 0 : config.tests?.length ?? 0,
                             nodes:config.graph.nodes.map((n:{id:string})=>n.id)}

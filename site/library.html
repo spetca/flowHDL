@@ -16,7 +16,7 @@
 <main>
 <h1>Blocks and modules</h1>
 <p>Drag a block or module from the right sidebar onto the Flowgraph canvas. To wire two blocks together, drag from an output port to an input port.</p>
-<p>To look inside a module, select it and press Ctrl+L or Cmd+L. Open any entry below to see its default ports and how to wire it up.</p>
+<p>To look inside a module, select it and press Ctrl+L or Cmd+L. Expand an entry to see its ports.</p>
 <div class="tools">
 <input type="search" aria-label="Search blocks and modules" placeholder="Search by name, function or port…" autocomplete="off">
 <div class="tabs" role="group" aria-label="Library filter">
@@ -29,415 +29,385 @@
 <section data-kind="Blocks"><h3>Blocks / Ports and constants</h3>
 <details id="inPort">
 <summary><strong>Input Port</strong><span>Brings a signal into the design.</span></summary>
-<div class="usage"><p>The port name identifies the input in a Python testbench. For an input named <code>x</code>, element n of <code>inputs["x"]</code> supplies the sample for clock n.</p>
+<div class="usage">
 <dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#inPort" aria-label="Open docs for Input Port">Open docs →</a></div></details>
 <details id="outPort">
 <summary><strong>Output Port</strong><span>Exposes a signal outside the design.</span></summary>
-<div class="usage"><p>The port name identifies the output in a simulation recording. For an output named <code>y</code>, <code>run["y"]</code> contains the samples of the connected signal.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#outPort" aria-label="Open docs for Output Port">Open docs →</a></div></details>
 <details id="constant">
-<summary><strong>Constant</strong><span>Supplies the same value every clock.</span></summary>
-<div class="usage"><p>The output is independent of the clock and of other signals in the graph. The output type determines the representation of the constant.</p>
+<summary><strong>Constant</strong><span>Outputs a fixed value.</span></summary>
+<div class="usage">
 <dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Value</dd></dl>
 <a href="reference.html#constant" aria-label="Open docs for Constant">Open docs →</a></div></details>
-<details id="ground">
-<summary><strong>Ground</strong><span>Drives a signal to zero.</span></summary>
-<div class="usage"><p>The output remains zero for every clock. A Ground block connected to an active-high reset keeps the reset inactive.</p>
-<dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#ground" aria-label="Open docs for Ground">Open docs →</a></div></details>
 <details id="terminate">
 <summary><strong>Terminate</strong><span>Ends a signal path without adding an output.</span></summary>
-<div class="usage"><p>A terminated signal has no corresponding output port in the generated module.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#terminate" aria-label="Open docs for Terminate">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Arithmetic and precision</h3>
 <details id="adder">
 <summary><strong>Adder</strong><span>Adds two signals.</span></summary>
-<div class="usage"><p>For two unsigned 8-bit inputs, the maximum sum is 510. A 9-bit unsigned output represents the full range.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#adder" aria-label="Open docs for Adder">Open docs →</a></div></details>
 <details id="subtractor">
 <summary><strong>Subtractor</strong><span>Subtracts the second input from the first.</span></summary>
-<div class="usage"><p>For a control loop, put the target on din_0 and the measured value on din_1. A positive error means the measurement is below target.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#subtractor" aria-label="Open docs for Subtractor">Open docs →</a></div></details>
 <details id="multiplier">
-<summary><strong>Multiplier</strong><span>Multiplies two signals.</span></summary>
-<div class="usage"><p>To shift a signal in frequency, multiply each complex sample by the corresponding sample from a complex oscillator.</p>
+<summary><strong>Multiplier</strong><span>Multiplies two real or complex signals.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Width, Signed</dd></dl>
 <a href="reference.html#multiplier" aria-label="Open docs for Multiplier">Open docs →</a></div></details>
 <details id="gain">
 <summary><strong>Gain</strong><span>Multiplies a signal by a fixed integer.</span></summary>
-<div class="usage"><p>With Gain set to 3, an input of 4 gives 12.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Gain</dd></dl>
 <a href="reference.html#gain" aria-label="Open docs for Gain">Open docs →</a></div></details>
 <details id="negate">
 <summary><strong>Negate</strong><span>Changes the sign of a value.</span></summary>
-<div class="usage"><p>A signed input of −3 becomes 3. On a complex wire, both components change sign.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#negate" aria-label="Open docs for Negate">Open docs →</a></div></details>
 <details id="abs">
 <summary><strong>Abs</strong><span>Returns absolute value or complex magnitude.</span></summary>
-<div class="usage"><p>The complex input 3 + 4j has magnitude 5. The output is unsigned.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#abs" aria-label="Open docs for Abs">Open docs →</a></div></details>
 <details id="quantize">
 <summary><strong>Quantize</strong><span>Converts a signal to a chosen fixed-point format.</span></summary>
-<div class="usage"><p>An output with F fractional bits has a step size of 2⁻ᶠ. The overflow mode determines the result when a rounded value exceeds the output range.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, overflow</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Rounding, Overflow</dd></dl>
 <a href="reference.html#quantize" aria-label="Open docs for Quantize">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Registers and feedback</h3>
 <details id="delay">
 <summary><strong>Delay</strong><span>Stores samples for a chosen number of clocks.</span></summary>
-<div class="usage"><p>For a delay of D enabled clocks, the output at clock n is the input at clock n − D. The output holds the initial value for the first D enabled clocks.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Set by Delay</dd><dt>Settings</dt><dd>Delay, Reset value, Use clock enable, Use local reset</dd></dl>
 <a href="reference.html#delay" aria-label="Open docs for Delay">Open docs →</a></div></details>
 <details id="accumulator">
 <summary><strong>Accumulator</strong><span>Adds each new sample to a running sum.</span></summary>
-<div class="usage"><p>If the sum starts at zero, adding 12 followed by 5 brings it to 17. A four-bit unsigned register wraps to 1.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Reset value, Use clock enable, Use local reset</dd></dl>
 <a href="reference.html#accumulator" aria-label="Open docs for Accumulator">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Bits and logic</h3>
 <details id="bitShiftLeft">
 <summary><strong>Bit shift left</strong><span>Moves bits toward the most significant end.</span></summary>
-<div class="usage"><p>A left shift of two bits multiplies by four if the result fits. For example, 3 becomes 12.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Shift Amount</dd></dl>
 <a href="reference.html#bitShiftLeft" aria-label="Open docs for Bit shift left">Open docs →</a></div></details>
 <details id="bitShiftRight">
 <summary><strong>Bit shift right</strong><span>Moves bits toward the least significant end.</span></summary>
-<div class="usage"><p>For signed data, an arithmetic right shift copies the sign bit into the vacated positions.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Shift Amount, Arithmetic</dd></dl>
 <a href="reference.html#bitShiftRight" aria-label="Open docs for Bit shift right">Open docs →</a></div></details>
 <details id="bitConcat">
 <summary><strong>Bit concat</strong><span>Joins several bit fields into one word.</span></summary>
-<div class="usage"><p>The field on din_0 occupies the high end of the word. Successive inputs occupy lower bit positions.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
 <a href="reference.html#bitConcat" aria-label="Open docs for Bit concat">Open docs →</a></div></details>
 <details id="bitSlice">
 <summary><strong>Bit slice</strong><span>Extracts an inclusive range of bits.</span></summary>
-<div class="usage"><p>The output contains bits <code>hi</code> through <code>lo</code>, inclusive. Bit <code>lo</code> becomes bit 0 of the output.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Hi bit, Lo bit</dd></dl>
 <a href="reference.html#bitSlice" aria-label="Open docs for Bit slice">Open docs →</a></div></details>
 <details id="bitRotate">
 <summary><strong>Bit rotate</strong><span>Wraps bits from one end of a word to the other.</span></summary>
-<div class="usage"><p>Rotating 10000001 left by one bit gives 00000011 because the leftmost bit wraps around.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Amount, Direction</dd></dl>
 <a href="reference.html#bitRotate" aria-label="Open docs for Bit rotate">Open docs →</a></div></details>
 <details id="logicalAnd">
 <summary><strong>Logical and</strong><span>Keeps bits set in both inputs.</span></summary>
-<div class="usage"><p>A mask of 00001111 keeps the low four bits of a byte and clears the rest.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#logicalAnd" aria-label="Open docs for Logical and">Open docs →</a></div></details>
 <details id="logicalOr">
 <summary><strong>Logical or</strong><span>Sets a bit if either input has it set.</span></summary>
-<div class="usage"><p>A mask of 1 sets the low bit without changing any other bit.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#logicalOr" aria-label="Open docs for Logical or">Open docs →</a></div></details>
 <details id="logicalXor">
 <summary><strong>Logical xor</strong><span>Marks bits that differ between inputs.</span></summary>
-<div class="usage"><p>The bit at position k is 1 if the input bits at position k differ.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#logicalXor" aria-label="Open docs for Logical xor">Open docs →</a></div></details>
 <details id="logicalNot">
 <summary><strong>Logical not</strong><span>Inverts every bit of a word.</span></summary>
-<div class="usage"><p>On a one-bit wire, this turns an active-low control into an active-high control.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#logicalNot" aria-label="Open docs for Logical not">Open docs →</a></div></details>
 <details id="compare">
 <summary><strong>Compare</strong><span>Tests a numeric relation and returns one bit.</span></summary>
-<div class="usage"><p>With gt selected, the output goes high when the sample on din_0 exceeds the threshold on din_1.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Operation</dd></dl>
 <a href="reference.html#compare" aria-label="Open docs for Compare">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Routing and complex signals</h3>
 <details id="realImagToComplex">
 <summary><strong>Real/Imag to Complex</strong><span>Combines real and imaginary components into one complex wire.</span></summary>
-<div class="usage"><p>Real carries I and Imag carries Q. Both components need the same width and binary point.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#realImagToComplex" aria-label="Open docs for Real/Imag to Complex">Open docs →</a></div></details>
 <details id="complexToRealImag">
 <summary><strong>Complex to Real/Imag</strong><span>Splits a complex wire into two real signals.</span></summary>
-<div class="usage"><p>The Real output carries the in-phase component. The Imag output carries the quadrature component. Both retain the input binary point.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#complexToRealImag" aria-label="Open docs for Complex to Real/Imag">Open docs →</a></div></details>
 <details id="lanePack">
 <summary><strong>Lane Mux (Pack)</strong><span>Groups parallel samples on one wire.</span></summary>
-<div class="usage"><p>Lane numbering begins with the samples on <code>din_0</code>. The samples on <code>din_1</code> follow in their original order.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Inputs</dd></dl>
 <a href="reference.html#lanePack" aria-label="Open docs for Lane Mux (Pack)">Open docs →</a></div></details>
 <details id="laneUnpack">
 <summary><strong>Lane Demux (Unpack)</strong><span>Separates parallel samples into lane groups.</span></summary>
-<div class="usage"><p>The first output contains the lowest numbered lanes. Each subsequent output contains the next group in the original lane order.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Outputs</dd></dl>
 <a href="reference.html#laneUnpack" aria-label="Open docs for Lane Demux (Unpack)">Open docs →</a></div></details>
 <details id="mux2">
 <summary><strong>2-to-1 Multiplexer</strong><span>Selects one of two inputs.</span></summary>
-<div class="usage"><p>A high sel selects din_0. A low sel selects din_1.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#mux2" aria-label="Open docs for 2-to-1 Multiplexer">Open docs →</a></div></details>
 <details id="muxN">
 <summary><strong>N-to-1 Multiplexer</strong><span>Selects a data input by index.</span></summary>
-<div class="usage"><p>The value of sel is the input number, starting at 0 for din_0.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
 <a href="reference.html#muxN" aria-label="Open docs for N-to-1 Multiplexer">Open docs →</a></div></details>
 <details id="demux2">
 <summary><strong>1-to-2 Demultiplexer</strong><span>Routes one input to one of two outputs.</span></summary>
-<div class="usage"><p>A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#demux2" aria-label="Open docs for 1-to-2 Demultiplexer">Open docs →</a></div></details>
 <details id="multiportSwitch">
 <summary><strong>Multiport switch</strong><span>Switches between several sources using an unsigned index.</span></summary>
-<div class="usage"><p>The selector is the zero-based index of the data port connected to the output.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
 <a href="reference.html#multiportSwitch" aria-label="Open docs for Multiport switch">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Counters</h3>
 <details id="stop_counter">
-<summary><strong>Stop Counter</strong><span>Count up to a specified value and hold the result.</span></summary>
-<div class="usage"><p>The Stop Counter increments on each enabled rising edge until <code>count</code> reaches the terminal count. At that edge, <code>terminal</code> goes high. The count remains at the limit until a synchronous reset.</p>
+<summary><strong>Stop Counter</strong><span>Counts up to a limit and holds it until reset.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>enable, reset</dd><dt>Outputs</dt><dd>count, terminal</dd></dl>
 <a href="reference.html#stop_counter" aria-label="Open docs for Stop Counter">Open docs →</a></div></details>
 <details id="rollover_counter">
-<summary><strong>Rollover Counter</strong><span>Count repeatedly from zero through a specified value.</span></summary>
-<div class="usage"><p>The Rollover Counter asserts <code>terminal</code> when <code>count</code> reaches the limit. The next enabled edge clears the count. For a limit of L and continuous enable, the period is L + 1 clocks.</p>
+<summary><strong>Rollover Counter</strong><span>Counts up to a limit and starts again at zero.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>enable, reset</dd><dt>Outputs</dt><dd>count, terminal</dd></dl>
 <a href="reference.html#rollover_counter" aria-label="Open docs for Rollover Counter">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Memory</h3>
 <details id="rom">
 <summary><strong>ROM</strong><span>Reads a constant table on a clock edge.</span></summary>
-<div class="usage"><p>Address 0 selects the first word in the initialization list. The unsigned address must be wide enough to reach the last word.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Words</dd></dl>
 <a href="reference.html#rom" aria-label="Open docs for ROM">Open docs →</a></div></details>
 <details id="ram">
 <summary><strong>Single-port RAM</strong><span>Reads and writes through one address port.</span></summary>
-<div class="usage"><p>A write takes one clock with Write enable high. Address selects which word in the memory receives Write data.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1, we</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
 <a href="reference.html#ram" aria-label="Open docs for Single-port RAM">Open docs →</a></div></details>
 <details id="simpleDualRAM">
 <summary><strong>Simple dual-port RAM</strong><span>Writes one address while reading another.</span></summary>
-<div class="usage"><p>When <code>we</code> is high, the memory writes din_1 at address din_0. The read address on din_2 is independent.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1, din_2, we</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words)</dd></dl>
 <a href="reference.html#simpleDualRAM" aria-label="Open docs for Simple dual-port RAM">Open docs →</a></div></details>
 <details id="dualRAM">
 <summary><strong>Dual-port RAM</strong><span>Adds readback at the write address to an independent read port.</span></summary>
-<div class="usage"><p>One output reads back the write address while the other reads an independent address. Each has its own policy for a read during a write.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1, din_2, we</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Read during write, Depth (words), Writer read during write</dd></dl>
 <a href="reference.html#dualRAM" aria-label="Open docs for Dual-port RAM">Open docs →</a></div></details>
 <details id="trueDualRAM">
 <summary><strong>True dual-port RAM</strong><span>Provides two read/write ports on a shared clock.</span></summary>
-<div class="usage"><p>Each port has its own address and write controls. Avoid writing the same address from both ports on the same clock.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>din_0, din_1, din_2, din_3, we_a, we_b</dd><dt>Outputs</dt><dd>dout_0, dout_1, collision</dd><dt>Timing</dt><dd>1 clock</dd><dt>Settings</dt><dd>Initial words, Depth (words), A read during write, B read during write</dd></dl>
 <a href="reference.html#trueDualRAM" aria-label="Open docs for True dual-port RAM">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Packet framing</h3>
 <details id="difi_core">
-<summary><strong>DIFI duplex core</strong><span>Send and receive DIFI packets on independent 32-bit interfaces.</span></summary>
-<div class="usage"><p>For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a prepacked payload.</p>
+<summary><strong>DIFI duplex core</strong><span>Sends and receives DIFI packets on independent 32-bit interfaces.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>tx_start, tx_packet_class, tx_information_class, tx_tsi, tx_tsf, tx_packet_words, tx_padding, tx_stream_id, tx_seconds, tx_fraction, tx_body_word, tx_body_valid, tx_pairs, tx_bits, tx_i, tx_q, tx_iq_valid, tx_ready, rx_word, rx_valid, rx_last, rx_stream_id, iq_ready, meta_ready, loopback</dd><dt>Outputs</dt><dd>tx_busy, tx_invalid, tx_iq_ready, tx_body_ready, tx_word, tx_valid, tx_last, rx_ready, rx_i_sample, rx_q_sample, rx_iq_valid, rx_iq_last, rx_packet_ok, rx_packet_error, rx_sequence_gap, rx_context_valid, rx_bit_depth, rx_packet_class, rx_information_class, rx_seconds, rx_fraction, rx_body_valid, rx_body_word, rx_body_last</dd></dl>
 <a href="reference.html#difi_core" aria-label="Open docs for DIFI duplex core">Open docs →</a></div></details>
 <details id="difi_rx">
-<summary><strong>DIFI receiver</strong><span>Recover signed I/Q and forward metadata for one stream.</span></summary>
-<div class="usage"><p>The receiver uses 16-bit components until a signal context packet for stream_id sets bit_depth. Your sample consumer controls iq_ready independently of the metadata consumer’s meta_ready.</p>
+<summary><strong>DIFI receiver</strong><span>Extracts signed I/Q samples and metadata from a DIFI stream.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>word, word_valid, word_last, stream_id, iq_ready, meta_ready</dd><dt>Outputs</dt><dd>word_ready, i_sample, q_sample, iq_valid, iq_last, packet_ok, packet_error, sequence_gap, context_valid, bit_depth, packet_class, information_class, seconds, fraction, body_valid, body_word, body_last</dd></dl>
 <a href="reference.html#difi_rx" aria-label="Open docs for DIFI receiver">Open docs →</a></div></details>
 <details id="difi_framer">
-<summary><strong>DIFI framer</strong><span>Add a seven-word header to a variable-length packet.</span></summary>
-<div class="usage"><p>A one-clock start pulse while idle captures the class codes and timestamp. The length in packet_words includes the header. The framer raises <code>invalid</code> if it rejects the descriptor. Hold body_word with body_valid high until body_ready accepts it.</p>
+<summary><strong>DIFI framer</strong><span>Adds a seven-word header to a DIFI packet.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>start, packet_class, information_class, tsi, tsf, packet_words, padding, stream_id, seconds, fraction, body_word, body_valid, word_ready</dd><dt>Outputs</dt><dd>busy, invalid, body_ready, word, word_valid, word_last</dd></dl>
 <a href="reference.html#difi_framer" aria-label="Open docs for DIFI framer">Open docs →</a></div></details>
 <details id="difi_pack">
-<summary><strong>DIFI I/Q packer</strong><span>Pack signed samples into network-order payload words.</span></summary>
-<div class="usage"><p>Each component takes 4 to 16 bits, as set by bit_depth. Mark the final pair with iq_last so the packer can pad the last word.</p>
+<summary><strong>DIFI I/Q packer</strong><span>Packs signed I/Q samples into network-order words.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>i_sample, q_sample, bit_depth, iq_valid, iq_last, word_ready</dd><dt>Outputs</dt><dd>iq_ready, word, word_valid, word_last, padding</dd></dl>
 <a href="reference.html#difi_pack" aria-label="Open docs for DIFI I/Q packer">Open docs →</a></div></details>
 <details id="difi_time">
-<summary><strong>DIFI timebase</strong><span>Track sample count or picoseconds without accumulating rounding error.</span></summary>
-<div class="usage"><p>For a sample rate of rate_hz, divide 10¹² by rate_hz. The integer quotient goes in period_ps and the leftover part goes in remainder. After one load pulse, pulse advance once per sample.</p>
+<summary><strong>DIFI timebase</strong><span>Tracks sample count or elapsed time in picoseconds.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>load, initial_seconds, initial_fraction, advance, rate_hz, period_ps, remainder, sample_count</dd><dt>Outputs</dt><dd>seconds, fraction, rollover</dd></dl>
 <a href="reference.html#difi_time" aria-label="Open docs for DIFI timebase">Open docs →</a></div></details>
 <details id="difi_axil">
-<summary><strong>DIFI AXI-Lite transmitter</strong><span>Program a DIFI transmitter with 32-bit AXI4-Lite writes.</span></summary>
-<div class="usage"><p>The descriptor occupies byte offsets 0 through 20. Offset 24 accepts body words, and a write of 1 to offset 28 starts transmission.</p>
+<summary><strong>DIFI AXI-Lite transmitter</strong><span>Controls a DIFI transmitter over AXI4-Lite.</span></summary>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>awaddr, awvalid, wdata, wstrb, wvalid, bready, araddr, arvalid, rready, word_ready</dd><dt>Outputs</dt><dd>awready, wready, bvalid, bresp, arready, rvalid, rdata, rresp, busy, invalid, word, word_valid, word_last</dd></dl>
 <a href="reference.html#difi_axil" aria-label="Open docs for DIFI AXI-Lite transmitter">Open docs →</a></div></details>
 <details id="difi_tx">
 <summary><strong>DIFI transmitter</strong><span>Encodes DIFI Basic Data Plane context and 16-bit I/Q packets.</span></summary>
-<div class="usage"><p>A one-clock pulse on start while idle selects the packet to send. A high context_packet selects context and a low value selects 256 I/Q pairs. Keep each pair on the bus with iq_valid high until iq_ready accepts it.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>start, context_packet, iq_valid, word_ready, stream_id, utc_seconds, picoseconds, i_sample, q_sample</dd><dt>Outputs</dt><dd>word, word_valid, word_last, iq_ready, busy</dd></dl>
 <a href="reference.html#difi_tx" aria-label="Open docs for DIFI transmitter">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Oscillators and phase</h3>
 <details id="nco_complex">
 <summary><strong>NCO · tuning word to complex</strong><span>Generates a complex sinusoid from a tuning word.</span></summary>
-<div class="usage"><p>The phase of sample n is the sum of the accumulator value and <code>phase_offset</code> at clock n. The increment on <code>tuning</code> first affects sample n + 1.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>tuning, phase_offset, phase_reset</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#nco_complex" aria-label="Open docs for NCO · tuning word to complex">Open docs →</a></div></details>
 <details id="phase_to_complex">
 <summary><strong>Phase → complex</strong><span>Converts a phase word into a complex sample.</span></summary>
-<div class="usage"><p>To rotate a signal by a fixed angle, hold phase constant and multiply the signal by y.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>phase</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#phase_to_complex" aria-label="Open docs for Phase → complex">Open docs →</a></div></details>
 <details id="nco_address">
 <summary><strong>Phase address decoder</strong><span>Decodes a phase into quarter-wave lookup addresses and signs.</span></summary>
-<div class="usage"><p>The quadrant of phase determines which way to read the tables. Use sin_addr and cos_addr for the lookups and the sign bits to restore the full waveform.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>phase</dd><dt>Outputs</dt><dd>sin_addr, cos_addr, sin_negative, cos_negative</dd></dl>
 <a href="reference.html#nco_address" aria-label="Open docs for Phase address decoder">Open docs →</a></div></details>
 <details id="quadrature_oscillator">
 <summary><strong>Quadrature oscillator</strong><span>Generates sine and cosine together by recursive rotation.</span></summary>
-<div class="usage"><p>The oscillator advances while en is high. A low en holds both outputs at their current values.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>en</dd><dt>Outputs</dt><dd>sine, cosine</dd></dl>
 <a href="reference.html#quadrature_oscillator" aria-label="Open docs for Quadrature oscillator">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Filters and sample rates</h3>
 <details id="fir_filter">
 <summary><strong>FIR filter</strong><span>Applies a configurable finite impulse response filter.</span></summary>
-<div class="usage"><p>For a unit impulse at <code>x</code>, the samples at <code>y</code> are the filter coefficients in tap order, beginning after the pipeline delay.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#fir_filter" aria-label="Open docs for FIR filter">Open docs →</a></div></details>
 <details id="boxcar_moving_sum">
 <summary><strong>Boxcar moving sum</strong><span>Sums the latest eight samples.</span></summary>
-<div class="usage"><p>With a steady input of 1, the sum rises to 8 as the window fills.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#boxcar_moving_sum" aria-label="Open docs for Boxcar moving sum">Open docs →</a></div></details>
 <details id="cic_decimator">
 <summary><strong>CIC decimator</strong><span>Reduces the sample rate by eight using integrators and comb filters.</span></summary>
-<div class="usage"><p>The filter takes a sample on x every clock. A high valid marks a new sample on y.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y, valid, strobe</dd></dl>
 <a href="reference.html#cic_decimator" aria-label="Open docs for CIC decimator">Open docs →</a></div></details>
 <details id="halfband_filter">
 <summary><strong>Halfband filter</strong><span>Filters a signal with a symmetric 31-tap halfband response.</span></summary>
-<div class="usage"><p>For decimation by two, filter the full-rate stream at x before taking every other sample from y.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#halfband_filter" aria-label="Open docs for Halfband filter">Open docs →</a></div></details>
 <details id="iir_average">
 <summary><strong>IIR average</strong><span>Smooths a signal with an exponential average.</span></summary>
-<div class="usage"><p>With the default weighting, each update moves y about one sixteenth of the remaining distance to x.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#iir_average" aria-label="Open docs for IIR average">Open docs →</a></div></details>
 <details id="lowpass_iir">
 <summary><strong>Lowpass IIR</strong><span>Filters samples with a programmable low-pass response.</span></summary>
-<div class="usage"><p>A pulse on <code>ef</code> loads the cutoff word from <code>freq</code>. Each sample on <code>di</code> must stay in place for the full eight-clock frame.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>di, ef, freq</dd><dt>Outputs</dt><dd>y</dd></dl>
 <a href="reference.html#lowpass_iir" aria-label="Open docs for Lowpass IIR">Open docs →</a></div></details>
 <details id="programmable_fir">
 <summary><strong>Programmable FIR</strong><span>Filters data using four parallel coefficient inputs.</span></summary>
-<div class="usage"><p>Each enabled clock accepts a sample on data_in with coefficients k0 through k3. A high valid_out marks the result on data_out.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>data_in, enable, k0, k1, k2, k3</dd><dt>Outputs</dt><dd>data_out, valid_out</dd></dl>
 <a href="reference.html#programmable_fir" aria-label="Open docs for Programmable FIR">Open docs →</a></div></details>
 <details id="serial_fir">
 <summary><strong>Serial FIR</strong><span>Shares one multiplier across eight filter taps.</span></summary>
-<div class="usage"><p>A pulse on <code>clken</code> starts a nine-clock frame. The value of <code>data_in</code> must remain constant throughout the frame. The <code>valid</code> output marks the filtered sample.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>data_in, clken, k0, k1, k2, k3, k4, k5, k6, k7</dd><dt>Outputs</dt><dd>data_out, valid</dd></dl>
 <a href="reference.html#serial_fir" aria-label="Open docs for Serial FIR">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Adaptive filters</h3>
 <details id="lms_filter">
 <summary><strong>LMS filter</strong><span>Adjusts filter weights using the least mean squares algorithm.</span></summary>
-<div class="usage"><p>The error signal <code>e</code> is the difference between the desired response <code>d</code> and the filter output <code>y</code>. Each enabled update uses this error to adjust the tap weights.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x, d, enable</dd><dt>Outputs</dt><dd>y, e, w0_out, w1_out, w2_out, w3_out, w4_out, w5_out</dd></dl>
 <a href="reference.html#lms_filter" aria-label="Open docs for LMS filter">Open docs →</a></div></details>
 <details id="nlms_filter">
 <summary><strong>NLMS filter</strong><span>Scales each weight update by the input energy.</span></summary>
-<div class="usage"><p>For the same error, increasing the input power reduces the effective step size. The regularization term limits the step size at low input power.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x, d, enable</dd><dt>Outputs</dt><dd>y, e, w0_out, w1_out, w2_out, w3_out</dd></dl>
 <a href="reference.html#nlms_filter" aria-label="Open docs for NLMS filter">Open docs →</a></div></details>
 <details id="complex_lms">
 <summary><strong>Complex LMS</strong><span>Learns a complex response from paired I and Q samples.</span></summary>
-<div class="usage"><p>On each enabled clock, x_re and x_im carry one complex sample. The complex error is the difference between the reference (<code>d_re</code>, <code>d_im</code>) and the filter output.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x_re, x_im, d_re, d_im, enable</dd><dt>Outputs</dt><dd>y_re, y_im, e_re, e_im, w0_re_out, w0_im_out, w1_re_out, w1_im_out, w2_re_out, w2_im_out</dd></dl>
 <a href="reference.html#complex_lms" aria-label="Open docs for Complex LMS">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Transforms and rotation</h3>
 <details id="fft_64">
 <summary><strong>FFT 64</strong><span>Computes a streaming FFT or inverse FFT of 4 to 4096 points.</span></summary>
-<div class="usage"><p>The first enabled sample of a frame coincides with <code>sync</code>. When <code>valid</code> is high, <code>index</code> identifies the output position of the complex pair (<code>y_re</code>, <code>y_im</code>).</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x_re, x_im, enable, sync</dd><dt>Outputs</dt><dd>y_re, y_im, valid, index</dd></dl>
 <a href="reference.html#fft_64" aria-label="Open docs for FFT 64">Open docs →</a></div></details>
 <details id="cordic_rotator">
 <summary><strong>CORDIC rotator</strong><span>Rotates a two-dimensional vector with shift-and-add stages.</span></summary>
-<div class="usage"><p>The angle input uses 2²³ counts per π radians. The rotation also scales the vector on x and y, so allow for gain at x_out and y_out.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x, y, angle</dd><dt>Outputs</dt><dd>x_out, y_out, angle_residual_out</dd></dl>
 <a href="reference.html#cordic_rotator" aria-label="Open docs for CORDIC rotator">Open docs →</a></div></details>
 <details id="cordic_sincos">
 <summary><strong>CORDIC sincos</strong><span>Calculates scaled sine and cosine by rotating a vector.</span></summary>
-<div class="usage"><p>For a vector of amplitude x starting on the real axis, set y to zero. For a rotation through angle z, divide x_out and y_out by about 1.647 to recover the scaled cosine and sine.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x, y, z</dd><dt>Outputs</dt><dd>x_out, y_out, z_out</dd></dl>
 <a href="reference.html#cordic_sincos" aria-label="Open docs for CORDIC sincos">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Fixed streaming modules</h3>
 <details id="cic_decimate4">
 <summary><strong>CIC decimator ×4</strong><span>Reduces the sample rate by a factor of four.</span></summary>
-<div class="usage"><p>The decimator accepts one signed byte per clock. The comb output changes one clock after <code>out_dv</code>. A one-clock delay on the strobe aligns it with <code>data_out</code>.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>data_in</dd><dt>Outputs</dt><dd>out_dv, data_out</dd></dl>
 <a href="reference.html#cic_decimate4" aria-label="Open docs for CIC decimator ×4">Open docs →</a></div></details>
 <details id="cic_interpolate4">
 <summary><strong>CIC interpolator ×4</strong><span>Produces four output samples for each input sample.</span></summary>
-<div class="usage"><p>A high <code>in_dv</code> marks the first clock of each four-clock input interval. The interpolator accepts <code>data_in</code> on this clock and produces one output per clock at the higher rate.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>data_in, in_dv</dd><dt>Outputs</dt><dd>data_out</dd></dl>
 <a href="reference.html#cic_interpolate4" aria-label="Open docs for CIC interpolator ×4">Open docs →</a></div></details>
 <details id="hilbert_11">
 <summary><strong>11-tap Hilbert transformer</strong><span>Computes the quadrature component of a real signal.</span></summary>
-<div class="usage"><p>The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>filter_in, clk_enable</dd><dt>Outputs</dt><dd>filter_out</dd></dl>
 <a href="reference.html#hilbert_11" aria-label="Open docs for 11-tap Hilbert transformer">Open docs →</a></div></details>
 <details id="lms_equalizer">
 <summary><strong>Five-tap LMS equalizer</strong><span>Adapts a five-tap filter to a training signal.</span></summary>
-<div class="usage"><p>Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>xin, dxin, adapt_en</dd><dt>Outputs</dt><dd>yout, err</dd></dl>
 <a href="reference.html#lms_equalizer" aria-label="Open docs for Five-tap LMS equalizer">Open docs →</a></div></details>
 <details id="fft64_stream">
 <summary><strong>Streaming FFT-64</strong><span>Computes a forward 64-point transform of signed complex samples.</span></summary>
-<div class="usage"><p>The first of 64 complex samples on <code>dr</code> and <code>di</code> follows <code>start</code> by one enabled clock. Bin 0 appears one enabled clock after <code>rdy</code>. Only clocks with <code>ed</code> high count toward either interval.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>dr, di, ed, start, reset_in, shift</dd><dt>Outputs</dt><dd>ovf1, ovf2, addr, dor, doi, rdy</dd></dl>
 <a href="reference.html#fft64_stream" aria-label="Open docs for Streaming FFT-64">Open docs →</a></div></details>
 <details id="pid_wishbone">
 <summary><strong>Wishbone PID controller</strong><span>Calculates a control value on each measurement write.</span></summary>
-<div class="usage"><p>Byte offsets 0 through 8 hold the gains in successive 32-bit registers. Offset 12 holds the setpoint. A write to offset 16 supplies the measurement and starts a controller update.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>i_wb_cyc, i_wb_stb, i_wb_we, i_wb_adr, i_wb_data</dd><dt>Outputs</dt><dd>o_wb_ack, o_wb_data, o_un, o_valid</dd></dl>
 <a href="reference.html#pid_wishbone" aria-label="Open docs for Wishbone PID controller">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Integer and fixed-point math</h3>
-<details id="bcd_converter">
-<summary><strong>BCD converter</strong><span>Converts an unsigned byte to three binary-coded decimal digits.</span></summary>
-<div class="usage"><p>An input of 123 gives the packed word 0x123, with one decimal digit per four-bit field.</p>
-<dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
-<a href="reference.html#bcd_converter" aria-label="Open docs for BCD converter">Open docs →</a></div></details>
-<details id="booth_multiplier">
-<summary><strong>Booth multiplier</strong><span>Forms a product using radix-4 Booth encoding.</span></summary>
-<div class="usage"><p>The product output holds the full result for the pair on multiplier and multiplicand.</p>
-<dl><dt>Inputs</dt><dd>multiplier, multiplicand</dd><dt>Outputs</dt><dd>product</dd></dl>
-<a href="reference.html#booth_multiplier" aria-label="Open docs for Booth multiplier">Open docs →</a></div></details>
-<details id="csd_multiplier">
-<summary><strong>CSD multiplier</strong><span>Multiplies by −45 using shifts and additions.</span></summary>
-<div class="usage"><p>With x = 2, the shifts and additions give y = −90.</p>
-<dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
-<a href="reference.html#csd_multiplier" aria-label="Open docs for CSD multiplier">Open docs →</a></div></details>
-<details id="carry_save_adder">
-<summary><strong>Carry save adder</strong><span>Adds five operands using carry-save stages.</span></summary>
-<div class="usage"><p>The total output gives the sum of a0 through a4. To see the intermediate representation, compare sum_word with carry_word.</p>
-<dl><dt>Inputs</dt><dd>a0, a1, a2, a3, a4</dd><dt>Outputs</dt><dd>sum_word, carry_word, total</dd></dl>
-<a href="reference.html#carry_save_adder" aria-label="Open docs for Carry save adder">Open docs →</a></div></details>
 <details id="divider_restoring">
 <summary><strong>Divider restoring</strong><span>Divides unsigned integers and returns the remainder.</span></summary>
-<div class="usage"><p>With dividend = 17 and divisor = 5, quotient is 3 and remainder is 2.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>dividend, divisor</dd><dt>Outputs</dt><dd>quotient, remainder</dd></dl>
 <a href="reference.html#divider_restoring" aria-label="Open docs for Divider restoring">Open docs →</a></div></details>
 <details id="integer_sqrt">
 <summary><strong>Integer sqrt</strong><span>Finds the integer square root and remainder.</span></summary>
-<div class="usage"><p>For x = 20, the largest square that fits is 4². That gives root = 4 and remainder = 4.</p>
+<div class="usage">
 <dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>root, remainder</dd></dl>
 <a href="reference.html#integer_sqrt" aria-label="Open docs for Integer sqrt">Open docs →</a></div></details>
-<details id="reciprocal_newton">
-<summary><strong>Reciprocal newton</strong><span>Approximates a reciprocal using a lookup table and a Newton step.</span></summary>
-<div class="usage"><p>The lookup table expects a normalized input in the range 1 ≤ b &lt; 2. The result on y has 14 fractional bits.</p>
-<dl><dt>Inputs</dt><dd>b</dd><dt>Outputs</dt><dd>y</dd></dl>
-<a href="reference.html#reciprocal_newton" aria-label="Open docs for Reciprocal newton">Open docs →</a></div></details>
 </section>
 <!-- end catalog -->
 </main>
