@@ -93,6 +93,16 @@ class VectorTiming(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.json.get('error'))
         return response.json
 
+    def test_generated_labels_are_one_line(self):
+        from app.services.hdl_generator import generate_amaranth
+        self.module["name"] = "Moving\nSum"
+        window = next(n for n in self.module["graph"]["nodes"] if n["id"] == "window")
+        window["data"]["name"] = "Sample\r\nWindow"
+        source, *_ = generate_amaranth(self.module, simulation_mode=True)
+        self.assertIn("# Module: Moving Sum", source)
+        self.assertIn("# Sample Window", source)
+        compile(source, "<generated>", "exec")
+
     def test_signal_identity(self):
         from app.services.ir_schema import normalize_and_validate_ir, IRValidationError
         edges = self.module['graph']['edges']
