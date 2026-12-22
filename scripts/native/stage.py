@@ -70,7 +70,7 @@ for name in ("main.js", "preload.js"):
     shutil.copyfile(frontend / "dist-electron" / name, app / "dist-electron" / name)
 metadata = json.loads((frontend / "package.json").read_text())
 manifest = {key: metadata[key] for key in ("name", "version", "type", "main", "license")}
-manifest.update(author="FlowHDL", description="Graph based HDL design and verification")
+manifest.update(homepage="https://flowhdl.org/", author="FlowHDL", description="Graph based HDL design and verification")
 (app / "package.json").write_text(json.dumps(manifest))
 pty = frontend / "node_modules/node-pty"
 target = runtime / "node-pty"

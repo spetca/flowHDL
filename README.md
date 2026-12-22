@@ -29,6 +29,18 @@ Download the [latest FlowHDL release](https://github.com/spetca/flowHDL/releases
 
 These builds have no verified publisher signature. You can use [SHA256SUMS](https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS) to check your installer. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
 
+### Install FlowHDL on Linux
+
+On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
+
+```sh
+sudo apt install ./FlowHDL-0.3.2-linux-amd64.deb
+```
+
+Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
+
+The x86-64 AppImage requires FUSE and access to unprivileged user namespaces. If it reports a SUID sandbox error on Ubuntu, use the Debian package. Leave Chromium’s sandbox enabled.
+
 ### Open FlowHDL on macOS
 
 1. In **About This Mac**, choose the Apple silicon download for an Apple chip or the Intel download for an Intel processor. Save the DMG in Downloads. Run this in Terminal to fetch the checksums from GitHub and verify the DMG.

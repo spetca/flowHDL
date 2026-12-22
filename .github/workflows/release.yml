@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, ubuntu-22.04, windows-2025]
+        os: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfuse2
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth
       - run: npm ci --prefix flow-hdl
       - run: npm ci --prefix scripts/native
       - run: npm run typecheck --prefix flow-hdl
@@ -33,6 +33,13 @@ jobs:
       - run: node scripts/native/build.mjs
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          FLOW_LINUX_TARGET: ${{ matrix.os == 'ubuntu-24.04' && 'deb' || 'AppImage' }}
+      - name: Install Debian package
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get install -y ./release/FlowHDL-*-linux-amd64.deb
+          dpkg-query -W flowhdl
+          test -x /usr/bin/flowhdl
       - name: Test installed app with bundled Python
         if: runner.os != 'Linux'
         run: node scripts/native/test.mjs
@@ -57,14 +64,15 @@ jobs:
           pattern: installer-*
           merge-multiple: true
           path: release
-      - name: Create draft with four tested installers and SHA-256 checksums
+      - name: Create draft with five tested installers and SHA-256 checksums
         working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          files=(FlowHDL-*.dmg FlowHDL-*.exe FlowHDL-*.AppImage)
-          test "${#files[@]}" = 4
+          files=(FlowHDL-*.dmg FlowHDL-*.exe FlowHDL-*.AppImage FlowHDL-*.deb)
+          test "${#files[@]}" = 5
+          test -f "FlowHDL-${GITHUB_REF_NAME#v}-linux-amd64.deb"
           sha256sum "${files[@]}" > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "FlowHDL $GITHUB_REF_NAME" --generate-notes \

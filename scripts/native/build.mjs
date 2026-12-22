@@ -13,6 +13,7 @@ execFileSync(process.platform === 'win32' ? 'python' : 'python3',
 const version = JSON.parse(readFileSync('flow-hdl/package.json')).version;
 if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v'+version)
     throw Error('Tag must match v'+version);
+const deb = process.platform === 'linux' && process.env.FLOW_LINUX_TARGET === 'deb';
 const files = await builder.build({
     projectDir: join(work, 'app'), publish:'never',
     config: {
@@ -24,10 +25,12 @@ const files = await builder.build({
         extraResources:[{from:join(work,'runtime'), to:'runtime'}],
         mac:{target:'dmg',category:'public.app-category.developer-tools'},
         win:{target:'nsis'}, nsis:{oneClick:false,perMachine:false,runAfterFinish:false},
-        linux:{target:'AppImage',category:'Development',executableName:'flowhdl'},
+        deb:{packageName:'flowhdl', maintainer:'FlowHDL <742516+spetca@users.noreply.github.com>',
+            artifactName:'FlowHDL-${version}-linux-amd64.deb'},
+        linux:{target:deb ? 'deb' : 'AppImage',category:'Development',executableName:'flowhdl'},
     },
 });
-const installers = files.filter(file => /\.(exe|dmg|AppImage)$/.test(file));
+const installers = files.filter(file => /\.(exe|dmg|AppImage|deb)$/.test(file));
 if (installers.length !== 1) throw Error('Expected one native installer');
 mkdirSync('release', {recursive:true});
 copyFileSync(installers[0],join('release',installers[0].split(/[\\/]/).pop()));

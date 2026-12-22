@@ -10,9 +10,10 @@ const dir=mkdtempSync(join(tmpdir(),'flow-install-'));
 const profile=join(dir,'profile');
 const win=process.platform==='win32';
 const mac=process.platform==='darwin';
-const files=readdirSync('release').filter(f=>/\.(exe|dmg|AppImage)$/.test(f));
+const files=readdirSync('release').filter(f=>/\.(exe|dmg|AppImage|deb)$/.test(f));
 assert.equal(files.length,1,'Use a clean release directory with one installer');
 const installer=resolve('release',files[0]);
+const deb=installer.endsWith('.deb');
 let exe;
 if(mac){
     const volume=join(dir,'volume');
@@ -23,6 +24,10 @@ if(mac){
 }else if(win){
     execFileSync(installer,['/S','/D='+join(dir,'installed')],{timeout:180000});
     exe=join(dir,'installed','FlowHDL.exe');
+}else if(deb){
+    assert.notEqual(process.getuid(),0,'Test the installed app as a regular user');
+    exe='/usr/bin/flowhdl';
+    assert.ok(existsSync(exe),'Debian package did not install the desktop launcher');
 }else{
     chmodSync(installer,0o755);
     execFileSync(installer,['--appimage-extract'],{cwd:dir,stdio:'ignore'});
@@ -32,7 +37,7 @@ const env={...process.env};
 for(const key of Object.keys(env)) if(/^(path|python.*|virtual_env|flow_.*|node_.*|vite_.*)$/i.test(key)) delete env[key];
 env.PATH=win ? join(env.SystemRoot,'System32') : '/usr/bin:/bin';
 // The AppImage runtime normally supplies these when it mounts the image.
-if (process.platform === 'linux') {
+if (process.platform === 'linux' && !deb) {
     env.APPDIR=join(dir,'squashfs-root');
     env.APPIMAGE=installer;
 }
@@ -78,6 +83,7 @@ try{
         await wait(label||selector,()=>evaluate('!!'+target));
         await evaluate(target+'.click()');
     }
+    await wait('sandboxed editor preload',()=>evaluate('window.electronAPI?.sandboxed === true'));
     await click('[role="tabpanel"] button','frequency_translator');
     await click('[aria-label="Workspace"] button','Testbench');
     await click('[aria-label="Run Python script"]');
