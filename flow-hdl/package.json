@@ -1,7 +1,7 @@
 {
   "name": "flow-hdl",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "license": "MPL-2.0",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -28,7 +28,8 @@
     "@xyflow/react": "^12.3.6",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
-    "katex": "^0.16.20",
+    "dompurify": "^3.5.2",
+    "katex": "^0.19.1",
     "lucide-react": "^0.263.1",
     "mitt": "3.0.1",
     "monaco-editor": "0.55.1",
@@ -36,26 +37,29 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-split": "^2.0.14",
-    "react-syntax-highlighter": "^15.6.1",
     "reactflow": "^11.11.4",
     "tailwind-merge": "^2.2.0",
     "tailwindcss-animate": "^1.0.7",
-    "use-undoable": "^5.0.0",
-    "uuid": "^11.0.3"
+    "use-undoable": "^5.0.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.2.1",
+    "@vitejs/plugin-react": "^5.2.0",
     "ajv": "^6.14.0",
     "autoprefixer": "^10.4.16",
-    "electron": "^41.1.0",
+    "electron": "^45.8.2",
     "elkjs": "^0.11.0",
-    "postcss": "^8.4.32",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.4.0",
     "typescript": "^5.7.3",
-    "vite": "^5.0.8",
+    "vite": "^7.3.8",
     "vite-plugin-electron": "^0.29.1",
     "vite-plugin-electron-renderer": "^0.14.6"
+  },
+  "overrides": {
+    "monaco-editor": {
+      "dompurify": "$dompurify"
+    }
   }
 }

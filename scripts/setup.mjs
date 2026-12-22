@@ -141,6 +141,8 @@ async function main() {
     const key = stamp(['flow-hdl/package-lock.json','flow-hdl/scripts-terminal.cjs']) + process.versions.modules;
     if (!current(marker,key) || !existsSync('flow-hdl/node_modules/electron/path.txt')) {
         npm('ci','--no-audit','--no-fund');
+        // Electron now downloads the runtime on first use. Fetch it during setup for offline starts.
+        run(process.execPath, ['flow-hdl/node_modules/electron/install.js']);
         writeFileSync(marker,key);
     }
     await setupSimulator();

@@ -4,6 +4,7 @@
   "license": "MPL-2.0",
   "engines": {"node": ">=24"},
   "scripts": {
+    "audit": "npm audit --prefix flow-hdl && npm audit --prefix scripts/native",
     "setup:synthesis": "node scripts/setup.mjs --synthesis",
     "setup": "node scripts/setup.mjs",
     "start": "node scripts/setup.mjs --start",

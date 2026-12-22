@@ -11,7 +11,7 @@ import TabContextMenu from './TabContextMenu.tsx';
 import {useTheme} from "../../context/ThemeContext.tsx";
 import { X, Play, BarChart2, Save, Columns, Maximize2, Minimize2 } from "lucide-react";
 import PlotPane from "./PlotPane.tsx";
-import Editor from "@monaco-editor/react";
+import Editor from "../CodeEditor.tsx";
 import {generatedDirectory} from "../../lib/ProjectPaths.ts";
 import RtlEditor from "./RtlEditor.tsx";
 import LinkedHdl, {PaneDivider} from "./LinkedHdl.tsx";

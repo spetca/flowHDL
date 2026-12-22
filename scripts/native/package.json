@@ -1,1 +1,13 @@
-{"name":"flow-native-tools","private":true,"dependencies":{"electron-builder":"26.8.1"}}
+{
+  "name": "flow-native-tools",
+  "private": true,
+  "dependencies": {
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "plist": "^5.0.1",
+    "minimatch@>=7 <11.0.8": "^11.0.8",
+    "semver@7": "^7.8.6",
+    "tar@7": "^8.0.2"
+  }
+}

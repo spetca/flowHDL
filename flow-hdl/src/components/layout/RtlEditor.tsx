@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import Editor from "@monaco-editor/react";
+import Editor from "../CodeEditor.tsx";
 import type {editor} from "monaco-editor";
 import type {TFileMeta} from "../../hooks/controls/FileManagerHooks.ts";
 import {samePath} from "../../lib/RtlTrace.ts";
