@@ -112,7 +112,7 @@ dialog img{width:94vw;max-height:88vh;display:block;object-fit:contain;cursor:zo
 .expanded img[src$="/testbench.png"]:not(.full){width:min(94vw,156.44vh)}
 /* Lines 17 to 22 in the 16:9 translate.py capture, including sim.simulate. */
 :is(#shot,.expanded):has(>img[src$="/testbench.png"])::before{
-  content:"";position:absolute;pointer-events:none;inset:55% 56% 31.5% 18.7%;
+  content:"";position:absolute;pointer-events:none;inset:55% 66% 32% 3.6%;
   outline:2px solid #ff893e;background:#ff893e16;border-radius:3px;
 }
 dialog img.full{width:auto;max-height:none;cursor:zoom-out}

@@ -1,6 +1,6 @@
 import {useLayoutEffect,useState} from 'react';
 import {useStoreApi} from 'reactflow';
-import {forkPoint,type Point} from '../../../lib/WireRouting.ts';
+import {forkPoint,sameRow,simplifyWirePoints,type Point} from '../../../lib/WireRouting.ts';
 
 type Placement = {dots:Point[]; badge?:Point & {width:number}};
 type Branch = {points:Point[]; update:(placement:Placement)=>void};
@@ -18,6 +18,7 @@ function refresh(group:Set<Branch>) {
         // horizontal run that does not cross a junction or a bend.
         const placements = new Map<Branch,Placement>();
         let best: Placement | undefined;
+        let bestScore = 0;
         for (const branch of group) {
             const dots = new Map<string,Point>();
             for (const other of group) {
@@ -27,16 +28,20 @@ function refresh(group:Set<Branch>) {
             }
             const placement: Placement = {dots:[...dots.values()]};
             placements.set(branch,placement);
-            const points = branch.points;
+            const points = simplifyWirePoints(branch.points);
             for (let i=1; i<points.length; i++) {
                 const a=points[i-1], b=points[i];
-                if (a.y !== b.y) continue;
+                if (!sameRow(a,b)) continue;
                 const left=Math.min(a.x,b.x), right=Math.max(a.x,b.x);
-                const cuts=placement.dots.filter(p=>p.y===a.y && p.x>left && p.x<right).map(p=>p.x);
+                const cuts=placement.dots.filter(p=>sameRow(p,a) && p.x>left && p.x<right).map(p=>p.x);
                 let start=left;
                 for (const end of [...cuts.sort((x,y)=>x-y),right]) {
                     const width=end-start;
-                    if (width > (best?.badge?.width ?? 0)) {
+                    // A shared value belongs on the source side of the fork.
+                    // Prefer that row over a similar run between adjacent inputs.
+                    const score = width + (group.size > 1 && width >= 90 && sameRow(a,points[0]) ? 60 : 0);
+                    if (score > bestScore) {
+                        bestScore=score;
                         if (best) best.badge=undefined;
                         placement.badge={x:(start+end)/2,y:a.y,width};
                         best=placement;
@@ -48,7 +53,8 @@ function refresh(group:Set<Branch>) {
         for (const [branch,placement] of placements) {
             if (!best) {
                 const points=branch.points;
-                placement.badge={...points[Math.floor(points.length/2)],width:120};
+                const a=points[0], b=points[points.length-1];
+                placement.badge={x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:120};
                 best=placement;
             }
             branch.update(placement);

@@ -15,8 +15,8 @@
         "id": "x",
         "type": "defaultNode",
         "position": {
-          "x": 440,
-          "y": 50
+          "x": 70,
+          "y": 10
         },
         "data": {
           "id": "inPort",
@@ -71,8 +71,8 @@
         "id": "tuning",
         "type": "defaultNode",
         "position": {
-          "x": 120,
-          "y": 230
+          "x": 50,
+          "y": 250
         },
         "data": {
           "id": "inPort",
@@ -126,8 +126,8 @@
         "id": "phase_offset",
         "type": "defaultNode",
         "position": {
-          "x": 80,
-          "y": 350
+          "x": 10,
+          "y": 370
         },
         "data": {
           "id": "inPort",
@@ -181,8 +181,8 @@
         "id": "reset_zero",
         "type": "defaultNode",
         "position": {
-          "x": 80,
-          "y": 470
+          "x": 10,
+          "y": 490
         },
         "data": {
           "id": "constant",
@@ -243,8 +243,8 @@
         "id": "nco",
         "type": "defaultNode",
         "position": {
-          "x": 400,
-          "y": 200
+          "x": 360,
+          "y": 220
         },
         "data": {
           "id": "module",
@@ -1846,7 +1846,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -1860,12 +1860,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -1939,7 +1939,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -1953,12 +1953,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -2032,7 +2032,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -2046,12 +2046,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -2125,7 +2125,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -2139,12 +2139,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -2627,7 +2627,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -2641,12 +2641,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -3129,7 +3129,7 @@
                             {
                               "id": "delay",
                               "name": "delay",
-                              "value": 0
+                              "value": 1
                             },
                             {
                               "id": "initialValue",
@@ -3143,12 +3143,12 @@
                             "status": "verified"
                           },
                           "timing": {
-                            "latency": 0,
+                            "latency": 1,
                             "latencyKind": "parameter",
                             "initiationInterval": 1,
                             "initiationIntervalKind": "fixed"
                           },
-                          "combinatorial": true
+                          "combinatorial": false
                         }
                       },
                       {
@@ -3326,26 +3326,7 @@
                         "sourceHandle": "dout_0",
                         "target": "offset",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 80,
-                              "y": 30
-                            },
-                            {
-                              "x": 120,
-                              "y": 30
-                            },
-                            {
-                              "x": 120,
-                              "y": 660
-                            },
-                            {
-                              "x": 190,
-                              "y": 660
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "phase__quadrant_low__din_0",
@@ -3354,26 +3335,7 @@
                         "sourceHandle": "dout_0",
                         "target": "quadrant_low",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 80,
-                              "y": 30
-                            },
-                            {
-                              "x": 850,
-                              "y": 30
-                            },
-                            {
-                              "x": 850,
-                              "y": 240
-                            },
-                            {
-                              "x": 890,
-                              "y": 240
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "phase__quadrant_high__din_0",
@@ -3382,18 +3344,7 @@
                         "sourceHandle": "dout_0",
                         "target": "quadrant_high",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 80,
-                              "y": 30
-                            },
-                            {
-                              "x": 890,
-                              "y": 30
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "zero__wide_offset__din_0",
@@ -3402,18 +3353,7 @@
                         "sourceHandle": "dout_0",
                         "target": "wide_offset",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 310,
-                              "y": 480
-                            },
-                            {
-                              "x": 420,
-                              "y": 480
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "offset__wide_offset__din_1",
@@ -3422,26 +3362,7 @@
                         "sourceHandle": "dout_0",
                         "target": "wide_offset",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 310,
-                              "y": 660
-                            },
-                            {
-                              "x": 350,
-                              "y": 660
-                            },
-                            {
-                              "x": 350,
-                              "y": 500
-                            },
-                            {
-                              "x": 420,
-                              "y": 500
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "endpoint__reflect__din_0",
@@ -3450,18 +3371,7 @@
                         "sourceHandle": "dout_0",
                         "target": "reflect",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 540,
-                              "y": 80
-                            },
-                            {
-                              "x": 650,
-                              "y": 80
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "wide_offset__reflect__din_1",
@@ -3470,26 +3380,7 @@
                         "sourceHandle": "dout_0",
                         "target": "reflect",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 540,
-                              "y": 480
-                            },
-                            {
-                              "x": 580,
-                              "y": 480
-                            },
-                            {
-                              "x": 580,
-                              "y": 100
-                            },
-                            {
-                              "x": 650,
-                              "y": 100
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "reflect__reflected_address__din_0",
@@ -3498,26 +3389,7 @@
                         "sourceHandle": "dout_0",
                         "target": "reflected_address",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 770,
-                              "y": 80
-                            },
-                            {
-                              "x": 830,
-                              "y": 80
-                            },
-                            {
-                              "x": 830,
-                              "y": 710
-                            },
-                            {
-                              "x": 890,
-                              "y": 710
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "quadrant_low__sin_address__sel",
@@ -3526,26 +3398,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_address",
                         "targetHandle": "sel",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 240
-                            },
-                            {
-                              "x": 1070,
-                              "y": 240
-                            },
-                            {
-                              "x": 1070,
-                              "y": 670
-                            },
-                            {
-                              "x": 1120,
-                              "y": 670
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "reflected_address__sin_address__din_0",
@@ -3554,18 +3407,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_address",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 710
-                            },
-                            {
-                              "x": 1120,
-                              "y": 710
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "wide_offset__sin_address__din_1",
@@ -3574,34 +3416,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_address",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 540,
-                              "y": 480
-                            },
-                            {
-                              "x": 810,
-                              "y": 480
-                            },
-                            {
-                              "x": 810,
-                              "y": 860
-                            },
-                            {
-                              "x": 1050,
-                              "y": 860
-                            },
-                            {
-                              "x": 1050,
-                              "y": 750
-                            },
-                            {
-                              "x": 1120,
-                              "y": 750
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "quadrant_low__cos_address__sel",
@@ -3610,26 +3425,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_address",
                         "targetHandle": "sel",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 240
-                            },
-                            {
-                              "x": 1070,
-                              "y": 240
-                            },
-                            {
-                              "x": 1070,
-                              "y": 440
-                            },
-                            {
-                              "x": 1120,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "wide_offset__cos_address__din_0",
@@ -3638,18 +3434,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_address",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 540,
-                              "y": 480
-                            },
-                            {
-                              "x": 1120,
-                              "y": 480
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "reflected_address__cos_address__din_1",
@@ -3658,26 +3443,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_address",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 710
-                            },
-                            {
-                              "x": 1050,
-                              "y": 710
-                            },
-                            {
-                              "x": 1050,
-                              "y": 520
-                            },
-                            {
-                              "x": 1120,
-                              "y": 520
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "quadrant_high__cos_sign__din_0",
@@ -3686,26 +3452,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_sign",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 30
-                            },
-                            {
-                              "x": 1050,
-                              "y": 30
-                            },
-                            {
-                              "x": 1050,
-                              "y": 220
-                            },
-                            {
-                              "x": 1120,
-                              "y": 220
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "quadrant_low__cos_sign__din_1",
@@ -3714,18 +3461,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_sign",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 240
-                            },
-                            {
-                              "x": 1120,
-                              "y": 240
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_address__sin_addr_pipe__din_0",
@@ -3734,18 +3470,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_addr_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1240,
-                              "y": 670
-                            },
-                            {
-                              "x": 1350,
-                              "y": 670
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_address__cos_addr_pipe__din_0",
@@ -3754,18 +3479,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_addr_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1240,
-                              "y": 440
-                            },
-                            {
-                              "x": 1350,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "quadrant_high__sin_negative_pipe__din_0",
@@ -3774,18 +3488,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_negative_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1010,
-                              "y": 30
-                            },
-                            {
-                              "x": 1120,
-                              "y": 30
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_sign__cos_negative_pipe__din_0",
@@ -3794,18 +3497,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_negative_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1240,
-                              "y": 220
-                            },
-                            {
-                              "x": 1610,
-                              "y": 220
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_addr_pipe__cos_rom__din_0",
@@ -3814,18 +3506,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_rom",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1470,
-                              "y": 440
-                            },
-                            {
-                              "x": 1580,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_negative_pipe__cos_sign_delay__din_0",
@@ -3834,18 +3515,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_sign_delay",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1730,
-                              "y": 220
-                            },
-                            {
-                              "x": 1860,
-                              "y": 220
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_rom__cos_negative_value__din_0",
@@ -3854,18 +3524,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_negative_value",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1750,
-                              "y": 440
-                            },
-                            {
-                              "x": 1860,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_sign_delay__cos_signed__sel",
@@ -3874,26 +3533,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_signed",
                         "targetHandle": "sel",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1980,
-                              "y": 220
-                            },
-                            {
-                              "x": 2020,
-                              "y": 220
-                            },
-                            {
-                              "x": 2020,
-                              "y": 400
-                            },
-                            {
-                              "x": 2090,
-                              "y": 400
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_negative_value__cos_signed__din_0",
@@ -3902,18 +3542,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_signed",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1980,
-                              "y": 440
-                            },
-                            {
-                              "x": 2090,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_rom__cos_signed__din_1",
@@ -3922,34 +3551,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_signed",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1750,
-                              "y": 440
-                            },
-                            {
-                              "x": 1790,
-                              "y": 440
-                            },
-                            {
-                              "x": 1790,
-                              "y": 580
-                            },
-                            {
-                              "x": 2020,
-                              "y": 580
-                            },
-                            {
-                              "x": 2020,
-                              "y": 480
-                            },
-                            {
-                              "x": 2090,
-                              "y": 480
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_signed__cos_output_pipe__din_0",
@@ -3958,18 +3560,7 @@
                         "sourceHandle": "dout_0",
                         "target": "cos_output_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 2210,
-                              "y": 400
-                            },
-                            {
-                              "x": 2320,
-                              "y": 400
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_addr_pipe__sin_rom__din_0",
@@ -3978,18 +3569,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_rom",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1470,
-                              "y": 670
-                            },
-                            {
-                              "x": 1580,
-                              "y": 670
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_negative_pipe__sin_sign_delay__din_0",
@@ -3998,18 +3578,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_sign_delay",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1240,
-                              "y": 30
-                            },
-                            {
-                              "x": 1350,
-                              "y": 30
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_rom__sin_negative_value__din_0",
@@ -4018,18 +3587,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_negative_value",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1750,
-                              "y": 670
-                            },
-                            {
-                              "x": 1860,
-                              "y": 670
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_sign_delay__sin_signed__sel",
@@ -4038,26 +3596,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_signed",
                         "targetHandle": "sel",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1470,
-                              "y": 30
-                            },
-                            {
-                              "x": 2040,
-                              "y": 30
-                            },
-                            {
-                              "x": 2040,
-                              "y": 630
-                            },
-                            {
-                              "x": 2090,
-                              "y": 630
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_negative_value__sin_signed__din_0",
@@ -4066,18 +3605,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_signed",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1980,
-                              "y": 670
-                            },
-                            {
-                              "x": 2090,
-                              "y": 670
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_rom__sin_signed__din_1",
@@ -4086,34 +3614,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_signed",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 1750,
-                              "y": 670
-                            },
-                            {
-                              "x": 1790,
-                              "y": 670
-                            },
-                            {
-                              "x": 1790,
-                              "y": 810
-                            },
-                            {
-                              "x": 2020,
-                              "y": 810
-                            },
-                            {
-                              "x": 2020,
-                              "y": 710
-                            },
-                            {
-                              "x": 2090,
-                              "y": 710
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_signed__sin_output_pipe__din_0",
@@ -4122,18 +3623,7 @@
                         "sourceHandle": "dout_0",
                         "target": "sin_output_pipe",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 2210,
-                              "y": 630
-                            },
-                            {
-                              "x": 2320,
-                              "y": 630
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "cos_output_pipe__complex_output__din_0",
@@ -4142,18 +3632,7 @@
                         "sourceHandle": "dout_0",
                         "target": "complex_output",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 2440,
-                              "y": 400
-                            },
-                            {
-                              "x": 2550,
-                              "y": 400
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "sin_output_pipe__complex_output__din_1",
@@ -4162,26 +3641,7 @@
                         "sourceHandle": "dout_0",
                         "target": "complex_output",
                         "targetHandle": "din_1",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 2440,
-                              "y": 630
-                            },
-                            {
-                              "x": 2480,
-                              "y": 630
-                            },
-                            {
-                              "x": 2480,
-                              "y": 440
-                            },
-                            {
-                              "x": 2550,
-                              "y": 440
-                            }
-                          ]
-                        }
+                        "data": {}
                       },
                       {
                         "id": "complex_output__y__din_0",
@@ -4190,18 +3650,7 @@
                         "sourceHandle": "dout_0",
                         "target": "y",
                         "targetHandle": "din_0",
-                        "data": {
-                          "_route": [
-                            {
-                              "x": 2690,
-                              "y": 400
-                            },
-                            {
-                              "x": 2800,
-                              "y": 400
-                            }
-                          ]
-                        }
+                        "data": {}
                       }
                     ]
                   },
@@ -4736,7 +4185,7 @@
                     {
                       "id": "delay",
                       "name": "delay",
-                      "value": 1
+                      "value": 3
                     },
                     {
                       "id": "initialValue",
@@ -4760,7 +4209,7 @@
                     "status": "verified"
                   },
                   "timing": {
-                    "latency": 1,
+                    "latency": 3,
                     "latencyKind": "parameter",
                     "initiationInterval": 1,
                     "initiationIntervalKind": "fixed"
@@ -4973,26 +4422,7 @@
                 "sourceHandle": "dout_0",
                 "target": "phase",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 130,
-                      "y": 480
-                    },
-                    {
-                      "x": 190,
-                      "y": 480
-                    },
-                    {
-                      "x": 190,
-                      "y": 320
-                    },
-                    {
-                      "x": 240,
-                      "y": 320
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "phase_reset_dout_0__phase_reset",
@@ -5001,18 +4431,7 @@
                 "target": "phase",
                 "sourceHandle": "dout_0",
                 "targetHandle": "reset",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 130,
-                      "y": 360
-                    },
-                    {
-                      "x": 240,
-                      "y": 360
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "phase_dout_0__offset_sum_din_0",
@@ -5021,18 +4440,7 @@
                 "target": "offset_sum",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 360,
-                      "y": 320
-                    },
-                    {
-                      "x": 470,
-                      "y": 320
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "phase_offset_dout_0__offset_sum_din_1",
@@ -5041,26 +4449,7 @@
                 "target": "offset_sum",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_1",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 360,
-                      "y": 540
-                    },
-                    {
-                      "x": 400,
-                      "y": 540
-                    },
-                    {
-                      "x": 400,
-                      "y": 340
-                    },
-                    {
-                      "x": 470,
-                      "y": 340
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "offset_sum_dout_0__offset_wrap_din_0",
@@ -5069,18 +4458,7 @@
                 "target": "offset_wrap",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 590,
-                      "y": 320
-                    },
-                    {
-                      "x": 700,
-                      "y": 320
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "offset_wrap_dout_0__converter_din_0",
@@ -5089,18 +4467,7 @@
                 "target": "converter",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 820,
-                      "y": 320
-                    },
-                    {
-                      "x": 930,
-                      "y": 320
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "valid_one_dout_0__pipeline_valid_din_0",
@@ -5109,18 +4476,7 @@
                 "target": "pipeline_valid",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 130,
-                      "y": 60
-                    },
-                    {
-                      "x": 240,
-                      "y": 60
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "phase_reset_dout_0__pipeline_valid_reset",
@@ -5129,26 +4485,7 @@
                 "target": "pipeline_valid",
                 "sourceHandle": "dout_0",
                 "targetHandle": "reset",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 130,
-                      "y": 360
-                    },
-                    {
-                      "x": 170,
-                      "y": 360
-                    },
-                    {
-                      "x": 170,
-                      "y": 100
-                    },
-                    {
-                      "x": 240,
-                      "y": 100
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "pipeline_valid_dout_0__output_gate_0_sel",
@@ -5157,26 +4494,7 @@
                 "target": "output_gate_0",
                 "sourceHandle": "dout_0",
                 "targetHandle": "sel",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 360,
-                      "y": 60
-                    },
-                    {
-                      "x": 1090,
-                      "y": 60
-                    },
-                    {
-                      "x": 1090,
-                      "y": 280
-                    },
-                    {
-                      "x": 1160,
-                      "y": 280
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "converter_dout_0__output_gate_0_din_0",
@@ -5185,18 +4503,7 @@
                 "target": "output_gate_0",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 1050,
-                      "y": 320
-                    },
-                    {
-                      "x": 1160,
-                      "y": 320
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "output_zero_0_dout_0__output_gate_0_din_1",
@@ -5205,26 +4512,7 @@
                 "target": "output_gate_0",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_1",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 1050,
-                      "y": 440
-                    },
-                    {
-                      "x": 1090,
-                      "y": 440
-                    },
-                    {
-                      "x": 1090,
-                      "y": 360
-                    },
-                    {
-                      "x": 1160,
-                      "y": 360
-                    }
-                  ]
-                }
+                "data": {}
               },
               {
                 "id": "output_gate_0_dout_0__y_din_0",
@@ -5233,26 +4521,16 @@
                 "target": "y",
                 "sourceHandle": "dout_0",
                 "targetHandle": "din_0",
-                "data": {
-                  "_route": [
-                    {
-                      "x": 1280,
-                      "y": 280
-                    },
-                    {
-                      "x": 1390,
-                      "y": 280
-                    }
-                  ]
-                }
+                "data": {}
               }
-            ]
+            ],
+            "dataLatency": 4
           },
           "libraryLink": {
             "formatVersion": 1,
             "libraryId": "flow.nco",
             "state": "linked",
-            "revision": "sha256:c7344e92bed7b0b4fe43a0286ec03af16453c3f45766097e479f37ce6325394f",
+            "revision": "sha256:2ae060be3499a24c3559fd2551a3067db6dfd9988693c73b01fde99595a88de5",
             "generator": {
               "id": "flow.nco",
               "version": "2.0.0",
@@ -5260,8 +4538,8 @@
                 "phaseWidth": 32,
                 "addressBits": 12,
                 "amplitudeWidth": 16,
-                "addressRegisters": 0,
-                "outputRegisters": 0,
+                "addressRegisters": 1,
+                "outputRegisters": 1,
                 "splitOutput": false
               }
             }
@@ -5286,8 +4564,8 @@
         "id": "mixer",
         "type": "defaultNode",
         "position": {
-          "x": 790,
-          "y": 50
+          "x": 800,
+          "y": 10
         },
         "data": {
           "id": "multiplier",
@@ -5390,14 +4668,17 @@
             "initiationIntervalKind": "fixed"
           },
           "combinatorial": true
+        },
+        "style": {
+          "--flow-port-pitch": 120
         }
       },
       {
         "id": "y",
         "type": "defaultNode",
         "position": {
-          "x": 1080,
-          "y": 50
+          "x": 1150,
+          "y": 10
         },
         "data": {
           "id": "outPort",
@@ -5452,8 +4733,8 @@
         "id": "lo",
         "type": "defaultNode",
         "position": {
-          "x": 820,
-          "y": 230
+          "x": 800,
+          "y": 250
         },
         "data": {
           "id": "outPort",
@@ -5503,6 +4784,101 @@
             "initiationIntervalKind": "fixed"
           }
         }
+      },
+      {
+        "id": "align_x",
+        "type": "defaultNode",
+        "position": {
+          "x": 410,
+          "y": 10
+        },
+        "data": {
+          "id": "delay",
+          "name": "align_x",
+          "type": "defaultNode",
+          "icon": "delay",
+          "description": "Match the three clocks from phase offset to oscillator output.",
+          "inputPorts": [
+            {
+              "id": "din_0",
+              "name": "din_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [
+            {
+              "id": "dout_0",
+              "name": "dout_0",
+              "widthValue": 16,
+              "fractionBits": 15,
+              "dataType": "complex",
+              "signed": true,
+              "parallelization": 1,
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "params": [
+            {
+              "id": "delay",
+              "name": "delay",
+              "value": 3
+            },
+            {
+              "id": "initialValue",
+              "name": "initialValue",
+              "value": 0
+            }
+          ],
+          "blockContract": {
+            "formatVersion": 1,
+            "kind": "delay",
+            "status": "verified"
+          },
+          "timing": {
+            "latency": 3,
+            "latencyKind": "parameter",
+            "initiationInterval": 1,
+            "initiationIntervalKind": "fixed"
+          },
+          "combinatorial": false
+        }
       }
     ],
     "edges": [
@@ -5512,7 +4888,8 @@
         "source": "tuning",
         "sourceHandle": "dout_0",
         "target": "nco",
-        "targetHandle": "din_0"
+        "targetHandle": "din_0",
+        "data": {}
       },
       {
         "id": "phase_offset_dout_0__nco_din_1",
@@ -5520,7 +4897,8 @@
         "source": "phase_offset",
         "sourceHandle": "dout_0",
         "target": "nco",
-        "targetHandle": "din_1"
+        "targetHandle": "din_1",
+        "data": {}
       },
       {
         "id": "reset_zero_dout_0__nco_din_2",
@@ -5528,15 +4906,17 @@
         "source": "reset_zero",
         "sourceHandle": "dout_0",
         "target": "nco",
-        "targetHandle": "din_2"
+        "targetHandle": "din_2",
+        "data": {}
       },
       {
-        "id": "x_dout_0__mixer_din_0",
+        "id": "x_dout_0__align_x_din_0",
         "type": "default",
         "source": "x",
         "sourceHandle": "dout_0",
-        "target": "mixer",
-        "targetHandle": "din_0"
+        "target": "align_x",
+        "targetHandle": "din_0",
+        "data": {}
       },
       {
         "id": "nco_dout_0__mixer_din_1",
@@ -5544,7 +4924,8 @@
         "source": "nco",
         "sourceHandle": "dout_0",
         "target": "mixer",
-        "targetHandle": "din_1"
+        "targetHandle": "din_1",
+        "data": {}
       },
       {
         "id": "mixer_dout_0__y_din_0",
@@ -5552,7 +4933,8 @@
         "source": "mixer",
         "sourceHandle": "dout_0",
         "target": "y",
-        "targetHandle": "din_0"
+        "targetHandle": "din_0",
+        "data": {}
       },
       {
         "id": "nco_dout_0__lo_din_0",
@@ -5560,7 +4942,17 @@
         "source": "nco",
         "sourceHandle": "dout_0",
         "target": "lo",
-        "targetHandle": "din_0"
+        "targetHandle": "din_0",
+        "data": {}
+      },
+      {
+        "id": "align_x_dout_0__mixer_din_0",
+        "type": "default",
+        "source": "align_x",
+        "sourceHandle": "dout_0",
+        "target": "mixer",
+        "targetHandle": "din_0",
+        "data": {}
       }
     ]
   },
@@ -5568,32 +4960,32 @@
     {
       "id": "translate",
       "name": "translate",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 45.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nplot(run[\"x\"], title=\"Input · 125 kHz · 30 degrees\")\nplot(run[\"y\"], title=\"Translated output · 62.5 kHz · 75 degrees\")\nfrequency = np.fft.fftshift(np.fft.fftfreq(count, 1/fs))/1000\nplot({\"Input\": abs(np.fft.fftshift(np.fft.fft(x)))/count,\n      \"Output\": abs(np.fft.fftshift(np.fft.fft(y)))/count},\n     x=frequency, title=\"Frequency translation\", xlabel=\"Frequency (kHz)\", ylabel=\"Magnitude\", kind=\"stem\")\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 45.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nplot(run[\"x\"], title=\"Input · 125 kHz · 30 degrees\")\nplot(run[\"y\"], title=\"Translated output · 62.5 kHz · 75 degrees\")\nfrequency = np.fft.fftshift(np.fft.fftfreq(count, 1/fs))/1000\nplot({\"Input\": abs(np.fft.fftshift(np.fft.fft(x)))/count,\n      \"Output\": abs(np.fft.fftshift(np.fft.fft(y)))/count},\n     x=frequency, title=\"Frequency translation\", xlabel=\"Frequency (kHz)\", ylabel=\"Magnitude\", kind=\"stem\")\n"
     },
     {
       "id": "zero_phase",
       "name": "zero_phase",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 0.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 0.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
     },
     {
       "id": "quarter_turn",
       "name": "quarter_turn",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 90.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 90.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
     },
     {
       "id": "half_turn",
       "name": "half_turn",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 180.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 180.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
     },
     {
       "id": "negative_phase",
       "name": "negative_phase",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = -45.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = -45.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
     },
     {
       "id": "full_rotation",
       "name": "full_rotation",
-      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 360.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\n\n# One ROM edge, no extra address/output registers: sample 0 appears at clock 1.\n# The NCO converts pre-edge phase and then advances the accumulator.\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
+      "script": "# flow:script-v1\n# Complex frequency translation\nimport numpy as np\n\nfs = 1_000_000\ninput_hz, shift_hz = 125_000, -62_500\ninput_phase_deg = 30.0\ninitial_phase_deg = 360.0\ncount = 256\nn = np.arange(count)\nphase_word = round((initial_phase_deg % 360) / 360 * 2**32) % 2**32\ntuning_word = round(shift_hz / fs * 2**32) % 2**32\n\n# Raw Q1.15 complex stimulus; the graph performs the multiplication.\nx = 0.5 * np.exp(1j * (2*np.pi*input_hz*n/fs + np.deg2rad(input_phase_deg)))\nx_raw = np.rint(x.real*2**15) + 1j*np.rint(x.imag*2**15)\ninputs = {\n    \"x\": x_raw,\n    \"tuning\": np.full(count, tuning_word),\n    \"phase_offset\": np.full(count, phase_word),\n}\n# The address register, synchronous ROM and output register delay the LO\n# by three clocks. The same delay on x puts both samples at the mixer.\n# simulate records after each edge, so edge 3 is at index 2.\nfirst = 3 - 1\nfor port, samples in inputs.items():\n    inputs[port] = np.pad(samples, (0, first))\nrun = sim.simulate(inputs, units=\"raw\")\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nassert np.all(y[:first] == 0)\ny = y[first:]\nlo = np.asarray(run[\"lo\"].real, dtype=float) + 1j*np.asarray(run[\"lo\"].imag, dtype=float)\nassert np.all(lo[:first] == 0)\nlo = lo[first:]\nnp.testing.assert_allclose(lo[0], np.exp(1j*np.deg2rad(initial_phase_deg)), atol=0.0002)\n\nphase_error = np.rad2deg(np.angle(y * np.exp(-1j*(\n    2*np.pi*(input_hz+shift_hz)*n/fs + np.deg2rad(input_phase_deg+initial_phase_deg)))))\nassert np.max(np.abs(phase_error)) < 0.1\nassert abs(np.fft.fftfreq(count, 1/fs)[np.argmax(abs(np.fft.fft(y)))] - 62_500) < 1\nprint(f\"NCO requested: {initial_phase_deg:.3f} deg; first sample: {np.rad2deg(np.angle(lo[0])):.5f} deg\")\nprint(f\"Input phase: {input_phase_deg:.3f} deg; output: {np.rad2deg(np.angle(y[0])):.5f} deg\")\nprint(f\"Output frequency: {input_hz+shift_hz:,} Hz; maximum phase error: {max(abs(phase_error)):.6f} deg\")\nmeta[\"phase_deg\"] = initial_phase_deg\nmeta[\"max_error_deg\"] = round(float(max(abs(phase_error))), 6)\n"
     }
   ],
   "simState": {}

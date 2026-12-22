@@ -33,6 +33,24 @@ class SessionBoundary(unittest.TestCase):
 
 
 
+class FrequencyTranslator(unittest.TestCase):
+    def test_first_pair_and_quadrant_changes(self):
+        module = json.loads((ROOT / 'flow-hdl/public/coreModules/frequency_translator.json').read_text())
+        # Offset starts at +90 degrees. Each tuning word applies to the next sample.
+        inputs = dict(x_re=[7, 9, 4, 0, 0, 0], x_im=[2, 7, -1, 0, 0, 0],
+                      phase_offset=[1 << 30]*6, tuning=[1 << 30]*6)
+        expected = dict(align_x_dout_0_re=[7, 9, 4], align_x_dout_0_im=[2, 7, -1],
+                        lo_re=[0, -32767, 0], lo_im=[32767, 0, -32767],
+                        y_re=[-2*32767, -9*32767, -32767], y_im=[7*32767, -7*32767, -4*32767])
+        for phase, first in [('pre_edge', 3), ('post_edge', 2)]:
+            response = internal_client().post('/api/simulate/batch', json={
+                'module': module, 'inputs': inputs, 'samplePhase': phase})
+            self.assertEqual(response.status_code, 200)
+            signals = response.get_json()['signals']
+            for name, samples in expected.items():
+                self.assertEqual(signals[name][:first+3], [0]*first + samples, (phase, name))
+
+
 class Contracts(unittest.TestCase):
     def test_lowerings(self):
         from app.services.block_contracts import get_block_contract_catalog

@@ -41,11 +41,14 @@ export function blockLatencyLabel(contract: BlockContract | undefined, params: T
 /** Only a linked snapshot retains the generator's timing guarantee. */
 export function moduleLatencyLabel(data?: {
     graph?: TModuleGraph
-    libraryLink?: {state: string, libraryId: string}
+    libraryLink?: {state: string, libraryId: string, generator?: {version: string}}
 }): string | undefined {
     const link = data?.libraryLink;
     const delay = data?.graph?.dataLatency;
     if (link?.state !== 'linked' || delay === undefined || !Number.isSafeInteger(delay) || delay < 0) return;
+    // The accumulator consumes tuning on the edge after the current phase is sampled.
+    if (link.libraryId === 'flow.nco' && link.generator?.version === '2.0.0' && delay > 0)
+        return `phase ${delay - 1} · tuning ${delay} clk`;
     const enabled = link.libraryId === 'flow.lms' || link.libraryId === 'flow.fft';
     return delay + (enabled ? ' enabled clk' : ' clk');
 }

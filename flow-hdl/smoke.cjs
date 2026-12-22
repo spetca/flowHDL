@@ -337,8 +337,8 @@ async function run() {
     await until('translator result', `['Pass','Fail','Error'].includes(${status})`);
     if (await evaluate(status) !== 'Pass') throw Error('translator testbench failed');
     const clocks = await evaluate(`document.querySelector('[aria-label="Test results"] tbody tr').cells[3].innerText.trim()`);
-    if (clocks !== '256') throw Error('Unexpected clock count ' + clocks);
-    console.log('Frequency translator passed for 256 clocks');
+    if (clocks !== '258') throw Error('Unexpected clock count ' + clocks);
+    console.log('Frequency translator passed for 258 clocks');
     if (process.argv.includes('--coverage')) {
         await until('Verilator detected', `!document.querySelector('[aria-label="RTL simulator"]').disabled`);
         await evaluate(`const select=document.querySelector('[aria-label="RTL simulator"]');
@@ -362,7 +362,7 @@ async function run() {
         await button('Check RTL');
         await until('Icarus replay', `document.querySelector('[aria-label="RTL comparison"]')?.innerText.includes('Matched · Current')`);
         await until('actual simulator output', `document.querySelector('[aria-label="Simulator output"]')?.innerText.includes('flow_cocotb.replay_vectors passed')`);
-        console.log('Icarus matched both outputs for 256 clocks');
+        console.log('Icarus matched both outputs for 258 clocks');
     }
     await button('Flowgraph', '[aria-label="Workspace"] button');
     await button('Show HDL');

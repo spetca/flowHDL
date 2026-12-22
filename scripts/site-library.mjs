@@ -1,5 +1,5 @@
 // node --experimental-strip-types scripts/site-library.mjs [--check]
-import {packetReference,workedExample} from './reference-examples.mjs';
+import {packetReference,workedExample,mathBlock} from './reference-examples.mjs';
 import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {isDiscoverableBlock,isStandardModule,moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
@@ -33,9 +33,9 @@ inPort:['Brings a signal into the design.','The port name is the key your Python
 outPort:['Exposes a signal outside the design.','If you name this port y, run["y"] contains the samples from the wire connected to it.'],
 constant:['Supplies the same value every clock.','A constant of 2 on one input of a multiplier doubles the signal on the other input.'],
 ground:['Drives a signal to zero.','Use ground for an unused input that must stay low, such as a reset you never assert.'],
-terminate:['Ends a signal path without adding an output.','If you only need the quotient from a divider, connect the remainder to this block.']},
+terminate:['Ends a signal path without adding an output.','For example, a divider with a terminated remainder port exposes only the quotient to the rest of the circuit.']},
 'Arithmetic and precision':{
-adder:['Adds two signals.','The sum of two unsigned bytes can reach 510. Check that the next block has room for the extra bit.'],
+adder:['Adds two signals.','For two unsigned 8-bit inputs, the maximum sum is 510. A 9-bit unsigned output represents the full range.'],
 subtractor:['Subtracts the second input from the first.','For a control loop, put the target on din_0 and the measured value on din_1. A positive error means the measurement is below target.'],
 multiplier:['Multiplies two signals.','To shift a signal in frequency, multiply each complex sample by the corresponding sample from a complex oscillator.'],
 gain:['Multiplies a signal by a fixed integer.','With Gain set to 3, an input of 4 gives 12.'],
@@ -43,7 +43,7 @@ negate:['Changes the sign of a value.','A signed input of −3 becomes 3. On a c
 abs:['Returns absolute value or complex magnitude.','The complex input 3 + 4j has magnitude 5. The output is unsigned.'],
 quantize:['Converts a signal to a chosen fixed-point format.','When you reduce precision, the number of fractional bits sets the step size. The overflow setting determines what happens outside the new range.']},
 'Registers and feedback':{
-delay:['Stores samples for a chosen number of clocks.','With Delay set to 1, the output shows the previous sample. Initial Value is what you see before the first sample arrives.'],
+delay:['Stores samples for a chosen number of clocks.','For a delay of D enabled clocks, the output at clock n is the input at clock n − D. The output holds the initial value for the first D enabled clocks.'],
 accumulator:['Adds each new sample to a running sum.','If the sum starts at zero, adding 12 followed by 5 brings it to 17. A four-bit unsigned register wraps to 1.']},
 'Bits and logic':{
 bitShiftLeft:['Moves bits toward the most significant end.','A left shift of two bits multiplies by four if the result fits. For example, 3 becomes 12.'],
@@ -53,7 +53,7 @@ bitSlice:['Extracts an inclusive range of bits.','For the upper nibble of a byte
 bitRotate:['Wraps bits from one end of a word to the other.','Rotating 10000001 left by one bit gives 00000011 because the leftmost bit wraps around.'],
 logicalAnd:['Keeps bits set in both inputs.','A mask of 00001111 keeps the low four bits of a byte and clears the rest.'],
 logicalOr:['Sets a bit if either input has it set.','A mask of 1 sets the low bit without changing any other bit.'],
-logicalXor:['Marks bits that differ between inputs.','To find which bits changed, compare a word with its previous value. Each 1 in the result marks a difference.'],
+logicalXor:['Marks bits that differ between inputs.','The bit at position k is 1 if the input bits at position k differ.'],
 logicalNot:['Inverts every bit of a word.','On a one-bit wire, this turns an active-low control into an active-high control.'],
 compare:['Tests a numeric relation and returns one bit.','With gt selected, the output goes high when the sample on din_0 exceeds the threshold on din_1.']},
 'Routing and complex signals':{
@@ -66,7 +66,7 @@ muxN:['Selects a data input by index.','The value of sel is the input number, st
 demux2:['Routes one input to one of two outputs.','A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.'],
 multiportSwitch:['Switches between several sources using an unsigned index.','With four sources, sel ranges from 0 to 3 in the order you connected them.']},
 'Memory':{
-rom:['Reads a constant table on a clock edge.','The first word in the comma-separated list lives at address zero. The unsigned address must be wide enough to reach the last word.'],
+rom:['Reads a constant table on a clock edge.','Address 0 selects the first word in the initialization list. The unsigned address must be wide enough to reach the last word.'],
 ram:['Reads and writes through one address port.','A write takes one clock with Write enable high. Address selects which word in the memory receives Write data.'],
 simpleDualRAM:['Writes one address while reading another.','When `we` is high, the memory writes din_1 at address din_0. The read address on din_2 is independent.'],
 dualRAM:['Adds readback at the write address to an independent read port.','One output reads back the write address while the other reads an independent address. Each has its own policy for a read during a write.'],
@@ -80,28 +80,28 @@ difi_time:['Track sample count or picoseconds without accumulating rounding erro
 difi_axil:['Program a DIFI transmitter with 32-bit AXI4-Lite writes.', 'The descriptor occupies byte offsets 0 through 20. Offset 24 accepts body words, and a write of 1 to offset 28 starts transmission.'],
 difi_tx:['Encodes DIFI Basic Data Plane context and 16-bit I/Q packets.','A one-clock pulse on start while idle selects the packet to send. A high context_packet selects context and a low value selects 256 I/Q pairs. Keep each pair on the bus with iq_valid high until iq_ready accepts it.']},
 'Oscillators and phase':{
-nco_complex:['Generates a complex sinusoid from a tuning word.','The tuning word sets how far the oscillator advances each clock. Use phase_offset to change the starting angle while keeping phase_reset low.'],
+nco_complex:['Generates a complex sinusoid from a tuning word.','The phase of sample n is the sum of the accumulator value and `phase_offset` at clock n. The increment on `tuning` first affects sample n + 1.'],
 phase_to_complex:['Converts a phase word into a complex sample.','To rotate a signal by a fixed angle, hold phase constant and multiply the signal by y.'],
 nco_address:['Decodes a phase into quarter-wave lookup addresses and signs.','The quadrant of phase determines which way to read the tables. Use sin_addr and cos_addr for the lookups and the sign bits to restore the full waveform.'],
 dds_synthesizer:['Generates sine samples with a phase accumulator.','With phase_offset at zero, changing ftw changes how quickly phase_out advances through the sine table.'],
 quadrature_oscillator:['Generates sine and cosine together by recursive rotation.','The oscillator advances while en is high. A low en holds both outputs at their current values.'],
 waveform_generator:['Produces sine, cosine, square and sawtooth waves.','All four outputs share the same phase_inc. With en high, you can switch waveforms without restarting the phase.']},
 'Filters and sample rates':{
-fir_filter:['Applies a configurable finite impulse response filter.','An impulse on x makes the coefficients visible at y after the pipeline delay. This is a quick way to check the tap order.'],
+fir_filter:['Applies a configurable finite impulse response filter.','For a unit impulse at `x`, the samples at `y` are the filter coefficients in tap order, beginning after the pipeline delay.'],
 boxcar_moving_sum:['Sums the latest eight samples.','With a steady input of 1, the sum rises to 8 as the window fills.'],
 cic_decimator:['Reduces the sample rate by eight using integrators and comb filters.','The filter takes a sample on x every clock. A high valid marks a new sample on y.'],
 halfband_filter:['Filters a signal with a symmetric 31-tap halfband response.','For decimation by two, filter the full-rate stream at x before taking every other sample from y.'],
 iir_average:['Smooths a signal with an exponential average.','With the default weighting, each update moves y about one sixteenth of the remaining distance to x.'],
 lowpass_iir:['Filters samples with a programmable low-pass response.','A pulse on `ef` loads the cutoff word from `freq`. Each sample on `di` must stay in place for the full eight-clock frame.'],
 programmable_fir:['Filters data using four parallel coefficient inputs.','Each enabled clock accepts a sample on data_in with coefficients k0 through k3. A high valid_out marks the result on data_out.'],
-serial_fir:['Shares one multiplier across eight filter taps.','Pulse `clken` at the start of the frame and hold data_in steady for nine clocks while the multiplier works through k0 to k7. The filter raises `valid` when the result is ready.'],
+serial_fir:['Shares one multiplier across eight filter taps.','A pulse on `clken` starts a nine-clock frame. The value of `data_in` must remain constant throughout the frame. The `valid` output marks the filtered sample.'],
 da_fir:['Uses table lookups to calculate a filter’s weighted sum.','A unit impulse at x lets you read the coefficients in order at y.']},
 'Adaptive filters':{
-lms_filter:['Adjusts filter weights using the least mean squares algorithm.','With enable high, the filter adjusts its weights to bring the filtered signal closer to the target d. The error e shows how far off it is.'],
-nlms_filter:['Scales each weight update by the input energy.','To see how normalization affects the error e, change the level of x while keeping the target d fixed and enable high.'],
-complex_lms:['Learns a complex response from paired I and Q samples.','On each enabled clock, x_re and x_im carry one complex sample. The target on d_re and d_im lets you check the error in each component.']},
+lms_filter:['Adjusts filter weights using the least mean squares algorithm.','The error signal `e` is the difference between the desired response `d` and the filter output `y`. Each enabled update uses this error to adjust the tap weights.'],
+nlms_filter:['Scales each weight update by the input energy.','For the same error, increasing the input power reduces the effective step size. The regularization term limits the step size at low input power.'],
+complex_lms:['Learns a complex response from paired I and Q samples.','On each enabled clock, x_re and x_im carry one complex sample. The complex error is the difference between the reference (`d_re`, `d_im`) and the filter output.']},
 'Transforms and rotation':{
-fft_64:['Computes a 64-point fast Fourier transform.','On the first clock with `enable` high, present the first sample on x_re and x_im and pulse `sync`. While `valid` is high, `index` gives the position of the sample on y_re and y_im in the output frame.'],
+fft_64:['Computes a streaming FFT or inverse FFT of 4 to 4096 points.','The first enabled sample of a frame coincides with `sync`. When `valid` is high, `index` identifies the output position of the complex pair (`y_re`, `y_im`).'],
 cordic_rotator:['Rotates a two-dimensional vector with shift-and-add stages.','The angle input uses 2²³ counts per π radians. The rotation also scales the vector on x and y, so allow for gain at x_out and y_out.'],
 cordic_sincos:['Calculates scaled sine and cosine by rotating a vector.','For a vector of amplitude x starting on the real axis, set y to zero. For a rotation through angle z, divide x_out and y_out by about 1.647 to recover the scaled cosine and sine.']},
 'Fixed streaming modules':{
@@ -109,7 +109,7 @@ cic_decimate4:["Reduces the sample rate by a factor of four.","Supply a signed b
 cic_interpolate4:["Produces four output samples for each input sample.","Raise in_dv once every four clocks with the new sample on data_in. The output runs at the full clock rate."],
 hilbert_11:["Computes the quadrature component of a real signal.","The filter uses the upper byte of filter_in. To form an analytic signal, align the real path with the center of the impulse response."],
 lms_equalizer:["Adapts a five-tap filter to a training signal.","Apply the received samples to xin and the desired response to dxin. Raising adapt_en feeds the signed error back to the taps."],
-fft64_stream:["Computes a forward 64-point transform of signed complex samples.","Pulse start one enabled clock before the first pair on dr and di. With ed high, supply 64 consecutive pairs. Bin zero follows rdy by one enabled clock."],
+fft64_stream:["Computes a forward 64-point transform of signed complex samples.","The first of 64 complex samples on `dr` and `di` follows `start` by one enabled clock. Bin 0 appears one enabled clock after `rdy`. Only clocks with `ed` high count toward either interval."],
 pid_wishbone:["Calculates a control value on each measurement write.","The gains occupy byte offsets 0 through 8 in steps of four. Write the setpoint at offset 12. A write to offset 16 supplies the measurement and starts the update."],
 },
 'Integer and fixed-point math':{
@@ -204,6 +204,36 @@ const table=(head,rows)=>rows.length ? '<div class="ref-table"><table><thead><tr
 const section=(title,body)=>body ? '<h2>'+html(title)+'</h2>'+body : '';
 const paragraph=s=>s ? '<p>'+markup(s)+'</p>' : '';
 const articles=[];
+function fftReference(doc,picture) {
+    const portGroup=(direction,title)=>'<h3>'+title+'</h3>'+
+        doc.ports.filter(port=>port.direction===direction).map(port=>
+            '<div class="ref-port"><div><code>'+html(port.name)+'</code> <span>'+html(port.type)+'</span></div>'+
+            paragraph(port.description)+'</div>').join('');
+    const parameters=doc.parameters.map(p=>{
+        const value=typeof p.default==='boolean' ? (p.default?'on':'off') : p.default;
+        return '<details><summary><strong>'+html(p.label)+'</strong> <code>'+html(p.name)+'</code>'+
+            '<span>Default '+html(value)+'</span></summary>'+
+            paragraph('**Values**  '+p.valid)+paragraph(p.description)+'</details>';
+    }).join('');
+    const example=paragraph('The input is a complex sinusoid with a frequency of 5/64 of the sample rate. Each 64-sample frame contains five periods of the sinusoid. The peak of the forward transform occurs at bin 5.')+
+        '<details class="ref-source"><summary>Python testbench</summary><pre><code>'+html(doc.example)+'</code></pre></details>'+
+        paragraph('For the default configuration, `valid` first equals 1 at sample index 132 of the recording. The value of bin 5 is **1025 + 0j**, one count above the exact scaled value of 1024. The magnitude of each remaining bin is at most one count.');
+    return '<article class="flow-ref ref-manual" id="fft_64"><small>Modules / Transforms</small>'+
+        '<h1>FFT</h1>'+paragraph(doc.summary)+'<figure class="block-figure">'+picture+'</figure>'+
+        section('Description',paragraph(doc.overview)+paragraph(doc.timing))+
+        section('Example','<h3>Locate a tone in a 64-point spectrum</h3>'+example)+
+        section('Ports',paragraph('Widths below apply to the default configuration.')+portGroup('input','Input')+portGroup('output','Output'))+
+        section('Parameters',parameters)+
+        section('Latency',paragraph('Latency is the number of enabled rising edges from acceptance of the first input sample through assertion of `valid`. The Python indices assume that `enable` remains high and sample 0 arrives on the first edge.')+
+            table(['64-point output order','Pipelined','Enabled clocks','First Python index'],doc.latencies)+
+            paragraph('For a frame of N samples, the delay in bit-reversed order is N − 1 + log₂ N enabled clocks. Pipelining adds 2(log₂ N − 1) clocks. Natural order adds another N clocks.'))+
+        section('Algorithm',paragraph(doc.how)+paragraph('For the default forward transform, the ideal result in bin k is')+
+            mathBlock(String.raw`Y[k]=\frac{1}{N}\sum_{n=0}^{N-1}x[n]\,e^{-j2\pi kn/N}`)+
+            paragraph('The finite precision of the twiddle factors and rounding at each stage can change the result by a few counts. A component that exceeds the range of the output quantizer saturates.'))+
+        section('Limitations',paragraph(doc.notes[0])+paragraph('The frame counter responds to `sync` even when `enable` is low. To preserve the current frame during a stall, hold `sync` low.'))+
+        section('Related module',paragraph(doc.notes[1]))+'</article>';
+}
+
 function reference(id,item,name,purpose,use,category){
     const module=isStandardModule(id);
     const doc=difi[id] ? {} : JSON.parse(read('flow-hdl/public/help/'+(module?'modules':'primitives')+'/'+id+'.json'));
@@ -218,17 +248,26 @@ function reference(id,item,name,purpose,use,category){
             return [p.name,type(p),usage||''];
         });
         if(!module) for(const p of known) if(!list.some(x=>x.name===p.name)) rows.push([p.name,'Optional',p.description]);
-        return section(direction==='in'?'Inputs':'Outputs',rows.some(r=>r[2]) ? table(['Port','Default type','Use'],rows) : table(['Port','Default type'],rows.map(r=>r.slice(0,2))));
+        return rows.length ? '<h3>'+(direction==='in'?'Input':'Output')+'</h3>'+(rows.some(r=>r[2]) ? table(['Port','Default type','Use'],rows) : table(['Port','Default type'],rows.map(r=>r.slice(0,2)))) : '';
     }
-    const settings=item.params.map(p=>{
+    const settings = module ? doc.parameters ?? [] : item.params.map(p=>{
         const help=doc.parameters?.find(x=>x.name===p.id);
-        return [p.name, String(p.value??help?.default??''),p.description||help?.description||'',help?.valid??''];
+        return {...help,name:p.id,label:p.name,default:p.value??help?.default,description:help?.description||p.description};
     });
+    const format=value=>Array.isArray(value)?value.join(', '):String(value);
+    const parameters=settings.map(p=>{
+        const bundled=p.bundled!==undefined && format(p.bundled)!==format(p.default);
+        const label=p.label && p.label!==p.name ? '<strong>'+html(p.label)+'</strong> ' : '';
+        return '<details><summary>'+label+'<code>'+html(p.name)+'</code>'+
+            (p.default===undefined?'':'<span>Default '+html(format(p.default))+'</span>')+'</summary>'+
+            (bundled?paragraph('**Module value**  '+format(p.bundled)):'')+
+            (p.valid?paragraph('**Values**  '+p.valid):'')+paragraph(p.description)+'</details>';
+    }).join('');
     const latency=contracts[id]?.timing.latency;
-    const timing=latency?.kind==='fixed' ? (latency.value===0?'The output follows the input within the same clock cycle.':'Latency in clocks: '+latency.value) : id==='delay'?'The Delay setting determines how many enabled clocks a sample spends in the block.':doc.timing;
-    const example=workedExample(id,{section,paragraph,table});
-    if(module && !difi[id]) assert(example,'Missing worked example for '+id);
-    const extra=(category==='Fixed streaming modules' ? paragraph('The examples count clocks from zero in Vectors, before the rising edge. Python records outputs after the edge, so a register update at index 3 in the test appears at clock 4 in Vectors.') : '')+(difi[id]??[]).map(([h,p])=>section(h,paragraph(p))).join('');
+    const timing=id==='nco_complex' ? 'The phase path has one synchronous ROM stage in addition to the address and output registers. With one register on each side of the ROM, the first phase appears at the output after three rising edges. A mixer requires the same three-clock delay on its signal input. The tuning word takes one additional clock to affect the output.' : latency?.kind==='fixed' ? (latency.value===0?'The output follows the input within the same clock cycle.':'Latency in clocks: '+latency.value) : id==='delay'?'The Delay setting determines how many enabled clocks a sample spends in the block.':doc.timing;
+    const {algorithm,example=""}=workedExample(id,{section,paragraph,table});
+    if(module && !difi[id] && id!=='fft_64') assert(example,'Missing worked example for '+id);
+    const extra=(category==='Fixed streaming modules' ? paragraph('Vectors displays the value before each rising edge. Python records the value after the edge. A register update at Python index 3 appears at clock 4 in Vectors.') : '')+(difi[id]??[]).map(([h,p])=>section(h,paragraph(p))).join('');
     const sample=id==='delay' ? section('Example',paragraph('With Delay set to 2 and Initial Value set to 0, the first input appears at the output on clock 2.')+table(['Clock','Input','Output'],[[0,10,0],[1,20,0],[2,30,10],[3,40,20]])) : '';
     const flow=difi[id] && id!=='difi_time' ? section('Timing',paragraph('A transfer takes place on the clock when both valid and ready are high. If ready drops, the sender holds the current word and its last flag with valid high until the receiver accepts it.')) : '';
     const tests=modules.get(id)?.tests?.map(t=>t.name)??[];
@@ -238,12 +277,18 @@ function reference(id,item,name,purpose,use,category){
         outputs:item.outputPorts.map(p=>({name:p.name,caption:module?type(p):''})),
         formula:formula.includes('=')&&formula.length<=40?formula:'',
         footer:latency?.kind==='fixed'?(latency.value===0?'Combinational':latency.value+' clock'+(latency.value===1?'':'s')):''});
-    articles.push('<article class="flow-ref" id="'+id+'"><small>'+html(category)+' / '+html(id)+'</small><h1>'+html(name)+'</h1>'+paragraph(purpose)+'<figure class="block-figure">'+picture+'</figure>'+section('How to use it',paragraph(use.replace(/\b[a-z]+_[a-z_0-9]+\b|\bloopback\b/g,word=>'`'+word+'`')))+packetReference(id,{section,paragraph,table})+extra+example+sample+flow+
-        (id==='reciprocal_newton'?'':section('How it works',paragraph(doc.how||doc.algorithm)))+section('Timing',paragraph(timing))+
+    if(id==='fft_64') return articles.push(fftReference(doc,picture));
+    const description=use.replace(/`[^`]+`|\b[a-z]+_[a-z_0-9]+\b/g,word=>word.startsWith('`')?word:'`'+word+'`');
+    articles.push('<article class="flow-ref ref-manual" id="'+id+'"><small>'+html(category)+'</small><h1>'+html(name)+'</h1>'+
+        paragraph(purpose)+'<figure class="block-figure">'+picture+'</figure>'+
+        section('Description',paragraph(description))+example+sample+
+        packetReference(id,{section,paragraph,table})+extra+
+        section('Ports',ports(item.inputPorts,'in')+ports(item.outputPorts,'out'))+
+        section('Parameters',parameters)+
         (id==='difi_axil'?section('Register map',table(['Byte offset','Register'],offsets)):'')+
-        section('Settings',table(['Setting','Default','Use','Range'],settings))+section('Data types',paragraph(doc.dataTypes))+
-        ports(item.inputPorts,'in')+ports(item.outputPorts,'out')+
-        section('Testbenches',tests.length?paragraph('Open '+id+' from Modules and select a test in Testbench.')+tests.map(t=>'<code>'+html(t)+'</code> ').join(''):'')+'</article>');
+        section('Data types',paragraph(doc.dataTypes))+flow+section('Timing',paragraph(timing))+
+        (algorithm||section('Algorithm',paragraph(doc.algorithm)))+
+        section('Testbenches',tests.map(t=>'<code>'+html(t)+'</code> ').join(''))+'</article>');
 }
 
 const used=new Set();
@@ -252,7 +297,8 @@ const categories=Object.entries(guide).map(([title,entries])=>{
         const item=catalog.get(id);
         assert(item && !used.has(id) && purpose && use,id);
         used.add(id);
-        const name=aliases[id]??display(item.name);
+        const title=aliases[id]??display(item.name);
+        const name=title[0].toUpperCase()+title.slice(1);
         reference(id,item,name,purpose,use,title);
         const details=[['Inputs',names(item.inputPorts)],['Outputs',names(item.outputPorts)]];
         const latency=contracts[id]?.timing.latency;
@@ -269,6 +315,10 @@ const categories=Object.entries(guide).map(([title,entries])=>{
     const kind=isStandardModule(Object.keys(entries)[0])?'Modules':'Blocks';
     return `<section data-kind="${kind}"><h3>${kind} / ${html(title)}</h3>\n${rows.join('\n')}\n</section>`;
 });
+for(const article of articles){
+    assert(article.includes('<h2>Description</h2>') && article.includes('<h2>Ports</h2>'),article.slice(0,80));
+    assert(!article.includes('undefined') && !article.includes('[object Object]'),article.slice(0,80));
+}
 assert.deepEqual(used,new Set(catalog.keys()),'Guide must match the editor library');
 const page=new URL('site/library.html',root);
 const original=read('site/library.html');

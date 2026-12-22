@@ -87,7 +87,9 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
             </fieldset>}
             {summary && <div role="status" className="my-3 rounded border border-border p-3">
                 {typeof (summary.latency ?? summary.latencyToFirstOutput) === 'number' &&
-                    <p>Data delay {String(summary.latency ?? summary.latencyToFirstOutput)} {['flow.lms', 'flow.fft'].includes(generator.id) ? 'enabled clocks' : 'clocks'}</p>}
+                    <p>{generator.id === 'flow.nco' ? 'Tuning to output' : 'Data delay'} {String(summary.latency ?? summary.latencyToFirstOutput)} {['flow.lms', 'flow.fft'].includes(generator.id) ? 'enabled clocks' : 'clocks'}</p>}
+                {typeof summary.phaseToOutputLatency === 'number' &&
+                    <p>Phase to output {summary.phaseToOutputLatency} clocks</p>}
                 {typeof summary.gradientDelay === 'number' && summary.gradientDelay > 0 &&
                     <p>Weight updates use gradients from {summary.gradientDelay} enabled clocks earlier. Check convergence and reduce the step size if needed.</p>}
                 {typeof summary.initiationInterval === 'number' && <p>Initiation interval {summary.initiationInterval} clk</p>}

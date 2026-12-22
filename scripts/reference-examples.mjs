@@ -74,7 +74,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
             (tx?'':packetDiagram())+table(['Word','Field','How to read it'],header)+
             p('In word 1, type 1 carries samples and type 4 carries context. Bit 27 marks the class ID. For signal context, bit 24 selects the timestamp mode. Read bits 19 through 16 as a counter that wraps after 15.'));
         if(tx){
-            out+=section('What comes out of word',p('In the `sequence` test, 0x4960001B starts the context packet and 0x18600107 starts the data packet. The low 16 bits count all words, including the prologue.')+
+            out+=section('Packet header values',p('In the `sequence` test, 0x4960001B starts the context packet and 0x18600107 starts the data packet. The low 16 bits count all words, including the prologue.')+
                 table(['Packet','Words','Body'],[['Context','27','Words 8–27 describe the stream.'],['Data','263','Words 8–263 each carry one signed 16-bit pair. For I = 1 and Q = −1 the word is 0x0001FFFF.']])+
                 p('Before UDP framing, a data packet occupies 1,052 bytes. At 1 MHz the 256 pairs span 256 µs, so the next contiguous packet starts 256,000,000 ps later. Data and context packets have separate counters that wrap after 15.'));
         } else {
@@ -95,7 +95,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
             p('DIFI 1.3.0, Tables 4-1 and 4-2 define which classes go together. A valid header alone does not verify the body or implement a control exchange. See §§4.2–4.4 for the body formats.'));
     }
     if(core||rx){
-        out+=section('Follow the last sample through a stall',
+        out+=section('Output timing during backpressure',
             p('In `packet_boundary`, the receiver gets (1, −1) at second 11 and (2, −2) at second 22. What happens if `iq_ready` stays low when the first pair arrives?')+
             table(['Event','Receiver state'],[
                 ['First pair pending','I = 1, Q = −1. The last flag stays high and the seconds field stays at 11.'],
@@ -109,7 +109,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
             table(['Payload word','Hex','Bits from left to right'],packed)+
             p('Basic data (information class 0, packet class 0) requires a whole number of words with no padding. Information class 3, packet class 0 allows padding. For example, one 12-bit pair (−1, 2) occupies 24 bits. With 8 pad bits the payload is 0xFFF00200 and word 3 is 0x406A621E. See DIFI 1.3.0, Tables 4-8 through 4-10.'));
     }
-    if(id==='difi_axil')out+=section('Reproduce the packet above',p('The descriptor below uses UTC with picosecond timestamps. Each write must complete before you issue the next one.')+
+    if(id==='difi_axil')out+=section('AXI-Lite register sequence',p('The descriptor below uses UTC with picosecond timestamps. Each write must complete before you issue the next one.')+
         table(['Byte address','Write value','Meaning'],[[0,'0x00012000','Basic data'],[4,8,'Total words'],[8,7,'Stream ID'],[12,20,'Seconds'],[16,0,'Fraction high'],[20,3,'Fraction low'],[24,'0x1234FFFF','One pair'],[28,1,'Start']]));
     return out;
 }
@@ -272,11 +272,6 @@ const algorithms = {
         'The conjugate flips the sign of Q for the update. The forward filter multiplies the original complex samples by the weights.',
         'With zero weights and μ = 0.25, an input of 0.5j and a target of 0.25 give a correction of −0.03125j. The negative imaginary sign makes the next contribution positive and real for the same input.'
     ],
-    fft_64: [
-        String.raw`Y[k]=\frac{1}{64}\sum_{n=0}^{63}x[n]\,e^{-j2\pi kn/64}`,
-        'Each of the six stages divides by two. To compare the output with NumPy, use `np.fft.fft(frame) / 64`.',
-        'A tone that completes five cycles in 64 samples lands in bin 5. For x[n] = 1024 exp(j2π·5n/64), that bin ideally reads 1024 and all others read zero. Keep `enable` high with zero inputs until the last bin arrives.'
-    ],
     cordic_rotator: [
         String.raw`x^{\prime}\approx G(x\cos\theta-y\sin\theta);y^{\prime}\approx G(x\sin\theta+y\cos\theta)`,
         'The bundled 20-stage rotator includes a factor of one half, giving G ≈ 0.8234. The angle unit is π / 2²³ radians.',
@@ -294,9 +289,17 @@ const algorithms = {
     divider_restoring: [String.raw`\mathrm{dividend}=\mathrm{divisor}\times\mathrm{quotient}+\mathrm{remainder}`,'For a positive divisor the remainder is at least zero and strictly smaller than the divisor. A negative trial subtraction restores the previous partial remainder.','For 17 divided by 5 the quotient is 3. Check the remainder by subtracting 5 × 3 from 17 to get 2.'],
     integer_sqrt: [String.raw`\mathrm{root}^2\le x<(\mathrm{root}+1)^2`,'The remainder is x − root². A perfect square gives zero remainder.','For x = 20 the adjacent squares are 16 and 25. Read root = 4 and remainder = 4.']
 };
+export function mathBlock(equation) {
+    // Typeset at build time so both readers work offline. Allow breaks between expressions.
+    const math=equation.split(';').map(tex => katex.renderToString(tex, {
+        output:'mathml', displayMode:true, throwOnError:true,
+    })).join('');
+    return '<div class="ref-equation">'+math+'</div>';
+}
+
 export function workedExample(id,{section,paragraph:p,table}) {
     const example=algorithms[id];
-    if(!example) return '';
+    if(!example) return {};
     const [equation,explanation,exampleText]=example;
     const steps=id==='reciprocal_newton'?table(['Stage','Calculation','Result'],[
         ['Normalize','3072 / 2¹¹','1.5'],
@@ -307,10 +310,6 @@ export function workedExample(id,{section,paragraph:p,table}) {
         ['Round half up','0.666656494140625 × 16384 = 10922.5','Raw y = 10923'],
         ['Decode','10923 / 16384','0.66668701171875']
     ]):'';
-    // Typeset at build time so both readers work offline. Allow breaks between expressions.
-    const math=equation.split(';').map(tex => katex.renderToString(tex, {
-        output:'mathml', displayMode:true, throwOnError:true,
-    })).join('');
-    return section('Algorithm','<div class="ref-equation">'+math+'</div>'+p(explanation))+
-        section('Worked example',p(exampleText)+steps);
+    return {algorithm:section('Algorithm',mathBlock(equation)+p(explanation)),
+        example:section('Example',p(exampleText)+steps)};
 }

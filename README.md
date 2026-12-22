@@ -82,7 +82,7 @@ Let’s build a frequency translator block in Flow.
 
 Open **Examples → frequency_translator** and choose **Save copy**.
 
-The numerically controlled oscillator (NCO) uses `tuning` for the frequency shift and `phase_offset` for the starting angle. Multiplying its output by the input `x` gives the shifted signal at `y`.
+The numerically controlled oscillator (NCO) uses `tuning` for the frequency shift and `phase_offset` for the starting angle. The delay on `x` matches the three clocks through the NCO, so the multiplier pairs `x[0]` with the initial phase.
 
 ![Frequency translator flowgraph](site/media/graph.png)
 

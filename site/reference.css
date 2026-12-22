@@ -141,3 +141,20 @@
 .flow-ref .ref-equation .katex {flex:none; margin:0; font-size:clamp(17px,6.2cqi,1.2em)}
 .flow-ref:is(#divider_restoring,#multiplier,#halfband_filter,#waveform_generator,#nco_complex,#quantize,#accumulator,#carry_save_adder) .ref-equation .katex {font-size:clamp(14px,5.35cqi,1.2em)}
 .flow-ref .ref-equation math {font-family:math; color:inherit}
+
+.flow-ref.ref-manual h3 {font-size:1.08em;font-weight:600;margin:1em 0 .35em}
+.ref-manual .ref-port,.ref-manual details {border-bottom:1px solid #8885;padding:.7em 0}
+.ref-manual .ref-port span,.ref-manual summary span {font-size:.88em;opacity:.82}
+.ref-manual .ref-port span {margin-left:1em}
+.ref-manual summary {cursor:pointer;list-style:disclosure-closed inside}
+.ref-manual details[open] summary {list-style-type:disclosure-open}
+.ref-manual summary::marker {color:var(--ref-accent,#b34308)}
+.ref-manual summary code {margin:0 .5em}
+.ref-manual summary span {display:inline-block}
+.ref-manual .ref-port p {margin:.25em 0 0}
+.ref-manual .ref-source {border-top:1px solid #8885;margin:1em 0}
+.ref-manual pre {background:#8881;overflow-x:auto;padding:1em;font:14px/1.6 var(--mono,monospace)}
+.ref-manual pre code {font:inherit;color:inherit;white-space:pre}
+.ref-manual td:first-child {min-width:5em}
+.ref-manual td:nth-child(3) {min-width:4em}
+.ref-manual th {text-transform:none;overflow-wrap:normal}

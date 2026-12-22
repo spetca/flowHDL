@@ -90,11 +90,11 @@ try{
     await wait('simulation',()=>evaluate('document.querySelector(\'[aria-label="Workspace"] [aria-current="page"]\')?.textContent==="Results"'));
     await click('[aria-label="Workspace"] button','Results');
     await wait('test results',()=>evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\')?.cells[1].textContent.trim()==="Pass"'));
-    assert.equal(await evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\').cells[3].innerText.trim()'),'256');
+    assert.equal(await evaluate('document.querySelector(\'[aria-label="Test results"] tbody tr\').cells[3].innerText.trim()'),'258');
     await click('[aria-label="Workspace"] button','Flowgraph');
     await click('button','Show HDL');
     await wait('Verilog',()=>evaluate('document.body.innerText.includes("HDL up to date") && !!document.querySelector(\'[aria-label="Linked HDL"] .rtl-linked\')'));
-    console.log('Installed Flow passed 256 clocks and generated linked Verilog');
+    console.log('Installed Flow passed 258 clocks and generated linked Verilog');
 }finally{
     socket?.close();
     child.kill();

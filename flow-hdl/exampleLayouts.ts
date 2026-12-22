@@ -47,7 +47,8 @@ export async function layoutGraph(graph:TModuleGraph):Promise<ExampleLayout> {
         if (types.get(target)==='outPort') outgoing.set(source,(outgoing.get(source) ?? 0)+1)
     }
     const spread = graph.nodes.filter(n => Math.max(n.data.inputPorts.length,n.data.outputPorts.length)<=5 &&
-        Math.max(incoming.get(n.id) ?? 0,outgoing.get(n.id) ?? 0)>=2).map(n => n.id)
+        (Math.max(incoming.get(n.id) ?? 0,outgoing.get(n.id) ?? 0)>=2 ||
+         n.data.inputPorts.filter(p=>p.dataType==='complex').length>=2)).map(n => n.id)
     let layout = await routeGraph(graph,spread,'1')
     const score = routingScore(layout.routes)
     // Try another deterministic ordering without sacrificing existing straight runs.
@@ -84,6 +85,9 @@ export function routingScore(routes: Record<string,Point[]>) {
 }
 
 async function routeGraph(graph:TModuleGraph,spread:string[],seed:string) {
+    // A complex product can occupy 22 characters. Leave a full line for
+    // each component at closely spaced mixer inputs, even beside a fork.
+    const complex = graph.nodes.some(n=>n.data.outputPorts.some(p=>p.dataType==='complex'))
     const children = graph.nodes.map(n => geometry(spread.includes(n.id) ? {...n,style:{...n.style,...terminalRow}} : n))
     const result:ElkNode = await elk.layout({id:'$root',children,
         edges:graph.edges.map((e,i)=>({id:'edge:'+i, sources:[JSON.stringify([e.source,'EAST',e.sourceHandle])],
@@ -91,7 +95,8 @@ async function routeGraph(graph:TModuleGraph,spread:string[],seed:string) {
         layoutOptions:{
             'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL',
             'elk.spacing.nodeNode':'50','elk.spacing.edgeNode':'30','elk.spacing.edgeEdge':'20',
-            'elk.layered.spacing.nodeNodeBetweenLayers':'110','elk.layered.spacing.edgeNodeBetweenLayers':'40',
+            'elk.layered.spacing.nodeNodeBetweenLayers':complex?'230':'110',
+            'elk.layered.spacing.edgeNodeBetweenLayers':complex?'110':'40',
             'elk.layered.spacing.edgeEdgeBetweenLayers':'20','elk.layered.nodePlacement.favorStraightEdges':'true',
             'elk.randomSeed':seed, 'elk.layered.thoroughness':'12','elk.layered.feedbackEdges':'true'
         }})

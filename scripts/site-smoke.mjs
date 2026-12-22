@@ -225,6 +225,13 @@ try {
                 getComputedStyle(output, '::before').height === '2px';
         })()`), 'Subtractor diagram lost its port layout at width ' + width);
         await screenshot('subtractor-' + width);
+        await evaluate("location.hash='fft_64'");
+        await until("document.querySelector('article:target')?.id==='fft_64'");
+        assert.equal(await evaluate("document.querySelectorAll('#fft_64 .ref-port').length"),9);
+        assert.equal(await evaluate("document.querySelectorAll('#fft_64 details:not(.ref-source)').length"),10);
+        await evaluate("document.querySelector('#fft_64 .ref-source summary').click()");
+        await until("document.querySelector('#fft_64 pre')?.innerText.includes('sim.simulate')");
+        assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await evaluate("location.hash='reciprocal_newton'");
         await until("document.querySelector('article:target')?.innerText.includes('Raw y = 10923')");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);

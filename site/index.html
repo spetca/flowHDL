@@ -96,8 +96,11 @@
     "tuning": np.full(count, tuning_word),
     "phase_offset": np.full(count, phase_word),
 }
+for port, samples in inputs.items():
+    inputs[port] = np.pad(samples, (0, 2))
 run = sim.simulate(inputs, units="raw")
-y = run["y"]</code></pre>
+# The first product appears after edge 3.
+y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 
 </section>
 <div class="rule"></div>

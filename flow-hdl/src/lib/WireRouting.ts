@@ -4,8 +4,11 @@ export const snapBend = (point: Point, spacing = 10): Point => {
     return {x:Math.round(point.x/grid)*grid,y:Math.round(point.y/grid)*grid};
 };
 
-/** Round only right-angle corners; short segments cannot overshoot their neighbors. */
-export function roundedOrthogonalPath(points: Point[], radius = 8, junctions:Point[]=[]): string {
+// React Flow measures handles in screen pixels. After zooming, nominally
+// aligned ports may differ by a fraction of a graph unit.
+export const sameRow = (a:Point,b:Point) => Math.abs(a.y-b.y)<1;
+
+export function simplifyWirePoints(points: Point[]) {
     const clean: Point[] = [];
     for (const point of points) {
         const previous = clean.at(-1);
@@ -19,6 +22,12 @@ export function roundedOrthogonalPath(points: Point[], radius = 8, junctions:Poi
         }
         clean.push(point);
     }
+    return clean;
+}
+
+/** Round only right-angle corners; short segments cannot overshoot their neighbors. */
+export function roundedOrthogonalPath(points: Point[], radius = 8, junctions:Point[]=[]): string {
+    const clean = simplifyWirePoints(points);
     if (!clean.length) return '';
     let path = `M ${clean[0].x} ${clean[0].y}`;
     for (let index=1; index<clean.length; index++) {
@@ -88,7 +97,7 @@ export function forkPoint(a:Point[],b:Point[]):Point | null {
 
 export function defaultWirePoints(source:Point,target:Point):Point[] {
     if (target.x-source.x>=40) {
-        if (source.y===target.y) return [source,target];
+        if (sameRow(source,target)) return [source,target];
         const x=(source.x+target.x)/2;
         return [source,{x,y:source.y},{x,y:target.y},target];
     }

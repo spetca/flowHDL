@@ -1,3 +1,4 @@
+import {defaultWirePoints,simplifyWirePoints,sameRow} from '../flow-hdl/src/lib/WireRouting.ts'
 import {matchesEditorUrl} from '../flow-hdl/electron/editorUrl.ts'
 import {moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
 import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
@@ -68,6 +69,9 @@ for (const [file, label] of [['fft_64','133 enabled clk'],['lms_filter','1 enabl
     reopened.libraryLink.state = 'detached'
     assert.equal(moduleLatencyLabel(reopened),undefined)
 }
+const translator = parseFlowDocument(await readFile(new URL('../site/media/frequency_translator.flow',import.meta.url),'utf8')).document
+const oscillator = translator.graph.nodes.find(node=>node.id==='nco').data
+assert.equal(moduleLatencyLabel(oscillator),'phase 3 · tuning 4 clk')
 const probes = ['_re_0','_im_0','_re_1','_im_1'].map((suffix,i)=>({
     nodePath:['parent','unit'],direction:'output',portId:'data',physicalHandle:'data'+suffix,runtimeName:'custom__'+(2+i)
 }))
@@ -112,3 +116,12 @@ try {
 } finally {
     await rm(root,{recursive:true,force:true})
 }
+
+// Consecutive router segments share the full label width up to the next bend.
+assert.deepEqual(simplifyWirePoints([{x:0,y:5},{x:50,y:5},{x:150,y:5},{x:150,y:60}]),
+    [{x:0,y:5},{x:150,y:5},{x:150,y:60}])
+
+const nearLevel=defaultWirePoints({x:0,y:100.001},{x:200,y:100})
+assert.equal(nearLevel.length,2)
+assert(sameRow(nearLevel[0],nearLevel[1]))
+assert(!sameRow({x:0,y:100},{x:0,y:101}))
