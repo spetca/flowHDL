@@ -24,7 +24,9 @@ const files = await builder.build({
         icon:resolve('flow-hdl/public/branding/icon.png'),
         extraResources:[{from:join(work,'runtime'), to:'runtime'}],
         mac:{target:'dmg',category:'public.app-category.developer-tools'},
-        win:{target:'nsis'}, nsis:{oneClick:false,perMachine:false,runAfterFinish:false},
+        win:{target:'nsis'},
+        // Use the ZIP extractor for the bundled Python tree. No differential updates.
+        nsis:{oneClick:false,perMachine:false,runAfterFinish:false,useZip:true,differentialPackage:false},
         deb:{packageName:'flowhdl', maintainer:'FlowHDL <742516+spetca@users.noreply.github.com>',
             artifactName:'FlowHDL-${version}-linux-amd64.deb'},
         linux:{target:deb ? 'deb' : 'AppImage',category:'Development',executableName:'flowhdl'},
