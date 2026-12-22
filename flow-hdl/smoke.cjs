@@ -257,6 +257,19 @@ async function run() {
         console.log('Opened DDS from the source catalog with all three tests');
         return;
     }
+    if (process.argv.includes('--counter')) {
+        const name = process.argv[process.argv.indexOf('--counter') + 1];
+        await button('Modules', '[role="tablist"] button');
+        await button(name, '[role="tabpanel"] button');
+        await until('state is a Delay', `document.querySelector('[data-id="state"] .block-type')?.textContent === 'Delay' &&
+            document.querySelector('[data-id="state"] .top-full')?.textContent.includes('state')`);
+        await button('Results','[aria-label="Workspace"] button');
+        await until('counter test', `document.querySelector('[aria-label="Test results"]')?.innerText.includes('terminal_count')`);
+        await button('Run all', '[aria-label="Test results"] button');
+        await until('counter passed', `document.querySelector('[aria-label="Test results"]').innerText.includes('1 passed')`);
+        console.log(name+' terminal_count passed');
+        return;
+    }
     if (process.argv.includes('--fir')) {
         await button('channel_fir30', '[role="tabpanel"] button');
         await button('Results','[aria-label="Workspace"] button');
@@ -281,6 +294,22 @@ async function run() {
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
+    if (process.argv.includes('--detach')) {
+        dialog.showMessageBoxSync = (_window, options) => {
+            if(options.buttons?.[1] !== 'Discard changes') throw Error('Unexpected dialog');
+            return 1;
+        };
+        const badge = 'button[data-library-state="linked"]';
+        await click(badge);
+        await button('Cancel','dialog[open] button');
+        await click(badge);
+        await button('Break library link','dialog[open] button');
+        await until('detached copy', `!!document.querySelector('[data-library-state="detached"]') && !!document.querySelector('.react-flow__edge-path')`);
+        await evaluate("window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true}))");
+        await until('undo restores link', `!!document.querySelector('button[data-library-state="linked"]')`);
+        console.log('Canceled, confirmed and undid detaching a linked module');
+        return;
+    }
     if (process.argv.includes('--vivado-settings')) {
         // Exercise discovery only. No tool is executed.
         const executable = process.execPath;

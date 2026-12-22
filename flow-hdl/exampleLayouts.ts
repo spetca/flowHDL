@@ -116,6 +116,7 @@ export function exampleLayouts():Plugin {
     const prefix = 'virtual:flow-layout/'
     const paths = new Map<string, string>()
     let cacheDir: string | undefined
+    const bundledTests = new Set([...starterExamples, 'stop_counter', 'rollover_counter'])
     let production = false
     let dependencies: string[] = []
     return {name:'example-layouts',resolveId(source){if(source===id || paths.has(source)) return '\0'+source},
@@ -126,7 +127,7 @@ export function exampleLayouts():Plugin {
             dependencies = [...config.configFileDependencies, join(config.root,'package-lock.json')]
         },
         // Vite copies public assets before writing the renderer bundle. Keep
-        // IP verification suites. Strip non-starter tests from coreModules only.
+        // IP verification suites and the selected core module tests.
         async writeBundle(options) {
             if (!options.dir) return
             const directory = join(options.dir, 'coreModules')
@@ -134,7 +135,7 @@ export function exampleLayouts():Plugin {
                 if (!file.endsWith('.json')) continue
                 const path = join(directory, file)
                 const config = JSON.parse(await readFile(path, 'utf8'))
-                if (starterExamples.includes(config.name) || !config.tests?.length) continue
+                if (bundledTests.has(config.name) || !config.tests?.length) continue
                 delete config.tests
                 await writeFile(path, JSON.stringify(config))
             }
@@ -152,7 +153,7 @@ export function exampleLayouts():Plugin {
                         const config = JSON.parse(await readFile(path,'utf8'))
                         if (!config.graph) continue
                         const entry = {file, id:config.id, name:config.name, description:libraryDescriptions[config.id] ?? config.description,
-                            count: folder==='coreModules' && production && !starterExamples.includes(config.name)
+                            count: folder==='coreModules' && production && !bundledTests.has(config.name)
                                 ? 0 : config.tests?.length ?? 0,
                             nodes:config.graph.nodes.map((n:{id:string})=>n.id)}
                         paths.set(prefix+file+'.mjs',path)

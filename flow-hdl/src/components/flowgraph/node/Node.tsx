@@ -53,6 +53,12 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     const isPort = options.data.id === "inPort" || options.data.id === "outPort";
     const compilerDiagnostics = ((options.data as any)._compilerDiagnostics ?? []) as Array<{message: string; descendant?: boolean}>;
 
+    const contract = getBlockContract(options.data.id);
+    const libraryId = options.data.libraryLink?.libraryId.replace(/^flow\./, "");
+    const blockType = options.data.id === "muxN" ? "Multiplexer"
+        : hasGraph && libraryId ? libraryId.replaceAll("_", " ")
+        : contract?.displayName ?? "Subsystem";
+
     const symbol = () => {
         const value = (id: string) => String(params.find(p => p.id === id)?.value ?? 1);
         if (options.data.id === "delay") return <span className="flow-symbol">{showParams ? "Delay" : <>z<sup>−{value("delay")}</sup></>}</span>;
@@ -113,15 +119,16 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
                         {compilerDiagnostics.length}
                     </span>
                 )}
-                {!isPort && <NodeTitle name={name} latency={moduleLatencyLabel(options.data) ?? blockLatencyLabel(getBlockContract(options.data.id), params)} />}
-                {hasGraph && <LibraryBadge link={options.data.libraryLink} />}
+                {!isPort && <NodeTitle name={name} latency={moduleLatencyLabel(options.data) ?? blockLatencyLabel(contract, params)} />}
+                {hasGraph && <LibraryBadge link={options.data.libraryLink} name={name}
+                    onDetach={readOnly ? undefined : () => emitter.emit("detach_library", options.id)} />}
                 <div className={`absolute left-0 right-0 flex items-center justify-center pointer-events-none ${labeledLayout ? "top-1 h-6" : "top-0"}`}
                     style={isPort ? {top: boundaryAnchor, transform: 'translateY(-50%)'} : labeledLayout ? undefined : {bottom:parameterCount ? parameterCount * 14 + 12 : 0}}>
                     {isPort
                         ? <div className="flex flex-col items-center max-w-full px-2 text-xs">
                             <span className="font-semibold max-w-full truncate" title={name}>{name}</span>
                           </div>
-                        : labeledLayout ? <span className="text-xs font-semibold text-[var(--text)]">{options.data.id === "ram" ? "RAM" : options.data.id === "rom" ? "ROM" : name}</span> : symbol()
+                        : labeledLayout ? <span className={`block-type truncate text-xs font-semibold text-[var(--text)] ${hasGraph ? "px-7" : "px-1"}`}>{blockType}</span> : symbol()
                     }
                 </div>
                 {isPort && showTypes && <span className="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap node-port-type font-mono text-cyan pointer-events-none" style={{fontSize:9}}>

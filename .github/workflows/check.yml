@@ -57,6 +57,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           xvfb-run -a npm run smoke --prefix flow-hdl -- --catalog
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --counter stop_counter
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --counter rollover_counter
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --detach
           xvfb-run -a npm run smoke --prefix flow-hdl -- --fir
           xvfb-run -a npm run smoke --prefix flow-hdl -- --difi
 
