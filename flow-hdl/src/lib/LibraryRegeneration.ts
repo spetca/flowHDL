@@ -3,6 +3,8 @@ import {Block} from "../containers/Block.ts";
 import {reconcileSubsystem} from "./HierarchyEditing.ts";
 import {validateLibraryMetadata} from "./LibrarySubsystem.ts";
 
+export const isCounterGenerator = (id: string) => id === 'flow.stop_counter' || id === 'flow.rollover_counter';
+
 export type LibraryReplacement = {
     nodeId: string;
     baseline: string;
@@ -27,13 +29,21 @@ export function prepareLibraryReplacement(parent: TModuleGraph, nodeId: string, 
         ...item, data: new Block({...item.data, libraryLink: {...oldLink, state: "detached"}}),
     })}, nodeId, generated.graph);
     const updated = candidate.nodes.find(item => item.id === nodeId)!;
-    const interfaceKey = (data: Block) => JSON.stringify([data.inputPorts, data.outputPorts].map(ports =>
+    // Counter width changes only the count output. Keep its boundary identity
+    // and every wire. The compiler checks the new width against the parent.
+    const counter = isCounterGenerator(newLink.generator.id);
+    const outputs = node.data.outputPorts.map(port => {
+        if (!counter || port.boundaryRef?.nodeId !== 'count') return port;
+        const next = updated.data.outputPorts.find(p=>p.id===port.id && p.boundaryRef?.nodeId==='count');
+        return next ?? port;
+    });
+    const interfaceKey = (data: Block, out = data.outputPorts) => JSON.stringify([data.inputPorts, out].map(ports =>
         ports.map(port => ({id: port.id, boundaryRef: port.boundaryRef, signal: port.signal}))));
-    if (interfaceKey(node.data) !== interfaceKey(updated.data)) {
+    if (interfaceKey(node.data, outputs) !== interfaceKey(updated.data)) {
         throw new Error("This regeneration changes the interface; explicit rewiring confirmation is not implemented yet");
     }
     const graph = {...candidate, nodes: candidate.nodes.map(item => item !== updated ? item : {
-        ...item, data: new Block({...item.data, inputPorts: node.data.inputPorts, outputPorts: node.data.outputPorts,
+        ...item, data: new Block({...item.data, inputPorts: node.data.inputPorts, outputPorts: outputs,
             libraryLink: structuredClone(newLink)}),
     })};
     validateLibraryMetadata(graph);

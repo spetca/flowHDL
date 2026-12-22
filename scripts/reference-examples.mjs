@@ -5,7 +5,7 @@ const header = [
     ['1','Header','Type and flags [31:24], TSI [23:22], TSF [21:20], packet count [19:16], total words [15:0].'],
     ['2','Stream ID','Match this 32-bit value at both ends.'],
     ['3','Class ID, high','Pad count [31:27], zero [26:24], DIFI OUI 0x6A621E [23:0].'],
-    ['4','Class ID, low','Information class [31:16] selects the stream profile. Packet class [15:0] tells you how to read this body.'],
+    ['4','Class ID, low','Information class [31:16] selects the stream profile. Packet class [15:0] identifies the body format.'],
     ['5','Whole seconds','TSI 1 means UTC, 2 means GPS and 3 means POSIX.'],
     ['6, 7','Fraction','The upper word comes first. TSF 1 counts samples since the whole second, while TSF 2 counts picoseconds.'],
     ['8 through N','Body','For signal data, start decoding I and Q here. For context, start with the context indicator field.']
@@ -69,7 +69,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
             'The first transfer on `word` carries the header and the last carries `word_last`. Each transfer requires both `word_valid` and `word_ready`.':
             'Read `word` when `word_valid` and `word_ready` are high. The transfer with `word_last` ends the packet.';
         out+=section(core?'Packet input and output':rx?'Packet input':'Packet output',
-            p(pins+' Each word carries 32 bits, most significant byte first. The packet begins at the DIFI header, so your network interface handles UDP.')+
+            p(pins+' Each word carries 32 bits, most significant byte first. The packet begins at the DIFI header. UDP framing is external to the module.')+
             p('The seven-word prologue starts with the first accepted transfer (word 1 in DIFI 1.3.0, Table 4-3). Only accepted transfers advance the word count.')+
             (tx?'':packetDiagram())+table(['Word','Field','How to read it'],header)+
             p('In word 1, type 1 carries samples and type 4 carries context. Bit 27 marks the class ID. For signal context, bit 24 selects the timestamp mode. Read bits 19 through 16 as a counter that wraps after 15.'));
@@ -89,7 +89,7 @@ export function packetReference(id,{section,paragraph:p,table}) {
         if(core||rx){
             const prefix=core?'rx_':'';
             out+=section('When to keep a received packet',p('Accept I/Q pairs with `iq_ready`. For non-data packets, use `meta_ready` to drain the body stream. The prologue fields have separate outputs. A pulse on `'+prefix+'context_valid` marks a context update. If the format or final word fails validation, the previous width stays active.')+
-                p('Samples can arrive before validation finishes. Keep them in a buffer until `'+prefix+'packet_ok`. If the receiver reports `'+prefix+'packet_error`, discard the buffered samples. A pulse on `'+prefix+'sequence_gap` tells you that the four-bit count skipped a value. A wrap from 15 to 0 is normal.'));
+                p('Samples can arrive before validation finishes. Keep them in a buffer until `'+prefix+'packet_ok`. If the receiver reports `'+prefix+'packet_error`, discard the buffered samples. A pulse on `'+prefix+'sequence_gap` indicates a discontinuity in the four-bit packet count. A wrap from 15 to 0 is normal.'));
         }
         if(!tx)out+=section('Packet classes',table(['Code','Body','Use'],classes)+
             p('DIFI 1.3.0, Tables 4-1 and 4-2 define which classes go together. A valid header alone does not verify the body or implement a control exchange. See §§4.2–4.4 for the body formats.'));
@@ -109,13 +109,23 @@ export function packetReference(id,{section,paragraph:p,table}) {
             table(['Payload word','Hex','Bits from left to right'],packed)+
             p('Basic data (information class 0, packet class 0) requires a whole number of words with no padding. Information class 3, packet class 0 allows padding. For example, one 12-bit pair (−1, 2) occupies 24 bits. With 8 pad bits the payload is 0xFFF00200 and word 3 is 0x406A621E. See DIFI 1.3.0, Tables 4-8 through 4-10.'));
     }
-    if(id==='difi_axil')out+=section('AXI-Lite register sequence',p('The descriptor below uses UTC with picosecond timestamps. Each write must complete before you issue the next one.')+
+    if(id==='difi_axil')out+=section('AXI-Lite register sequence',p('The descriptor below uses UTC with picosecond timestamps. Each write must complete before the next write.')+
         table(['Byte address','Write value','Meaning'],[[0,'0x00012000','Basic data'],[4,8,'Total words'],[8,7,'Stream ID'],[12,20,'Seconds'],[16,0,'Fraction high'],[20,3,'Fraction low'],[24,'0x1234FFFF','One pair'],[28,1,'Start']]));
     return out;
 }
 
 // Equations describe the operation. Examples state when a result is ideal or scaled.
 const algorithms = {
+    stop_counter: [
+        String.raw`c_{n+1}=\min(c_n+1,L)`,
+        'For an enabled edge with reset low, the next count is limited to L. A high reset clears the register independently of enable.',
+        'With width set to 2, the largest count is 3. Starting at zero, successive enabled edges produce 1, 2, 3, 3. The terminal flag remains high until reset.'
+    ],
+    rollover_counter: [
+        String.raw`c_{n+1}=(c_n+1)\bmod(L+1)`,
+        'For an enabled edge with reset low, the count advances modulo L + 1. If enable is low at the limit, the count and flag remain unchanged until the next enabled edge or reset.',
+        'With width set to 4 and terminalCount set to 9, the counter repeats every ten enabled clocks. The flag is high at 9. On the next enabled edge the count returns to 0.'
+    ],
     cic_decimate4: [
         String.raw`H(z)=(1+z^{-1}+z^{-2}+z^{-3})^4`,
         "Four integrators run at the input rate. Every fourth sample enters a chain of four combs. The equation describes the response before the hardware drops low bits.",
@@ -133,7 +143,7 @@ const algorithms = {
     ],
     lms_equalizer: [
         String.raw`e[n]=y[n]-d[n-20]`,
-        "During adaptation the equalizer subtracts the delayed target from the filtered output. This sign convention matters when you compare the error with a reference model.",
+        "During adaptation the equalizer subtracts the delayed target from the filtered output. The error is positive when the output exceeds the delayed target.",
         "With xin held at zero, a target of 16 at clock 0 gives an error of −16 at clock 20."
     ],
     fft64_stream: [
@@ -155,7 +165,7 @@ const algorithms = {
     quantize: [
         String.raw`\mathrm{raw}_{\mathrm{out}}=\operatorname{round}\!\left(\mathrm{raw}_{\mathrm{in}}\cdot 2^{F_{\mathrm{out}}-F_{\mathrm{in}}}\right)`,
         'Fin and Fout count fractional bits. For each component, Flow rounds the result before checking for overflow.',
-        'With two fractional bits, raw 7 represents 1.75. Converting to an integer gives 1 with floor rounding or 2 with nearest-even rounding. Now try an input value of 8 with a signed four-bit output. Saturation gives 7, while wrapping gives −8.'
+        'With two fractional bits, raw 7 represents 1.75. Converting to an integer gives 1 with floor rounding or 2 with nearest-even rounding. For a signed four-bit output, an input of 8 saturates to 7 or wraps to −8.'
     ],
     abs: [
         String.raw`\lvert I+jQ\rvert=\sqrt{I^2+Q^2}`,
@@ -165,7 +175,7 @@ const algorithms = {
     accumulator: [
         String.raw`s[n+1]=(s[n]+x[n])\bmod 2^W`,
         'W is the register width. The output shows the stored state before the current input is added.',
-        'An unsigned four-bit accumulator can hold at most 15. Starting from zero, the inputs 12 and 5 produce a sum of 17, which wraps to 1. On the next clock you’ll see 1 before the block adds the next sample.'
+        'An unsigned four-bit accumulator can hold at most 15. Starting from zero, the inputs 12 and 5 produce a sum of 17, which wraps to 1. The next addition uses 1 as the stored sum.'
     ],
     bitConcat: [
         String.raw`\mathrm{word}=\mathrm{high}\cdot 2^L+\mathrm{low}`,
@@ -179,8 +189,8 @@ const algorithms = {
     ],
     reciprocal_newton: [
         String.raw`x_{k+1}=x_k(2-b\,x_k)`,
-        'The ROM supplies an estimate x₀ of 1/b. Multiply it by b to see how close the product is to 1. The correction is x₀ times the remaining error. In exact arithmetic, 1 − b xₖ₊₁ = (1 − b xₖ)². Rounding limits how far the error can fall.',
-        'With 11 fractional bits, raw 3072 represents 1.5. How close does one Newton step get to the exact reciprocal, 2/3? The table follows this input through the bundled circuit. The `reciprocal_newton` test covers every normalized input.'
+        'The ROM supplies an estimate x₀ of 1/b. The first correction adds x₀(1 − b x₀) to this estimate. In exact arithmetic, 1 − b xₖ₊₁ = (1 − b xₖ)². Rounding limits how far the error can fall.',
+        'With 11 fractional bits, raw 3072 represents 1.5. The exact reciprocal is 2/3. After one iteration the rounded result is 10923 in a format with 14 fractional bits. The `reciprocal_newton` test covers every normalized input.'
     ],
     nco_complex: [
         String.raw`p[n+1]=(p[n]+\mathrm{tuning})\bmod 2^{32}`,
@@ -197,21 +207,13 @@ const algorithms = {
         'The default 10-bit address divides the cycle into four quadrants of 256 steps. Reflection includes address 256 so the table can represent the peak.',
         'At 22.5° (0x10000000), the decoder selects address 64 for sine and 192 for cosine. Both signs are positive in this quadrant.'
     ],
-    dds_synthesizer: [
-        String.raw`f_{\mathrm{out}}=\frac{\mathrm{ftw}\cdot f_{\mathrm{clk}}}{2^{32}}`,
-        'The accumulator preserves all 32 bits. Its upper 14 bits select the phase used for the sine lookup.',
-        'With `ftw` = 536870912 and zero offset, the phase advances by 2048 of 16384 positions per clock. That gives one cycle every eight clocks. Each `ampl` sample corresponds to `phase_out` two clocks earlier.'
-    ],
+
     quadrature_oscillator: [
         String.raw`c^{\prime}=Cc-Ss;s^{\prime}=Sc+Cs`,
         'C and S are the cosine and sine of one angular step. Each rotation starts from the previous pair, so finite precision can affect later samples.',
         'The bundled oscillator takes 100 enabled clocks per turn. To hold the vector near 90°, start on the positive real axis and lower `en` after 25 updates.'
     ],
-    waveform_generator: [
-        String.raw`p[n+1]=(p[n]+\mathrm{phase\_inc})\bmod 2^{32}`,
-        'All waveforms share the phase accumulator p. Its top 12 bits select one of 4096 positions.',
-        'With `phase_inc` = 0x20000000, the address advances by 512 on each enabled clock and wraps after eight updates. Look for the square wave to change state near each sine zero crossing.'
-    ],
+
     fir_filter: [
         String.raw`y[n]=\sum_k h[k]\,x[n-k]`,
         'Each coefficient weights a delayed copy of the input. With real coefficients the same sum applies separately to I and Q.',
@@ -219,7 +221,7 @@ const algorithms = {
     ],
     boxcar_moving_sum: [
         String.raw`y[n]=y[n-1]+x[n]-x[n-8]`,
-        'Each clock adds the newest sample and subtracts the one leaving the window. Divide the sum by eight if you want the average.',
+        'Each clock adds the newest sample and subtracts the one leaving the window. The arithmetic mean is the sum divided by eight.',
         'A single 3 followed by zeros keeps the sum at 3 for eight windows. The sum drops to zero as soon as that sample leaves the window.'
     ],
     cic_decimator: [
@@ -252,11 +254,7 @@ const algorithms = {
         'One multiplier accumulates the eight products over a nine-clock frame. At 90 MHz the input sample rate is 10 MHz.',
         'With the first two taps set to 1 and the rest at zero, each output sums two consecutive samples. Inputs 2, 5 and 0 on successive frame starts give 2, 7 and 5 one frame later.'
     ],
-    da_fir: [
-        String.raw`y[n]=3x[n]-5x[n-1];{}+7x[n-2]+11x[n-3]`,
-        'Each bit plane selects a precomputed coefficient sum. Shift the sums by their bit positions and subtract the sign plane contribution.',
-        'Apply a raw 2 followed by zeros. After the register delay the four outputs are 6, −10, 14 and 22.'
-    ],
+
     lms_filter: [
         String.raw`y=\sum_k w_k x_k;e=d-y;\Delta w_k=\mu\,e\,x_k`,
         'Here xₖ is a delayed input and μ = 2⁻² for the bundled filter. A positive error increases a weight when its input is positive.',

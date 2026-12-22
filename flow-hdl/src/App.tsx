@@ -42,7 +42,7 @@ import {projectFileIdentity} from "./lib/ProjectFileIdentity.ts";
 import {useGraphPreflight} from "./hooks/flowgraph/GraphPreflightHooks.ts";
 import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
-import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
+import {isCounterGenerator, validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
 import {commitHierarchy} from "./lib/HierarchyEditing.ts";
 import type {TModuleGraph} from "./types/TModuleConfig.ts";
 import {API_BASE} from "./lib/ApiBase.ts";
@@ -878,6 +878,11 @@ const App = () => {
                         };
                         assertCurrent();
                         const next = await validateLibraryReplacement(replacement, async graph => {
+                            // Expansion already checked the counter internally. Allow setup
+                            // before wiring its inputs if no output drives a parent net.
+                            const target = graph.nodes.find(n=>n.id===replacement.nodeId);
+                            if (isCounterGenerator(target?.data.libraryLink?.generator?.id ?? '') &&
+                                !graph.edges.some(e=>e.source===replacement.nodeId || e.target===replacement.nodeId)) return;
                             const committed = commitHierarchy(breadCrumbs, graph);
                             const root = breadCrumbs.length > 1 ? {nodes: committed[0].savedNodes, edges: committed[0].savedEdges} : graph;
                             const response = await fetch(`${API_BASE}/api/validate/`, {

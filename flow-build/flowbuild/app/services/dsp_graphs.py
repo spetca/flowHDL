@@ -67,6 +67,46 @@ class GraphBuilder:
                 'graph': {'nodes': self.nodes, 'edges': self.edges}}
 
 
+def validate_counter(p):
+    if p['terminalCount'] >= 1 << p['width']:
+        raise ValueError("terminalCount must fit in the unsigned count width")
+
+
+def counter_summary(p, candidate):
+    terminal = p['terminalCount']
+    return {'latency': 1, 'initiationInterval': 1, 'outputWidth': p['width'],
+            'terminalCount': str(terminal if terminal >= 0 else (1 << p['width']) - 1)}
+
+
+def build_counter(p, *, rollover):
+    """The flag decodes the current count. Reset has priority over enable."""
+    width, limit = p['width'], p['terminalCount']
+    word, bit = fmt(width, signed=False), fmt(1, signed=False)
+    name = 'rollover_counter' if rollover else 'stop_counter'
+    g = GraphBuilder(name, 'Unsigned counter with synchronous reset', 'Count')
+    enable = g.node('enable', 'inPort', [], bit)
+    reset = g.node('reset', 'inPort', [], bit)
+    state = ('state', 'dout_0', word)
+    one = g.node('one', 'constant', [], bit, params={'value': 1})
+    total = g.node('increment', 'adder', [state, one], fmt(width+1, signed=False))
+    low = g.node('low_bits', 'bitSlice', [total], word, params={'hi': width-1, 'lo': 0})
+    if limit == -1:
+        # Carry detects all ones without storing a wide integer in the editor.
+        flag = g.node('at_limit', 'bitSlice', [total], bit, params={'hi': width, 'lo': width})
+    else:
+        last = g.node('limit', 'constant', [], word, params={'value': limit})
+        flag = g.node('at_limit', 'compare', [state, last], bit, params={'operation': 'eq'})
+    on_limit = g.node('zero', 'constant', [], word, params={'value': 0}) if rollover else state
+    nxt = g.node('next_count', 'mux2', [flag, on_limit, low], word,
+                 input_names=['sel', 'din_0', 'din_1'])
+    g.node('state', 'delay', [nxt, enable, reset], word,
+           params={'delay': 1, 'initialValue': 0, 'useClockEnable': True, 'useLocalReset': True},
+           input_names=['din_0', 'enable', 'reset'])
+    g.output(state, 'count')
+    g.output(flag, 'terminal')
+    return g.module()
+
+
 # --- Boxcar (moving sum) ---------------------------------------------------------------
 
 def boxcar_output_width(p):

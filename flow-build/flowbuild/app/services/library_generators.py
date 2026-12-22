@@ -1,5 +1,7 @@
 """Allowlisted, deterministic graph construction; no project-supplied code executes."""
+from functools import partial
 from copy import deepcopy
+from app.services.dsp_graphs import build_counter, counter_summary, validate_counter
 from dataclasses import dataclass
 import hashlib
 import json
@@ -225,6 +227,18 @@ GENERATORS[('flow.fir','1.0.0')] = GeneratorDefinition(
     }, constraints=('2–64 coefficients; nearest-even coefficient quantization','Fraction bits must be less than word width',
                     'Global synchronous reset; no local enable/reset ports in this version'),
     validate=validate_fir_parameters, build=build_fir_graph, summarize=fir_summary)
+
+for counter_mode in ('stop', 'rollover'):
+    GENERATORS[(f'flow.{counter_mode}_counter', '1.0.0')] = GeneratorDefinition(
+        name=counter_mode.capitalize() + ' counter',
+        description='Unsigned count with enable and synchronous reset.',
+        parameters={
+            'width': {'type': 'integer', 'minimum': 1, 'maximum': 64, 'default': 2},
+            'terminalCount': {'type': 'integer', 'minimum': -1, 'maximum': 2**53-1, 'default': -1},
+        },
+        constraints=('Set terminalCount to -1 for the maximum value of the selected width',),
+        validate=validate_counter, build=partial(build_counter, rollover=counter_mode == 'rollover'),
+        summarize=counter_summary)
 
 GENERATORS[('flow.boxcar','1.0.0')] = GeneratorDefinition(
     name='Boxcar moving sum', description='Exact recursive moving sum: delay, subtractor and one registered accumulator',

@@ -197,14 +197,14 @@ try {
         }
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
-        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='78 entries'");
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='77 entries'");
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),37);
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),41);
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),40);
         await evaluate("document.querySelector('details#inPort summary').click()");
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await screenshot('library'+width);
         await evaluate("document.querySelector('.tabs button:last-child').click()");
-        assert.equal(await evaluate("document.querySelector('output').textContent"),'41 entries');
+        assert.equal(await evaluate("document.querySelector('output').textContent"),'40 entries');
         await evaluate("document.querySelector('input').value='fft 64';document.querySelector('input').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('output').textContent"),'2 entries');
         assert.ok(await evaluate("['fft_64','fft64_stream'].every(id=>!document.getElementById(id).hidden)"));
@@ -212,7 +212,7 @@ try {
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
         await evaluate("document.querySelector('#delay a').click()");
         await until("document.querySelector('article:target')?.id==='delay'");
-        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),78);
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),77);
         await evaluate("location.hash='subtractor'");
         await until("document.querySelector('article:target')?.id==='subtractor'");
         assert.ok(await evaluate(`(() => {

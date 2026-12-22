@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from "react";
 import type {TModuleConfig, TModuleGraph} from "../../types/TModuleConfig.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
 import {formatApiError} from "../../lib/ApiDiagnostics.ts";
-import {prepareLibraryReplacement, type LibraryReplacement} from "../../lib/LibraryRegeneration.ts";
+import {isCounterGenerator, prepareLibraryReplacement, type LibraryReplacement} from "../../lib/LibraryRegeneration.ts";
 
 type Spec = {type: string; default?: unknown; minimum?: number; maximum?: number; allowed?: string[]};
 type CatalogEntry = {id: string; version: string; parameters: Record<string, Spec>; constraints: string[]};
@@ -14,6 +14,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
 }) {
     const node = graph.nodes.find(item => item.id === nodeId)!;
     const generator = node.data.libraryLink!.generator!;
+    const counter = isCounterGenerator(generator.id);
     const [catalog, setCatalog] = useState<CatalogEntry>();
     const [fields, setFields] = useState<Record<string, string>>(() => Object.fromEntries(
         Object.entries(generator.parameters).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])));
@@ -72,7 +73,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
         <section role="dialog" aria-modal="true" aria-label="Configure generated subsystem" className="max-h-[85vh] w-[520px] max-w-[95vw] overflow-auto rounded border border-border bg-[var(--surface)] p-5 text-sm text-[var(--text)] shadow-xl">
             <h2 className="text-base font-semibold">Configure {node.data.name}</h2>
             <p className="my-2 text-xs">{generator.id} · pinned {generator.version}</p>
-            <p className="my-2 text-xs">Preview leaves the graph unchanged. Apply validates the whole design and clears simulation results. Interface-changing edits are not supported yet.</p>
+            <p className="my-2 text-xs">{counter ? 'Width sets the number of bits on count. Reset clears the register even when enable is low.' : 'Preview leaves the graph unchanged. Apply validates the whole design and clears simulation results. Interface-changing edits are not supported yet.'}</p>
             {catalog && <fieldset disabled={busy} className="space-y-3">
                 {Object.entries(catalog.parameters).map(([key, spec]) => <label key={key} className="flex items-center justify-between gap-3">
                     <span>{key}{spec.minimum !== undefined ? ` (${spec.minimum}–${spec.maximum})` : ""}</span>
@@ -83,7 +84,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
                     </select> : <input aria-label={`Generator ${key}`} value={fields[key] ?? ""} onChange={event => {setFields({...fields, [key]:event.target.value}); setCandidate(undefined); setSummary(undefined);}}
                         className="w-48 rounded border border-border bg-[var(--surface)] p-1 font-mono" />}
                 </label>)}
-                <p className="text-xs">{catalog.constraints.join("; ")}. Stage lists use JSON, for example [1, 2].</p>
+                <p className="text-xs">{catalog.constraints.join(". ")}.{!counter && ' Stage lists use JSON, for example [1, 2].'}</p>
             </fieldset>}
             {summary && <div role="status" className="my-3 rounded border border-border p-3">
                 {typeof (summary.latency ?? summary.latencyToFirstOutput) === 'number' &&
@@ -93,7 +94,8 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
                 {typeof summary.gradientDelay === 'number' && summary.gradientDelay > 0 &&
                     <p>Weight updates use gradients from {summary.gradientDelay} enabled clocks earlier. Check convergence and reduce the step size if needed.</p>}
                 {typeof summary.initiationInterval === 'number' && <p>Initiation interval {summary.initiationInterval} clk</p>}
-                <p>External ports and wiring unchanged.</p>
+                {counter ? <p>Count width {String(summary.outputWidth)} bits · Terminal count {String(summary.terminalCount)}</p>
+                    : <p>External ports and wiring unchanged.</p>}
                 {generator.id === 'flow.fir' && <pre className="mt-2 overflow-auto text-xs">{JSON.stringify(summary,null,2)}</pre>}
                 <pre className="mt-2 overflow-auto text-xs">{JSON.stringify({before: candidate?.oldParameters, after: candidate?.newParameters}, null, 2)}</pre>
             </div>}

@@ -21,6 +21,12 @@ internal signals. The script result limit is 128 MiB.
 | [frequency_translator](flow-hdl/public/coreModules/frequency_translator.json) | `translate`, `phase_sweep`, `upconversion` |
 | [channel_fir30](flow-hdl/public/coreModules/channel_fir30.json) | `impulse`, `frequency`, `tone_comb`, `broadband_noise`, `weak_signal` |
 
+## Counters
+
+The [Stop Counter](flow-hdl/public/coreModules/stop_counter.json) holds its terminal count until reset. The [Rollover Counter](flow-hdl/public/coreModules/rollover_counter.json) returns to zero on the next enabled edge. Both assert `terminal` at the limit. Synchronous reset takes priority over `enable`.
+
+Select a counter on the graph and choose **Configure generator**. Set `width` to the number of unsigned bits. The default `terminalCount` of −1 uses every bit pattern. For a decimal counter, set `width` to 4 and `terminalCount` to 9.
+
 ## Filters and sample rates
 
 | Graph | Python tests |

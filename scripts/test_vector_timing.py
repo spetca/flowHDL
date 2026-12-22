@@ -109,6 +109,22 @@ class PipelineTiming(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.json.get('error'))
         return module['graph'], response.json['signals']
 
+    def test_counter_width_and_limit(self):
+        from app.services.library_generators import expand_library
+        for mode in ('stop_counter', 'rollover_counter'):
+            for width, limit in [(1, -1), (2, -1), (4, 9), (8, -1), (64, 3), (3, 0)]:
+                last = (1 << width) - 1 if limit == -1 else limit
+                inputs = {'enable': [1]*last + [0, 1, 0, 1], 'reset': [0]*last + [0, 0, 1, 0]}
+                graph, out = self.run_graph(mode, dict(width=width, terminalCount=limit), inputs)
+                count = list(range(1, last+1)) + [last, last if mode=='stop_counter' else 0, 0, min(last, 1)]
+                self.assertEqual(out['count'], count)
+                self.assertEqual(out['terminal'], [int(v == last) for v in count])
+                port = next(n for n in graph['nodes'] if n['id']=='count')['data']['inputPorts'][0]
+                self.assertEqual(port['widthValue'], width)
+            for params in [dict(width=0), dict(width=65), dict(width=2, terminalCount=4)]:
+                with self.assertRaises(ValueError):
+                    expand_library(dict(generatorId='flow.'+mode, generatorVersion='1.0.0', parameters=params))
+
     def test_bundled_delays(self):
         from app.services.library_generators import GENERATORS
 

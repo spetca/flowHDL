@@ -1,3 +1,5 @@
+import {Module} from '../flow-hdl/src/containers/Module.ts'
+import {prepareLibraryReplacement} from '../flow-hdl/src/lib/LibraryRegeneration.ts'
 import {defaultWirePoints,simplifyWirePoints,sameRow} from '../flow-hdl/src/lib/WireRouting.ts'
 import {matchesEditorUrl} from '../flow-hdl/electron/editorUrl.ts'
 import {moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
@@ -125,3 +127,19 @@ const nearLevel=defaultWirePoints({x:0,y:100.001},{x:200,y:100})
 assert.equal(nearLevel.length,2)
 assert(sameRow(nearLevel[0],nearLevel[1]))
 assert(!sameRow({x:0,y:100},{x:0,y:101}))
+
+for(const mode of ['stop','rollover']){
+    const config=JSON.parse(await readFile(new URL('../flow-hdl/public/coreModules/'+mode+'_counter.json',import.meta.url)))
+    const data=new Module(config)
+    const handle=data.outputPorts.find(p=>p.name==='count').id
+    const graph={nodes:[{id:'counter',data,position:{x:0,y:0}}],edges:[]}
+    const wider=structuredClone(config)
+    wider.libraryLink.generator.parameters.width=8
+    const port=wider.graph.nodes.find(n=>n.id==='count').data.inputPorts[0]
+    port.widthValue=8
+    port.signal.type.scalar.width=8
+    const next=prepareLibraryReplacement(graph,'counter',wider).graph
+    const saved=parseFlowDocument(JSON.stringify({format:'flow-project',formatVersion:2,name:'counter_test',graph:next})).document
+    assert.equal(saved.graph.nodes[0].data.outputPorts.find(p=>p.id===handle).widthValue,8)
+    assert.equal(data.outputPorts.find(p=>p.id===handle).widthValue,2)
+}

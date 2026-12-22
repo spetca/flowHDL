@@ -1,0 +1,43 @@
+{
+  "id": "stop_counter",
+  "kind": "module",
+  "title": "Stop counter",
+  "summary": "Unsigned counter that holds at the terminal count until reset.",
+  "timing": "The count changes on the rising clock edge. The terminal flag is a combinational comparison of the registered count with the limit.",
+  "ports": [
+    {
+      "name": "enable",
+      "direction": "input",
+      "description": "When low, holds the current count unless reset is high."
+    },
+    {
+      "name": "reset",
+      "direction": "input",
+      "description": "Synchronous active-high reset. Takes priority over enable."
+    },
+    {
+      "name": "count",
+      "direction": "output",
+      "description": "Unsigned register value. The initial count is zero."
+    },
+    {
+      "name": "terminal",
+      "direction": "output",
+      "description": "High whenever count equals the terminal count, including during a stall."
+    }
+  ],
+  "parameters": [
+    {
+      "name": "width",
+      "default": 2,
+      "valid": "Integer from 1 through 64",
+      "description": "Number of bits in the count output. A width of W bits represents integers from 0 through 2ᵂ − 1."
+    },
+    {
+      "name": "terminalCount",
+      "default": -1,
+      "valid": "−1 or an unsigned value that fits in width bits (up to 2⁵³ − 1).",
+      "description": "A setting of −1 selects the largest value of the current width. An explicit limit of 0 holds the count at zero with terminal high."
+    }
+  ]
+}

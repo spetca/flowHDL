@@ -28,28 +28,28 @@
 <!-- catalog -->
 <section data-kind="Blocks"><h3>Blocks / Ports and constants</h3>
 <details id="inPort">
-<summary><strong>In port</strong><span>Brings a signal into the design.</span></summary>
-<div class="usage"><p>The port name is the key your Python testbench uses. For a port named x, inputs["x"] holds the samples in the type you chose.</p>
+<summary><strong>Input Port</strong><span>Brings a signal into the design.</span></summary>
+<div class="usage"><p>The port name identifies the input in a Python testbench. For an input named <code>x</code>, element n of <code>inputs["x"]</code> supplies the sample for clock n.</p>
 <dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#inPort" aria-label="Open docs for In port">Open docs →</a></div></details>
+<a href="reference.html#inPort" aria-label="Open docs for Input Port">Open docs →</a></div></details>
 <details id="outPort">
-<summary><strong>Out port</strong><span>Exposes a signal outside the design.</span></summary>
-<div class="usage"><p>If you name this port y, run["y"] contains the samples from the wire connected to it.</p>
+<summary><strong>Output Port</strong><span>Exposes a signal outside the design.</span></summary>
+<div class="usage"><p>The port name identifies the output in a simulation recording. For an output named <code>y</code>, <code>run["y"]</code> contains the samples of the connected signal.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#outPort" aria-label="Open docs for Out port">Open docs →</a></div></details>
+<a href="reference.html#outPort" aria-label="Open docs for Output Port">Open docs →</a></div></details>
 <details id="constant">
 <summary><strong>Constant</strong><span>Supplies the same value every clock.</span></summary>
-<div class="usage"><p>A constant of 2 on one input of a multiplier doubles the signal on the other input.</p>
+<div class="usage"><p>The output is independent of the clock and of other signals in the graph. The output type determines the representation of the constant.</p>
 <dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Value</dd></dl>
 <a href="reference.html#constant" aria-label="Open docs for Constant">Open docs →</a></div></details>
 <details id="ground">
 <summary><strong>Ground</strong><span>Drives a signal to zero.</span></summary>
-<div class="usage"><p>Use ground for an unused input that must stay low, such as a reset you never assert.</p>
+<div class="usage"><p>The output remains zero for every clock. A Ground block connected to an active-high reset keeps the reset inactive.</p>
 <dl><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#ground" aria-label="Open docs for Ground">Open docs →</a></div></details>
 <details id="terminate">
 <summary><strong>Terminate</strong><span>Ends a signal path without adding an output.</span></summary>
-<div class="usage"><p>For example, a divider with a terminated remainder port exposes only the quotient to the rest of the circuit.</p>
+<div class="usage"><p>A terminated signal has no corresponding output port in the generated module.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#terminate" aria-label="Open docs for Terminate">Open docs →</a></div></details>
 </section>
@@ -86,7 +86,7 @@
 <a href="reference.html#abs" aria-label="Open docs for Abs">Open docs →</a></div></details>
 <details id="quantize">
 <summary><strong>Quantize</strong><span>Converts a signal to a chosen fixed-point format.</span></summary>
-<div class="usage"><p>When you reduce precision, the number of fractional bits sets the step size. The overflow setting determines what happens outside the new range.</p>
+<div class="usage"><p>An output with F fractional bits has a step size of 2⁻ᶠ. The overflow mode determines the result when a rounded value exceeds the output range.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, overflow</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Rounding, Overflow</dd></dl>
 <a href="reference.html#quantize" aria-label="Open docs for Quantize">Open docs →</a></div></details>
 </section>
@@ -115,12 +115,12 @@
 <a href="reference.html#bitShiftRight" aria-label="Open docs for Bit shift right">Open docs →</a></div></details>
 <details id="bitConcat">
 <summary><strong>Bit concat</strong><span>Joins several bit fields into one word.</span></summary>
-<div class="usage"><p>The field on din_0 occupies the high end of the word. The input count determines how many fields you can join.</p>
+<div class="usage"><p>The field on din_0 occupies the high end of the word. Successive inputs occupy lower bit positions.</p>
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
 <a href="reference.html#bitConcat" aria-label="Open docs for Bit concat">Open docs →</a></div></details>
 <details id="bitSlice">
 <summary><strong>Bit slice</strong><span>Extracts an inclusive range of bits.</span></summary>
-<div class="usage"><p>For the upper nibble of a byte, use hi = 7 and lo = 4. Both endpoints count.</p>
+<div class="usage"><p>The output contains bits <code>hi</code> through <code>lo</code>, inclusive. Bit <code>lo</code> becomes bit 0 of the output.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Hi bit, Lo bit</dd></dl>
 <a href="reference.html#bitSlice" aria-label="Open docs for Bit slice">Open docs →</a></div></details>
 <details id="bitRotate">
@@ -162,39 +162,51 @@
 <a href="reference.html#realImagToComplex" aria-label="Open docs for Real/Imag to Complex">Open docs →</a></div></details>
 <details id="complexToRealImag">
 <summary><strong>Complex to Real/Imag</strong><span>Splits a complex wire into two real signals.</span></summary>
-<div class="usage"><p>Use the Real output for the I path and Imag for the Q path.</p>
+<div class="usage"><p>The Real output carries the in-phase component. The Imag output carries the quadrature component. Both retain the input binary point.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd></dl>
 <a href="reference.html#complexToRealImag" aria-label="Open docs for Complex to Real/Imag">Open docs →</a></div></details>
 <details id="lanePack">
 <summary><strong>Lane Mux (Pack)</strong><span>Groups parallel samples on one wire.</span></summary>
-<div class="usage"><p>The first group of lanes comes from din_0. Set the input count to the number of groups you want to pack.</p>
+<div class="usage"><p>Lane numbering begins with the samples on <code>din_0</code>. The samples on <code>din_1</code> follow in their original order.</p>
 <dl><dt>Inputs</dt><dd>din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Inputs</dd></dl>
 <a href="reference.html#lanePack" aria-label="Open docs for Lane Mux (Pack)">Open docs →</a></div></details>
 <details id="laneUnpack">
 <summary><strong>Lane Demux (Unpack)</strong><span>Separates parallel samples into lane groups.</span></summary>
-<div class="usage"><p>If you packed two groups of samples onto one wire, choose two outputs to recover the groups.</p>
+<div class="usage"><p>The first output contains the lowest numbered lanes. Each subsequent output contains the next group in the original lane order.</p>
 <dl><dt>Inputs</dt><dd>din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Outputs</dd></dl>
 <a href="reference.html#laneUnpack" aria-label="Open docs for Lane Demux (Unpack)">Open docs →</a></div></details>
 <details id="mux2">
-<summary><strong>Mux2</strong><span>Selects one of two inputs.</span></summary>
+<summary><strong>2-to-1 Multiplexer</strong><span>Selects one of two inputs.</span></summary>
 <div class="usage"><p>A high sel selects din_0. A low sel selects din_1.</p>
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#mux2" aria-label="Open docs for Mux2">Open docs →</a></div></details>
+<a href="reference.html#mux2" aria-label="Open docs for 2-to-1 Multiplexer">Open docs →</a></div></details>
 <details id="muxN">
-<summary><strong>Mux n</strong><span>Selects a data input by index.</span></summary>
+<summary><strong>N-to-1 Multiplexer</strong><span>Selects a data input by index.</span></summary>
 <div class="usage"><p>The value of sel is the input number, starting at 0 for din_0.</p>
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
-<a href="reference.html#muxN" aria-label="Open docs for Mux n">Open docs →</a></div></details>
+<a href="reference.html#muxN" aria-label="Open docs for N-to-1 Multiplexer">Open docs →</a></div></details>
 <details id="demux2">
-<summary><strong>Demux2</strong><span>Routes one input to one of two outputs.</span></summary>
+<summary><strong>1-to-2 Demultiplexer</strong><span>Routes one input to one of two outputs.</span></summary>
 <div class="usage"><p>A sel value of 0 sends the input to dout_0, while 1 sends it to dout_1. The unused output reads zero.</p>
 <dl><dt>Inputs</dt><dd>sel, din_0</dd><dt>Outputs</dt><dd>dout_0, dout_1</dd><dt>Timing</dt><dd>Combinational</dd></dl>
-<a href="reference.html#demux2" aria-label="Open docs for Demux2">Open docs →</a></div></details>
+<a href="reference.html#demux2" aria-label="Open docs for 1-to-2 Demultiplexer">Open docs →</a></div></details>
 <details id="multiportSwitch">
 <summary><strong>Multiport switch</strong><span>Switches between several sources using an unsigned index.</span></summary>
-<div class="usage"><p>With four sources, sel ranges from 0 to 3 in the order you connected them.</p>
+<div class="usage"><p>The selector is the zero-based index of the data port connected to the output.</p>
 <dl><dt>Inputs</dt><dd>sel, din_0, din_1, din_2, din_3</dd><dt>Outputs</dt><dd>dout_0</dd><dt>Timing</dt><dd>Combinational</dd><dt>Settings</dt><dd>Num Inputs</dd></dl>
 <a href="reference.html#multiportSwitch" aria-label="Open docs for Multiport switch">Open docs →</a></div></details>
+</section>
+<section data-kind="Modules"><h3>Modules / Counters</h3>
+<details id="stop_counter">
+<summary><strong>Stop Counter</strong><span>Count up to a specified value and hold the result.</span></summary>
+<div class="usage"><p>The Stop Counter increments on each enabled rising edge until <code>count</code> reaches the terminal count. At that edge, <code>terminal</code> goes high. The count remains at the limit until a synchronous reset.</p>
+<dl><dt>Inputs</dt><dd>enable, reset</dd><dt>Outputs</dt><dd>count, terminal</dd></dl>
+<a href="reference.html#stop_counter" aria-label="Open docs for Stop Counter">Open docs →</a></div></details>
+<details id="rollover_counter">
+<summary><strong>Rollover Counter</strong><span>Count repeatedly from zero through a specified value.</span></summary>
+<div class="usage"><p>The Rollover Counter asserts <code>terminal</code> when <code>count</code> reaches the limit. The next enabled edge clears the count. For a limit of L and continuous enable, the period is L + 1 clocks.</p>
+<dl><dt>Inputs</dt><dd>enable, reset</dd><dt>Outputs</dt><dd>count, terminal</dd></dl>
+<a href="reference.html#rollover_counter" aria-label="Open docs for Rollover Counter">Open docs →</a></div></details>
 </section>
 <section data-kind="Blocks"><h3>Blocks / Memory</h3>
 <details id="rom">
@@ -226,7 +238,7 @@
 <section data-kind="Modules"><h3>Modules / Packet framing</h3>
 <details id="difi_core">
 <summary><strong>DIFI duplex core</strong><span>Send and receive DIFI packets on independent 32-bit interfaces.</span></summary>
-<div class="usage"><p>For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a payload you’ve already packed.</p>
+<div class="usage"><p>For signed I/Q, tx_pairs gives the pair count and tx_bits gives the width of each component. A tx_pairs value of zero selects a prepacked payload.</p>
 <dl><dt>Inputs</dt><dd>tx_start, tx_packet_class, tx_information_class, tx_tsi, tx_tsf, tx_packet_words, tx_padding, tx_stream_id, tx_seconds, tx_fraction, tx_body_word, tx_body_valid, tx_pairs, tx_bits, tx_i, tx_q, tx_iq_valid, tx_ready, rx_word, rx_valid, rx_last, rx_stream_id, iq_ready, meta_ready, loopback</dd><dt>Outputs</dt><dd>tx_busy, tx_invalid, tx_iq_ready, tx_body_ready, tx_word, tx_valid, tx_last, rx_ready, rx_i_sample, rx_q_sample, rx_iq_valid, rx_iq_last, rx_packet_ok, rx_packet_error, rx_sequence_gap, rx_context_valid, rx_bit_depth, rx_packet_class, rx_information_class, rx_seconds, rx_fraction, rx_body_valid, rx_body_word, rx_body_last</dd></dl>
 <a href="reference.html#difi_core" aria-label="Open docs for DIFI duplex core">Open docs →</a></div></details>
 <details id="difi_rx">
@@ -276,21 +288,11 @@
 <div class="usage"><p>The quadrant of phase determines which way to read the tables. Use sin_addr and cos_addr for the lookups and the sign bits to restore the full waveform.</p>
 <dl><dt>Inputs</dt><dd>phase</dd><dt>Outputs</dt><dd>sin_addr, cos_addr, sin_negative, cos_negative</dd></dl>
 <a href="reference.html#nco_address" aria-label="Open docs for Phase address decoder">Open docs →</a></div></details>
-<details id="dds_synthesizer">
-<summary><strong>DDS synthesizer</strong><span>Generates sine samples with a phase accumulator.</span></summary>
-<div class="usage"><p>With phase_offset at zero, changing ftw changes how quickly phase_out advances through the sine table.</p>
-<dl><dt>Inputs</dt><dd>ftw, phase_offset</dd><dt>Outputs</dt><dd>ampl, phase_out</dd></dl>
-<a href="reference.html#dds_synthesizer" aria-label="Open docs for DDS synthesizer">Open docs →</a></div></details>
 <details id="quadrature_oscillator">
 <summary><strong>Quadrature oscillator</strong><span>Generates sine and cosine together by recursive rotation.</span></summary>
 <div class="usage"><p>The oscillator advances while en is high. A low en holds both outputs at their current values.</p>
 <dl><dt>Inputs</dt><dd>en</dd><dt>Outputs</dt><dd>sine, cosine</dd></dl>
 <a href="reference.html#quadrature_oscillator" aria-label="Open docs for Quadrature oscillator">Open docs →</a></div></details>
-<details id="waveform_generator">
-<summary><strong>Waveform generator</strong><span>Produces sine, cosine, square and sawtooth waves.</span></summary>
-<div class="usage"><p>All four outputs share the same phase_inc. With en high, you can switch waveforms without restarting the phase.</p>
-<dl><dt>Inputs</dt><dd>en, phase_inc</dd><dt>Outputs</dt><dd>sine, cosine, square, sawtooth</dd></dl>
-<a href="reference.html#waveform_generator" aria-label="Open docs for Waveform generator">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Filters and sample rates</h3>
 <details id="fir_filter">
@@ -333,11 +335,6 @@
 <div class="usage"><p>A pulse on <code>clken</code> starts a nine-clock frame. The value of <code>data_in</code> must remain constant throughout the frame. The <code>valid</code> output marks the filtered sample.</p>
 <dl><dt>Inputs</dt><dd>data_in, clken, k0, k1, k2, k3, k4, k5, k6, k7</dd><dt>Outputs</dt><dd>data_out, valid</dd></dl>
 <a href="reference.html#serial_fir" aria-label="Open docs for Serial FIR">Open docs →</a></div></details>
-<details id="da_fir">
-<summary><strong>DA FIR</strong><span>Uses table lookups to calculate a filter’s weighted sum.</span></summary>
-<div class="usage"><p>A unit impulse at x lets you read the coefficients in order at y.</p>
-<dl><dt>Inputs</dt><dd>x</dd><dt>Outputs</dt><dd>y</dd></dl>
-<a href="reference.html#da_fir" aria-label="Open docs for DA FIR">Open docs →</a></div></details>
 </section>
 <section data-kind="Modules"><h3>Modules / Adaptive filters</h3>
 <details id="lms_filter">
@@ -376,12 +373,12 @@
 <section data-kind="Modules"><h3>Modules / Fixed streaming modules</h3>
 <details id="cic_decimate4">
 <summary><strong>CIC decimator ×4</strong><span>Reduces the sample rate by a factor of four.</span></summary>
-<div class="usage"><p>Supply a signed byte on data_in every clock. The comb output changes one clock after out_dv, so delay the strobe by one clock before using it as an output enable.</p>
+<div class="usage"><p>The decimator accepts one signed byte per clock. The comb output changes one clock after <code>out_dv</code>. A one-clock delay on the strobe aligns it with <code>data_out</code>.</p>
 <dl><dt>Inputs</dt><dd>data_in</dd><dt>Outputs</dt><dd>out_dv, data_out</dd></dl>
 <a href="reference.html#cic_decimate4" aria-label="Open docs for CIC decimator ×4">Open docs →</a></div></details>
 <details id="cic_interpolate4">
 <summary><strong>CIC interpolator ×4</strong><span>Produces four output samples for each input sample.</span></summary>
-<div class="usage"><p>Raise in_dv once every four clocks with the new sample on data_in. The output runs at the full clock rate.</p>
+<div class="usage"><p>A high <code>in_dv</code> marks the first clock of each four-clock input interval. The interpolator accepts <code>data_in</code> on this clock and produces one output per clock at the higher rate.</p>
 <dl><dt>Inputs</dt><dd>data_in, in_dv</dd><dt>Outputs</dt><dd>data_out</dd></dl>
 <a href="reference.html#cic_interpolate4" aria-label="Open docs for CIC interpolator ×4">Open docs →</a></div></details>
 <details id="hilbert_11">
@@ -401,7 +398,7 @@
 <a href="reference.html#fft64_stream" aria-label="Open docs for Streaming FFT-64">Open docs →</a></div></details>
 <details id="pid_wishbone">
 <summary><strong>Wishbone PID controller</strong><span>Calculates a control value on each measurement write.</span></summary>
-<div class="usage"><p>The gains occupy byte offsets 0 through 8 in steps of four. Write the setpoint at offset 12. A write to offset 16 supplies the measurement and starts the update.</p>
+<div class="usage"><p>Byte offsets 0 through 8 hold the gains in successive 32-bit registers. Offset 12 holds the setpoint. A write to offset 16 supplies the measurement and starts a controller update.</p>
 <dl><dt>Inputs</dt><dd>i_wb_cyc, i_wb_stb, i_wb_we, i_wb_adr, i_wb_data</dd><dt>Outputs</dt><dd>o_wb_ack, o_wb_data, o_un, o_valid</dd></dl>
 <a href="reference.html#pid_wishbone" aria-label="Open docs for Wishbone PID controller">Open docs →</a></div></details>
 </section>
