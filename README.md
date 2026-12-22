@@ -82,7 +82,7 @@ Let’s build a frequency translator block in Flow.
 
 Open **Examples → frequency_translator** and choose **Save copy**.
 
-The numerically controlled oscillator (NCO) uses `tuning` for the frequency shift and `phase_offset` for the starting angle. The delay on `x` matches the three clocks through the NCO, so the multiplier pairs `x[0]` with the initial phase.
+In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
 
 ![Frequency translator flowgraph](site/media/graph.png)
 
@@ -104,7 +104,7 @@ For example, the four-tap NLMS filter adds 49 enabled clocks to the feedback pat
 
 ## FPGA synthesis
 
-Flow uses [Yosys](https://yosyshq.net/yosys/) to estimate how much of the FPGA your design uses. The timing report names the device used to estimate the maximum clock frequency.
+Flow uses [Yosys](https://yosyshq.net/yosys/) or Vivado to synthesize your graph and report timing and utilization.
 
 ![Frequency translator and its FPGA synthesis report](site/media/synthesis-path.png)
 

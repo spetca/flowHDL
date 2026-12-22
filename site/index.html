@@ -151,7 +151,7 @@ y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 <div class="rule"></div>
 <section id="synthesis" class="verify">
 <h2>FPGA synthesis</h2>
-<p>Flow uses <a href="https://yosyshq.net/yosys/">Yosys</a> to estimate how much of the FPGA your design uses. The timing report names the device used to estimate the maximum clock frequency.</p>
+<p>Flow uses <a href="https://yosyshq.net/yosys/">Yosys</a> or Vivado to synthesize your graph and report timing and utilization.</p>
 <a class="zoom" href="media/synthesis-path.png"><img src="media/synthesis-path.png" width="3200" height="1800" loading="lazy" alt="Flow highlights the NCO beside the 19-level logic chain in the synthesis report."></a>
 </section>
 <div class="rule"></div>
