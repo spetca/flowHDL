@@ -14,6 +14,7 @@ import * as path from 'path'
 import * as fs from 'fs'
 import * as net from 'net'
 import {randomBytes} from 'node:crypto'
+import {matchesEditorUrl} from './editorUrl'
 import { fileURLToPath, pathToFileURL } from 'url'
 
 // ESM polyfill for __dirname
@@ -30,8 +31,7 @@ const devUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL
 const editorUrl = new URL(devUrl || pathToFileURL(path.join(__dirname,'..','dist','index.html')).href)
 function editorFrame(frame: Electron.WebFrameMain | null | undefined) {
     if (!mainWindow || !frame || frame !== mainWindow.webContents.mainFrame) return false
-    try { return new URL(frame.url).href.split('#')[0] === editorUrl.href.split('#')[0] }
-    catch { return false }
+    return matchesEditorUrl(frame.url, editorUrl)
 }
 let backendLog: string[] = []
 const logListeners = new Set<Electron.WebContents>()
@@ -366,13 +366,8 @@ function createWindow() {
         if (choice === 1) event.preventDefault()
     })
 
-    const devServerUrl = app.isPackaged ? undefined : process.env['VITE_DEV_SERVER_URL']
-    if (devServerUrl) {
-        mainWindow.loadURL(devServerUrl)
-        mainWindow.webContents.openDevTools()
-    } else {
-        mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
-    }
+    mainWindow.loadURL(editorUrl.href)
+    if (devUrl) mainWindow.webContents.openDevTools()
 
     mainWindow.on('closed', () => { mainWindow = null })
 }

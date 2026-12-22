@@ -1,3 +1,4 @@
+import {matchesEditorUrl} from '../flow-hdl/electron/editorUrl.ts'
 import {moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
 import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
 import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
@@ -16,6 +17,16 @@ import {readSavedRun,listSavedRuns} from '../flow-hdl/electron/savedRuns.ts'
 import {generatedDirectory} from '../flow-hdl/src/lib/ProjectPaths.ts'
 
 const root=await realpath(await mkdtemp(join(tmpdir(),'flow-storage-')))
+const installed = new URL('file:///C:/Users/RUNNER%7E1/Flow%20HDL/resources/app.asar/dist/index.html')
+const loaded = installed.href.replace('%7E','~')
+assert.ok(matchesEditorUrl(loaded+'#editor',installed))
+for (const url of ['about:blank', loaded+'?other', loaded+'.bak', loaded.replace('~','%257E'),
+                   loaded.replace('file:///', 'file://another-host/'), loaded.replace('dist/', 'other/'),
+                   loaded.replace('dist/', 'dist%2F'), 'not a URL']) {
+    assert.equal(matchesEditorUrl(url,installed),false)
+}
+assert.ok(matchesEditorUrl('http://localhost:5173/#editor',new URL('http://localhost:5173/')))
+assert.equal(matchesEditorUrl('http://localhost:5174/',new URL('http://localhost:5173/')),false)
 const startedAt=new Date().toISOString()
 function files(id,name,source) {
     const meta={gitHash:null,startedAt,durationMs:1,clocks:1,status:'pass',metrics:{},
