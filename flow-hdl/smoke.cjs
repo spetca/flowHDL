@@ -366,6 +366,11 @@ async function run() {
     }
     await button('Flowgraph', '[aria-label="Workspace"] button');
     await button('Show HDL');
+    for(let i=0;i<12;i++){
+        await delay(5000);
+        console.log(await evaluate("({status:document.body.innerText.match(/HDL [^\\n]{0,80}/g),panel:document.querySelector('[aria-label=\"Linked HDL\"]')?.innerText.slice(0,75),linked:document.querySelectorAll('.rtl-linked').length,alerts:[...document.querySelectorAll('[role=status],[role=alert]')].map(n=>n.innerText.slice(0,100))})"))
+        if(await evaluate("!!document.querySelector('.rtl-linked')"))break
+    }
     await until('linked Verilog', `document.body.innerText.includes('HDL up to date') && !!document.querySelector('[aria-label="Linked HDL"] .rtl-linked')`);
     console.log('Generated Verilog linked to graph');
 }

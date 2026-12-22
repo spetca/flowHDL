@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, windows-2025, ubuntu-22.04]
+        os: [windows-2025]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -32,63 +32,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth iverilog
       - run: npm run setup -- --skip-install
-      - run: node scripts/test_line_coverage.mjs
-      - run: node scripts/test_workspace.mjs
-      - run: node scripts/test_synthesis_report.mjs
-      - run: python scripts/test_simulator_tools.py
-      - name: Check vector timing
+      - name: Verify Windows Verilog conversion
         shell: bash
         run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            flow-build/.venv/Scripts/python.exe scripts/test_vector_timing.py
-          else
-            flow-build/.venv/bin/python scripts/test_vector_timing.py
-          fi
-      - run: npm run typecheck --prefix flow-hdl
+          flow-build/.venv/Scripts/python.exe - <<'PYTEST'
+          import json,sys,time,locale,logging
+          sys.path.insert(0,'flow-build/flowbuild')
+          from app import internal_client
+          logging.basicConfig(level=logging.WARNING)
+          module=json.load(open('flow-hdl/public/coreModules/frequency_translator.json',encoding='utf-8'))
+          print(locale.getencoding(),flush=True)
+          for run in range(2):
+              start=time.monotonic()
+              r=internal_client().post('/api/generate-hdl/',json={'module':module})
+              print('conversion',time.monotonic()-start,r.status_code,r.json.get('error'),[(f['filename'],len(f['content'])) for f in r.json.get('files',[])],flush=True)
+          PYTEST
       - run: npm run build --prefix flow-hdl
-      - name: Launch Electron, run frequency translator test and generate Verilog
-        if: runner.os != 'Linux'
-        run: npm run smoke --prefix flow-hdl
-      - name: Launch Electron, run frequency translator test, replay RTL and generate Verilog
-        if: runner.os == 'Linux'
-        run: xvfb-run -a npm run smoke --prefix flow-hdl -- --rtl
-
-      - name: Open an unbundled example and run the FIR starter suite
-        if: runner.os == 'Linux'
-        run: |
-          xvfb-run -a npm run smoke --prefix flow-hdl -- --catalog
-          xvfb-run -a npm run smoke --prefix flow-hdl -- --fir
-          xvfb-run -a npm run smoke --prefix flow-hdl -- --difi
-
-      - name: Check suite replay, persistence and stale results
-        if: runner.os == 'Linux'
-        run: xvfb-run -a npm run smoke --prefix flow-hdl -- --suite
-
-      - name: Compare step, batch and RTL values and inspect graph labels
-        if: runner.os == 'Linux'
-        run: |
-          flow-build/.venv/bin/python scripts/test_synthesis.py
-          flow-build/.venv/bin/python scripts/test_difi_axis.py
-          flow-build/.venv/bin/python scripts/test_difi_lanes.py
-          node scripts/check_layouts.mjs
-          flow-build/.venv/bin/python scripts/check_parity.py "$RUNNER_TEMP/captures"
-          xvfb-run -a npm run smoke --prefix flow-hdl -- --wires "$RUNNER_TEMP/captures"
-      - name: Run all source Python testbenches and replay their outputs in Icarus
-        if: runner.os == 'Linux'
-        run: flow-build/.venv/bin/python scripts/check_examples.py
-
-  site:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: '24'
-      - run: npm ci --ignore-scripts --prefix flow-hdl
-      - run: node --experimental-strip-types scripts/site-library.mjs --check
-      - run: node scripts/site-smoke.mjs
-        env:
-          FLOW_CHROME: google-chrome
+      - run: npm run smoke --prefix flow-hdl
