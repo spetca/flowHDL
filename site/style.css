@@ -19,8 +19,11 @@ header nav a{font:400 clamp(14px,1.12vw,18px)/1.5 var(--mono);color:var(--ink);t
 header nav a:hover{color:var(--accent);background:none;text-decoration:underline}
 .rule{height:8px;background:radial-gradient(circle,#807f7b .8px,transparent 1px) 0 0/4px 4px}
 .intro{display:grid;grid-template-columns:36fr 58fr;gap:6%;margin:1.8vw 0 4vw}
-.pipeline{align-self:center;width:100%;min-width:0;position:relative;background:#1e1e1e}
+:root[data-captures="light"]{--capture-bg:white;--capture-edge:1px solid #d6d7d4;--capture-ink:var(--ink);--control-shadow:0 0 0 1px #d6d7d4}
+.pipeline{align-self:center;width:100%;min-width:0;position:relative}
+.pipeline,.gallery img,.verify .zoom img,#walkthrough{background:var(--capture-bg,#1e1e1e);outline:var(--capture-edge,none)}
 .pipeline video{display:block;width:100%;height:auto}
+.zoom::after,#playback-toggle{box-shadow:var(--control-shadow,none)}
 #replay-view video{display:block;width:min(94vw,143vh);height:auto}
 #playback-toggle{position:absolute;bottom:10px;right:44px;width:30px;height:30px;background:white;color:var(--accent);font:16px system-ui}
 .pipeline .zoom:after{height:30px;line-height:30px}
@@ -31,7 +34,7 @@ header nav a:hover{color:var(--accent);background:none;text-decoration:underline
 .actions a:hover{text-decoration:underline}
 .actions .primary{background:var(--accent);color:white;padding:12px 19px}
 h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.16;margin:0}
-.gallery img,.verify .zoom img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#1e1e1e}
+.gallery img,.verify .zoom img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #shot[hidden],#walkthrough[hidden]{display:none}
 .gallery,.start,.verify,#why-flow,#how-it-works{padding:4.5vw 0}
 .verify{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1em}
@@ -98,6 +101,15 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
   .platforms button{align-self:flex-end}
   .platforms pre{padding-top:0}
 }
+/* Preserve the static previews with scripting disabled. */
+@media (scripting:none){
+  .pipeline video{content:url(media/translator.png)}
+  #shot img{content:url(media/graph.png)}
+  #synthesis img{content:url(media/synthesis-path.png)}
+  [data-captures="light"] .pipeline video{content:url(media/light/translator.png)}
+  [data-captures="light"] #shot img{content:url(media/light/graph.png)}
+  [data-captures="light"] #synthesis img{content:url(media/light/synthesis-path.png)}
+}
 .zoom{cursor:zoom-in;display:block;position:relative}
 .zoom:after{content:'⤢';position:absolute;right:10px;bottom:10px;background:white;color:var(--accent);width:30px;text-align:center}
 
@@ -106,18 +118,18 @@ code{font-size:.85em}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;padding:16px;font:13px/1.8 var(--mono);color:var(--ink);background:#ecebe7}
 footer{padding:2em 0 4em;flex-wrap:wrap;gap:1em}
 footer p{width:100%;font:15px/1.5 var(--serif);text-transform:none;color:#555}
-dialog{padding:0;border:0;max-width:96vw;max-height:96vh;background:#171717}
+dialog{padding:0;border:0;max-width:96vw;max-height:96vh;background:var(--capture-bg,#171717)}
 dialog::backdrop{background:#000b}
 dialog img{width:94vw;max-height:88vh;display:block;object-fit:contain;cursor:zoom-in}
 .expanded{position:relative;width:max-content}
 .expanded img[src$="/testbench.png"]:not(.full){width:min(94vw,156.44vh)}
-/* Lines 17 to 22 in the 16:9 translate.py capture, including sim.simulate. */
+/* Highlight the inputs dictionary in both translate.py captures. */
 :is(#shot,.expanded):has(>img[src$="/testbench.png"])::before{
-  content:"";position:absolute;pointer-events:none;inset:55% 66% 32% 3.6%;
+  content:"";position:absolute;pointer-events:none;inset:55% 66% 33.5% 3.6%;
   outline:2px solid #ff893e;background:#ff893e16;border-radius:3px;
 }
 dialog img.full{width:auto;max-height:none;cursor:zoom-out}
-dialog button{position:sticky;top:0;left:0;color:white;background:#171717;padding:10px 20px}
+dialog button{position:sticky;top:0;left:0;color:var(--capture-ink,white);background:var(--capture-bg,#171717);padding:10px 20px}
 @media(max-width:1050px){
 .intro{gap:4%;grid-template-columns:41fr 55fr}.story{font-size:16px;gap:1.2em}.about{font-size:16px}header nav{gap:1.2em}.tabs{gap:1em;font-size:12px}.actions{font-size:12px}
 }

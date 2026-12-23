@@ -1,4 +1,12 @@
 const $=selector=>document.querySelector(selector);
+// Keep the original dark assets at their published URLs.
+const captures=document.documentElement.dataset.captures==='light'?'media/light/':'media/';
+const replay=$('.pipeline video');
+replay.poster=captures+'translator.png';
+replay.src=replay.parentElement.href=captures+'translator.mp4';
+const synthesisImage=$('#synthesis img');
+synthesisImage.src=synthesisImage.parentElement.href=captures+'synthesis-path.png';
+
 const descriptions={
     graph:'Flowgraph · Frequency translator',
     hierarchy:'Inside the NCO module, with the path from frequency_translator to nco above the circuit',
@@ -6,7 +14,7 @@ const descriptions={
     signals:'Signals · Captured values at clock 27',
     waveforms:'Waveforms · VCD timing diagram in Surfer',
     synthesis:'FPGA resource estimates and ECP5 reference timing beside the frequency translator',
-    testbench:'Python testbench with the inputs dictionary and sim.simulate call highlighted on lines 17 to 22',
+    testbench:'Python testbench with the inputs dictionary highlighted on lines 17 to 21',
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL'
@@ -40,16 +48,16 @@ function view(key){
     $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
     const image=$('#shot img');
-    image.src=$('#shot').href='media/'+key+'.png';
+    image.src=$('#shot').href=captures+key+'.png';
     image.alt=descriptions[key];
-    const clip=picker.selectedOptions[0].dataset.clip;
+    const clip=picker.selectedOptions[0].hasAttribute('data-clip');
     walkthrough.pause();
     walkthrough.hidden=!clip;
     $('#shot').hidden=!!clip;
     if(clip){
         walkthrough.setAttribute('aria-label',descriptions[key]);
         walkthrough.poster=image.src;
-        walkthrough.src=clip;
+        walkthrough.src=captures+key+'.mp4';
         if(!reducedMotion.matches)walkthrough.play().catch(()=>{});
     }else if(walkthrough.hasAttribute('src')){
         walkthrough.removeAttribute('src');

@@ -63,11 +63,20 @@ try {
         await until("document.readyState==='complete' && !!document.querySelector('#playback-toggle')");
         await evaluate("document.fonts.ready.then(()=>true)");
         assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
+        const theme=await evaluate("document.documentElement.dataset.captures");
+        assert.ok(['dark','light'].includes(theme));
+        const media=theme==='light'?'/media/light/':'/media/';
         const frame = "document.querySelector('.pipeline video')";
         const toggle = "document.querySelector('#playback-toggle')";
         assert.ok(await evaluate("document.querySelector('.story').firstElementChild.matches('p')"));
-        assert.ok(await evaluate(`${frame}.src.endsWith('/translator.mp4') && ${frame}.poster.endsWith('/translator.png')
+        assert.ok(await evaluate(`${frame}.src.endsWith('${media}translator.mp4') && ${frame}.poster.endsWith('${media}translator.png')
+            && ${frame}.parentElement.href===${frame}.src
             && ${frame}.muted && ${frame}.loop && ${frame}.playsInline`));
+        assert.ok(await evaluate(`(async()=>{
+            const synthesis=document.querySelector('#synthesis img');
+            synthesis.loading="eager";await synthesis.decode();
+            return synthesis.src.endsWith('${media}synthesis-path.png') && synthesis.parentElement.href===synthesis.src;
+        })()`));
         assert.ok(await evaluate("document.querySelector('.pipeline').getBoundingClientRect().bottom < innerHeight"));
         if (width === 320) {
             assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
@@ -121,7 +130,7 @@ try {
                 const img=document.querySelector('#shot img');
                 await img.decode();
                 if(document.querySelector('#testbench-example').hidden !== (picker.value!=='testbench'))return false;
-                if(!img.src.endsWith(picker.value+'.png') || !document.querySelector('.tests').textContent)return false;
+                if(!img.src.endsWith('${media}'+picker.value+'.png') || img.parentElement.href!==img.src || !document.querySelector('.tests').textContent)return false;
                 const marked=el=>getComputedStyle(el,'::before').outlineStyle==='solid';
                 if(marked(img.parentElement)!==(picker.value==='testbench'))return false;
                 if(picker.value==='testbench'){
@@ -148,7 +157,8 @@ try {
             await until(`document.querySelector('#walkthrough').readyState>=2`);
             assert.ok(await evaluate(`(()=>{
                 const v=document.querySelector('#walkthrough');
-                return v.src.endsWith('/${key}.mp4') && v.videoWidth===1600 && v.videoHeight===900 &&
+                return v.src.endsWith('${media}${key}.mp4') && v.poster.endsWith('${media}${key}.png') &&
+                    v.videoWidth===1600 && v.videoHeight===900 &&
                     v.muted && v.controls && v.loop && !v.hidden && document.querySelector('#shot').hidden;
             })()`));
             if(width===320)assert.ok(await evaluate("document.querySelector('#walkthrough').paused"));

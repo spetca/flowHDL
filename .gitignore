@@ -75,6 +75,14 @@ __pycache__/
 !/site/*.js
 !/site/media/
 !/site/media/*.png
+!/site/media/light/
+!/site/media/light/*.png
+!/site/media/light/hierarchy.mp4
+!/site/media/light/vectors.mp4
+!/site/media/light/translator.mp4
+!/site/media/light/results.mp4
+!/site/media/light/waveforms.mp4
+!/site/media/light/verilog.mp4
 !/site/media/flowhdl.svg
 !/site/media/frequency_translator.flow
 !/site/media/DepartureMono-Regular.woff2

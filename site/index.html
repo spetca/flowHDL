@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-captures="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,9 +9,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 
-<script defer src="clock-demo.js"></script>
 <script defer src="cosim-data.js"></script>
 <script defer src="page.js"></script>
+<script defer src="clock-demo.js"></script>
 </head>
 <body id="top">
 <header>
@@ -32,7 +32,7 @@
 </div>
 <figure class="pipeline" aria-label="Frequency translator in Flow">
 <a class="zoom" href="media/translator.mp4" aria-label="Expand the frequency translator replay">
-<video width="1760" height="1080" muted loop playsinline preload="none" poster="media/translator.png" src="media/translator.mp4" aria-label="Each click on Step 1 clock advances the input. After a three-clock delay, the first sample reaches the mixer with the oscillator output."></video>
+<video width="1760" height="1080" muted loop playsinline preload="none" aria-label="Each click on Step 1 clock advances the input. After a three-clock delay, the first sample reaches the mixer with the oscillator output."></video>
 </a>
 <button id="playback-toggle" aria-label="Play simulation replay" hidden>▶</button>
 </figure>
@@ -66,14 +66,14 @@
 <div class="step-nav">
 <select id="step-picker" aria-label="Frequency translator walkthrough">
 <option value="graph">01/10 Flowgraph</option>
-<option value="hierarchy" data-clip="media/hierarchy.mp4">02/10 Hierarchy</option>
-<option value="vectors" data-clip="media/vectors.mp4">03/10 Vectors</option>
+<option value="hierarchy" data-clip>02/10 Hierarchy</option>
+<option value="vectors" data-clip>03/10 Vectors</option>
 <option value="testbench">04/10 Testbench</option>
-<option value="results" data-clip="media/results.mp4">05/10 Results</option>
+<option value="results" data-clip>05/10 Results</option>
 <option value="plots">06/10 Plots</option>
 <option value="signals">07/10 Signals</option>
-<option value="waveforms" data-clip="media/waveforms.mp4">08/10 Waveforms</option>
-<option value="verilog" data-clip="media/verilog.mp4">09/10 Verilog</option>
+<option value="waveforms" data-clip>08/10 Waveforms</option>
+<option value="verilog" data-clip>09/10 Verilog</option>
 <option value="synthesis">10/10 Synthesis</option>
 </select>
 <button id="previous-view" aria-label="Previous step" title="Previous step">←</button>
@@ -90,7 +90,7 @@
 </div>
 <figure>
 <video id="walkthrough" controls muted playsinline loop hidden width="1600" height="900" aria-describedby="view-description"></video>
-<a href="media/graph.png" class="zoom" id="shot"><img src="media/graph.png" width="3200" height="1800" alt="Frequency translator graph with an oscillator and complex multiplier"></a>
+<a href="media/graph.png" class="zoom" id="shot"><img width="3200" height="1800" alt="Frequency translator graph with an oscillator and complex multiplier"></a>
 </figure>
 </div>
 <pre id="testbench-example" hidden><code>inputs = {
@@ -154,7 +154,7 @@ y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 <section id="synthesis" class="verify">
 <h2>FPGA synthesis</h2>
 <p>Flow uses <a href="https://yosyshq.net/yosys/">Yosys</a> or Vivado to synthesize your graph and report timing and utilization.</p>
-<a class="zoom" href="media/synthesis-path.png"><img src="media/synthesis-path.png" width="3200" height="1800" loading="lazy" alt="Flow highlights the NCO beside the 19-level logic chain in the synthesis report."></a>
+<a class="zoom" href="media/synthesis-path.png"><img width="3200" height="1800" loading="lazy" alt="Flow highlights the NCO beside the logic chain in the synthesis report."></a>
 </section>
 <div class="rule"></div>
 <section id="start" class="start">
