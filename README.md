@@ -76,6 +76,12 @@ In the image below, we’ve placed a numerically controlled oscillator (NCO) on 
 
 [Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
 
+## Custom modules
+
+In **Modules**, choose **Add folder**. Flow remembers the folders you select and lists their designs under **Custom**. Use **Refresh** after adding or renaming files. To bring in a single `.flow` or Flow JSON file, choose **Import file**.
+
+Drag a module onto the graph to save a snapshot with your design. Later edits to the source leave that instance unchanged. Open the source project from the arrow beside its test count to run its testbenches separately.
+
 ## Simulation and co-simulation
 
 Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulation model and generates synthesizable Verilog from it.

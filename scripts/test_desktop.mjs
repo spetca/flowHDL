@@ -3,6 +3,7 @@ import {promises as fs} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, dirname} from 'node:path'
 import test from 'node:test'
+import {addLibraryRoots, readModuleSource, scanModuleFolders} from '../flow-hdl/electron/moduleLibraries.ts'
 import {createProject} from '../flow-hdl/electron/projectWorkspace.ts'
 import {writeFileAtomic} from '../flow-hdl/electron/atomicWrite.ts'
 
@@ -80,4 +81,52 @@ test('existing compiler and simulator imports follow a backend port change', asy
     assert.equal(client.API_BASE,'http://127.0.0.1:3001')
     publish('http://127.0.0.1:3002')
     assert.equal(client.API_BASE,'http://127.0.0.1:3002')
+})
+
+test('library roots are recursive, distinct and read-only', async t => {
+    const tmp = await temporary(t)
+    const first = join(tmp,'first'), second = join(tmp,'second')
+    const nested = join(first,'ip')
+    await fs.mkdir(nested,{recursive:true})
+    await fs.mkdir(second)
+    const project = {...JSON.parse(document),id:'module',tests:[{name:'test',script:'private'}],simState:{vectorInputs:{x:'12'}}}
+    const writes = [
+        [join(nested,'a.flow'), JSON.stringify(project)],
+        [join(first,'bad.flow'), 'invalid'],
+        [join(first,'package.json'), '{}'],
+        [join(first,'.hidden.flow'), JSON.stringify(project)],
+        [join(second,'b.json'), JSON.stringify({...project, format:'flow-ir'})],
+        [join(tmp,'unrelated.flow'), JSON.stringify(project)],
+    ]
+    for (const [name,contents] of writes) await fs.writeFile(name,contents)
+    const roots = await addLibraryRoots([first],[second,first,nested])
+    assert.deepEqual(roots,[first,second,nested])
+    const folders = await scanModuleFolders([...roots,join(tmp,'missing')])
+    assert.deepEqual(folders.map(folder=>folder.modules.length),[1,1,0,0])
+    assert.deepEqual(folders[0].modules,[{name:'demo', file:join(nested,'a.flow'), relative:join('ip','a.flow'), tests:1}])
+    assert.equal(folders[0].issues.length,1)
+    assert.equal(folders[3].issues.length,1)
+    const hardware = JSON.parse(await readModuleSource(roots,first,join('ip','a.flow')))
+    assert.equal(hardware.name,'demo')
+    assert.equal(hardware.tests,undefined)
+    assert.equal(hardware.simState,undefined)
+    await assert.rejects(readModuleSource(roots,first,'../unrelated.flow'))
+    await assert.rejects(readModuleSource(roots,tmp,'unrelated.flow'))
+    await assert.rejects(readModuleSource(roots,first,'package.json'))
+    await assert.rejects(readModuleSource(roots.slice(1),first,join('ip','a.flow')))
+    assert.equal(await fs.readFile(join(nested,'a.flow'),'utf8'),JSON.stringify(project))
+})
+
+test('a symlink cannot redirect a custom module read after discovery', async t => {
+    const tmp = await temporary(t)
+    const sub = join(tmp,'modules'), folder = join(sub,'nested')
+    await fs.mkdir(folder,{recursive:true})
+    const file = JSON.stringify({...JSON.parse(document),id:'module'})
+    await fs.writeFile(join(folder,'a.flow'),file)
+    await fs.writeFile(join(tmp,'a.flow'),file)
+    assert.equal((await scanModuleFolders([sub]))[0].modules.length,1)
+    await fs.rename(folder,join(tmp,'backup'))
+    await fs.symlink(tmp,folder,process.platform==='win32' ? 'junction' : 'dir')
+    assert.equal((await scanModuleFolders([sub]))[0].modules.length,0)
+    await assert.rejects(readModuleSource([sub],sub,join('nested','a.flow')))
 })

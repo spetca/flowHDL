@@ -1,6 +1,8 @@
 import OpenDocs from "./OpenDocs.tsx";
 import React, { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import type {ModuleFolders} from "../../hooks/controls/useModuleFolders.ts";
+import CustomModules from "./CustomModules.tsx";
+import { ChevronRight, FolderPlus, RefreshCw } from "lucide-react";
 import LatexIcon from "../general/LatexIcon.tsx";
 import { TLibraryDescriptor } from "../../types/TLibraryProps.ts";
 import {getBlockContract} from "../../lib/BlockContracts.ts";
@@ -11,8 +13,9 @@ type Props = {
     open: boolean
     setOpen: (v: boolean) => void
     blockDescriptors: TLibraryDescriptor[]
-    importBlockFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void
     moduleDescriptors: TLibraryDescriptor[]
+    custom: ModuleFolders
+    openSource: (path: string) => void
     importModuleFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void
 }
 
@@ -64,7 +67,10 @@ const LibraryCard = ({ descriptor, onDragStart }: {
     );
 };
 
-const LibraryGrid = ({ descriptors, importFromFile }: { descriptors: TLibraryDescriptor[]; importFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void }) => {
+type ModuleActions = Pick<Props, "custom" | "importModuleFromFile" | "openSource">;
+
+const LibraryGrid = ({ descriptors, actions }: { descriptors: TLibraryDescriptor[]; actions?: ModuleActions }) => {
+    const picker = React.useRef<HTMLInputElement>(null);
     const [search, setSearch] = useState("");
 
     const onDragStart = (event: React.DragEvent, id: string) => {
@@ -75,7 +81,9 @@ const LibraryGrid = ({ descriptors, importFromFile }: { descriptors: TLibraryDes
     const q = search.toLowerCase();
     const filter = (d: TLibraryDescriptor) => !q || d.name.toLowerCase().includes(q) || d.description?.toLowerCase().includes(q);
     const core = descriptors.filter(d => d.isCore && filter(d));
-    const adhoc = descriptors.filter(d => !d.isCore && filter(d));
+    const adhoc = descriptors.filter(d => !d.isCore && !d.source && filter(d));
+    const folders = actions?.custom;
+    const matches = folders?.entries.filter(filter) ?? [];
 
     return (
         <div className="flex flex-col flex-1 min-h-0">
@@ -86,35 +94,34 @@ const LibraryGrid = ({ descriptors, importFromFile }: { descriptors: TLibraryDes
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     aria-label="Search library"
-                    placeholder="Search blocks and modules"
+                    placeholder={actions ? "Search modules" : "Search blocks and modules"}
                     className="w-full rounded border border-border bg-[var(--canvas)] px-2 py-2 font-mono text-xs text-[var(--text)] placeholder:text-gray-500 focus:border-cyan/50 focus:outline-none"
                 />
             </div>
-            {/* Import */}
-            <div className="px-3 py-1.5 border-b border-border flex items-center justify-end">
-                <label className="text-[8px] font-bold uppercase tracking-widest text-gray-600 hover:text-cyan cursor-pointer transition-colors">
-                    + Import
-                    <input type="file" accept=".json" className="hidden" onChange={importFromFile} />
-                </label>
-            </div>
-            {/* Grid */}
+            {actions && <div className="module-actions">
+                {window.electronAPI && <button disabled={folders?.busy} onClick={() => void folders?.refresh('add')}
+                    title="Find Flow modules in one or more folders and their subfolders">
+                    <FolderPlus size={14}/>Add folder
+                </button>}
+                <button onClick={() => picker.current?.click()}>Import file</button>
+                <input ref={picker} type="file" accept=".flow,.json" hidden onChange={actions.importModuleFromFile} />
+                {!!folders?.folders.length && <button className="ml-auto" aria-label="Refresh module folders"
+                    title="Refresh module folders" disabled={folders.busy} onClick={() => void folders.refresh()}>
+                    <RefreshCw size={14} className={folders.busy ? "animate-spin" : ""}/>
+                </button>}
+            </div>}
             <div className="flex-1 overflow-y-auto px-2 custom-scrollbar">
+                {folders?.busy && <div role="status" className="p-2 text-xs text-[var(--muted)]">Scanning folders…</div>}
+                {actions && folders && ((!q && folders.folders.length > 0) || matches.length > 0 || adhoc.length > 0) && <section aria-label="Custom modules">
+                    <h3 className="library-heading">Custom</h3>
+                    <CustomModules library={folders} items={matches} query={q} onDragStart={onDragStart} openSource={actions.openSource}/>
+                    {adhoc.map(descriptor => <LibraryCard key={descriptor.id} descriptor={descriptor} onDragStart={onDragStart} />)}
+                    {core.length > 0 && <h3 className="library-heading">Built-in</h3>}
+                </section>}
                 <div className="flex flex-col">
                     {core.map(descriptor => <LibraryCard key={descriptor.id} descriptor={descriptor} onDragStart={onDragStart} />)}
                 </div>
-                {adhoc.length > 0 && (
-                    <>
-                        <div className="flex items-center gap-2 my-4">
-                            <div className="h-px flex-1 bg-border/50" />
-                            <span className="text-[8px] font-bold text-gray-600 uppercase tracking-widest">Custom</span>
-                            <div className="h-px flex-1 bg-border/50" />
-                        </div>
-                        <div className="flex flex-col">
-                            {adhoc.map(descriptor => <LibraryCard key={descriptor.id} descriptor={descriptor} onDragStart={onDragStart} />)}
-                        </div>
-                    </>
-                )}
-                {core.length === 0 && adhoc.length === 0 && (
+                {!descriptors.some(filter) && !folders?.busy && (
                     <div className="flex items-center justify-center mt-8 text-[9px] text-gray-700 uppercase tracking-widest italic">No matches</div>
                 )}
             </div>
@@ -122,7 +129,7 @@ const LibraryGrid = ({ descriptors, importFromFile }: { descriptors: TLibraryDes
     );
 };
 
-const RightPanel = ({ open, setOpen, blockDescriptors, importBlockFromFile, moduleDescriptors, importModuleFromFile }: Props) => {
+const RightPanel = ({ open, setOpen, blockDescriptors, moduleDescriptors, ...actions }: Props) => {
     const [tab, setTab] = useState<RightTab>("blocks");
 
     if (!open) {
@@ -159,10 +166,10 @@ const RightPanel = ({ open, setOpen, blockDescriptors, importBlockFromFile, modu
             {/* Content */}
             <div className="flex-1 min-h-0 flex flex-col">
                 {tab === "blocks" && (
-                    <LibraryGrid descriptors={blockDescriptors} importFromFile={importBlockFromFile} />
+                    <LibraryGrid descriptors={blockDescriptors} />
                 )}
                 {tab === "modules" && (
-                    <LibraryGrid descriptors={moduleDescriptors} importFromFile={importModuleFromFile} />
+                    <LibraryGrid descriptors={moduleDescriptors} actions={actions} />
                 )}
             </div>
         </div>

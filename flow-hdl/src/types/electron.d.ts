@@ -38,7 +38,11 @@ export interface ElectronAPI {
     // Dialogs
     openProjectDialog(): Promise<string | null>
     openDirectoryDialog(initialPath?: string): Promise<string | null>
-    openFileDialog(options?: { filters?: Array<{ name: string; extensions: string[] }> }): Promise<string | null>
+    scanModuleFolders(): Promise<import('./ModuleLibrary').ModuleFolder[]>
+    addModuleFolders(): Promise<boolean>
+    removeModuleFolder(path: string): Promise<void>
+    readModuleSource(root: string, relative: string): Promise<string>
+    openFileDialog(options?: { defaultPath?: string; filters?: Array<{ name: string; extensions: string[] }> }): Promise<string | null>
     saveFileDialog(defaultName: string): Promise<string | null>
     confirm(message: string): Promise<boolean>
 

@@ -102,7 +102,7 @@ type EditorProps = {
 };
 
 function Editor({project, navigate, blocks, library}: EditorProps) {
-    const {blockDescriptors, importBlockFromFile} = blocks;
+    const {blockDescriptors} = blocks;
     const {moduleDescriptors, importModuleFromFile} = library;
     const sim = "simState" in project.document ? project.document.simState : undefined;
     const [explorerOpen, setExplorerOpen] = useState(true);
@@ -718,9 +718,17 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                         open={rightOpen}
                         setOpen={setRightOpen}
                         blockDescriptors={blockDescriptors}
-                        importBlockFromFile={importBlockFromFile}
                         moduleDescriptors={moduleDescriptors}
                         importModuleFromFile={importModuleFromFile}
+                        custom={library.custom}
+                        openSource={async source => {
+                            try {
+                                const path = await window.electronAPI?.openFileDialog({defaultPath:source});
+                                if (path) await loadProjectFile(path);
+                            } catch (error) {
+                                emitter.emit("toast", {type:"error", message:"Could not open project. " + String(error)});
+                            }
+                        }}
                     />}
                 </div>
 

@@ -15,10 +15,4 @@ for (const [id, Constructor] of primitiveCatalog) {
     });
 }
 
-export const blockHooks = () => {
-    const importBlockFromFile = (_event: unknown) => {
-        console.warn('Importing Blocks is currently unsupported.');
-    }
-
-    return {blockDescriptors, importBlockFromFile};
-}
+export const blockHooks = () => ({blockDescriptors});

@@ -22,7 +22,8 @@ import { TGraphProps } from "../../types/TGraphProps.ts";
 import { edgePresentation } from "../../lib/EdgePresentation.ts";
 import { BreadCrumbs } from "../controls/BreadCrumbs.tsx";
 import { emitter } from "../../events/Emitter.ts";
-import { TReactFlowNode } from "../../types/TReactFlowNode.ts";
+import {Module} from "../../containers/Module.ts";
+import {customModuleConfig} from "../../lib/CustomModule.ts";
 import Edge from "./edges/Edge.tsx";
 import SubsystemPanel from "./SubsystemPanel.tsx";
 import type {CompilerDiagnostic} from "../../lib/ApiDiagnostics.ts";
@@ -143,6 +144,30 @@ const Graph = ({
     const {fitView, screenToFlowPosition} = useReactFlow();
     const [search, setSearch] = useState<{x: number; y: number; position: {x: number; y: number}} | null>(null);
     const scope = hierarchyPath.join("/");
+    // A folder read can outlive this project or hierarchy level.
+    const location = React.useRef(0);
+    React.useLayoutEffect(() => () => { location.current++; }, [scope, readOnly]);
+    const insert = async (key: string, position: {x:number;y:number}, select: boolean) => {
+        if (readOnly) return;
+        const start = location.current;
+        try {
+            const source = searchEntries.find(entry => entry.id === key)?.source;
+            const block = source
+                ? new Module(await customModuleConfig(await window.electronAPI!.readModuleSource(source.folder, source.relative)))
+                : registry.get(key)();
+            if (start !== location.current) return;
+            beforeInsert();
+            const node = {id: `${block.id}_${crypto.randomUUID()}`, position, type: block.type || "defaultNode", selected:select};
+            setNodes(current => [
+                ...(select ? current.map(item => ({...item, selected:false})) : current),
+                {...node, data:new Block({...block, name:uniqueBlockName(block.name, current)})},
+            ]);
+            if (select) setEdges(current => current.map(item => ({...item, selected:false})));
+        } catch (error) {
+            if (start === location.current)
+                emitter.emit("toast", {type:"error", message:"Could not insert block. " + String(error)});
+        }
+    };
     useEffect(() => {setSearch(null);}, [scope, readOnly]);
     useEffect(() => {
         const handler = (value: unknown) => setCompilerDiagnostics(
@@ -239,11 +264,8 @@ const Graph = ({
                     const payload=event.dataTransfer.getData('application/json');
                     if(!payload) return;
                     const {registryKey}=JSON.parse(payload);
-                    const block=registry.get(registryKey)();
-                    beforeInsert();
                     const position=snapBlockPosition(screenToFlowPosition({x:event.clientX,y:event.clientY}),gridSize);
-                    setNodes(current => [...current,{id:`${block.id}_${crypto.randomUUID()}`,position,
-                        type:block.type || 'defaultNode',data:new Block({...block,name:uniqueBlockName(block.name,current)})}]);
+                    void insert(registryKey, position, false);
                 } catch(error) {emitter.emit('toast',{type:'error',message:`Unable to insert library block: ${String(error)}`});}
             }}
             onDragOver={onDragOver}
@@ -322,18 +344,8 @@ const Graph = ({
         </ReactFlow>
             {search && !readOnly && <BlockSearch entries={searchEntries} x={search.x} y={search.y}
                 onClose={() => setSearch(null)} onSelect={key => {
-                    try {
-                        const block = registry.get(key)();
-                        const node = {id: `${block.id}_${crypto.randomUUID()}`, position: search.position,
-                            data: block, type: block.type || "defaultNode", selected: true};
-                        beforeInsert();
-                        setNodes(current => [...current.map(item => ({...item, selected: false})),
-                            {...node, data: new Block({...block, name: uniqueBlockName(block.name, current)})}]);
-                        setEdges(current => current.map(item => ({...item, selected: false})));
-                        setSearch(null);
-                    } catch (error) {
-                        emitter.emit("toast", {type: "error", message: `Unable to insert block: ${String(error)}`});
-                    }
+                    void insert(key, search.position, true);
+                    setSearch(null);
                 }} />}
             </div>
         </div>

@@ -104,3 +104,24 @@ button { letter-spacing: normal; }
 @container (max-width: 560px) {
     .result-table td:last-child > button { display: block; margin: 4px 0; }
 }
+
+/* The library is narrow. Keep the controls visible when scrolling large folders. */
+.module-actions, .module-actions button, .custom-module button {
+    display:flex; align-items:center; gap:5px;
+}
+.module-actions { padding:4px 8px; border-bottom:1px solid var(--border); }
+.module-actions button, .module-folder button {
+    color:var(--accent); font-size:11px; min-height:28px; padding:4px; border-radius:3px;
+}
+.module-actions button:hover, .module-folder button:hover { background:var(--sidebar-hover); }
+.module-actions button:disabled, .module-folder button:disabled { opacity:.55; }
+.library-heading { font-size:11px; color:var(--muted); padding:12px 4px 6px; text-transform:uppercase; letter-spacing:.07em; }
+.module-folder { position:relative; border-bottom:1px solid var(--border); }
+.module-folder summary { cursor:pointer; padding:7px 28px 7px 4px; font-size:12px; overflow-wrap:anywhere; }
+.module-folder .remove-folder { position:absolute; right:1px; top:2px; color:var(--muted); }
+.module-folder p { padding:5px 8px 10px; font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+.custom-module { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 6px; padding:8px 2px 4px 10px; cursor:grab; }
+.custom-module .library-name { grid-column:1/-1; }
+.custom-module:hover { background:var(--sidebar-hover); }
+.custom-module button { flex-shrink:0; }
+.module-file { color:var(--muted); font-size:10px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }

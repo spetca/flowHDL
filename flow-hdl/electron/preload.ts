@@ -85,7 +85,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openDirectoryDialog: (initialPath?: string) =>
         ipcRenderer.invoke('open-directory-dialog', initialPath),
 
-    openFileDialog: (options?: { filters?: Array<{ name: string; extensions: string[] }> }) =>
+    scanModuleFolders: () => ipcRenderer.invoke('scan-module-folders'),
+    addModuleFolders: () => ipcRenderer.invoke('add-module-folders'),
+    removeModuleFolder: (path: string) => ipcRenderer.invoke('remove-module-folder', path),
+    readModuleSource: (root: string, relative: string) => ipcRenderer.invoke('read-module-source', root, relative),
+
+    openFileDialog: (options?: { defaultPath?: string; filters?: Array<{ name: string; extensions: string[] }> }) =>
         ipcRenderer.invoke('open-file-dialog', options ?? {}),
 
     saveFileDialog: (defaultName: string) =>

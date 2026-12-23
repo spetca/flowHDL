@@ -6,6 +6,7 @@ export type TLibraryDescriptor = {
     description: string
     icon: string
     isCore: boolean
+    source?: import('./ModuleLibrary.ts').ModuleSource
 }
 
 export type TLibraryProps = {

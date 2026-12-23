@@ -1,3 +1,4 @@
+import {addLibraryRoots, libraryRoots, readModuleSource, scanModuleFolders} from './moduleLibraries'
 import {PathAccess} from './pathAccess'
 import { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } from 'electron'
 import {registerTerminal} from './terminal';
@@ -262,9 +263,27 @@ function registerIPC() {
         return result.canceled ? null : access.folder(result.filePaths[0])
     })
 
-    handle('open-file-dialog', async (_e, options: { filters?: Electron.FileFilter[] } = {}) => {
+    // Library roots authorize discovery only. Opening a project for editing
+    // still requires a native file selection.
+    const roots = () => libraryRoots(loadPreferences().moduleFolders)
+    handle('scan-module-folders', () => scanModuleFolders(roots()))
+    handle('add-module-folders', async () => {
+        const selection = await dialog.showOpenDialog(mainWindow!, {
+            properties: ['openDirectory', 'multiSelections'], title: 'Add module folders',
+        })
+        if (selection.canceled) return false
+        const moduleFolders = await addLibraryRoots(roots(), selection.filePaths)
+        savePreferences({...loadPreferences(), moduleFolders})
+        return true
+    })
+    handle('remove-module-folder', (_e, folder: string) => {
+        savePreferences({...loadPreferences(), moduleFolders:roots().filter(root => root !== folder)})
+    })
+    handle('read-module-source', (_e, root: string, file: string) => readModuleSource(roots(), root, file))
+    handle('open-file-dialog', async (_e, options: { filters?: Electron.FileFilter[]; defaultPath?: string } = {}) => {
         const result = await dialog.showOpenDialog(mainWindow!, {
             properties: ['openFile'],
+            defaultPath: options.defaultPath,
             filters: options.filters ?? [{ name: 'Flow Project', extensions: ['flow', 'json'] }],
             title: 'Open Project',
         })
@@ -292,6 +311,7 @@ function registerIPC() {
     // Preferences
     handle('get-preferences', () => loadPreferences())
     handle('set-preferences', (_e, partial: Record<string, unknown>) => {
+        if ('moduleFolders' in partial) throw Error('Use Add folder to choose module libraries.')
         if ('synthesisVivadoPath' in partial) partial.synthesisVivadoPath = validateSynthesisPath(partial.synthesisVivadoPath)
         if ('synthesisYosysPath' in partial) partial.synthesisYosysPath = validateSynthesisPath(partial.synthesisYosysPath)
         const current = loadPreferences()

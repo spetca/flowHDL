@@ -72,6 +72,7 @@ jobs:
       - name: Open an unbundled example and run the FIR starter suite
         if: runner.os == 'Linux'
         run: |
+          xvfb-run -a npm run smoke --prefix flow-hdl -- --libraries
           xvfb-run -a npm run smoke --prefix flow-hdl -- --catalog
           xvfb-run -a npm run smoke --prefix flow-hdl -- --counter stop_counter
           xvfb-run -a npm run smoke --prefix flow-hdl -- --counter rollover_counter

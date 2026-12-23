@@ -60,6 +60,90 @@ async function run() {
         await until(label, '!!' + target);
         await evaluate(target + '.click()');
     };
+
+    if (process.argv.includes('--libraries')) {
+        const {readFileSync, writeFileSync, mkdirSync} = require('node:fs');
+        const root = mkdtempSync(join(tmpdir(),'flow-modules-'));
+        const parent = join(root,'receiver','receiver.flow');
+        const folders = ['radios','filters'].map(name => join(root,name));
+        const file = join(folders[0],'dsp','translator.flow');
+        for (const folder of [join(root,'receiver'),join(folders[0],'dsp'),folders[1]]) mkdirSync(folder,{recursive:true});
+        const text = readFileSync(join(__dirname,'../site/media/frequency_translator.flow'),'utf8');
+        writeFileSync(file,text);
+        writeFileSync(join(folders[1],'other.flow'),text);
+        writeFileSync(parent,JSON.stringify({...JSON.parse(text),name:'receiver',graph:{nodes:[],edges:[]},tests:[]}));
+        dialog.showOpenDialog = async (_, options) => ({canceled:false,filePaths:
+            options.properties.includes('multiSelections') ? folders : [options.defaultPath || parent]});
+        const open = async () => {
+            await button('Open Project');
+            await button('Modules','.block-library button');
+        };
+        const count = "document.querySelectorAll('.custom-module').length";
+        const displayed = "document.querySelectorAll('.react-flow__node').length";
+        const saved = () => JSON.parse(readFileSync(parent,'utf8'));
+        await open();
+        await button('Add folder');
+        await until('two same-named modules',count+'===2');
+        if (await evaluate(`window.electronAPI.readFile(${JSON.stringify(file)}).then(()=>true,()=>false)`))
+            throw Error('Library discovery granted general filesystem access');
+        if (await evaluate(`window.electronAPI.setPreferences({moduleFolders:[]}).then(()=>true,()=>false)`))
+            throw Error('Generic preferences permitted arbitrary library roots');
+        await page.reload();
+        await open();
+        await until('persisted folders',count+'===2');
+        await evaluate(`(() => {
+            const input = document.querySelector('.block-library input[type="file"]');
+            if (!input.accept.includes('.flow')) throw Error('Project extension missing');
+            const data = new DataTransfer();
+            data.items.add(new File([JSON.stringify({id:'module',name:'user_file',graph:{nodes:[],edges:[]}})], 'user_file.flow'));
+            input.files = data.files;
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+        })()`);
+        await until('direct .flow import',`document.querySelector('.block-library').textContent.includes('user file')`);
+        await evaluate(`(() => {
+            const dt = new DataTransfer();
+            const card = document.querySelector('.custom-module');
+            card.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));
+            document.querySelector('.react-flow__pane').dispatchEvent(new DragEvent('drop',{
+                bubbles:true,clientX:620,clientY:350,dataTransfer:dt}));
+        })()`);
+        await until('dragged module',displayed+'===1');
+        await waitFor('saved snapshot',()=>saved().graph.nodes.length===1);
+        const design = saved(), instance = design.graph.nodes[0].data;
+        if (instance.inputPorts.length!==3 || instance.outputPorts.length!==2 ||
+            instance.libraryLink?.state!=='linked' || !instance.graph?.nodes.length ||
+            instance.tests || design.tests.length || JSON.stringify(design).includes('translator.flow'))
+            throw Error('Module boundary, test isolation or snapshot failed');
+        await click('.module-folder .remove-folder');
+        await until('one folder left',count+'===1');
+        if(readFileSync(file,'utf8')!==text) throw Error('Source changed');
+        await page.reload();
+        await open();
+        await until('snapshot survives folder removal',displayed+'===1 && '+count+'===1');
+        const extra = join(folders[1],'new.flow');
+        writeFileSync(extra,JSON.stringify({...JSON.parse(text),name:'translation_stage'}));
+        await click('[aria-label="Refresh module folders"]');
+        await until('new project discovered',count+'===2');
+        await evaluate(`document.querySelector('.react-flow__pane').dispatchEvent(
+            new MouseEvent('dblclick',{bubbles:true,clientX:550,clientY:370}))`);
+        await until('canvas search',`!!document.querySelector('[aria-label="Find blocks"]')`);
+        await evaluate(`(() => {
+            const input = document.querySelector('[aria-label="Find blocks"]');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'translation_stage');
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+        })()`);
+        await until('one custom search result',`document.querySelectorAll('[role="option"]').length===1`);
+        await click('[role="option"]');
+        await until('canvas insert',displayed+'===2');
+        await waitFor('new saved instance',()=>saved().graph.nodes.some(n=>n.data.name==='translation_stage'));
+        await click('[aria-label="Open source project other.flow"]');
+        await until('source project mounted',`!!document.querySelector('.react-flow__node[data-id="mixer"]')`);
+        await button('Results','[aria-label="Workspace"] button');
+        await until('source testbenches available',`document.querySelectorAll('[aria-label="Test results"] tbody').length===6`);
+        console.log('Library scan, restart, drag, standalone tests, refresh and snapshot persistence passed');
+        return;
+    }
+
     if (process.argv.includes('--wires')) {
         BrowserWindow.fromWebContents(page).hide();
         const directory = process.argv[process.argv.indexOf('--wires') + 1];

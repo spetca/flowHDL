@@ -1,4 +1,4 @@
-import {applyExampleLayout, restoreExampleLayout} from '../../lib/ExampleLayout.ts';
+import {applyExampleLayout} from '../../lib/ExampleLayout.ts';
 import { useEffect, useState } from "react";
 import { Module } from "../../containers/Module.ts";
 import { TLibraryDescriptor } from "../../types/TLibraryProps.ts";
@@ -6,7 +6,8 @@ import { TModuleConfig } from "../../types/TModuleConfig.ts";
 import registry from "../../lib/Registry.ts";
 import { emitter } from "../../events/Emitter.ts";
 import {pinLibrarySnapshot} from "../../lib/LibrarySubsystem.ts";
-import {parseFlowDocument} from "../../lib/FlowFormat.ts";
+import {customModuleConfig} from "../../lib/CustomModule.ts";
+import {useModuleFolders} from "./useModuleFolders.ts";
 import {libraryDescriptions,isStandardModule} from '../../lib/LibraryOrganization.ts';
 
 import catalog from 'virtual:example-layouts';
@@ -24,51 +25,36 @@ export async function loadModuleConfig(entry: typeof catalog[number]): Promise<T
 }
 
 export const moduleHooks = (editing: boolean) => {
+    const custom = useModuleFolders(editing);
     const [moduleDescriptors, setModuleDescriptors] = useState<TLibraryDescriptor[]>([]);
 
-    const addModule = async (source: TModuleConfig, isCore: boolean, registryId = source.id) => {
-        const config = {...await pinLibrarySnapshot(source), id: registryId};
+    const addModule = (config: TModuleConfig, isCore: boolean) => {
+        const key = isCore ? config.id : crypto.randomUUID();
         const module = new Module(config);
 
-        if (registry.add(module.id, () => new Module(config)) && (!isCore || isStandardModule(source.id))) {
+        if (registry.add(key, () => new Module(config)) && (!isCore || isStandardModule(config.id))) {
             setModuleDescriptors(descriptors => [
                 ...descriptors,
                 {
-                    id: module.id,
-                    name: ({difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'} as Record<string,string>)[source.id] ?? module.name,
-                    description: (isCore ? libraryDescriptions[source.id] : undefined) ?? module.description,
-                    icon: ({nco_complex:'NCO',phase_to_complex:'e^{j\\phi}',nco_address:'ADDR'} as Record<string,string>)[source.id] ?? module.icon,
+                    id: key,
+                    name: ({difi_core:'DIFI duplex core',difi_rx:'DIFI receiver',difi_framer:'DIFI framer',difi_pack:'DIFI I/Q packer',difi_time:'DIFI timebase',difi_axil:'DIFI AXI-Lite transmitter',difi_tx:'DIFI transmitter',nco_complex:'NCO · tuning word to complex',phase_to_complex:'Phase → complex',nco_address:'Phase address decoder'} as Record<string,string>)[config.id] ?? module.name,
+                    description: (isCore ? libraryDescriptions[config.id] : undefined) ?? module.description,
+                    icon: ({nco_complex:'NCO',phase_to_complex:'e^{j\\phi}',nco_address:'ADDR'} as Record<string,string>)[config.id] ?? module.icon,
                     isCore: isCore
                 }]);
         }
     }
 
-    // Since we want to support clients adding a module multiple times, we append the id field of the module with
-    // a timestamp for uniqueness.
-    const importModuleFromFile = (event: any) => {
-        const file = event.target.files[0];
+    const importModuleFromFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
         if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const config = parseFlowDocument((e.target as FileReader).result as string).document;
-
-                await restoreExampleLayout(config.graph);
-                if (config.id != null) {
-                    await addModule({
-                        ...config,
-                        format: "flow-ir",
-                    }, false, `${config.id}_${Date.now()}` as TModuleConfig["id"]);
-                } else {
-                    throw new Error('Id property must be set for client specified modules.');
-                }
-            } catch (error) {
-                console.error("Error importing module:", error);
-                emitter.emit("toast", { message: "Error importing module. Please check the file format.", type: "error" });
-            }
-        };
-        reader.readAsText(file);
+        try {
+            const config = await customModuleConfig(await file.text());
+            addModule(config, false);
+        } catch (error) {
+            emitter.emit("toast", { message: "Could not import " + file.name + ". " + String(error), type: "error" });
+        }
     }
 
     useEffect(() => {
@@ -80,9 +66,9 @@ export const moduleHooks = (editing: boolean) => {
                 if (cancelled) return;
                 if (registry.registry.has(entry.id)) continue;
                 try {
-                    const config = await loadModuleConfig(entry);
+                    const config = await pinLibrarySnapshot(await loadModuleConfig(entry));
                     if (cancelled) return;
-                    await addModule(config, true);
+                    addModule(config, true);
                 } catch (error) {
                     console.error('Could not load ' + entry.name, error);
                 }
@@ -93,7 +79,8 @@ export const moduleHooks = (editing: boolean) => {
     }, [editing])
 
     return {
-        moduleDescriptors,
+        moduleDescriptors: [...moduleDescriptors, ...custom.entries],
+        custom,
         importModuleFromFile
     }
 }
