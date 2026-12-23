@@ -4,19 +4,14 @@ import math
 from urllib.parse import quote
 
 from app.services.ir_schema import normalize_and_validate_ir
-from app.services.probe_manifest import build_probe_manifest
+from app.services.probe_manifest import iter_probe_ports
 
 
 def describe_channels(module):
     groups = {}
-    for probe in build_probe_manifest(module):
-        nodes = module["graph"]["nodes"]
-        for node_id in probe["nodePath"]:
-            node = next(node for node in nodes if str(node["id"]) == node_id)
-            nodes = node["data"].get("graph", {}).get("nodes", [])
+    for probe, node, port in iter_probe_ports(module):
         data = node["data"]
         ports = data["inputPorts" if probe["direction"] == "input" else "outputPorts"]
-        port = next(port for port in ports if port["id"] == probe["portId"])
         key = "/".join([*("node/" + quote(part, safe="") for part in probe["nodePath"]),
                         "port", probe["direction"], quote(port["id"], safe="")])
         boundary = len(probe["nodePath"]) == 1 and data["id"] in ("inPort", "outPort")
@@ -40,7 +35,7 @@ def _raw(value, channel, units):
     if isinstance(value, str):
         if not value or not value.lstrip("+-").isascii() or not value.lstrip("+-").isdigit():
             raise ValueError("String samples must be decimal integers")
-    number = Fraction(value)
+    number = value if type(value) is int else Fraction(value)
     if units == "signal":
         number *= 2 ** channel["fractionBits"]
         result = round(number)  # Explicit nearest-even conversion, before range validation.
@@ -68,7 +63,7 @@ def prepare_experiment(payload):
         raise ValueError("capture must be 'all' or 'ports'")
     if type(payload.get("vcd", False)) is not bool:
         raise ValueError("vcd must be a boolean")
-    module, _ = normalize_and_validate_ir(payload["module"])
+    module, _ = normalize_and_validate_ir(payload["module"], required_capability="hardwareSimulation")
     units = payload.get("units", "raw")
     if units not in ("raw", "signal"):
         raise ValueError("units must be raw or signal")

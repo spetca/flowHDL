@@ -1,9 +1,29 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type {ElectronAPI} from '../src/types/electron'
 
 // Read the backend port synchronously at preload time.
 // main.ts handles 'get-api-port' and returns the port immediately.
-const apiPort = ipcRenderer.sendSync('get-api-port') as number
-const platform = process.platform  // available synchronously in preload
+let apiPort = ipcRenderer.sendSync('get-api-port') as number
+const getApiBase = () => `http://127.0.0.1:${apiPort}`
+const backendListeners = new Set<(base:string) => void>()
+function updatePort(port: number) {
+    if (port === apiPort) return
+    apiPort = port
+    for (const listener of backendListeners) listener(getApiBase())
+}
+ipcRenderer.on('backend-changed', (_event, port:number) => updatePort(port))
+
+let beforeClose: (() => Promise<boolean>) | undefined
+ipcRenderer.on('before-close', async (_event, request:string) => {
+    let approved = false
+    try {
+        approved = beforeClose ? await beforeClose() : true
+    } catch (error) {
+        console.error('Could not prepare editor for close', error)
+    } finally {
+        ipcRenderer.send('close-result', request, approved)
+    }
+})
 
 contextBridge.exposeInMainWorld('electronAPI', {
     sandboxed: process.sandboxed,
@@ -21,13 +41,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
         },
     },
     // ── Backend URL + platform ────────────────────────────────────────────────
-    apiBase: `http://127.0.0.1:${apiPort}`,
-    platform,
+    getApiBase,
+    onBackendChanged: handler => {
+        backendListeners.add(handler)
+        return () => {backendListeners.delete(handler)}
+    },
+    onBeforeClose: handler => {
+        beforeClose = handler
+        return () => {if (beforeClose === handler) beforeClose = undefined}
+    },
+    platform: process.platform as ElectronAPI['platform'],
 
     // ── Filesystem ───────────────────────────────────────────────────────────
     projectGitHash: (project:string) => ipcRenderer.invoke('project-git-hash',project),
     listSavedRuns: (project: string) => ipcRenderer.invoke('list-saved-runs', project),
     readSavedRun: (directory: string) => ipcRenderer.invoke('read-saved-run', directory),
+    createProject: (parent, name, content) => ipcRenderer.invoke('create-project', parent, name, content),
     createExampleProject: (name: string, content: string) => ipcRenderer.invoke('create-example-project', name, content),
     saveProjectRun: (project: string, testId: string, files: Record<string, string>) => ipcRenderer.invoke('save-project-run', project, testId, files),
     saveScriptRun: (files: Record<string, string>) => ipcRenderer.invoke('save-script-run', files),
@@ -85,8 +114,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.invoke('set-preferences', partial),
 
     // ── Backend restart ───────────────────────────────────────────────────────
-    restartBackend: () =>
-        ipcRenderer.invoke('restart-backend'),
+    restartBackend: async () => {
+        const port = await ipcRenderer.invoke('restart-backend')
+        updatePort(port)
+        return port
+    },
 
     // ── System ────────────────────────────────────────────────────────────────
     getAppVersion: () =>
@@ -97,4 +129,4 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     openExternal: (url: string) =>
         ipcRenderer.invoke('open-external', url),
-})
+} satisfies ElectronAPI)

@@ -1,4 +1,5 @@
-import type {TModuleConfig} from "../types/TModuleConfig.ts";
+import {hardwareSnapshot as captureDesignKey} from "./HardwareGraph.ts";
+export {captureDesignKey};
 
 export type SignalProbe = {
     nodePath:string[]; direction:"input"|"output"; portId:string; physicalHandle:string; runtimeName:string;
@@ -9,27 +10,6 @@ export type ScriptCapture = {
     signals: Record<string, string[]>; designKey: string;
 };
 export type CaptureInspection = {capture: ScriptCapture; index: number; source?:string};
-
-/** Conservative design identity: ignore canvas layout/selection, not hardware data. */
-export function captureDesignKey(module: TModuleConfig): string {
-    const canonical = (value: unknown): unknown => {
-        if (Array.isArray(value)) return value.map(canonical);
-        if (value && typeof value === "object") {
-            return Object.fromEntries(Object.entries(value).filter(([key]) => !key.startsWith("_")
-                && !(("data" in value || ("source" in value && "target" in value)) && "id" in value && ["position", "selected", "dragging", "width", "height", "positionAbsolute", "style", "resizing"].includes(key)))
-                .sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => {
-                    if (key === "data" && "source" in value && "target" in value && item && typeof item === "object") {
-                        const {centerX,centerY,...rest} = item as Record<string,unknown>;
-                        return [key, Object.keys(rest).some(k => !k.startsWith("_")) ? canonical(rest) : undefined];
-                    }
-                    return [key, canonical(item)];
-                }));
-        }
-        return value;
-    };
-    return JSON.stringify(canonical({name: module.name, graph: module.graph, clocking: module.clocking,
-        params: module.params, combinatorial: module.combinatorial, parallelization: module.parallelization}));
-}
 
 export function parseScriptCaptures(values: unknown): ScriptCapture[] {
     if (!Array.isArray(values) || values.length > 100) throw Error("Invalid script capture list.");

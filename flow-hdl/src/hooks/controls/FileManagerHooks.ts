@@ -1,9 +1,5 @@
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {saveTrace, restoreTrace, type Origin} from "../../lib/RtlTrace.ts";
-import {captureDesignKey} from "../../lib/ScriptCapture.ts";
-import {Edge} from "reactflow";
-import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
-import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
 import {apiDiagnostics, formatApiError} from "../../lib/ApiDiagnostics.ts";
 import {emitter} from "../../events/Emitter.ts";
 import {generatedDirectory} from "../../lib/ProjectPaths.ts";
@@ -18,31 +14,44 @@ export type TFileMeta = {
     completeExport?: boolean
 }
 
-export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleName: string, projectPath: string | null = null) => {
+export const fileManagerHooks = (designKey: string, moduleName: string, projectPath: string | null) => {
     const [generatedFiles, setGeneratedFiles] = useState<TFileMeta[]>([]);
-    const [selectedFile, setSelectedFile] = useState<TFileMeta | null>(null);
-    const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
     const [isGenerating, setIsGenerating] = useState<boolean>(false);
     const [generationError, setGenerationError] = useState<string | null>(null);
     const pendingUnsavedExport = useRef<{source: string; files: TFileMeta[]} | null>(null);
 
-    const inFlight = useRef(false);
+    const inFlight = useRef<AbortController | null>(null);
+    const restoreVersion = useRef(0);
+    useLayoutEffect(() => {
+        setIsGenerating(false);
+        setGenerationError(null);
+        return () => {
+            inFlight.current?.abort();
+            inFlight.current = null;
+        };
+    }, [projectPath, designKey]);
+    useLayoutEffect(() => () => { restoreVersion.current++; }, []);
+
     const generateHDL = useCallback(async () => {
-        const moduleConfig = getFlowGraphJson(moduleName, nodes, edges);
         if (inFlight.current) return;
-        inFlight.current=true;
+        restoreVersion.current++;
+        const controller = new AbortController();
+        const {signal} = controller;
+        inFlight.current = controller;
+        const moduleConfig = JSON.parse(designKey);
         setIsGenerating(true);
         pendingUnsavedExport.current = null;
         setGenerationError(null);
 
         try {
             const response = await fetch(`${API_BASE}/api/generate-hdl/`, {
-                method: "POST",
+                method: "POST", signal,
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({module: moduleConfig, language: "amaranth"}),
             });
 
             const result = await response.json();
+            if (signal.aborted) return;
 
             if (!response.ok || !result.success) {
                 emitter.emit("compiler_diagnostics", apiDiagnostics(result));
@@ -56,17 +65,15 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
             }));
 
             const artifacts = files.some(f => f.trace)
-                ? [...files, await saveTrace(files, captureDesignKey(moduleConfig))] : files;
+                ? [...files, await saveTrace(files, designKey)] : files;
             if (artifacts !== files) await restoreTrace(artifacts);
-            setGeneratedFiles(files);
-            pendingUnsavedExport.current = projectPath ? null : {source: captureDesignKey(moduleConfig), files: artifacts};
-            setSelectedFile(files[0]);
-            setIsDrawerOpen(true);
+            if (signal.aborted) return;
 
             // Write to project's hdl/ directory if we have a project path
             if (projectPath && window.electronAPI) {
                 const generatedDir = generatedDirectory(projectPath)
-                await window.electronAPI.ensureDirectory(generatedDir)
+                await window.electronAPI.ensureDirectory(generatedDir);
+                if (signal.aborted) return;
                 // Replace this export's files only; never erase unrelated user
                 // files or historical snapshots from the generated directory.
                 await Promise.all(artifacts.map(f =>
@@ -74,8 +81,12 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
                 ))
             }
 
+            if (signal.aborted) return;
+            setGeneratedFiles(files);
+            pendingUnsavedExport.current = projectPath ? null : {source: designKey, files: artifacts};
             return files.find(file => file.fileName === moduleName.replaceAll(" ", "_") + ".v");
         } catch (err: any) {
+            if (signal.aborted) return;
             const msg = err?.message ?? String(err);
             setGenerationError(msg);
             console.error("HDL generation failed:", msg);
@@ -83,30 +94,23 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
             // Fall back to showing the JSON so the user isn't left with nothing
             const jsonFile: TFileMeta = {
                 fileName: `${moduleName}.ir.json`,
-                fileContent: JSON.stringify(getFlowGraphJson(moduleName, nodes, edges), null, 2),
+                fileContent: JSON.stringify(moduleConfig, null, 2),
             };
             setGeneratedFiles([jsonFile]);
-            setSelectedFile(jsonFile);
-            setIsDrawerOpen(true);
         } finally {
-            inFlight.current=false;
-            setIsGenerating(false);
+            if (inFlight.current === controller) {
+                inFlight.current = null;
+                setIsGenerating(false);
+            }
         }
-    }, [nodes, edges, moduleName, projectPath]);
-
-    const toggleFileDrawer = useCallback(() => {
-        setIsDrawerOpen((prev: boolean) => !prev);
-        if (!isDrawerOpen) {
-            setSelectedFile(null);
-        }
-    }, [isDrawerOpen]);
+    }, [designKey, moduleName, projectPath]);
 
     // When projectPath is first established (e.g. user saves after generating from an example),
     // flush any in-memory generated files to the new project's hdl/ directory.
     useEffect(() => {
         const pending = pendingUnsavedExport.current;
         pendingUnsavedExport.current = null;
-        if (!projectPath || !window.electronAPI || !pending || pending.source !== captureDesignKey(getFlowGraphJson(moduleName, nodes, edges))) return;
+        if (!projectPath || !window.electronAPI || !pending || pending.source !== designKey) return;
         const generatedDir = generatedDirectory(projectPath);
         window.electronAPI.ensureDirectory(generatedDir).then(() =>
             Promise.all(pending.files.map(f =>
@@ -144,9 +148,9 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
     }, [generatedFiles, projectPath, isGenerating]);
 
     const restoreGeneratedFiles = useCallback(async (projPath: string | null) => {
+        const version = ++restoreVersion.current;
         pendingUnsavedExport.current = null;
         setGeneratedFiles([]);
-        setSelectedFile(null);
         setGenerationError(null);
         if (!projPath || !window.electronAPI) return
         let generatedDir = generatedDirectory(projPath)
@@ -172,7 +176,7 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
                 .filter((r): r is PromiseFulfilledResult<TFileMeta> => r.status === 'fulfilled')
                 .map(r => r.value)
             await restoreTrace(loaded);
-            if (loaded.length > 0) setGeneratedFiles(loaded)
+            if (version === restoreVersion.current && loaded.length > 0) setGeneratedFiles(loaded)
         } catch {
             // hdl/ doesn't exist yet — that's fine on first open
         }
@@ -180,13 +184,9 @@ export const fileManagerHooks = (nodes: TReactFlowNode[], edges: Edge[], moduleN
 
     return {
         generatedFiles,
-        selectedFile,
-        isDrawerOpen,
         isGenerating,
         generationError,
         generateHDL,
-        toggleFileDrawer,
-        setSelectedFile,
         restoreGeneratedFiles,
     };
 };

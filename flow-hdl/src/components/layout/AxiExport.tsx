@@ -1,3 +1,4 @@
+import {hardwareModule} from '../../lib/HardwareGraph.ts';
 import {useRef, useState} from "react";
 import {API_BASE} from "../../lib/ApiBase.ts";
 import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
@@ -24,7 +25,7 @@ export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, 
         try {
             const response = await fetch(API_BASE + "/api/generate-hdl/", {
                 method: "POST", headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({module: getFlowGraphJson(moduleName, nodes, edges), axi: {profile, width, cdc, lanes: dual ? 2 : 1}}),
+                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(moduleName, nodes, edges)), axi: {profile, width, cdc, lanes: dual ? 2 : 1}}),
             });
             if (!response.ok || !response.headers.get("content-type")?.includes("application/zip")) {
                 const detail = await response.json().catch(() => null);

@@ -4,9 +4,7 @@ from urllib.parse import quote
 
 from app.services.hdl_generator.graph_utils import (
     expand_port,
-    inport_signal_name,
-    physical_output_signal_name,
-    readable_port_names,
+    GraphIndex,
     sanitize_identifier,
     subsystem_identifier,
 )
@@ -47,17 +45,18 @@ def _entry(path: list[str], node: dict, port: dict, handle_id: str,
     return result
 
 
-def _walk_graph(graph: dict, path: list[str], runtime_prefix: str, entries: list[dict], display_prefix: str = "") -> None:
+def _walk_graph(graph: dict, path: list[str], runtime_prefix: str, display_prefix: str = ""):
     nodes = graph.get("nodes", [])
     edges = graph.get("edges", [])
-    readable_names = readable_port_names(nodes, edges)
+    scope = GraphIndex(nodes, edges)
+    readable_names = scope.aliases
     for node in nodes:
         data = node.get("data", {})
         node_path = [*path, str(node["id"])]
         nested = data.get("graph")
         if isinstance(nested, dict):
             child_prefix = runtime_prefix + subsystem_identifier(node["id"]) + "."
-            _walk_graph(nested, node_path, child_prefix, entries,
+            yield from _walk_graph(nested, node_path, child_prefix,
                         display_prefix + sanitize_identifier(data.get("name", node["id"])) + ".")
             continue
 
@@ -66,10 +65,10 @@ def _walk_graph(graph: dict, path: list[str], runtime_prefix: str, entries: list
             for port in data.get("outputPorts", []):
                 for expanded in expand_port(port):
                     handle_id = expanded["handleId"]
-                    runtime = runtime_prefix + inport_signal_name(node, port, handle_id, edges)
+                    runtime = runtime_prefix + scope.output_names[node["id"], handle_id]
                     entry = _entry(node_path, node, port, handle_id, "output", runtime)
-                    entry["displayName"] = display_prefix + inport_signal_name(node, port, handle_id, edges)
-                    entries.append(entry)
+                    entry["displayName"] = display_prefix + scope.output_names[node["id"], handle_id]
+                    yield entry, node, port
         elif block_id == "outPort":
             node_name = sanitize_identifier(data.get("name", node["id"]))
             for port in data.get("inputPorts", []):
@@ -79,24 +78,25 @@ def _walk_graph(graph: dict, path: list[str], runtime_prefix: str, entries: list
                     runtime = runtime_prefix + node_name + suffix
                     entry = _entry(node_path, node, port, handle_id, "input", runtime)
                     entry["displayName"] = display_prefix + node_name + suffix
-                    entries.append(entry)
+                    yield entry, node, port
         else:
             for port in data.get("outputPorts", []):
                 for expanded in expand_port(port):
                     handle_id = expanded["handleId"]
-                    runtime = runtime_prefix + physical_output_signal_name(
-                        node["id"], port, handle_id, edges
-                    )
+                    runtime = runtime_prefix + scope.output_names[node["id"], handle_id]
                     entry = _entry(node_path, node, port, handle_id, "output", runtime)
                     entry["displayName"] = display_prefix + readable_names[(node["id"], "output", handle_id)]
                     entry["aliasName"] = runtime_prefix + readable_names[(node["id"], "output", handle_id)]
-                    entries.append(entry)
+                    yield entry, node, port
+
+
+def iter_probe_ports(module_config: dict):
+    """Keep the logical owners during traversal so channel lookup never retraces the path."""
+    yield from _walk_graph(module_config.get("graph", {}), [], "")
 
 
 def build_probe_manifest(module_config: dict) -> list[dict]:
-    entries: list[dict] = []
-    _walk_graph(module_config.get("graph", {}), [], "", entries)
-    return entries
+    return [entry for entry, _, _ in iter_probe_ports(module_config)]
 
 
 def select_probe_values(signals: dict, manifest: list[dict], requested: list[str] | None) -> dict:

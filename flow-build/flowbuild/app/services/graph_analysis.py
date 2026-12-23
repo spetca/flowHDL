@@ -1,84 +1,134 @@
-"""Graph analyses shared by validation and HDL lowering."""
+"""Combinational dependencies shared by validation and HDL lowering."""
 
 from collections import deque
 
 from app.services.block_contracts import block_breaks_combinational_path
 
 
-def _dependency_graph(nodes: list, edges: list) -> tuple[dict[str, list[str]], dict[str, int]]:
-    node_ids = {node["id"] for node in nodes}
-    registered = {
-        node["id"] for node in nodes
-        if block_breaks_combinational_path(node.get("data", {}))
-    }
-    adjacency: dict[str, list[str]] = {node["id"]: [] for node in nodes}
-    in_degree = {node["id"]: 0 for node in nodes}
+# Primitives have a single dependency vertex. A subsystem has separate vertices
+# for each port so a register in one path cannot conceal or create another loop.
+Vertex = tuple[str, str, str]
+Adjacency = dict[Vertex, list[Vertex]]
+
+
+def _reachable(adjacency: Adjacency, start: Vertex) -> set[Vertex]:
+    pending, seen = [start], {start}
+    while pending:
+        for child in adjacency[pending.pop()]:
+            if child not in seen:
+                seen.add(child)
+                pending.append(child)
+    return seen
+
+
+def _dependency_graph(nodes: list, edges: list) -> Adjacency:
+    adjacency: Adjacency = {}
+    registered = set()
+    interfaces = set()
+
+    def vertex(node_id, direction, port):
+        if node_id in interfaces:
+            return node_id, direction, port
+        return node_id, "", ""
+
+    for node in nodes:
+        nid, data = node["id"], node["data"]
+        graph = data.get("graph")
+        if graph is not None or data["id"] in ("inPort", "outPort"):
+            interfaces.add(nid)
+        if nid in interfaces and (data.get("inputPorts") or data.get("outputPorts")):
+            for collection in ("inputPorts", "outputPorts"):
+                for port in data.get(collection, []):
+                    adjacency[vertex(nid, collection, port["id"])] = []
+        else:
+            adjacency[nid, "", ""] = []
+
+        if graph is None:
+            if block_breaks_combinational_path(data):
+                registered.add(nid)
+            continue
+
+        # Only connect outer ports when the corresponding inner boundaries are
+        # connected without crossing a register. Port order is immaterial.
+        inner = _dependency_graph(graph["nodes"], graph["edges"])
+        for source in data.get("inputPorts", []):
+            ref = source["boundaryRef"]
+            reached = _reachable(inner, (ref["nodeId"], "outputPorts", ref["portId"]))
+            for target in data.get("outputPorts", []):
+                ref = target["boundaryRef"]
+                if (ref["nodeId"], "inputPorts", ref["portId"]) in reached:
+                    adjacency[nid, "inputPorts", source["id"]].append((nid, "outputPorts", target["id"]))
+
     for edge in edges:
-        source, target = edge.get("source"), edge.get("target")
-        if source in node_ids and target in node_ids and source not in registered:
+        if edge["source"] not in registered:
+            source = vertex(edge["source"], "outputPorts", edge["sourceHandle"])
+            target = vertex(edge["target"], "inputPorts", edge["targetHandle"])
             adjacency[source].append(target)
-            in_degree[target] += 1
-    return adjacency, in_degree
+    return adjacency
 
 
 def topological_sort(nodes: list, edges: list) -> list[str]:
-    """Return dependency order, accepting feedback only across registered outputs."""
-    adjacency, in_degree = _dependency_graph(nodes, edges)
-    queue = deque(node["id"] for node in nodes if in_degree[node["id"]] == 0)
+    """Order vertices, then emit each block once. Child objects are declared before wiring."""
+    adjacency = _dependency_graph(nodes, edges)
+    in_degree = dict.fromkeys(adjacency, 0)
+    for neighbors in adjacency.values():
+        for neighbor in neighbors:
+            in_degree[neighbor] += 1
+    queue = deque(vertex for vertex in adjacency if not in_degree[vertex])
     order = []
     while queue:
-        node_id = queue.popleft()
-        order.append(node_id)
-        for neighbor in adjacency[node_id]:
+        vertex = queue.popleft()
+        order.append(vertex[0])
+        for neighbor in adjacency[vertex]:
             in_degree[neighbor] -= 1
-            if in_degree[neighbor] == 0:
+            if not in_degree[neighbor]:
                 queue.append(neighbor)
-    if len(order) != len(nodes):
+    if len(order) != len(adjacency):
         raise ValueError("Graph has a combinational cycle — cannot generate HDL")
-    return order
+    return list(dict.fromkeys(order))
 
 
 def combinational_cycles(nodes: list, edges: list) -> list[list[str]]:
-    """Return deterministic strongly connected components that form cycles."""
-    adjacency, _ = _dependency_graph(nodes, edges)
-    order = {node["id"]: position for position, node in enumerate(nodes)}
-    next_index = 0
-    indices: dict[str, int] = {}
-    lowlinks: dict[str, int] = {}
-    stack: list[str] = []
-    on_stack: set[str] = set()
-    components: list[list[str]] = []
+    """Return strongly connected components in node order without a recursion limit on chains."""
+    adjacency = _dependency_graph(nodes, edges)
+    reverse: Adjacency = {vertex: [] for vertex in adjacency}
+    for src, neighbors in adjacency.items():
+        for dst in neighbors:
+            reverse[dst].append(src)
 
-    def visit(node_id: str) -> None:
-        nonlocal next_index
-        indices[node_id] = next_index
-        lowlinks[node_id] = next_index
-        next_index += 1
-        stack.append(node_id)
-        on_stack.add(node_id)
+    # Iterative Kosaraju pass. Mark on descent to preserve DFS finishing order.
+    seen, finished = set(), []
+    for root in adjacency:
+        if root in seen:
+            continue
+        stack = [(root, iter(adjacency[root]))]
+        seen.add(root)
+        while stack:
+            vertex, children = stack[-1]
+            child = next(children, None)
+            if child is None:
+                finished.append(vertex)
+                stack.pop()
+            elif child not in seen:
+                seen.add(child)
+                stack.append((child, iter(adjacency[child])))
 
-        for neighbor in adjacency[node_id]:
-            if neighbor not in indices:
-                visit(neighbor)
-                lowlinks[node_id] = min(lowlinks[node_id], lowlinks[neighbor])
-            elif neighbor in on_stack:
-                lowlinks[node_id] = min(lowlinks[node_id], indices[neighbor])
-
-        if lowlinks[node_id] != indices[node_id]:
-            return
-        component = []
-        while True:
-            member = stack.pop()
-            on_stack.remove(member)
-            component.append(member)
-            if member == node_id:
-                break
-        component.sort(key=order.get)
-        if len(component) > 1 or node_id in adjacency[node_id]:
-            components.append(component)
-
-    for node in nodes:
-        if node["id"] not in indices:
-            visit(node["id"])
-    components.sort(key=lambda component: order[component[0]])
-    return components
+    order = {node["id"]: i for i, node in enumerate(nodes)}
+    components = []
+    while finished:
+        root = finished.pop()
+        if root not in seen:
+            continue
+        seen.remove(root)
+        pending, members = [root], {root[0]}
+        cyclic = root in adjacency[root]
+        while pending:
+            for child in reverse[pending.pop()]:
+                if child in seen:
+                    cyclic = True
+                    seen.remove(child)
+                    members.add(child[0])
+                    pending.append(child)
+        if cyclic:
+            components.append(sorted(members, key=order.get))
+    return sorted(components, key=lambda group: order[group[0]])

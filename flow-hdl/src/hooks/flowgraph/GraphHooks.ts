@@ -1,28 +1,17 @@
-import React from "react";
+import {useState} from "react";
 import {nodeHooks} from "./NodeHooks.ts";
 import {edgeHooks} from "./EdgeHooks.ts";
-import {graphIOHooks} from "./GraphIOHooks.ts";
-import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
+import type {TReactFlowNode} from "../../types/TReactFlowNode.ts";
+import type {TModuleConfig, TFlowProject} from "../../types/TModuleConfig.ts";
 
-// Serves to bundle up all flow graph hooks into a single file for convenience/orchestration.
-export const graphHooks = () => {
-    const nodeManagement = nodeHooks();
-
+/** One mounted editor owns one project. Only the visible level changes in place. */
+export const graphHooks = (initial: TModuleConfig | TFlowProject) => {
+    const [moduleName, setModuleName] = useState(initial.name || "top_module");
+    const nodeManagement = nodeHooks(initial.graph.nodes);
     const edgeManagement = edgeHooks({
         nodes: nodeManagement.nodes as TReactFlowNode[],
         setNodes: nodeManagement.setNodes as React.Dispatch<React.SetStateAction<TReactFlowNode[]>>,
+        initialEdges: initial.graph.edges,
     });
-
-    const ioOperations = graphIOHooks({
-        nodes: nodeManagement.nodes as TReactFlowNode[],
-        edges: edgeManagement.edges,
-        setNodes: nodeManagement.setNodes as React.Dispatch<React.SetStateAction<TReactFlowNode>[]>,
-        setEdges: edgeManagement.setEdges,
-    });
-
-    return {
-        ...nodeManagement,
-        ...edgeManagement,
-        ...ioOperations,
-    };
+    return {...nodeManagement, ...edgeManagement, moduleName, setModuleName};
 };

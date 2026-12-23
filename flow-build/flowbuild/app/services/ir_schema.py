@@ -87,6 +87,39 @@ def _canonical_from_legacy(port: dict) -> dict:
     }
 
 
+def _normalize_port(port: dict) -> dict:
+    """Materialize transitional fields once, including for descriptor-only ports."""
+    descriptor = port.get("signal")
+    if descriptor is None:
+        descriptor = _canonical_from_legacy(port)
+    if not isinstance(descriptor, dict):
+        raise ValueError("Expected a signal descriptor object")
+    signal_type, timing = descriptor.get("type"), descriptor.get("timing")
+    if not isinstance(signal_type, dict) or not isinstance(timing, dict):
+        raise ValueError("Signal descriptors require type and timing objects")
+    scalar = signal_type.get("scalar")
+    if not isinstance(scalar, dict):
+        raise ValueError("Expected a scalar type object")
+    kind = scalar.get("kind")
+    if kind in ("integer", "fixed"):
+        if (type(scalar.get("width")) is not int or scalar["width"] < 1
+                or type(scalar.get("signed")) is not bool
+                or type(scalar.get("fractionWidth", 0)) is not int):
+            raise ValueError("Expected positive integer width, boolean signed and integer fraction width")
+        port.setdefault("widthValue", scalar["width"])
+        port.setdefault("signed", scalar["signed"])
+        port.setdefault("fractionBits", scalar.get("fractionWidth", 0))
+        data_type = "complex" if signal_type.get("complexity") == "complex" else "fixed" if kind == "fixed" else "int"
+        port.setdefault("dataType", data_type)
+    port.setdefault("parallelization", timing.get("samplesPerCycle", 1))
+    if (type(port.get("widthValue")) is not int or port["widthValue"] < 1
+            or type(port.get("signed")) is not bool or type(port.get("fractionBits", 0)) is not int
+            or type(port.get("parallelization")) is not int
+            or port.get("dataType") not in ("int", "fixed", "complex", "float")):
+        raise ValueError("Invalid port width, signedness, fraction width, lane count or data type")
+    return _canonical_from_legacy(port)
+
+
 def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
     seen_ids = set()
     seen_names = set()
@@ -98,6 +131,9 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
             continue
 
         node_id = str(node.get("id", "")) or None
+        if not node_id or not isinstance(node.get("id"), str):
+            diagnostics.append(IRDiagnostic("E_NODE_ID_INVALID", "error", "Expected a non-empty node ID"))
+            continue
         if node_id in seen_ids:
             diagnostics.append(IRDiagnostic(
                 "E_NODE_ID_DUPLICATE", "error", "Node IDs must be unique within each graph", node_id
@@ -110,6 +146,9 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
             ))
             continue
 
+        if not isinstance(data.get("id"), str) or not data["id"]:
+            diagnostics.append(IRDiagnostic("E_BLOCK_CONTRACT_MISSING", "error", "Expected a block kind", node_id))
+            continue
         name = data.get("name", node_id)
         if not isinstance(name, str) or not name.strip():
             diagnostics.append(IRDiagnostic("E_NODE_NAME_INVALID", "error", "Block name must not be empty", node_id))
@@ -131,14 +170,24 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                 ))
                 continue
 
+            port_ids = set()
             for port in ports:
                 if not isinstance(port, dict):
                     diagnostics.append(IRDiagnostic(
                         "E_IR_PORT_INVALID", "error", "Ports must be objects", node_id
                     ))
                     continue
-                port_id = str(port.get("id", port.get("name", ""))) or None
-                expected = _canonical_from_legacy(port)
+                port_id = port.get("id")
+                if not isinstance(port_id, str) or not port_id or port_id in port_ids:
+                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error",
+                        "Ports in each direction require unique non-empty IDs", node_id))
+                    continue
+                port_ids.add(port_id)
+                try:
+                    expected = _normalize_port(port)
+                except (TypeError, ValueError) as error:
+                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error", str(error), node_id, port_id))
+                    continue
                 actual = port.get("signal")
                 if actual is None:
                     port["signal"] = expected
@@ -170,10 +219,12 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                     ))
 
         nested = data.get("graph")
-        if isinstance(nested, dict):
-            nested_nodes = nested.get("nodes", [])
-            if isinstance(nested_nodes, list):
-                _walk_nodes(nested_nodes, diagnostics)
+        if nested is not None:
+            if not isinstance(nested, dict) or not isinstance(nested.get("nodes"), list):
+                diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error",
+                    "A subsystem graph requires a nodes array", node_id))
+            else:
+                _walk_nodes(nested["nodes"], diagnostics)
 
 
 def _validate_hierarchy_interfaces(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
@@ -269,9 +320,9 @@ def _validate_signal_names(graph, diagnostics, path=()):
                 if output:
                     name = sanitize_identifier(data.get("name", nid)) + handle[len(port["id"]):]
                 elif data["id"] == "inPort":
-                    name = inport_signal_name(node, port, handle, edges)
+                    name = inport_signal_name(node, port, handle, labels)
                 else:
-                    name = physical_output_signal_name(nid, port, handle, edges)
+                    name = physical_output_signal_name(nid, port, handle, labels)
                 owner = (nid, handle)
                 duplicate_sink = output and name in sinks
                 if output:
@@ -287,10 +338,12 @@ def _validate_signal_names(graph, diagnostics, path=()):
                         nid, port["id"], node_path=(*path, nid)))
 
 
-def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: bool,
+def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic],
                           path: tuple[str, ...] = ()) -> None:
     """Validate logical connectivity before lowering can zip or overwrite wires."""
-    nodes = {node["id"]: node for node in graph["nodes"]}
+    ports = {(node["id"], collection, port["id"]): port
+             for node in graph["nodes"] for collection in ("inputPorts", "outputPorts")
+             for port in node["data"].get(collection, [])}
     edges = graph.get("edges")
     if not isinstance(edges, list):
         diagnostics.append(IRDiagnostic("E_GRAPH_EDGES_INVALID", "error", "Graph edges must be an array", node_path=path))
@@ -305,8 +358,8 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: 
         for endpoint, handle, collection in (("source", "sourceHandle", "outputPorts"),
                                               ("target", "targetHandle", "inputPorts")):
             node_id, port_id = edge.get(endpoint), edge.get(handle)
-            node = nodes.get(node_id) if isinstance(node_id, str) else None
-            port = next((port for port in node["data"].get(collection, []) if port["id"] == port_id), None) if node else None
+            port = (ports.get((node_id, collection, port_id))
+                    if isinstance(node_id, str) and isinstance(port_id, str) else None)
             if port is None:
                 diagnostics.append(IRDiagnostic(
                     "E_EDGE_ENDPOINT", "error",
@@ -326,13 +379,8 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: 
         driven.add(destination)
         source_signal, target_signal = source["signal"], target["signal"]
         if source_signal != target_signal:
-            same_layout = (source_signal["type"]["complexity"] == target_signal["type"]["complexity"]
-                           and source_signal["type"]["shape"] == target_signal["type"]["shape"]
-                           and source_signal["timing"] == target_signal["timing"])
-            severity = "error" if strict or not same_layout else "warning"
-            code = "E_EDGE_SIGNAL_MISMATCH" if severity == "error" else "W_EDGE_LEGACY_SIGNAL_MISMATCH"
             diagnostics.append(IRDiagnostic(
-                code, severity,
+                "E_EDGE_SIGNAL_MISMATCH", "error",
                 f"Edge '{edge_id}' signal type/timing differs between source and target; "
                 "match port formats or insert an explicit conversion block",
                 *destination, edge_id, (*path, edge["target"]),
@@ -340,7 +388,7 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic], strict: 
     for node in graph["nodes"]:
         nested = node["data"].get("graph")
         if isinstance(nested, dict) and isinstance(nested.get("nodes"), list):
-            _validate_graph_edges(nested, diagnostics, strict, (*path, node["id"]))
+            _validate_graph_edges(nested, diagnostics, (*path, node["id"]))
     for node in graph["nodes"]:
         node_id = str(node["id"])
         for port in node["data"].get("inputPorts", []):
@@ -365,8 +413,14 @@ def _validate_arithmetic_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> 
         operation = operations.get(catalog.get(kind, {}).get("inferenceRule"))
         inputs = data.get("inputPorts", [])
         outputs = data.get("outputPorts", [])
-        if operation and len(inputs) >= 2 and outputs:
+        if operation:
             node_id = str(node.get("id", "")) or None
+            if len(inputs) != 2 or len(outputs) != 1:
+                diagnostics.append(IRDiagnostic(
+                    "E_ARITHMETIC_PORT_COUNT", "error",
+                    f"{kind} requires two inputs and one output", node_id,
+                ))
+                continue
             output = outputs[0]
             try:
                 expected = infer_binary_arithmetic(operation, inputs[0]["signal"], inputs[1]["signal"])
@@ -467,7 +521,7 @@ def normalize_and_validate_ir(
                 "error",
                 f"Compiler endpoints require format 'flow-ir'; received {raw_format!r}",
             )])
-        if not isinstance(raw_version, int):
+        if type(raw_version) is not int:
             raise IRValidationError([IRDiagnostic(
                 "E_IR_VERSION_INVALID", "error", "formatVersion must be an integer"
             )])
@@ -516,14 +570,12 @@ def normalize_and_validate_ir(
             graph["nodes"], required_capability=required_capability
         ))
     if not any(item.severity == "error" for item in diagnostics):
-        _validate_graph_edges(graph, diagnostics, source_version == CURRENT_IR_VERSION)
+        # Every migrated document is valid v2 before any consumer sees it.
+        _validate_graph_edges(graph, diagnostics)
+        _validate_arithmetic_nodes(graph["nodes"], diagnostics)
         if not any(item.severity == "error" for item in diagnostics):
             _validate_signal_names(graph, diagnostics)
-        _validate_combinational_cycles(graph, diagnostics)
-    # New v2 documents opt into strict semantic validation. Legacy documents
-    # retain migration compatibility until their editor has recomputed outputs.
-    if source_version == CURRENT_IR_VERSION:
-        _validate_arithmetic_nodes(graph["nodes"], diagnostics)
+            _validate_combinational_cycles(graph, diagnostics)
 
     errors = [item for item in diagnostics if item.severity == "error"]
     if errors:

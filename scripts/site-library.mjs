@@ -1,7 +1,7 @@
 import {portDisplayName} from '../flow-hdl/src/lib/BlockPresentation.ts';
 // node --experimental-strip-types scripts/site-library.mjs [--check]
 import {packetReference,workedExample,mathBlock} from './reference-examples.mjs';
-import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {libraryDescriptions,isDiscoverableBlock,isStandardModule,moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 import {Module} from '../flow-hdl/src/containers/Module.ts';
@@ -11,11 +11,9 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const contracts=JSON.parse(read('schemas/block-contracts.v1.json')).blocks;
 const catalog=new Map();
 const modules=new Map();
-const source=read('flow-hdl/src/hooks/controls/BlockHooks.ts');
-for(const [,name] of source.matchAll(/addBlock\((\w+), true\)/g)){
-    const path=new URL('flow-hdl/src/containers/'+name+'.ts',root);
-    const defs=await import(existsSync(path)?path:'../flow-hdl/src/containers/SignalRouting.ts');
-    const block=new defs[name]();
+import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
+for (const Constructor of primitiveCatalog.values()) {
+    const block = new Constructor();
     if(isDiscoverableBlock(block.id)) catalog.set(block.id,block);
 }
 

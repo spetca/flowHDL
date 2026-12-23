@@ -20,8 +20,8 @@ export function terminalSignals(tab:TCenterTab|undefined,inspection:CaptureInspe
     if (tab.kind==='waveform' || tab.kind==='diagram') {
         const data=tab.kind==='waveform'?tab.batchResult:batch;
         if (!data?.clocks) return;
-        return snapshot('Vector signals · '+data.clocks+(data.clocks===1?' sample':' samples'),{captures:[{samples:data.clocks,first:data.sequential && data.samplePhase!=='pre_edge'?1:0,
-            sampling:data.sequential?(data.samplePhase==='pre_edge'?'pre-edge':'post-edge'):'settled',encoding:'raw numbers',signals:data.signals,
+        return snapshot('Vector signals · '+data.clocks+(data.clocks===1?' sample':' samples'),{captures:[{samples:data.clocks,first:data.firstSample ?? (data.sequential && data.samplePhase!=='pre_edge'?1:0),
+            sampling:data.sequential?(data.samplePhase==='pre_edge'?'pre-edge':'post-edge'):'settled',encoding:'raw decimal integer strings',get signals(){return data.signals;},
             probes:data.probeManifest,probeValues:data.probeValues}]},data);
     }
     if (tab.kind==='vcd') return snapshot(tab.label,{vcd:tab.content});

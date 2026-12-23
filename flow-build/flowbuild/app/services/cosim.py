@@ -10,6 +10,8 @@ import tempfile
 import time
 
 from app.services.experiments import describe_channels
+from app.services.design_identity import design_revision
+from app.services.build_identity import compiler_identity, tool_identity
 from app.services.ir_schema import normalize_and_validate_ir
 from app.services.rtl_coverage import line_coverage
 from simulator_tools import SIMULATORS, inventory
@@ -122,9 +124,12 @@ def replay_capture(payload, emit=None):
     if not isinstance(reset, list) or len(reset) > clocks or any(type(v) is not bool for v in reset):
         raise ValueError("Invalid capture reset sequence")
     module, _ = normalize_and_validate_ir(payload["module"])
-    revision = hashlib.sha256(json.dumps(module, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    if payload.get("designRevision") != "sha256:" + revision:
-        raise ValueError("The recorded design does not match the capture. Run the test again.")
+    recorded = payload.get("designRevision")
+    if recorded != design_revision(module):
+        # Earlier captures included layout. Verify those against the original full document.
+        legacy = hashlib.sha256(json.dumps(module, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        if recorded != "sha256:" + legacy:
+            raise ValueError("The recorded design does not match the capture. Run the test again.")
     ports = [c for c in describe_channels(module) if c["role"] != "internal"]
     inputs, expected = {}, {}
     for channel in ports:
@@ -141,11 +146,14 @@ def replay_capture(payload, emit=None):
     with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
                          simulator, temporary=True, emit=emit, coverage=collect)
+        entries = json.loads((Path(tmp) / "flow.rtlmap").read_text())["entries"]
+        build = {**compiler_identity(), "tool": tool_identity(simulator),
+                 "files": {entry["name"]: entry["sha256"] for entry in entries}}
         coverage = line_coverage(Path(tmp)) if collect and simulator == "verilator" else None
     mismatch = compare(rtl, expected, "rtl_vs_capture")
     if mismatch:
         # Preserve wide integers through JSON.parse in the renderer.
         for key in ("actual", "expected"):
             mismatch[key] = str(mismatch[key])
-    return {"simulator": simulator, "clocks": clocks, "outputs": len(expected),
+    return {"build": build, "simulator": simulator, "clocks": clocks, "outputs": len(expected),
             "lineCoverage": coverage, "rtlMatches": mismatch is None, "mismatch": mismatch}

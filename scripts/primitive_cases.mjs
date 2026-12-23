@@ -2,24 +2,17 @@ import assert from 'node:assert/strict';
 import {blockContractCatalog} from '../flow-hdl/src/lib/BlockContracts.ts';
 import {sanitizeIdentifier} from '../flow-hdl/src/lib/SignalNames.ts';
 // Exercise the same block constructors and type propagation as the canvas.
-import {readFileSync,existsSync} from 'node:fs';
+import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
 import {isDiscoverableBlock} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts';
 import {deriveOutputs,propagateWidth} from '../flow-hdl/src/lib/WidthPropagation.ts';
 import {InPort} from '../flow-hdl/src/containers/InPort.ts';
 import {OutPort} from '../flow-hdl/src/containers/OutPort.ts';
 
-const root = new URL('../flow-hdl/src/',import.meta.url);
-const source = readFileSync(new URL('hooks/controls/BlockHooks.ts',root),'utf8');
 const cases = {};
-const registered = new Set();
-
-for (const [,name] of source.matchAll(/addBlock\((\w+), true\)/g)) {
-    const path = new URL('containers/'+name+'.ts',root);
-    const defs = await import(existsSync(path)?path:'../flow-hdl/src/containers/SignalRouting.ts');
-    const block = new defs[name]();
-    assert.ok(!registered.has(block.id), 'Duplicate constructor '+block.id);
-    registered.add(block.id);
+const registered = new Set(primitiveCatalog.keys());
+for (const Constructor of primitiveCatalog.values()) {
+    const block = new Constructor();
     // Legacy graphs still need hidden primitives in the step, batch and RTL comparison.
     if ((!isDiscoverableBlock(block.id) && !['ground','mux2','multiportSwitch'].includes(block.id)) || ['inPort','outPort'].includes(block.id)) continue;
     const nodes = [], edges = [];

@@ -1,3 +1,4 @@
+import {WireEditContext} from "../../../context/WireEditContext.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { BaseEdge, EdgeLabelRenderer, EdgeProps, useReactFlow, useStore } from "reactflow";
 import { useEdgeDisplay } from "../../../context/EdgeDisplayContext.tsx";
@@ -23,7 +24,8 @@ const getEdgeStyle = (isValid: boolean, selected: boolean): React.CSSProperties 
 const Edge = (props: EdgeProps) => {
     const readOnly = useGraphReadOnly();
     const { sourceX, sourceY, targetX, targetY, markerEnd, label, selected, id, data } = props;
-    const { setEdges, screenToFlowPosition } = useReactFlow();
+    const { screenToFlowPosition } = useReactFlow();
+    const setEdges = React.useContext(WireEditContext);
     const gridSize = useStore(state => state.snapGrid?.[0] ?? 10);
     const { showNames, showSimValues, showPara, simValueMode } = useEdgeDisplay();
     const isValid = data?.isValid !== false;
@@ -94,7 +96,7 @@ const Edge = (props: EdgeProps) => {
             const pos = screenToFlowPosition({ x: mv.clientX, y: mv.clientY });
             const bend = snapBend({x:dragRef.current.centerX + pos.x - dragRef.current.x,
                 y:dragRef.current.centerY + pos.y - dragRef.current.y}, gridSize);
-            setEdges(eds => eds.map(edge =>
+            setEdges?.(eds => eds.map(edge =>
                 edge.id === id
                     ? { ...edge, data: { ...(edge.data ?? {}), centerY: bend.y, centerX: bend.x } }
                     : edge
@@ -117,7 +119,7 @@ const Edge = (props: EdgeProps) => {
         e.stopPropagation();
         if (readOnly) return;
         emitter.emit('graph_edit_start');
-        setEdges(eds => eds.map(edge =>
+        setEdges?.(eds => eds.map(edge =>
             edge.id === id
                 ? { ...edge, data: { ...(edge.data ?? {}), centerX: undefined, centerY: undefined } }
                 : edge
@@ -134,7 +136,8 @@ const Edge = (props: EdgeProps) => {
 
     const onSaveLabel = () => {
         const sanitized = sanitizeWireName(editValue);
-        setEdges(eds => eds.map(edge =>
+        if (sanitized !== wireName) emitter.emit('graph_edit_start');
+        setEdges?.(eds => eds.map(edge =>
             edge.id === id
                 ? { ...edge, data: { ...(edge.data ?? {}), wireName: sanitized || undefined } }
                 : edge

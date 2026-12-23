@@ -6,10 +6,11 @@ from copy import deepcopy
 from fractions import Fraction
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 
 class FlowError(RuntimeError):
@@ -225,15 +226,26 @@ def plot(values, *, x=None, title="Signal plot", label="value", units="signal", 
 
 
 class Client:
-    def __init__(self, base_url="http://127.0.0.1:3000", *, timeout=120):
+    """Supply the session token of a local backend you started for automation."""
+    def __init__(self, base_url="http://127.0.0.1:3000", *, timeout=120, token=None):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self._token = token
 
     def _post(self, path, payload):
         request = Request(self.base_url + path, data=json.dumps(payload, allow_nan=False).encode(),
                           headers={"Content-Type": "application/json"})
+        send = urlopen
+        if self._token is not None:
+            if not re.fullmatch(r"http://(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?", self.base_url):
+                raise ValueError("Session tokens require a local Flow backend")
+            if not self._token or any(c.isspace() for c in self._token):
+                raise ValueError("Invalid session token")
+            # Do not send credentials to a configured proxy or a redirect target.
+            request.add_unredirected_header("Authorization", "Bearer " + self._token)
+            send = build_opener(ProxyHandler({})).open
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with send(request, timeout=self.timeout) as response:
                 result = json.load(response)
         except HTTPError as error:
             try:

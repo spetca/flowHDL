@@ -76,15 +76,15 @@ export function plotCapturedProbes(result: TBatchResult, selected: string[], uni
         if (!probe) throw Error("Selected probe is not in this capture. Run again or select a recorded probe.");
         const data = result.probeValues?.[id] ?? result.signals[probe.runtimeName];
         if (!data?.length) throw Error(`No captured samples for ${probe.runtimeName}.`);
-        if (data.some(value => !Number.isSafeInteger(value))) approximate = true;
+        if (data.some(value => !Number.isSafeInteger(Number(value)))) approximate = true;
         const scalar = probe.signal?.type.scalar;
         if (units === "signal" && !scalar) throw Error("Signal format unavailable; choose raw units.");
         const scale = units === "signal" && scalar?.kind === "fixed" ? 2 ** scalar.fractionWidth : 1;
-        return {label: probe.runtimeName, data: data.map(value => value / scale),
-            x: data.map((_, index) => index + (result.sequential && result.samplePhase !== "pre_edge" ? 1 : 0))};
+        return {label: probe.runtimeName, data: data.map(value => Number(value) / scale),
+            x: data.map((_, index) => index + (result.firstSample ?? 0) + (result.sequential && result.samplePhase !== "pre_edge" ? 1 : 0))};
     });
     return validatePlot({type: "line", title: "Captured hardware signals", xlabel: result.sequential && result.samplePhase !== "pre_edge" ? "Clock edge (post-edge)" : "Sample index",
         ylabel: units === "raw" ? "Raw integer" : "Signal value", series,
         provenance: "Captured HDL run · snapshot, not live graph state",
-        ...(approximate ? {warning: "Approximate plot: this browser capture contains integers outside the exact JavaScript range."} : {})});
+        ...(approximate ? {warning: "Plot coordinates are approximate. The recorded integer samples remain exact."} : {})});
 }

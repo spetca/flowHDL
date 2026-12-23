@@ -5,7 +5,7 @@ import tempfile
 import os
 import uuid
 from flask import Blueprint, request, jsonify
-from app.services.hdl_generator import generate_amaranth
+from app.services.hdl_generator import generate_validated_amaranth
 from app.services.hdl_generator.graph_utils import sanitize_identifier
 from app.services.hdl_generator.module_names import readable_module_names
 from app.services.hdl_generator.rtl_trace import python_origins, instance_paths, trace_file
@@ -135,10 +135,7 @@ def generate_hdl():
             return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
         module_config, diagnostics = normalize_and_validate_ir(data["module"])
-        if "graph" not in module_config:
-            return jsonify({"success": False, "error": "module.graph is required"}), 400
-
-        source, extra_files, class_registry, inst_class_map = generate_amaranth(module_config)
+        source, extra_files, class_registry, inst_class_map = generate_validated_amaranth(module_config)
 
         module_name = module_config.get("name", "flow_module").replace(" ", "_")
         from app.services.hdl_generator.graph_utils import to_class_name

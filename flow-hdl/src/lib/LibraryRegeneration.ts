@@ -3,10 +3,13 @@ import {Block} from "../containers/Block.ts";
 import {reconcileSubsystem} from "./HierarchyEditing.ts";
 import {validateLibraryMetadata} from "./LibrarySubsystem.ts";
 
-export const isCounterGenerator = (id: string) => id === 'flow.stop_counter' || id === 'flow.rollover_counter';
+export type GeneratorPolicy = {id:string; version:string; resizable:string[]};
+type Resize = {name:string; from:number; to:number; connections:number};
 
 export type LibraryReplacement = {
     nodeId: string;
+    allowUnwired: boolean;
+    resized: Resize[];
     baseline: string;
     graph: TModuleGraph;
     oldParameters: Record<string, unknown>;
@@ -14,14 +17,15 @@ export type LibraryReplacement = {
 };
 
 /** Build an immutable candidate for compiler validation, never edit the live graph. */
-export function prepareLibraryReplacement(parent: TModuleGraph, nodeId: string, generated: TModuleConfig): LibraryReplacement {
+export function prepareLibraryReplacement(parent: TModuleGraph, nodeId: string, generated: TModuleConfig, policy:GeneratorPolicy): LibraryReplacement {
     const node = parent.nodes.find(item => item.id === nodeId);
     const oldLink = node?.data.libraryLink;
     const newLink = generated.libraryLink;
     if (!node || oldLink?.state !== "linked" || !oldLink.generator ||
         newLink?.state !== "linked" || !newLink.generator ||
         oldLink.libraryId !== newLink.libraryId || oldLink.generator.id !== newLink.generator.id ||
-        oldLink.generator.version !== newLink.generator.version) {
+        oldLink.generator.version !== newLink.generator.version ||
+        policy.id !== newLink.generator.id || policy.version !== newLink.generator.version) {
         throw new Error("Regeneration requires the same linked generator and pinned version");
     }
     // Temporarily remove ownership only in the candidate to reuse boundary reconciliation.
@@ -29,25 +33,33 @@ export function prepareLibraryReplacement(parent: TModuleGraph, nodeId: string, 
         ...item, data: new Block({...item.data, libraryLink: {...oldLink, state: "detached"}}),
     })}, nodeId, generated.graph);
     const updated = candidate.nodes.find(item => item.id === nodeId)!;
-    // Counter width changes only the count output. Keep its boundary identity
-    // and every wire. The compiler checks the new width against the parent.
-    const counter = isCounterGenerator(newLink.generator.id);
-    const outputs = node.data.outputPorts.map(port => {
-        if (!counter || port.boundaryRef?.nodeId !== 'count') return port;
-        const next = updated.data.outputPorts.find(p=>p.id===port.id && p.boundaryRef?.nodeId==='count');
-        return next ?? port;
-    });
-    const interfaceKey = (data: Block, out = data.outputPorts) => JSON.stringify([data.inputPorts, out].map(ports =>
-        ports.map(port => ({id: port.id, boundaryRef: port.boundaryRef, signal: port.signal}))));
-    if (interfaceKey(node.data, outputs) !== interfaceKey(updated.data)) {
-        throw new Error("This regeneration changes the interface; explicit rewiring confirmation is not implemented yet");
+    // Reconciliation preserves the outer handles by matching boundary references.
+    // A declared resize may only change width. It may never remove a connection.
+    const resized:Resize[]=[];
+    const incompatible = () => new Error("The new interface would require rewiring. The current graph is unchanged.");
+    for (const key of ['inputPorts','outputPorts'] as const) {
+        const previous=node.data[key], next=updated.data[key];
+        if (previous.length!==next.length || candidate.edges.length!==parent.edges.length) throw incompatible();
+        for (const port of previous) {
+            const other=next.find(p=>p.id===port.id);
+            const ref=port.boundaryRef;
+            if (!other || !ref || ref.nodeId!==other.boundaryRef?.nodeId || ref.portId!==other.boundaryRef.portId ||
+                port.signed!==other.signed || port.dataType!==other.dataType ||
+                port.fractionBits!==other.fractionBits || port.parallelization!==other.parallelization) throw incompatible();
+            if (port.widthValue===other.widthValue) continue;
+            if (!policy.resizable.includes(ref.nodeId)) throw incompatible();
+            const connections=parent.edges.filter(edge=>key==='inputPorts'
+                ? edge.target===nodeId && edge.targetHandle===port.id
+                : edge.source===nodeId && edge.sourceHandle===port.id).length;
+            resized.push({name:port.name, from:port.widthValue, to:other.widthValue, connections});
+        }
     }
     const graph = {...candidate, nodes: candidate.nodes.map(item => item !== updated ? item : {
-        ...item, data: new Block({...item.data, inputPorts: node.data.inputPorts, outputPorts: outputs,
+        ...item, data: new Block({...item.data,
             libraryLink: structuredClone(newLink)}),
     })};
     validateLibraryMetadata(graph);
-    return {nodeId, baseline: JSON.stringify(parent), graph,
+    return {nodeId, allowUnwired:policy.resizable.length>0, resized, baseline: JSON.stringify(parent), graph,
         oldParameters: structuredClone(oldLink.generator.parameters),
         newParameters: structuredClone(newLink.generator.parameters)};
 }

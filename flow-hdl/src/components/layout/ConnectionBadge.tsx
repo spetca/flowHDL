@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCw } from 'lucide-react'
+import {API_BASE} from '../../lib/ApiBase.ts'
 
 type Status = 'checking' | 'ok' | 'error'
 
@@ -11,13 +12,13 @@ const ConnectionBadge = ({ noDragStyle }: { noDragStyle?: React.CSSProperties })
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const check = useCallback(async () => {
-        const base = window.electronAPI?.apiBase ?? ''
-        if (!base) return
+        if (!window.electronAPI) return
+        const base = API_BASE
         try {
-            const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(4000) })
-            setStatus(r.ok ? 'ok' : 'error')
+            const r = await fetch(`${base}/health/`, {signal: AbortSignal.timeout(4000), cache:'no-store'})
+            if (base === API_BASE) setStatus(r.ok ? 'ok' : 'error')
         } catch {
-            setStatus('error')
+            if (base === API_BASE) setStatus('error')
         }
     }, [])
 
@@ -55,7 +56,7 @@ const ConnectionBadge = ({ noDragStyle }: { noDragStyle?: React.CSSProperties })
     return (
         <div className="flex items-center gap-1.5" style={noDragStyle}>
             <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot}`} />
-            <span className={`text-[8px] font-bold uppercase tracking-widest ${labelColor}`}>{label}</span>
+            <span role="status" aria-label="Backend connection" className={`text-[8px] font-bold uppercase tracking-widest ${labelColor}`}>{label}</span>
             {status === 'error' && !restarting && (
                 <button
                     onClick={restart}

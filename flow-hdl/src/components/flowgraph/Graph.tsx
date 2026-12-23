@@ -1,3 +1,4 @@
+import {WireEditContext} from "../../context/WireEditContext.ts";
 import ExampleNavigator from './ExampleNavigator.tsx';
 import React, { useEffect, useMemo, useState } from "react";
 import {uniqueBlockName} from '../../lib/BlockNames.ts';
@@ -192,6 +193,7 @@ const Graph = ({
 
     return (
         <GraphReadOnlyContext.Provider value={readOnly}>
+        <WireEditContext.Provider value={readOnly ? null : setEdges}>
         <div className="flex h-full min-h-0 flex-col">
             <div className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-[var(--surface)] px-3 py-2" aria-label="Graph toolbar">
                 <div aria-label="Workspace tools" className="flex gap-1">
@@ -310,7 +312,7 @@ const Graph = ({
                     </div>}
                 </Panel>
             )}
-            {!readOnly && <SubsystemPanel setNodes={setNodes as any} setEdges={setEdges as any} />}
+            {!readOnly && <SubsystemPanel beforeInsert={beforeInsert} setNodes={setNodes as any} setEdges={setEdges as any} />}
             <ExampleNavigator key={scope} />
             <Controls
                 className="bg-panel border-border fill-white"
@@ -335,6 +337,7 @@ const Graph = ({
                 }} />}
             </div>
         </div>
+        </WireEditContext.Provider>
         </GraphReadOnlyContext.Provider>
     );
 };

@@ -38,7 +38,14 @@ def execute(payload):
                 result.update(success=True, **{"pass": False})
         except BaseException:
             result = {"success": True, "pass": False, "error": traceback.format_exc(limit=8), "signals": {}, "clocks": 0}
-        result.update(console=console.getvalue(), captures=[])
+        result.update(console=console.getvalue())
+        result.setdefault("captures", [])
+        if payload.get("integerEncoding") == "decimal-string" and result["captures"]:
+            # Keep old Python client responses numeric. The renderer already has
+            # the exact trace in the capture, so avoid a second full waveform.
+            result["integerEncoding"] = "decimal-string"
+            result["signals"] = {}
+            result["stimulus"] = {key: list(map(str, values)) for key, values in result["stimulus"].items()}
         if not result.get("pass"):
             result.setdefault("failureKind", "execution")
         return result

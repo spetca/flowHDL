@@ -1,15 +1,18 @@
 import {useEffect,useRef,useState} from 'react';
 import {API_BASE} from '../../lib/ApiBase.ts';
-import {simulators,type Simulator} from '../../lib/Cosimulation.ts';
+import {simulators,type Simulator,type ToolIdentity} from '../../lib/Cosimulation.ts';
 
 const choices=Object.keys(simulators) as Simulator[];
-type Tools={cocotb:boolean;missing:Record<Simulator,string[]>};
+type Tools=ToolIdentity & {cocotb:boolean;missing:Record<Simulator,string[]>};
 
 export function useSimulator() {
     const [simulator,choose]=useState<Simulator>('icarus');
     const [tools,setTools]=useState<Tools>();
     const [error,show]=useState('');
     const [attempt,retry]=useState(0);
+    useEffect(()=>window.electronAPI?.onBackendChanged?.(()=>{
+        show(''); setTools(undefined); retry(n=>n+1);
+    }),[]);
     useEffect(()=>{
         let active=true;
         async function detect(){

@@ -1,6 +1,6 @@
 /** Bounded stimulus shorthand, not Python execution or a graph simulator. */
 const LIMIT = 100_000;
-export function parseStimulusVector(raw: string, scale = 1): {values: number[]; error: string | null} {
+export function parseStimulusVector(raw: string, scale = 1, signalUnits = scale !== 1): {values: number[]; error: string | null} {
     try {
         let text = raw.trim();
         if (!text) return {values: [], error: null};
@@ -60,7 +60,18 @@ export function parseStimulusVector(raw: string, scale = 1): {values: number[]; 
             count(tokens.length);
             values = tokens.map(number);
         }
-        values = values.map(value => Math.round(value * scale));
+        if (signalUnits) {
+            // Match the nearest-even quantization in experiments._raw.
+            values = values.map(value => {
+                const raw = value * scale;
+                const lower = Math.floor(raw);
+                if (raw - lower === 0.5 && lower % 2 === 0) return lower;
+                const rounded = Math.round(raw);
+                return rounded === 0 ? 0 : rounded;
+            });
+        } else if (values.some(v => !Number.isInteger(v))) {
+            throw Error("Raw samples must be integers. Use Signal values for fractional inputs.");
+        }
         if (values.some(v => !Number.isSafeInteger(v))) throw Error("Samples must fit JavaScript's exact integer range; use Python for wider values.");
         return {values, error: null};
     } catch (error) {
@@ -69,7 +80,7 @@ export function parseStimulusVector(raw: string, scale = 1): {values: number[]; 
 }
 
 /** Explicit complex samples or {re:[...],im:[...]}; no eval or Python execution. */
-export function parseComplexStimulusVector(raw: string, scale = 1): {real: number[]; imaginary: number[]; error: string | null} {
+export function parseComplexStimulusVector(raw: string, scale = 1, signalUnits = scale !== 1): {real: number[]; imaginary: number[]; error: string | null} {
     const fail = (error: string) => ({real: [], imaginary: [], error});
     const text = raw.trim();
     if (text.startsWith("{")) {
@@ -79,8 +90,8 @@ export function parseComplexStimulusVector(raw: string, scale = 1): {real: numbe
                 value.re.some((item: unknown) => typeof item !== "number") || value.im.some((item: unknown) => typeof item !== "number")) {
                 return fail('Use {"re":[1,2],"im":[3,4]} with numeric arrays.');
             }
-            const re = parseStimulusVector(JSON.stringify(value.re), scale);
-            const im = parseStimulusVector(JSON.stringify(value.im), scale);
+            const re = parseStimulusVector(JSON.stringify(value.re), scale, signalUnits);
+            const im = parseStimulusVector(JSON.stringify(value.im), scale, signalUnits);
             if (re.error || im.error) return fail(re.error ?? im.error!);
             if (re.values.length !== im.values.length) return fail("Real and imaginary vectors must have equal lengths.");
             return {real: re.values, imaginary: im.values, error: null};
@@ -88,7 +99,7 @@ export function parseComplexStimulusVector(raw: string, scale = 1): {real: numbe
     }
     // Real shorthand remains valid; missing imaginary components are explicitly zero.
     if (!/[ij]/i.test(text.replace(/linspace/gi, ""))) {
-        const parsed = parseStimulusVector(text, scale);
+        const parsed = parseStimulusVector(text, scale, signalUnits);
         return {real: parsed.values, imaginary: parsed.values.map(() => 0), error: parsed.error};
     }
     const body = text.replace(/^\[/, "").replace(/\]$/, "").trim();
@@ -102,8 +113,8 @@ export function parseComplexStimulusVector(raw: string, scale = 1): {real: numbe
         const compact = token.trim().replace(/\s*([+-])\s*/g, "$1");
         const both = compact.match(pair), im = compact.match(onlyImaginary);
         const imaginaryText = both?.[2] ?? im?.[1];
-        const r = parseStimulusVector(both?.[1] ?? (im ? "0" : compact), scale);
-        const i = parseStimulusVector(imaginaryText === undefined ? "0" : ["", "+", "-"].includes(imaginaryText) ? `${imaginaryText}1` : imaginaryText, scale);
+        const r = parseStimulusVector(both?.[1] ?? (im ? "0" : compact), scale, signalUnits);
+        const i = parseStimulusVector(imaginaryText === undefined ? "0" : ["", "+", "-"].includes(imaginaryText) ? `${imaginaryText}1` : imaginaryText, scale, signalUnits);
         if (r.error || i.error || r.values.length !== 1 || i.values.length !== 1) return fail("Use comma-separated samples such as 1+2j, 3-4j, 5.");
         real.push(r.values[0]); imaginary.push(i.values[0]);
     }

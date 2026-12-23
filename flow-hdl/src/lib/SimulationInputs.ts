@@ -1,6 +1,6 @@
 import type {Edge} from "reactflow";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
-import {sanitizeIdentifier, signalName} from "./SignalNames.ts";
+import {sanitizeIdentifier} from "./SignalNames.ts";
 import {parseStimulusVector, parseComplexStimulusVector} from "./StimulusVector.ts";
 
 export type SimulationInput = {
@@ -9,6 +9,8 @@ export type SimulationInput = {
     imaginarySignalName?: string;
     realSignalName?: string;
     fractionBits?: number;
+    width: number;
+    signed: boolean;
 };
 
 export const physicalInputNames = (input: SimulationInput): string[] => input.imaginarySignalName
@@ -18,12 +20,12 @@ export const physicalInputNames = (input: SimulationInput): string[] => input.im
 export function deriveSimulationInputs(nodes: TReactFlowNode[], edges: Edge[]): SimulationInput[] {
     return nodes.filter(node => node.data.id === "inPort").flatMap(node => node.data.outputPorts.flatMap(port => {
         const wire = edges.find(edge => edge.source === node.id && edge.sourceHandle === port.id && edge.data?.wireName)?.data?.wireName;
-        const base = wire ? sanitizeIdentifier(wire) : node.data.name ? sanitizeIdentifier(node.data.name) : signalName(node.id, port.id);
+        const base = sanitizeIdentifier(wire || node.data.name || node.id);
         const lanes = port.parallelization ?? 1;
         return Array.from({length: lanes}, (_, lane) => {
             const suffix = lanes > 1 ? `_${lane}` : "";
             return {signalName: base + suffix, label: node.data.name + (lanes > 1 ? ` [lane ${lane}]` : ""),
-                fractionBits: port.fractionBits ?? 0,
+                fractionBits: port.fractionBits ?? 0, width: port.widthValue, signed: port.signed ?? true,
                 ...(port.dataType === "complex" ? {realSignalName: base + "_re" + suffix, imaginarySignalName: base + "_im" + suffix} : {})};
         });
     }));
@@ -37,7 +39,7 @@ export function compileStimulus(inputs: SimulationInput[], fields: Record<string
         const raw = fields[input.signalName] ?? "";
         const scale = signalUnits ? 2 ** (input.fractionBits ?? 0) : 1;
         if (input.imaginarySignalName) {
-            const parsed = parseComplexStimulusVector(raw, scale);
+            const parsed = parseComplexStimulusVector(raw, scale, signalUnits);
             if (parsed.error) errors[input.signalName] = parsed.error;
             lengths[input.signalName] = parsed.real.length;
             if (parsed.real.length) {
@@ -45,10 +47,17 @@ export function compileStimulus(inputs: SimulationInput[], fields: Record<string
                 vectors[input.imaginarySignalName] = parsed.imaginary;
             }
         } else {
-            const parsed = parseStimulusVector(raw, scale);
+            const parsed = parseStimulusVector(raw, scale, signalUnits);
             if (parsed.error) errors[input.signalName] = parsed.error;
             lengths[input.signalName] = parsed.values.length;
             if (parsed.values.length) vectors[input.signalName] = parsed.values;
+        }
+        const limit = 2 ** (input.width - (input.signed ? 1 : 0));
+        for (const name of physicalInputNames(input)) {
+            const bad = vectors[name]?.findIndex(v => v < (input.signed ? -limit : 0) || v >= limit);
+            if (bad >= 0) {
+                errors[input.signalName] = `Sample ${bad + 1} does not fit ${input.signed ? "signed" : "unsigned"} ${input.width} bits.`;
+            }
         }
     }
     return {vectors, errors, lengths};

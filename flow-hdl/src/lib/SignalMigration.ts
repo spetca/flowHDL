@@ -1,15 +1,21 @@
-import type {Edge} from "reactflow";
+import {authoredEdge} from "./HardwareGraph.ts";
 import type {TModuleGraph} from "../types/TModuleConfig.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
-import {signalDescriptorFromLegacyPort} from "./SignalType.ts";
+import type {SignalDescriptor} from "../interfaces/SignalType.ts";
+import {legacyPortFieldsFromSignalDescriptor, signalDescriptorFromLegacyPort} from "./SignalType.ts";
 
 type JsonRecord = Record<string, unknown>;
 
 const isObject = (value: unknown): value is JsonRecord =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-const enrichPort = (value: unknown): unknown => {
-    if (!isObject(value)) return value;
+const enrichPort = (port: unknown): unknown => {
+    if (!isObject(port)) return port;
+    // Imported IR may supply only a descriptor. Explicit editor field edits take precedence.
+    const value = isObject(port.signal) && (port.widthValue === undefined || port.signed === undefined ||
+        port.parallelization === undefined || port.dataType === undefined || port.fractionBits === undefined)
+        ? {...legacyPortFieldsFromSignalDescriptor(port.signal as unknown as SignalDescriptor), ...port}
+        : port;
     const widthValue = typeof value.widthValue === "number" ? value.widthValue : 16;
     const signed = typeof value.signed === "boolean" ? value.signed : true;
     const parallelization = typeof value.parallelization === "number" ? value.parallelization : 1;
@@ -68,5 +74,5 @@ export const withCanonicalSignalsFromLegacy = (graph: TModuleGraph): TModuleGrap
     ...(graph.dataLatency !== undefined && {dataLatency: graph.dataLatency}),
     ...(graph.gradientDelay !== undefined && {gradientDelay: graph.gradientDelay}),
     nodes: (graph.nodes ?? []).map(enrichNode),
-    edges: [...(graph.edges ?? [])] as Edge[],
+    edges: (graph.edges ?? []).map(authoredEdge),
 });

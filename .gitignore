@@ -100,6 +100,7 @@ __pycache__/
 !/flow-hdl/public/branding/icon.png
 !/site/media/hierarchy.mp4
 !/site/media/vectors.mp4
+!/site/media/translator.mp4
 !/site/media/results.mp4
 !/site/media/waveforms.mp4
 !/site/media/verilog.mp4
@@ -126,3 +127,12 @@ __pycache__/
 !/scripts/test_synthesis_report.mjs
 
 !/scripts/reference-examples.mjs
+!/scripts/test_compiler.py
+!/scripts/test_compiler.mjs
+!/scripts/test_simulation.py
+!/scripts/test_simulation.mjs
+!/scripts/test_editor.mjs
+!/scripts/test_desktop.mjs
+!/scripts/test_identity.mjs
+!/scripts/test_identity.py
+!/scripts/test_library.mjs

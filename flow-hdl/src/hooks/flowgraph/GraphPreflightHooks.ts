@@ -1,28 +1,13 @@
 import {useEffect} from "react";
-import type {Edge} from "reactflow";
-
 import {emitter} from "../../events/Emitter.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
 import {apiDiagnostics} from "../../lib/ApiDiagnostics.ts";
-import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
-import type {TReactFlowNode} from "../../types/TReactFlowNode.ts";
-import {synthesisSnapshot} from '../../lib/SynthesisSnapshot.ts';
 
 const PREFLIGHT_DELAY_MS = 650;
 
 /** Debounced validation by the compiler front end; never generates or simulates hardware. */
-export function useGraphPreflight(
-    nodes: TReactFlowNode[],
-    edges: Edge[],
-    moduleName: string,
-    enabled: boolean,
-) {
-    // Selection, layout, ReactFlow measurements and drill-in commits are not
-    // hardware edits. Depend on semantic content instead of array identity.
-    const snapshot=synthesisSnapshot(getFlowGraphJson(moduleName,nodes,edges));
-    const hasNodes=nodes.length>0;
+export function useGraphPreflight(snapshot: string, hasNodes: boolean) {
     useEffect(() => {
-        if (!enabled) return;
         if (!hasNodes) {
             emitter.emit("compiler_diagnostics", []);
             return;
@@ -57,5 +42,5 @@ export function useGraphPreflight(
             window.clearTimeout(timer);
             controller.abort();
         };
-    }, [snapshot, hasNodes, enabled]);
+    }, [snapshot, hasNodes]);
 }

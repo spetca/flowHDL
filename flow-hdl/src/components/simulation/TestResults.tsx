@@ -11,7 +11,7 @@ import {parseSavedRun,type SavedRun} from '../../lib/SavedRun.ts';
 import {emitter} from '../../events/Emitter.ts';
 import {SimulatorSelect,SimulatorOutput,useSimulator} from './CosimCheck.tsx';
 import type {useTestSuite} from './useTestSuite.ts';
-import {simulators} from '../../lib/Cosimulation.ts';
+import {sameBuild,simulators} from '../../lib/Cosimulation.ts';
 
 type Row=Awaited<ReturnType<ElectronAPI['listSavedRuns']>>[number];
 const labels={idle:'Not run',running:'Running',pass:'Pass',fail:'Fail',error:'Error',unknown:'Unknown'};
@@ -48,6 +48,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     },[projectPath]);
     useEffect(()=>{
         let active=true;
+        setHashes(undefined);
         void Promise.all([digest(designKey),Promise.all(tests.map(async t=>[t.id,await digest(t.script)] as const))])
             .then(([design,scripts])=>{if(active)setHashes({design,scripts:new Map(scripts)});});
         return ()=>{active=false;};
@@ -59,7 +60,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
         const status:keyof typeof labels=live ? test.status : meta?.status ?? (disk ? 'unknown' : 'idle');
         const stale=!!meta && !!hashes && (meta.designHash!==hashes.design || meta.scriptHash!==hashes.scripts.get(test.id));
         const check=meta?.cosim;
-        const current=!!check && !stale && !!hashes && check.captureHash===meta?.captureHash;
+        const current=!!check && !stale && !!hashes && check.captureHash===meta?.captureHash &&
+            (check.status==='error' || sameBuild(check,tools.tools));
         const matched=current && check.status==='match' && check.checked===check.total;
         return {test,disk,meta,status,stale,live,check,current,matched};
     });
@@ -209,7 +211,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 {current && check.simulator==='verilator' && check.coverageEnabled!==false &&
                                     <div>RTL line coverage · {check.lineCoverage ? formatCoverage(check.lineCoverage) : 'Unavailable'}</div>}
                                 <span className="text-[var(--muted)]">{new Date(check.checkedAt).toLocaleString()} · </span>
-                                {matched?'Graph, testbench and captured values unchanged since co-simulation. ':''}
+                                {matched?'Graph, testbench and RTL build unchanged. ':!current && !stale && check.status==='match'
+                                    ? 'Previous match. Recheck RTL to verify this build. ':''}
                                 {simulators[check.simulator]} · {check.detail}
                             </div>}
                             {reuse && test.captures!.length>1 && <div className="mt-3 flex flex-wrap gap-2">

@@ -16,13 +16,10 @@ from .graph_utils import (
     sanitize_identifier,
     subsystem_identifier,
     to_class_name,
-    output_signal_name,
-    physical_output_signal_name,
-    readable_port_names,
-    get_preferred_label,
+    GraphIndex,
+    WireNames,
     inport_signal_name,
-    get_node_by_id,
-    build_signal_map,
+    wire_labels,
     topological_sort,
     get_param_value,
     amaranth_shape,
@@ -46,14 +43,14 @@ def _memory_input(node, index, signal_map):
     return _in(node['id'], handle, signal_map)
 
 
-def _memory_output(node, index, expression, edges):
+def _memory_output(node, index, expression, nets):
     port = node['data']['outputPorts'][index]
     handle = _op(node, index)
     if port.get('dataType') == 'complex':
         width = port['widthValue']
-        return [f"m.d.comb += {_out(node['id'], handle + '_re', edges)}.eq({expression}[{width}:{2*width}])",
-                f"m.d.comb += {_out(node['id'], handle + '_im', edges)}.eq({expression}[:{width}])"]
-    return [f"m.d.comb += {_out(node['id'], handle, edges)}.eq({expression})"]
+        return [f"m.d.comb += {_out(node['id'], handle + '_re', nets)}.eq({expression}[{width}:{2*width}])",
+                f"m.d.comb += {_out(node['id'], handle + '_im', nets)}.eq({expression}[:{width}])"]
+    return [f"m.d.comb += {_out(node['id'], handle, nets)}.eq({expression})"]
 
 _PORT_IDS = {"inPort", "outPort"}
 
@@ -94,41 +91,8 @@ def _op(node, index, fallback="dout_0"):
     return ports[index]["id"] if len(ports) > index else fallback
 
 
-def _out(node_id, port_id, edges=None):
-    if edges:
-        label = get_preferred_label(node_id, port_id, edges)
-        if label:
-            return label
-        for edge in edges:
-            if edge.get("source") != node_id:
-                continue
-            base_id = edge.get("sourceHandle", "")
-            if port_id.startswith(f"{base_id}_"):
-                base_label = get_preferred_label(node_id, base_id, edges)
-                if base_label:
-                    return f"{base_label}{port_id[len(base_id):]}"
-        # For complex component handles (e.g. "dout_0_re"), try the base port ID
-        # so that wire labels on complex edges still produce named signals.
-        for comp in ("_re", "_im"):
-            if port_id.endswith(comp):
-                base_id = port_id[:-len(comp)]
-                base_label = get_preferred_label(node_id, base_id, edges)
-                if base_label:
-                    return f"{base_label}{comp}"
-    return output_signal_name(node_id, port_id)
-
-
-def _out_c(node_id, base_port_id, comp, edges):
-    """Signal name for one component (re/im) of a complex output port."""
-    label = get_preferred_label(node_id, base_port_id, edges)
-    base = label if label else output_signal_name(node_id, base_port_id)
-    return f"{base}_{comp}"
-
-
-def _has_complex_port(node):
-    """True if any input or output port has dataType == 'complex'."""
-    all_ports = node["data"].get("inputPorts", []) + node["data"].get("outputPorts", [])
-    return any(p.get("dataType") == "complex" for p in all_ports)
+def _out(node_id: str, port_id: str, nets: WireNames) -> str:
+    return nets[node_id, port_id]
 
 
 def _port_fraction(port):
@@ -154,35 +118,41 @@ def _binary_point_aligned(node, signal_map, left, right):
     return operands
 
 
-def gen_adder(node, signal_map, edges):
+def gen_adder(node, signal_map, nets):
     nid = node["id"]
     a, b = _binary_point_aligned(node, signal_map, _in(nid, _ip(node,0), signal_map), _in(nid, _ip(node,1), signal_map))
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({a} + {b})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({a} + {b})"]
 
 
-def gen_subtractor(node, signal_map, edges):
+def gen_subtractor(node, signal_map, nets):
     nid = node["id"]
     a, b = _binary_point_aligned(node, signal_map, _in(nid, _ip(node,0), signal_map), _in(nid, _ip(node,1), signal_map))
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({a} - {b})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({a} - {b})"]
 
 
-def gen_multiplier(node, signal_map, edges):
+def gen_multiplier(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} * {_in(nid, _ip(node,1), signal_map)})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} * {_in(nid, _ip(node,1), signal_map)})"]
 
 
-def gen_complex_arithmetic(node, signal_map, edges, lane: int | None = None):
+def gen_complex_arithmetic(node, signal_map, nets, lane: int | None = None):
     """Lower scalar complex arithmetic as one operation, not two unrelated lanes."""
     nid = node["id"]
     block_id = node["data"]["id"]
     left_id, right_id, output_id = _ip(node, 0), _ip(node, 1), _op(node, 0)
     lane_suffix = f"_{lane}" if lane is not None else ""
-    ar = _in(nid, f"{left_id}_re{lane_suffix}", signal_map)
-    ai = _in(nid, f"{left_id}_im{lane_suffix}", signal_map)
-    br = _in(nid, f"{right_id}_re{lane_suffix}", signal_map)
-    bi = _in(nid, f"{right_id}_im{lane_suffix}", signal_map)
-    out_re = _out(nid, f"{output_id}_re{lane_suffix}", edges)
-    out_im = _out(nid, f"{output_id}_im{lane_suffix}", edges)
+    # Each lane owns one complex value. A real operand has a zero imaginary
+    # component, including when it appears on the left of a subtraction.
+    def components(port_id, port):
+        if port.get("dataType") == "complex":
+            return tuple(_in(nid, f"{port_id}_{component}{lane_suffix}", signal_map)
+                         for component in ("re", "im"))
+        return _in(nid, port_id + lane_suffix, signal_map), "Const(0)"
+
+    ar, ai = components(left_id, node["data"]["inputPorts"][0])
+    br, bi = components(right_id, node["data"]["inputPorts"][1])
+    out_re = _out(nid, f"{output_id}_re{lane_suffix}", nets)
+    out_im = _out(nid, f"{output_id}_im{lane_suffix}", nets)
 
     if block_id in ("adder", "subtractor"):
         sign = "+" if block_id == "adder" else "-"
@@ -214,7 +184,7 @@ def _scalar_binary_format(port):
     }
 
 
-def _gen_quantize_component(node, signal_map, edges, input_handle, output_handle, tag):
+def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle, tag):
     """Return lowering lines and the temporary overflow expression for one component/lane."""
     nid = node["id"]
     input_port = node["data"]["inputPorts"][0]
@@ -229,7 +199,7 @@ def _gen_quantize_component(node, signal_map, edges, input_handle, output_handle
         raise ValueError(f"Unsupported quantize overflow mode: {overflow!r}")
 
     source = _in(nid, input_handle, signal_map)
-    output = _out(nid, output_handle, edges)
+    output = _out(nid, output_handle, nets)
     fraction_delta = target_format["fraction"] - source_format["fraction"]
     calc_width = source_format["width"] + max(fraction_delta, 0) + 2
     stem = sanitize_identifier(f"{nid}_quantize_{tag}")
@@ -284,7 +254,7 @@ def _gen_quantize_component(node, signal_map, edges, input_handle, output_handle
     return lines, overflowed
 
 
-def gen_quantize(node, signal_map, edges):
+def gen_quantize(node, signal_map, nets):
     data = node["data"]
     input_port = data.get("inputPorts", [{}])[0]
     value_port = data.get("outputPorts", [{}])[0]
@@ -301,7 +271,7 @@ def gen_quantize(node, signal_map, edges):
             component_lines, overflowed = _gen_quantize_component(
                 node,
                 signal_map,
-                edges,
+                nets,
                 f"{input_port['id']}{physical_suffix}",
                 f"{value_port['id']}{physical_suffix}",
                 f"{component or 'real'}{lane_suffix}",
@@ -309,18 +279,18 @@ def gen_quantize(node, signal_map, edges):
             lines.extend(component_lines)
             component_overflows.append(overflowed)
         overflow_handle = f"{overflow_port['id']}{lane_suffix}"
-        lines.append(f"m.d.comb += {_out(node['id'], overflow_handle, edges)}.eq({' | '.join(component_overflows)})")
+        lines.append(f"m.d.comb += {_out(node['id'], overflow_handle, nets)}.eq({' | '.join(component_overflows)})")
     return lines
 
 
-def gen_bit_shift_left(node, signal_map, edges):
+def gen_bit_shift_left(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
     amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount", 1)
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} << {amount})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} << {amount})"]
 
 
-def gen_bit_shift_right(node, signal_map, edges):
+def gen_bit_shift_right(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
     amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount", 1)
@@ -333,37 +303,37 @@ def gen_bit_shift_right(node, signal_map, edges):
         expr = f"{in_sig}.as_signed() >> {amount}"
     else:
         expr = f"{_subscriptable(in_raw)}.as_unsigned() >> {amount}"
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({expr})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({expr})"]
 
 
-def gen_bit_concat(node, signal_map, edges):
+def gen_bit_concat(node, signal_map, nets):
     nid = node["id"]
     # Amaranth Cat(a, b) → a is LSBs, b is MSBs.
     # Input ports are MSB-first (Verilog convention), so reverse for Cat.
     ports = sorted(node["data"].get("inputPorts", []), key=natural_port_key)
     signals = [_in(nid, p["id"], signal_map) for p in reversed(ports)]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(Cat({', '.join(signals)}))"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Cat({', '.join(signals)}))"]
 
 
-def gen_logical_and(node, signal_map, edges):
+def gen_logical_and(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} & {_in(nid, _ip(node,1), signal_map)})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} & {_in(nid, _ip(node,1), signal_map)})"]
 
 
-def gen_logical_or(node, signal_map, edges):
+def gen_logical_or(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} | {_in(nid, _ip(node,1), signal_map)})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} | {_in(nid, _ip(node,1), signal_map)})"]
 
 
-def gen_logical_xor(node, signal_map, edges):
+def gen_logical_xor(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} ^ {_in(nid, _ip(node,1), signal_map)})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} ^ {_in(nid, _ip(node,1), signal_map)})"]
 
 
 COMPARE_OPERATORS = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
 
 
-def gen_compare(node, signal_map, edges):
+def gen_compare(node, signal_map, nets):
     """Numeric comparison of two real signals as values, not bit patterns.
 
     Signedness is honoured (an unsigned operand gains a zero sign bit) and operands with different
@@ -382,25 +352,25 @@ def gen_compare(node, signal_map, edges):
         value = f"{signal}.as_signed()" if fmt["signed"] else f"Cat({signal}, Const(0, 1)).as_signed()"
         shift = common_fraction - fmt["fraction"]
         operands.append(f"({value} << {shift})" if shift else f"({value})")
-    return [f"m.d.comb += {_out(nid, _op(node, 0), edges)}.eq({operands[0]} {COMPARE_OPERATORS[operation]} {operands[1]})"]
+    return [f"m.d.comb += {_out(nid, _op(node, 0), nets)}.eq({operands[0]} {COMPARE_OPERATORS[operation]} {operands[1]})"]
 
 
-def gen_logical_not(node, signal_map, edges):
+def gen_logical_not(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(~{_in(nid, _ip(node,0), signal_map)})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(~{_in(nid, _ip(node,0), signal_map)})"]
 
 
-def gen_constant(node, signal_map, edges):
+def gen_constant(node, signal_map, nets):
     nid = node["id"]
     value = get_param_value(node, "value", 0)
     ports = node["data"].get("outputPorts", [{}])
     w = ports[0].get("widthValue", 1) if ports else 1
     signed_flag = ports[0].get("signed", False) if ports else False
     shape = amaranth_shape(w, signed_flag)
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(Const({value}, {shape}))"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Const({value}, {shape}))"]
 
 
-def gen_mux2(node, signal_map, edges):
+def gen_mux2(node, signal_map, nets):
     nid = node["id"]
     # inputPorts: [sel, din_0/a, din_1/b]
     ip = node["data"].get("inputPorts", [])
@@ -410,15 +380,15 @@ def gen_mux2(node, signal_map, edges):
     sel = _in(nid, sel_id, signal_map)
     a   = _in(nid, a_id, signal_map)
     b   = _in(nid, b_id, signal_map)
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(Mux({sel}, {a}, {b}))"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Mux({sel}, {a}, {b}))"]
 
 
-def gen_mux_n(node, signal_map, edges):
+def gen_mux_n(node, signal_map, nets):
     nid = node["id"]
     ip = node["data"].get("inputPorts", [])
     sel_id = ip[0]["id"] if ip else "sel"
     sel = _in(nid, sel_id, signal_map)
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     n = int(get_param_value(node, "numInputs", 2))
     data_ports = ip[1:n + 1]  # everything after sel
     lines = [f"with m.Switch({sel}):"]
@@ -429,29 +399,29 @@ def gen_mux_n(node, signal_map, edges):
     return lines
 
 
-def gen_demux2(node, signal_map, edges):
+def gen_demux2(node, signal_map, nets):
     nid = node["id"]
     ip = node["data"].get("inputPorts", [])
     sel_id = ip[0]["id"] if ip else "sel"
     in_id  = ip[1]["id"] if len(ip) > 1 else "din_0"
     sel = _in(nid, sel_id, signal_map)
     in_sig = _in(nid, in_id, signal_map)
-    a = _out(nid, _op(node, 0), edges)
-    b = _out(nid, _op(node, 1, "dout_1"), edges)
+    a = _out(nid, _op(node, 0), nets)
+    b = _out(nid, _op(node, 1, "dout_1"), nets)
     return [
         f"m.d.comb += {a}.eq(Mux({sel}, 0, {in_sig}))",
         f"m.d.comb += {b}.eq(Mux({sel}, {in_sig}, 0))",
     ]
 
 
-def gen_multiport_switch(node, signal_map, edges):
-    return gen_mux_n(node, signal_map, edges)  # same structure
+def gen_multiport_switch(node, signal_map, nets):
+    return gen_mux_n(node, signal_map, nets)  # same structure
 
 
-def gen_delay(node, signal_map, edges, simulation_mode=False):
+def gen_delay(node, signal_map, nets, simulation_mode=False):
     nid = node["id"]
     in_sig = _in(nid, _ip(node, 0), signal_map)
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     n = int(get_param_value(node, "delay", 1))
     ports = node["data"].get("outputPorts", [{}])
     port = ports[0] if ports else {}
@@ -522,11 +492,11 @@ def gen_delay(node, signal_map, edges, simulation_mode=False):
     return lines
 
 
-def gen_accumulator(node, signal_map, edges, simulation_mode=False):
+def gen_accumulator(node, signal_map, nets, simulation_mode=False):
     """Lower a registered running sum with optional local reset and enable."""
     nid = node["id"]
     in_sig = _in(nid, _ip(node, 0), signal_map)
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     initial_value = int(get_param_value(node, "initialValue", 0))
     ports = node["data"].get("inputPorts", [])
     enable_port = next((port for port in ports if port.get("id") == "enable"), None)
@@ -552,11 +522,11 @@ def gen_accumulator(node, signal_map, edges, simulation_mode=False):
     return lines
 
 
-def gen_fir(node, signal_map, edges, simulation_mode=False):
+def gen_fir(node, signal_map, nets, simulation_mode=False):
     """Capture convolution and history together; post-edge output is y[n]."""
     nid = node["id"]
     in_sig = _in(nid, _ip(node, 0), signal_map)
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     coefficients, coefficient_fraction, symmetric = resolve_fir_coefficients(node['data'].get('params', []))
     tap_count = len(coefficients)
     output = node["data"].get("outputPorts", [{}])[0]
@@ -616,47 +586,47 @@ def gen_fir(node, signal_map, edges, simulation_mode=False):
     return lines
 
 
-def gen_gain(node, signal_map, edges):
+def gen_gain(node, signal_map, nets):
     nid = node["id"]
     gain = int(get_param_value(node, "gain", 1))
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq({_in(nid, _ip(node,0), signal_map)} * {gain})"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} * {gain})"]
 
 
-def gen_negate(node, signal_map, edges):
+def gen_negate(node, signal_map, nets):
     nid = node["id"]
     sig = _subscriptable(_in(nid, _ip(node, 0), signal_map))
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(-({sig}.as_signed()))"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(-{sig})"]
 
 
-def gen_abs(node, signal_map, edges):
+def gen_abs(node, signal_map, nets):
     nid = node["id"]
     sig = _subscriptable(_in(nid, _ip(node, 0), signal_map))
-    out = _out(nid, _op(node, 0), edges)
-    return [f"m.d.comb += {out}.eq(Mux({sig}.as_signed()[-1], (-{sig}.as_signed()), {sig}))"]
+    out = _out(nid, _op(node, 0), nets)
+    return [f"m.d.comb += {out}.eq(Mux({sig} < 0, -{sig}, {sig}))"]
 
 
-def gen_ground(node, signal_map, edges):
+def gen_ground(node, signal_map, nets):
     nid = node["id"]
-    return [f"m.d.comb += {_out(nid, _op(node,0), edges)}.eq(0)"]
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(0)"]
 
 
-def gen_bit_slice(node, signal_map, edges):
+def gen_bit_slice(node, signal_map, nets):
     nid = node["id"]
     lo = int(get_param_value(node, "lo", 0))
     hi = int(get_param_value(node, "hi", 7))
     hi = max(hi, lo)  # guard against inverted range
     sig = _subscriptable(_in(nid, _ip(node, 0), signal_map))
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     return [f"m.d.comb += {out}.eq({sig}[{lo}:{hi + 1}])"]
 
 
-def gen_bit_rotate(node, signal_map, edges):
+def gen_bit_rotate(node, signal_map, nets):
     nid = node["id"]
     amount = int(get_param_value(node, "amount", 1))
     direction = str(get_param_value(node, "direction", "left"))
     raw = _in(nid, _ip(node, 0), signal_map)
     sig = _subscriptable(raw)
-    out = _out(nid, _op(node, 0), edges)
+    out = _out(nid, _op(node, 0), nets)
     ports = node["data"].get("outputPorts", [{}])
     w = int(ports[0].get("widthValue", 16)) if ports else 16
     amount = amount % w if w > 0 else 0
@@ -671,15 +641,15 @@ def gen_bit_rotate(node, signal_map, edges):
         return [f"m.d.comb += {out}.eq(Cat({sig}[{w - amount}:], {sig}[:{w - amount}]))"]
 
 
-def gen_fft(node, signal_map, edges):
+def gen_fft(node, signal_map, nets):
     nid = node["id"]
     n_points = int(get_param_value(node, "N", 64))
     inverse = get_param_value(node, "inverse", False)
     # FFT is typically complex in/out
     in_re = _in(nid, "din_0_re", signal_map)
     in_im = _in(nid, "din_0_im", signal_map)
-    out_re = _out(nid, "dout_0_re", edges)
-    out_im = _out(nid, "dout_0_im", edges)
+    out_re = _out(nid, "dout_0_re", nets)
+    out_im = _out(nid, "dout_0_im", nets)
 
     # Simplified structural FFT placeholder for v1
     # In a real system, this would instantiate a highly optimized vendor IP or a library module
@@ -691,14 +661,14 @@ def gen_fft(node, signal_map, edges):
     return lines
 
 
-def gen_cordic(node, signal_map, edges):
+def gen_cordic(node, signal_map, nets):
     nid = node["id"]
     x_in = _in(nid, "x_in", signal_map)
     y_in = _in(nid, "y_in", signal_map)
     z_in = _in(nid, "phase_in", signal_map)
-    x_out = _out(nid, "x_out", edges)
-    y_out = _out(nid, "y_out", edges)
-    z_out = _out(nid, "phase_out", edges)
+    x_out = _out(nid, "x_out", nets)
+    y_out = _out(nid, "y_out", nets)
+    z_out = _out(nid, "phase_out", nets)
     # CORDIC pass-through for v0.5 — full iterative implementation planned
     return [
         f"m.d.comb += {x_out}.eq({x_in})",
@@ -707,7 +677,7 @@ def gen_cordic(node, signal_map, edges):
     ]
 
 
-def gen_nco(node, signal_map, edges, simulation_mode=False):
+def gen_nco(node, signal_map, nets, simulation_mode=False):
     """
     Numerically Controlled Oscillator with quadrant symmetry.
 
@@ -754,8 +724,8 @@ def gen_nco(node, signal_map, edges, simulation_mode=False):
     phase_msb_lo  = accum_w - trunc - lut_size  # inclusive lower bit index
 
     phase_inc = _in(nid, "phase_inc", signal_map)
-    out_sin   = _out(nid, "sin", edges)
-    out_cos   = _out(nid, "cos", edges)
+    out_sin   = _out(nid, "sin", nets)
+    out_cos   = _out(nid, "cos", nets)
     inst = sanitize_identifier(nid)
 
     lines = [
@@ -805,7 +775,7 @@ def gen_nco(node, signal_map, edges, simulation_mode=False):
     return lines
 
 
-def gen_blackbox(node, signal_map, edges):
+def gen_blackbox(node, signal_map, nets):
     nid = node["id"]
     module_name = get_param_value(node, "module_name", f"blackbox_{sanitize_identifier(nid)}")
     if not isinstance(module_name, str) or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9$]*", module_name):
@@ -821,7 +791,7 @@ def gen_blackbox(node, signal_map, edges):
         sig = _in(nid, port["id"], signal_map)
         params.append(f"    i_{port['id']}={sig}")
     for port in node["data"].get("outputPorts", []):
-        sig = _out(nid, port["id"], edges)
+        sig = _out(nid, port["id"], nets)
         params.append(f"    o_{port['id']}={sig}")
     params += ["    i_clk=ClockSignal()", "    i_rst_n=~ResetSignal()"]
 
@@ -841,52 +811,21 @@ def gen_blackbox(node, signal_map, edges):
     return lines, extra_files
 
 
-def _patch_signal_map_for_submodules(signal_map: dict, nodes: list, edges: list) -> dict:
-    """
-    After build_signal_map(), entries whose source is a submodule node contain
-    bare local-variable names like 'sub_001_out_0' that are never declared.
-
-    Replace them with 'inst.attr' expressions so downstream nodes reference the
-    submodule instance attribute directly — e.g. 'sub_001.sum_out'.
-
-    Expand components and lanes exactly as for ordinary graph connections.
-
-    This does not change entries whose source is a regular (non-submodule) node.
-    """
-    patched = dict(signal_map)
-
-    for src_node in nodes:
-        if not _is_submodule_node(src_node):
+def _child_outputs(nodes: list) -> WireNames:
+    """Bind child output pins once, independently of the number of downstream wires."""
+    result = {}
+    for node in nodes:
+        if not _is_submodule_node(node):
             continue
-
-        nid = src_node["id"]
+        nid = node["id"]
         inst = subsystem_identifier(nid)
-        inner_graph = src_node["data"].get("graph", {})
-        inner_nodes = inner_graph.get("nodes", [])
-        inner_edges = inner_graph.get("edges", [])
-
-        out_ports = src_node["data"].get("outputPorts", [])
-        out_attrs = _inner_output_signal_names(inner_nodes, inner_edges, out_ports)
-
-        physical_ports = [(port, expanded["handleId"])
-                          for port in out_ports for expanded in expand_port(port)]
-        if len(physical_ports) != len(out_attrs):
-            raise ValueError(f"Subsystem {nid}: output boundary physical port count mismatch")
-        attributes = {handle: attr for (_, handle), attr in zip(physical_ports, out_attrs)}
-        for edge in edges:
-            if edge["source"] != nid:
-                continue
-            source_port = next((port for port in out_ports if port["id"] == edge["sourceHandle"]), None)
-            target_node = get_node_by_id(nodes, edge["target"])
-            target_port = next((port for port in (target_node or {}).get("data", {}).get("inputPorts", [])
-                                if port["id"] == edge["targetHandle"]), None)
-            sources = expand_port(source_port) if source_port else [{"handleId": edge["sourceHandle"]}]
-            targets = expand_port(target_port) if target_port else [{"handleId": edge["targetHandle"]}]
-            for source, target in zip(sources, targets):
-                attr = attributes[source["handleId"]]
-                patched[(edge["target"], target["handleId"])] = f"{inst}.{attr}"
-
-    return patched
+        data = node["data"]
+        outputs = data.get("outputPorts", [])
+        attrs = _inner_output_signal_names(data["graph"]["nodes"], outputs)
+        handles = (physical["handleId"] for port in outputs for physical in expand_port(port))
+        for handle, attr in zip(handles, attrs, strict=True):
+            result[nid, handle] = f"{inst}.{attr}"
+    return result
 
 
 def _is_submodule_node(node: dict) -> bool:
@@ -919,12 +858,11 @@ def _submodule_config_from_node(node: dict) -> dict:
 
 def _boundary_ports(inner_nodes: list, outer_ports: list, collection: str):
     """Resolve validated persistent references in outer-port order."""
-    nodes = {node["id"]: node for node in inner_nodes}
+    ports = {(node["id"], port["id"]): (node, port)
+             for node in inner_nodes for port in node["data"].get(collection, [])}
     for outer in outer_ports:
         ref = outer["boundaryRef"]
-        node = nodes[ref["nodeId"]]
-        port = next(port for port in node["data"][collection] if port["id"] == ref["portId"])
-        yield node, port
+        yield ports[ref["nodeId"], ref["portId"]]
 
 
 def _inner_input_signal_names(inner_nodes: list, inner_edges: list, outer_ports: list) -> list[str]:
@@ -933,16 +871,17 @@ def _inner_input_signal_names(inner_nodes: list, inner_edges: list, outer_ports:
     by the generated inner class — one entry per expanded physical handle.
 
     Mirrors the __init__ inPort loop in _generate_single_class():
-      inPort nodes → inport_signal_name(node, port, handle_id, edges)
+      inPort nodes → nets[node["id"], handle_id]
     """
+    labels = wire_labels(inner_edges)
     names = []
     for node, port in _boundary_ports(inner_nodes, outer_ports, "outputPorts"):
         for expanded in expand_port(port):
-            names.append(inport_signal_name(node, port, expanded["handleId"], inner_edges))
+            names.append(inport_signal_name(node, port, expanded["handleId"], labels))
     return names
 
 
-def _inner_output_signal_names(inner_nodes: list, inner_edges: list, outer_ports: list) -> list[str]:
+def _inner_output_signal_names(inner_nodes: list, outer_ports: list) -> list[str]:
     """
     Returns, in order, the attribute names of all output port signals declared
     by the generated inner class.
@@ -960,54 +899,33 @@ def _inner_output_signal_names(inner_nodes: list, inner_edges: list, outer_ports
     return names
 
 
-def gen_submodule(node, signal_map, edges, simulation_mode: bool = False):
-    """
-    Hierarchical module block.  The inner class was already emitted by the
-    recursive collect pass; here we instantiate and wire its inputs.
-
-    Output wiring is NOT emitted here — the signal_map was patched by
-    _patch_signal_map_for_submodules() so that downstream nodes already
-    reference inst.attr directly.  Emitting extra assignments would be redundant
-    and would reference undeclared local variables.
-
-    Port attribute names on the inner class are resolved via
-    _inner_port_signal_name() to match what _generate_single_class() generates.
-
-    In simulation_mode, the submodule's _sigs are merged into self._sigs with a
-    "<inst_name>." prefix so the top-level sim captures all inner signals.
-    """
+def _declare_submodule(node, simulation_mode):
+    """Instantiate every child before wiring, including feedback between siblings."""
     nid = node["id"]
-    sub_name = _node_class_name(node)
     inst = subsystem_identifier(nid)
-
-    inner_graph = node["data"].get("graph", {})
-    inner_nodes = inner_graph.get("nodes", [])
-    inner_edges = inner_graph.get("edges", [])
-
-    in_attrs = _inner_input_signal_names(inner_nodes, inner_edges, node["data"].get("inputPorts", []))
-    sequential = has_sequential_blocks(inner_nodes)
+    sequential = has_sequential_blocks(node["data"]["graph"]["nodes"])
     constructor = "create_domain=False" if sequential else ""
-    lines = [f"{inst} = {sub_name}({constructor})", f"m.submodules.{inst} = {inst}"]
+    lines = [f"{inst} = {_node_class_name(node)}({constructor})", f"m.submodules.{inst} = {inst}"]
     if sequential:
         lines.append(f"m.d.comb += {inst}.rst.eq(self.rst)")
-
-    handles = [expanded["handleId"] for port in node["data"].get("inputPorts", [])
-               for expanded in expand_port(port)]
-    if len(handles) != len(in_attrs):
-        raise ValueError(f"Subsystem {nid}: input boundary physical port count mismatch")
-    for handle, attr in zip(handles, in_attrs):
-        sig = _in(nid, handle, signal_map)
-        lines.append(f"m.d.comb += {inst}.{attr}.eq({sig})")
-
     if simulation_mode:
-        # Register child instance for late _sigs merge after Amaranth elaborates it.
         lines.append(f'self._sub_sigs.append(({repr(inst + ".")}, {inst}))')
         lines.append(f'{inst}._graph_node_id = {nid!r}')
+    return lines
 
-    return lines, []
+
+def _wire_submodule(node, signal_map):
+    nid = node["id"]
+    inst = subsystem_identifier(nid)
+    graph = node["data"]["graph"]
+    inputs = node["data"].get("inputPorts", [])
+    attrs = _inner_input_signal_names(graph["nodes"], graph["edges"], inputs)
+    handles = [expanded["handleId"] for port in inputs for expanded in expand_port(port)]
+    return [f"m.d.comb += {inst}.{attr}.eq({_in(nid, handle, signal_map)})"
+            for handle, attr in zip(handles, attrs, strict=True)]
 
 
-def _memory_lines(node, signal_map, edges, simulation_mode):
+def _memory_lines(node, signal_map, nets, simulation_mode):
     """Lower a complete memory once, including its physical ports and simulation state."""
     L = []
     block_id = node["data"]["id"]
@@ -1025,7 +943,7 @@ def _memory_lines(node, signal_map, edges, simulation_mode):
         for index, field in enumerate(("addr_a", "write_data_a", "addr_b", "write_data_b", "we_a", "we_b")):
             L.append(f"        m.d.comb += {instance}.{field}.eq({_memory_input(node, index, signal_map)})")
         for index, field in enumerate(("data_a", "data_b", "collision")):
-            L.extend('        ' + line for line in _memory_output(node, index, f'{instance}.{field}', edges))
+            L.extend('        ' + line for line in _memory_output(node, index, f'{instance}.{field}', nets))
         if simulation_mode:
             L.append(f"        self._memories[{instance!r}] = {instance}.memory.data")
             L.append(f"        self._fault_sigs[{node['id']!r}] = ({instance}.collision, {node['data'].get('name', node['id'])!r})")
@@ -1039,7 +957,7 @@ def _memory_lines(node, signal_map, edges, simulation_mode):
 
     if block_id in {"rom", "ram", "simpleDualRAM", "dualRAM"}:
         writable = block_id != "rom"
-        output = _out(node["id"], _op(node, 0), edges)
+        output = _out(node["id"], _op(node, 0), nets)
         address = _in(node["id"], _ip(node, 0), signal_map)
         port = node["data"]["outputPorts"][0]
         storage_width, storage_signed = ram_storage_format(port)
@@ -1060,11 +978,11 @@ def _memory_lines(node, signal_map, edges, simulation_mode):
             f"        m.submodules.{instance} = {instance}",
             f"        m.d.comb += [{instance}.addr.eq({address}), {instance}.enable.eq({enable_expression}), {instance}.reset.eq(self.rst)]",
         ])
-        L.extend('        ' + line for line in _memory_output(node, 0, f'{instance}.data', edges))
+        L.extend('        ' + line for line in _memory_output(node, 0, f'{instance}.data', nets))
         if block_id in {"simpleDualRAM", "dualRAM"}:
             L.append(f"        m.d.comb += {instance}.read_addr.eq({_in(node['id'], _ip(node, 2), signal_map)})")
         if block_id == "dualRAM":
-            L.extend('        ' + line for line in _memory_output(node, 1, f'{instance}.writer_data', edges))
+            L.extend('        ' + line for line in _memory_output(node, 1, f'{instance}.writer_data', nets))
         if writable:
             L.append(f"        m.d.comb += [{instance}.write_data.eq({_memory_input(node, 1, signal_map)}), {instance}.write_enable.eq({_in(node['id'], 'we', signal_map)})]")
             if simulation_mode:
@@ -1081,26 +999,26 @@ def _memory_lines(node, signal_map, edges, simulation_mode):
     raise ValueError(f"Unsupported memory {block_id!r}")
 
 
-def _routing_lines(node, signal_map, edges, simulation_mode):
+def _routing_lines(node, signal_map, nets, simulation_mode):
     lines = []
     for output, source in routing_assignments(node):
-        lines.append(f"        m.d.comb += {_out(node['id'], output, edges)}.eq({_in(node['id'], source, signal_map)})")
+        lines.append(f"        m.d.comb += {_out(node['id'], output, nets)}.eq({_in(node['id'], source, signal_map)})")
     return lines
 
 
-def _quantize_lines(node, signal_map, edges, simulation_mode):
-    return ["        " + line for line in gen_quantize(node, signal_map, edges)]
+def _quantize_lines(node, signal_map, nets, simulation_mode):
+    return ["        " + line for line in gen_quantize(node, signal_map, nets)]
 
 
 def _scalar(generate):
-    def lower(node, signal_map, edges, simulation_mode):
-        return generate(node, signal_map, edges), []
+    def lower(node, signal_map, nets, simulation_mode):
+        return generate(node, signal_map, nets), []
     return lower
 
 
 def _stateful(generate):
-    def lower(node, signal_map, edges, simulation_mode):
-        return generate(node, signal_map, edges, simulation_mode), []
+    def lower(node, signal_map, nets, simulation_mode):
+        return generate(node, signal_map, nets, simulation_mode), []
     return lower
 
 
@@ -1139,8 +1057,8 @@ COMPONENTS = {
     "accumulator": _stateful(gen_accumulator),
     "fir": _stateful(gen_fir),
     "nco": _stateful(gen_nco),
-    "terminate": lambda node, signals, edges, simulation: ([], []),
-    "blackbox_instance": lambda node, signals, edges, simulation: gen_blackbox(node, signals, edges),
+    "terminate": lambda node, signals, nets, simulation: ([], []),
+    "blackbox_instance": lambda node, signals, nets, simulation: gen_blackbox(node, signals, nets),
 }
 
 
@@ -1218,20 +1136,17 @@ def _generate_single_class(
     class_name = class_name_override or (to_class_name(raw_name) or "FlowModule")
     is_sequential_class = has_sequential_blocks(nodes)
 
-    signal_map = build_signal_map(nodes, edges)
-    signal_map = _patch_signal_map_for_submodules(signal_map, nodes, edges)
-    readable_names = readable_port_names(nodes, edges)
+    scope = GraphIndex(nodes, edges)
+    signal_map = scope.signal_map(_child_outputs(nodes))
+    readable_names = scope.aliases
+    nets = scope.output_names
 
     in_port_nodes = [n for n in nodes if n["data"]["id"] == "inPort"]
     out_port_nodes = [n for n in nodes if n["data"]["id"] == "outPort"]
 
     sorted_ids = topological_sort(nodes, edges)
-    internal_sorted = [
-        get_node_by_id(nodes, nid)
-        for nid in sorted_ids
-        if nid not in {n["id"] for n in in_port_nodes + out_port_nodes}
-    ]
-    internal_sorted = [n for n in internal_sorted if n is not None]
+    boundary_ids = {n["id"] for n in in_port_nodes + out_port_nodes}
+    internal_sorted = [scope.nodes[nid] for nid in sorted_ids if nid not in boundary_ids]
 
     extra_files: list[dict] = []
     L = []  # output lines
@@ -1268,8 +1183,8 @@ def _generate_single_class(
         for port in node["data"].get("outputPorts", []):
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
-                sig = inport_signal_name(node, port, handle_id, edges)
-                shape = amaranth_shape(port.get("widthValue", 1), port.get("signed", False))
+                sig = nets[node["id"], handle_id]
+                shape = amaranth_shape(port["widthValue"], port["signed"])
                 L.append(f'        self.{sig} = Signal({shape}, name="{sig}")')
 
     # __init__: declare output port signals
@@ -1282,17 +1197,9 @@ def _generate_single_class(
         for port in node["data"].get("inputPorts", []):
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
-                # Resolve type from graph connectivity, never emitted display names.
-                incoming = next((edge for edge in edges
-                    if edge["target"] == node["id"]
-                    and edge.get("targetHandle") in {port["id"], handle_id}), None)
-                source = get_node_by_id(nodes, incoming["source"]) if incoming else None
-                drv_port = next((candidate for candidate in source["data"].get("outputPorts", [])
-                    if incoming.get("sourceHandle") in {candidate["id"], *(
-                        item["handleId"] for item in expand_port(candidate))}), port) if source else port
-                w = drv_port.get("widthValue", 1)
-                signed_flag = drv_port.get("signed", False)
-                shape = amaranth_shape(w, signed_flag)
+                # Validated IR guarantees identical formats on both ends of the wire.
+                scalar = port["signal"]["type"]["scalar"]
+                shape = amaranth_shape(scalar["width"], scalar["signed"])
                 suffix = handle_id[len(port["id"]):] if handle_id != port["id"] else ""
                 out_sig = node_name + suffix
                 L.append(f'        self.{out_sig} = Signal({shape}, name="{out_sig}")')
@@ -1307,7 +1214,7 @@ def _generate_single_class(
         for port in node["data"].get("outputPorts", []):
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
-                port_name = inport_signal_name(node, port, handle_id, edges)
+                port_name = nets[node["id"], handle_id]
                 all_port_attrs.append(f"self.{port_name}")
     for node in out_port_nodes:
         node_name = sanitize_identifier(node["data"].get("name", node["id"]))
@@ -1346,15 +1253,14 @@ def _generate_single_class(
     for node in internal_sorted:
         if not simulation_mode:
             internal_decls.append(origin(node))
-        # Skip submodule nodes — they don't have local output signals declared here;
-        # their outputs are accessed via instance attributes after elaboration.
         if _is_submodule_node(node):
+            internal_decls.extend("        " + line for line in _declare_submodule(node, simulation_mode))
             continue
         for port in node["data"].get("outputPorts", []):
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
-                sig = physical_output_signal_name(node["id"], port, handle_id, edges)
-                shape = amaranth_shape(port.get("widthValue", 1), port.get("signed", False))
+                sig = nets[node["id"], handle_id]
+                shape = amaranth_shape(port["widthValue"], port["signed"])
                 reset_value = (
                     int(get_param_value(node, "initialValue", 0))
                     if node["data"].get("id") == "accumulator"
@@ -1362,7 +1268,7 @@ def _generate_single_class(
                     else 0
                 )
                 alias = readable_names[(node["id"], "output", handle_id)]
-                hdl_name = sig if get_preferred_label(node["id"], port["id"], edges) else alias
+                hdl_name = sig if (node["id"], port["id"]) in scope.labels else alias
                 internal_decls.append(f"        {sig} = Signal({shape}, init={reset_value}, name={hdl_name!r})")
                 if simulation_mode:
                     internal_decls.append(f"        self._sigs[\"{sig}\"] = {sig}")
@@ -1379,21 +1285,16 @@ def _generate_single_class(
         block_id = node["data"]["id"]
         block_name = " ".join(node["data"].get("name", block_id).splitlines())
 
-        # Submodule nodes are dispatched to gen_submodule regardless of their
-        # dynamic block_id (which may be "subsystem_<ts>" rather than "module").
         if _is_submodule_node(node):
             L.append(f"        # {block_name} (submodule)")
-            code_lines, node_files = gen_submodule(node, signal_map, edges, simulation_mode=simulation_mode)
-            extra_files.extend(node_files)
-            for line in code_lines:
-                L.append(f"        {line}")
+            L.extend("        " + line for line in _wire_submodule(node, signal_map))
             L.append("")
             continue
 
         gen, whole = resolve_lowering(block_id)
         if whole:
             L.append(f"        # {block_name} ({block_id})")
-            L.extend(gen(node, signal_map, edges, simulation_mode))
+            L.extend(gen(node, signal_map, nets, simulation_mode))
             L.append("")
             continue
 
@@ -1408,7 +1309,7 @@ def _generate_single_class(
                 lines = magnitude_lines(sanitize_identifier(f"{node['id']}_mag{suffix}"),
                     _in(node['id'], _ip(node, 0) + '_re' + suffix, signal_map),
                     _in(node['id'], _ip(node, 0) + '_im' + suffix, signal_map),
-                    _out(node['id'], _op(node, 0) + suffix, edges), port['widthValue'], port.get('signed', False))
+                    _out(node['id'], _op(node, 0) + suffix, nets), port['widthValue'], port.get('signed', False))
                 L.extend('        ' + line for line in lines)
             continue
         rep_port = next((p for p in all_ports if p.get("parallelization", 1) > 1), None)
@@ -1421,21 +1322,21 @@ def _generate_single_class(
 
         complex_arithmetic = (
             block_id in {"adder", "subtractor", "multiplier"}
-            and all(p.get("dataType") == "complex" for p in all_ports)
+            and has_complex
         )
         if complex_arithmetic:
             L.append(f"        # {block_name} ({block_id}) — complex arithmetic")
             samples_per_cycle = max(int(p.get("parallelization", 1)) for p in all_ports)
             lanes = range(samples_per_cycle) if samples_per_cycle > 1 else (None,)
             for lane in lanes:
-                for line in gen_complex_arithmetic(node, signal_map, edges, lane):
+                for line in gen_complex_arithmetic(node, signal_map, nets, lane):
                     L.append(f"        {line}")
             L.append("")
             continue
 
         if not has_complex and rep_port is None:
             # Scalar path — call generator once, unchanged
-            code_lines, node_files = gen(node, signal_map, edges, simulation_mode)
+            code_lines, node_files = gen(node, signal_map, nets, simulation_mode)
             extra_files.extend(node_files)
             L.append(f"        # {block_name} ({block_id})")
             for line in code_lines:
@@ -1445,16 +1346,19 @@ def _generate_single_class(
             # Expanded path: generate one instance per physical lane.
             in_expansions = [expand_port(p) for p in node["data"].get("inputPorts", [])]
             out_expansions = [expand_port(p) for p in node["data"].get("outputPorts", [])]
-            n_lanes = max(
-                (len(e) for e in in_expansions + out_expansions if e),
-                default=1,
-            )
+            n_lanes = max((len(e) for e in in_expansions + out_expansions), default=1)
+            control_ids = get_block_contract_catalog()["blocks"][block_id]["interface"]["controlInputs"]
 
             desc = "complex" if has_complex else f"{n_lanes} lane(s)"
             L.append(f"        # {block_name} ({block_id}) — {desc}")
             for lane_idx in range(n_lanes):
                 def lane_port(port, expansion, idx):
-                    h = expansion[idx]["handleId"] if idx < len(expansion) else expansion[-1]["handleId"]
+                    # Only a declared scalar control fans out to every physical component.
+                    if port["id"] in control_ids:
+                        return port
+                    if len(expansion) != n_lanes:
+                        raise ValueError(f"{block_name}: incompatible lane count or complexity")
+                    h = expansion[idx]["handleId"]
                     return {**port, "id": h, "name": h, "parallelization": 1, "dataType": "int"}
 
                 virtual_in = [
@@ -1471,7 +1375,7 @@ def _generate_single_class(
                     "data": {**node["data"], "inputPorts": virtual_in, "outputPorts": virtual_out},
                 }
 
-                code_lines, node_files = gen(virtual_node, signal_map, edges, simulation_mode)
+                code_lines, node_files = gen(virtual_node, signal_map, nets, simulation_mode)
                 extra_files.extend(node_files)
                 for line in code_lines:
                     L.append(f"        {line}")
@@ -1487,7 +1391,7 @@ def _generate_single_class(
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
                 alias = readable_names[(node["id"], "input", handle_id)]
-                shape = amaranth_shape(port.get("widthValue", 1), port.get("signed", False))
+                shape = amaranth_shape(port["widthValue"], port["signed"])
                 driver = signal_map.get((node["id"], handle_id), "0")
                 if simulation_mode:
                     # Record the same typed wire so wide/complex samples remain exact.
@@ -1532,16 +1436,20 @@ def _generate_single_class(
 # Main generator
 # ---------------------------------------------------------------------------
 
-def _collect_inst_class_map(nodes_: list, acc: dict, path: tuple[str, ...] = (), ids: tuple[str, ...] = ()) -> None:
-    """Assign compiler-private scoped classes on the normalized copy only."""
-    for node in nodes_:
-        node["_flow_path"] = (*ids, node["id"])
+def _scoped_nodes(nodes, instances, path=(), ids=()):
+    """Annotate shallow node copies. Never mutate a validated IR shared with other consumers."""
+    scoped = []
+    for original in nodes:
+        node = {**original, "_flow_path": (*ids, original["id"])}
         if _is_submodule_node(node):
             child_path = (*path, subsystem_identifier(node["id"]))
             node["_hdl_class_name"] = "FlowSub_" + "__".join(child_path)
-            acc[".".join(child_path)] = _node_class_name(node)
-            inner_nodes = node["data"].get("graph", {}).get("nodes", [])
-            _collect_inst_class_map(inner_nodes, acc, child_path, node["_flow_path"])
+            instances[".".join(child_path)] = _node_class_name(node)
+            graph = node["data"]["graph"]
+            children = _scoped_nodes(graph["nodes"], instances, child_path, node["_flow_path"])
+            node["data"] = {**node["data"], "graph": {**graph, "nodes": children}}
+        scoped.append(node)
+    return scoped
 
 
 def generate_amaranth(
@@ -1565,7 +1473,18 @@ def generate_amaranth(
         module_config,
         required_capability="hardwareSimulation" if simulation_mode else None,
     )
-    nodes = module_config["graph"]["nodes"]
+    return generate_validated_amaranth(module_config, simulation_mode)
+
+
+def generate_validated_amaranth(
+    module_config: dict,
+    simulation_mode: bool = False,
+) -> tuple[str, list[dict], dict[str, list[str]], dict[str, str]]:
+    """Lower the output of normalize_and_validate_ir for the requested capability."""
+    inst_class_map: dict[str, str] = {}
+    graph = module_config["graph"]
+    nodes = _scoped_nodes(graph["nodes"], inst_class_map)
+    module_config = {**module_config, "graph": {**graph, "nodes": nodes}}
     raw_name = module_config.get("name", "flow_module")
     class_name = to_class_name(raw_name) or "FlowModule"
 
@@ -1575,9 +1494,6 @@ def generate_amaranth(
     # Collect all submodule class definitions (depth-first)
     # class_registry preserves insertion order (Python 3.7+)
     # -----------------------------------------------------------------------
-    # Scope identities before emitting any class or child reference.
-    inst_class_map: dict[str, str] = {}
-    _collect_inst_class_map(nodes, inst_class_map)
     class_registry: dict[str, list[str]] = {}
     _collect_submodule_classes(nodes, simulation_mode, class_registry, extra_files)
 

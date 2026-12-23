@@ -3,10 +3,10 @@ import {useEffect, useRef, useState} from "react";
 import type {TModuleConfig, TModuleGraph} from "../../types/TModuleConfig.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
 import {formatApiError} from "../../lib/ApiDiagnostics.ts";
-import {isCounterGenerator, prepareLibraryReplacement, type LibraryReplacement} from "../../lib/LibraryRegeneration.ts";
+import {type GeneratorPolicy, prepareLibraryReplacement, type LibraryReplacement} from "../../lib/LibraryRegeneration.ts";
 
 type Spec = {type: string; default?: unknown; minimum?: number; maximum?: number; allowed?: string[]};
-type CatalogEntry = {id: string; version: string; parameters: Record<string, Spec>; constraints: string[]};
+type CatalogEntry = GeneratorPolicy & {latencyLabel:string; latencyUnit:string; showDetails:boolean; parameters: Record<string, Spec>; constraints: string[]};
 
 export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
     nodeId: string; graph: TModuleGraph;
@@ -14,7 +14,6 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
 }) {
     const node = graph.nodes.find(item => item.id === nodeId)!;
     const generator = node.data.libraryLink!.generator!;
-    const counter = isCounterGenerator(generator.id);
     const [catalog, setCatalog] = useState<CatalogEntry>();
     const [fields, setFields] = useState<Record<string, string>>(() => Object.fromEntries(
         Object.entries(generator.parameters).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])));
@@ -37,6 +36,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
     }, [generator.id, generator.version]);
 
     const preview = async () => {
+        if (!catalog) return;
         setBusy(true); setError(""); setCandidate(undefined); setSummary(undefined);
         try {
             const parameters = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key,
@@ -48,7 +48,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
             const result = await response.json();
             if (!response.ok || !result.success) throw new Error(formatApiError(result, response.status));
             placeGeneratedGraph(result.module.graph)
-            setCandidate(prepareLibraryReplacement(graph, nodeId, result.module as TModuleConfig));
+            setCandidate(prepareLibraryReplacement(graph, nodeId, result.module as TModuleConfig, catalog));
             setSummary(result.summary);
         } catch (reason) {setError(reason instanceof Error ? reason.message : String(reason));}
         finally {setBusy(false);}
@@ -73,7 +73,7 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
         <section role="dialog" aria-modal="true" aria-label="Configure generated subsystem" className="max-h-[85vh] w-[520px] max-w-[95vw] overflow-auto rounded border border-border bg-[var(--surface)] p-5 text-sm text-[var(--text)] shadow-xl">
             <h2 className="text-base font-semibold">Configure {node.data.name}</h2>
             <p className="my-2 text-xs">{generator.id} · pinned {generator.version}</p>
-            <p className="my-2 text-xs">{counter ? 'Width sets the number of bits on count. Reset clears the register even when enable is low.' : 'Preview leaves the graph unchanged. Apply validates the whole design and clears simulation results. Interface-changing edits are not supported yet.'}</p>
+            <p className="my-2 text-xs">Preview shows how your changes affect the module. Apply checks connected wires before replacing it.</p>
             {catalog && <fieldset disabled={busy} className="space-y-3">
                 {Object.entries(catalog.parameters).map(([key, spec]) => <label key={key} className="flex items-center justify-between gap-3">
                     <span>{key}{spec.minimum !== undefined ? ` (${spec.minimum}–${spec.maximum})` : ""}</span>
@@ -84,19 +84,21 @@ export default function GeneratorDialog({nodeId, graph, onApply, onClose}: {
                     </select> : <input aria-label={`Generator ${key}`} value={fields[key] ?? ""} onChange={event => {setFields({...fields, [key]:event.target.value}); setCandidate(undefined); setSummary(undefined);}}
                         className="w-48 rounded border border-border bg-[var(--surface)] p-1 font-mono" />}
                 </label>)}
-                <p className="text-xs">{catalog.constraints.join(". ")}.{!counter && ' Stage lists use JSON, for example [1, 2].'}</p>
+                <p className="text-xs">{catalog.constraints.join(". ")}.{catalog.parameters.stages?.type==='array' && ' Stage lists use JSON, for example [1, 2].'}</p>
             </fieldset>}
             {summary && <div role="status" className="my-3 rounded border border-border p-3">
                 {typeof (summary.latency ?? summary.latencyToFirstOutput) === 'number' &&
-                    <p>{generator.id === 'flow.nco' ? 'Tuning to output' : 'Data delay'} {String(summary.latency ?? summary.latencyToFirstOutput)} {['flow.lms', 'flow.fft'].includes(generator.id) ? 'enabled clocks' : 'clocks'}</p>}
+                    <p>{catalog?.latencyLabel} {String(summary.latency ?? summary.latencyToFirstOutput)} {catalog?.latencyUnit}</p>}
                 {typeof summary.phaseToOutputLatency === 'number' &&
                     <p>Phase to output {summary.phaseToOutputLatency} clocks</p>}
                 {typeof summary.gradientDelay === 'number' && summary.gradientDelay > 0 &&
                     <p>Weight updates use gradients from {summary.gradientDelay} enabled clocks earlier. Check convergence and reduce the step size if needed.</p>}
                 {typeof summary.initiationInterval === 'number' && <p>Initiation interval {summary.initiationInterval} clk</p>}
-                {counter ? <p>Count width {String(summary.outputWidth)} bits · Terminal count {String(summary.terminalCount)}</p>
-                    : <p>External ports and wiring unchanged.</p>}
-                {generator.id === 'flow.fir' && <pre className="mt-2 overflow-auto text-xs">{JSON.stringify(summary,null,2)}</pre>}
+                {summary.terminalCount!==undefined && <p>Terminal count {String(summary.terminalCount)}</p>}
+                {candidate?.resized.map(port=><p key={port.name}>
+                    {port.name} changes from {port.from} to {port.to} bits · {port.connections} connected {port.connections===1?'wire':'wires'}
+                </p>)}
+                {catalog?.showDetails && <pre className="mt-2 overflow-auto text-xs">{JSON.stringify(summary,null,2)}</pre>}
                 <pre className="mt-2 overflow-auto text-xs">{JSON.stringify({before: candidate?.oldParameters, after: candidate?.newParameters}, null, 2)}</pre>
             </div>}
             {error && <p role="alert" className="my-3 text-red-400">{error}</p>}

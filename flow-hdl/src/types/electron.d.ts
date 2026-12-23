@@ -12,13 +12,17 @@ export interface AppPreferences {
 
 export interface ElectronAPI {
     terminal?:import("./Terminal.ts").TerminalBridge
-    apiBase: string
+    sandboxed: boolean
+    getApiBase(): string
+    onBackendChanged(handler: (base: string) => void): () => void
+    onBeforeClose(handler: () => Promise<boolean>): () => void
     platform: 'darwin' | 'win32' | 'linux'
 
     // Filesystem
     projectGitHash(project:string):Promise<string|null>
     listSavedRuns(project: string): Promise<Array<{path: string; name: string; meta?:import('../lib/TestMeta.ts').TestMeta; testId?: string; date: string; outcome: string; error?: string}>>
     readSavedRun(directory: string): Promise<Record<string, string>>
+    createProject(parent: string, name: string, content: string): Promise<string>
     createExampleProject(name: string, content: string): Promise<string | null>
     saveProjectRun(project: string, testId: string, files: Record<string, string>): Promise<string>
     saveScriptRun(files: Record<string, string>): Promise<string | null>

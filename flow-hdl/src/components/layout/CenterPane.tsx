@@ -1,3 +1,4 @@
+import {formatSample as fmtValue, sampleRange, type Sample} from "../../lib/SimulationTrace.ts";
 import {executeTest} from "../../lib/TestExecution.ts";
 import SynthesisPanel from '../flowgraph/SynthesisPanel.tsx';
 import OpenDocs from "./OpenDocs.tsx";
@@ -41,20 +42,14 @@ const BUS_XING = 5;
 const FMTS = ["dec", "hex", "bin"] as const;
 type WaveFmt = (typeof FMTS)[number];
 
-function fmtValue(v: number, fmt: WaveFmt): string {
-    if (fmt === "hex") return v < 0 ? "-" + ((-v) & 0xffff).toString(16).toUpperCase() : v.toString(16).toUpperCase().padStart(2, "0");
-    if (fmt === "bin") return (v >>> 0).toString(2);
-    return String(v);
-}
-
-function binaryPath(values: number[], ppt: number): string {
+function binaryPath(values: Sample[], ppt: number): string {
     if (!values.length) return "";
     const HI = ROW_H * 0.18;
     const LO = ROW_H * 0.82;
-    let d = `M 0 ${(values[0] ? HI : LO).toFixed(1)}`;
+    let d = `M 0 ${(values[0] === "1" ? HI : LO).toFixed(1)}`;
     for (let i = 1; i < values.length; i++) {
         const x = (i * ppt).toFixed(1);
-        if (values[i] !== values[i - 1]) d += ` H ${x} V ${(values[i] ? HI : LO).toFixed(1)}`;
+        if (values[i] !== values[i - 1]) d += ` H ${x} V ${(values[i] === "1" ? HI : LO).toFixed(1)}`;
     }
     d += ` H ${(values.length * ppt).toFixed(1)}`;
     return d;
@@ -76,7 +71,7 @@ function sequentialClockPath(clocks: number, ppt: number, preEdge: boolean): str
     return d;
 }
 
-function renderBusSegments(values: number[], ppt: number, color: string, fmt: WaveFmt): React.ReactElement[] {
+function renderBusSegments(values: Sample[], ppt: number, color: string, fmt: WaveFmt): React.ReactElement[] {
     const MID = ROW_H / 2;
     const top = MID - BUS_BAND;
     const bot = MID + BUS_BAND;
@@ -161,7 +156,8 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
         setSignalOrder(prev => {
             const newKeys = Object.keys(batchResult.signals);
             const kept = prev.filter(k => k in batchResult.signals);
-            const added = newKeys.filter(k => !prev.includes(k));
+            const existing = new Set(prev);
+            const added = newKeys.filter(k => !existing.has(k));
             return [...kept, ...added];
         });
     }, [batchResult]);
@@ -173,7 +169,11 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
     const contentW = Math.ceil(ppt * clocks);
     const totalW = Math.max(contentW, availW);
 
-    const isBinary = (vals: number[]) => vals.every(v => v === 0 || v === 1);
+    const stats = React.useMemo(() => Object.fromEntries(Object.entries(batchResult.signals).map(([name, values]) => {
+        const [low, high] = sampleRange(values);
+        return [name, {low, high, binary: (low === "0" || low === "1") && (high === "0" || high === "1")}];
+    })), [batchResult.signals]);
+    const firstSample = batchResult.firstSample ?? (batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? 1 : 0);
     const getFmt = (name: string): WaveFmt => formats[name] ?? "dec";
     const cycleFmt = (name: string) => setFormats(p => {
         const cur = p[name] ?? "dec";
@@ -271,6 +271,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                     onChange={event => setSearch(event.target.value)}
                     className="mr-auto rounded border border-border bg-black/30 px-2 py-1 text-xs text-gray-200" />
                 <span className="text-xs text-gray-400">{!batchResult.sequential ? "Settled samples" : batchResult.samplePhase === "pre_edge" ? "Samples before rising edges" : "Post-edge samples"}</span>
+                {!!batchResult.firstSample && <span>Showing recent history from sample {batchResult.firstSample}</span>}
                 <button aria-pressed={cursorPinned} onClick={() => { setCursorPinned(!cursorPinned); if (cursorTick === null && clocks > 0) setCursorTick(0); }}
                     title="Pin the cursor, then use Left/Right or Home/End. Escape releases it."
                     className="rounded border border-border px-2 py-1 text-xs text-cyan">{cursorPinned ? "Unpin cursor" : "Pin cursor"}</button>
@@ -309,7 +310,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                                 {ticks.map(t => (
                                     <g key={t} transform={`translate(${(t * ppt).toFixed(1)}, 0)`}>
                                         <line x1={0} y1={TICK_H - 6} x2={0} y2={TICK_H} stroke="var(--border)" strokeWidth={1} />
-                                        <text x={3} y={TICK_H - 8} fill="var(--muted)" fontSize={8} fontFamily="monospace">{t+(batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? 1 : 0)}</text>
+                                        <text x={3} y={TICK_H - 8} fill="var(--muted)" fontSize={8} fontFamily="monospace">{t + firstSample}</text>
                                     </g>
                                 ))}
                                 {curX !== null && (
@@ -336,7 +337,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                         {orderedSignals.map((name) => {
                             const values = batchResult.signals[name];
                             const isHidden = !!hidden[name];
-                            const binary = isBinary(values);
+                            const {low, high, binary} = stats[name];
                             const fmt = getFmt(name);
                             const isDragTarget = dragOver === name;
                             return (
@@ -370,7 +371,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                                             <span className="text-[9px] font-mono truncate leading-tight" style={{ color: isHidden ? "var(--muted)" : WAVE_COLOR }}>{name}</span>
                                             {!isHidden && (
                                                 <span className="text-[7px] font-mono text-gray-700 leading-tight">
-                                                    {fmtValue(Math.min(...values), fmt)}…{fmtValue(Math.max(...values), fmt)}
+                                                    {fmtValue(low, fmt)}…{fmtValue(high, fmt)}
                                                 </span>
                                             )}
                                         </div>
@@ -402,7 +403,7 @@ const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
                     <div className="flex-shrink-0 flex flex-col border-l border-border bg-panel overflow-hidden" style={{ width: CURSOR_W }}>
                         {/* Tick header */}
                         <div className="flex-shrink-0 flex items-center justify-center border-b border-border/50" style={{ height: TICK_H }}>
-                            <span className="text-[8px] font-mono text-cyan/70">{batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clk "+(cursorTick+1) : "S "+cursorTick}</span>
+                            <span className="text-[8px] font-mono text-cyan/70">{(batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clk " : "S ") + (cursorTick + firstSample)}</span>
                         </div>
                         {/* Clock value */}
                         <div className="flex-shrink-0 flex items-center px-3 border-b border-border/25" style={{ height: ROW_H }}>
@@ -576,17 +577,19 @@ const CenterPane = ({
             void fitView({nodes: enterModule ? undefined : [{id: path[path.length - 1]}], padding: enterModule ? 0.12 : 1, minZoom:0.01, maxZoom: 1.4, duration: 200});
         }));
     };
-    const currentTests = useRef(tests);
-    currentTests.current = tests;
-    const currentProject = useRef(projectPath);
-    currentProject.current = projectPath;
+    const live = useRef<{projectPath: string | null; currentDesignKey: string; tests: TTest[]} | null>(null);
+    React.useLayoutEffect(() => {
+        live.current = {projectPath, currentDesignKey, tests};
+        return () => { live.current = null; };
+    }, [projectPath, currentDesignKey, tests]);
 
     const saveFileTab = async (tab: Extract<TCenterTab, {kind: "hdl"}>) => {
         if (!tab.filePath || tab.readOnly || !window.electronAPI) return;
         try {
             await window.electronAPI.writeFile(tab.filePath, tab.file.fileContent);
             emitter.emit('project_files_changed');
-            setTabs(current => current.map(item => item.id === tab.id ? {...item, dirty: false} : item));
+            // A later edit or a reopened tab must keep its own dirty state.
+            setTabs(current => current.map(item => item === tab ? {...item, dirty: false} : item));
             emitter.emit("toast", {message: `Saved ${tab.label}`, type: "success"});
         } catch (error) {
             emitter.emit("toast", {message: `Could not save ${tab.label}: ${String(error)}`, type: "error"});
@@ -603,8 +606,12 @@ const CenterPane = ({
     const runSelectedTest = async (test: TTest, fromSummary=false):Promise<TTest|undefined> => {
         if (!fromSummary && suite.locked.current) return;
         if (running.current.has(test.id)) return;
-        if (!await authorizeTests()) return
-        if (running.current.has(test.id)) return
+        const isCurrent = () => {
+            const context = live.current;
+            return context?.projectPath === projectPath && context.currentDesignKey === currentDesignKey &&
+                context.tests.some(item => item.id === test.id && item.script === test.script);
+        };
+        if (!await authorizeTests() || !isCurrent() || running.current.has(test.id)) return;
         running.current.add(test.id);
         try {
             const previous=tabs.filter((tab):tab is Extract<TCenterTab,{kind:'saved-run'}> =>
@@ -614,10 +621,8 @@ const CenterPane = ({
             setTabs(prev=>prev.filter(tab=>tab.id!=='plot-'+test.id && tab.id!=='capture-'+test.id &&
                 !tab.id.startsWith('vcd:'+test.id+':') && !previous.some(old=>tab.id===old.id || tab.id.startsWith(old.path+':'))));
             setTests(prev => prev.map(t => t.id === test.id ? { ...t, status: "running", plots:null, captures:undefined, runFiles:undefined, meta:undefined, metadata:null, clocks:null, errorMsg:null, console:undefined, storageError:undefined } : t));
-            const completed = await executeTest(test, projectPath, currentDesignKey, runTest,
-                () => currentProject.current === projectPath &&
-                    currentTests.current.find(item => item.id === test.id)?.script === test.script)
-            if (!completed) return
+            const completed = await executeTest(test, projectPath, currentDesignKey, runTest, isCurrent);
+            if (!completed || !isCurrent()) return;
             const {plots, storageError} = completed
             setTests(prev=>prev.map(t=>t.id===test.id ? {...completed,name:t.name} : t));
             // Open plot tab if plots returned and not in quiet mode
@@ -627,9 +632,13 @@ const CenterPane = ({
             }
             return completed;
         } catch (error) {
-            if (currentProject.current===projectPath) setTests(items=>items.map(item=>item.id===test.id && item.status==='running'
+            if (isCurrent()) setTests(items=>items.map(item=>item.id===test.id && item.status==='running'
                 ? {...item,status:'error',errorMsg:String(error)} : item));
-        } finally {running.current.delete(test.id);}
+        } finally {
+            running.current.delete(test.id);
+            if (live.current && !isCurrent()) setTests(items => items.map(item =>
+                item.id === test.id && item.status === 'running' ? {...item, status: 'idle'} : item));
+        }
     };
 
     const suite=useTestSuite(tests,projectPath,currentDesignKey,setTests,runSelectedTest);

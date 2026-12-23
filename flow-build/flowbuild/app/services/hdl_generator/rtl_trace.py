@@ -2,9 +2,7 @@
 import json
 import re
 
-from .graph_utils import (expand_port, get_preferred_label, inport_signal_name,
-                          physical_output_signal_name, readable_port_names,
-                          sanitize_identifier, subsystem_identifier)
+from .graph_utils import GraphIndex, expand_port, sanitize_identifier, subsystem_identifier
 
 
 def python_origins(source):
@@ -21,7 +19,7 @@ def python_origins(source):
 def signal_paths(graph, parent):
     """Resolve declared output aliases using the same allocation as the generator."""
     nodes, edges = graph["nodes"], graph["edges"]
-    readable = readable_port_names(nodes, edges)
+    scope = GraphIndex(nodes, edges)
     names = {}
     for node in nodes:
         data = node["data"]
@@ -33,12 +31,10 @@ def signal_paths(graph, parent):
                 handle = physical["handleId"]
                 if output:
                     name = sanitize_identifier(data.get("name", node["id"])) + handle[len(port["id"]):]
-                elif data["id"] == "inPort":
-                    name = inport_signal_name(node, port, handle, edges)
-                elif get_preferred_label(node["id"], port["id"], edges):
-                    name = physical_output_signal_name(node["id"], port, handle, edges)
+                elif data["id"] == "inPort" or (node["id"], port["id"]) in scope.labels:
+                    name = scope.output_names[node["id"], handle]
                 else:
-                    name = readable[node["id"], "output", handle]
+                    name = scope.aliases[node["id"], "output", handle]
                 names[name] = (parent + (node["id"],), port["id"], data["id"])
     return names
 

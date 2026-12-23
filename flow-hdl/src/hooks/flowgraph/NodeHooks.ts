@@ -1,23 +1,12 @@
-import {useCallback, useEffect} from "react";
+import {useCallback} from "react";
 import {useNodesState} from "reactflow";
 import registry from "../../lib/Registry.ts";
 import {Block} from "../../containers/Block.ts";
-import {emitter} from "../../events/Emitter.ts";
+import type {TReactFlowNode} from "../../types/TReactFlowNode.ts";
 import {uniqueBlockName} from '../../lib/BlockNames.ts';
 
-export const nodeHooks = () => {
-    const [nodes, setNodes, onNodesChange] = useNodesState<Block>([]);
-
-    // Keep ReactFlow node data in sync when block params/ports change
-    useEffect(() => {
-        const handler = ({id, data}: {id: string; data: any}) => {
-            setNodes(prev => prev.map((n: any) =>
-                n.id === id ? {...n, data} : n
-            ) as any);
-        };
-        emitter.on('block_update', handler);
-        return () => { emitter.off('block_update', handler); };
-    }, []);
+export const nodeHooks = (initialNodes: TReactFlowNode[]) => {
+    const [nodes, setNodes, onNodesChange] = useNodesState<Block>(initialNodes);
 
     const onDrop = useCallback(
         (event: any) => {

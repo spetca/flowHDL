@@ -26,41 +26,58 @@
     show();
 })();
 
-// One real Vectors screenshot per click on Step 1 clock.
+// Recorded in Vectors. Keep the clock position when opening or closing the larger view.
 (() => {
-    const link = document.querySelector('.pipeline a');
-    const image = link.querySelector('img');
-    const frames = [[2,0,0], [4,2,4], [-3,4,8], [6,-3,-6], [1,6,12], [0,1,2]];
+    const video = document.querySelector('.pipeline video');
     const toggle = document.querySelector('#playback-toggle');
+    const dialog = document.querySelector('#replay-view');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let playing = !motion.matches;
-    let current = 0;
-    let timer;
-    function schedule() {
-        clearTimeout(timer);
-        if (!playing || document.hidden) return;
-        const next = (current + 1) % frames.length;
-        const frame = new Image();
-        frame.src = 'media/clock-' + (next + 1) + '.png';
-        timer = setTimeout(() => {
-            if (frame.complete && frame.naturalWidth) {
-                current = next;
-                const [x, held, y] = frames[current];
-                image.alt = `Flow Vectors at clock ${current + 1}. Input ${x}, delay output ${held}, gain output ${y}.`;
-                link.href = image.src = frame.src;
-            }
-            schedule();
-        }, 1600);
-    }
-    function setPlaying(value) {
-        playing = value;
+
+    function update() {
+        if (playing && !document.hidden && !dialog.open) {
+            video.play().catch(error => {
+                if (error.name === 'AbortError') return;
+                playing = false;
+                update();
+            });
+        } else {
+            video.pause();
+        }
         toggle.textContent = playing ? 'Ⅱ' : '▶';
         toggle.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' simulation replay');
-        schedule();
     }
+
     toggle.hidden = false;
-    toggle.onclick = () => setPlaying(!playing);
-    motion.onchange = () => setPlaying(!motion.matches);
-    document.addEventListener('visibilitychange', schedule);
-    setPlaying(playing);
+    toggle.onclick = () => { playing = !playing; update(); };
+    document.addEventListener('visibilitychange', update);
+    motion.onchange = () => {
+        playing = !motion.matches;
+        if (!playing) dialog.querySelector('video')?.pause();
+        update();
+    };
+    video.parentElement.onclick = event => {
+        if (video.error || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        video.pause();
+        const large = video.cloneNode(false);
+        large.controls = true;
+        large.muted = true;
+        large.preload = 'auto';
+        dialog.append(large);
+        large.currentTime = video.currentTime;
+        dialog.showModal();
+        if (playing) large.play().catch(() => {});
+        dialog.onclose = () => {
+            playing = !large.paused;
+            large.pause();
+            if (large.readyState) video.currentTime = large.currentTime;
+            large.remove();
+            update();
+        };
+    };
+    dialog.onclick = event => {
+        if (event.target === dialog || event.target.tagName === 'BUTTON') dialog.close();
+    };
+    update();
 })();

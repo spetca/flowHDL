@@ -1,6 +1,6 @@
-import {Block} from "../containers/Block.ts";
+import type {Block} from "../containers/Block.ts";
 
 export type TNodeUpdatePayload = {
     id: string
-    data: Block
+    patch: Partial<Pick<Block, "name" | "inputPorts" | "outputPorts" | "params">>
 }

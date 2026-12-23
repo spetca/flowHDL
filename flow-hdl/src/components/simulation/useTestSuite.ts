@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import type {TTest} from '../../types/TTest.ts';
 import type {Simulator} from '../../lib/Cosimulation.ts';
 import {cosimulate} from '../../lib/Cosimulation.ts';
@@ -9,6 +9,11 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
     const [activity,setActivity]=useState<{id:string;label:string;rtl:boolean}>();
     const [output,setOutput]=useState('');
     const [error,setError]=useState('');
+    const mounted=useRef(true);
+    useLayoutEffect(()=>{
+        mounted.current=true;
+        return ()=>{mounted.current=false;};
+    },[]);
     const locked=useRef(false);
     const stop=useRef(false);
     const [stopping,setStopping]=useState(false);
@@ -24,7 +29,7 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
         const log=(text:string)=>setOutput(prev=>(prev+text).slice(-65536));
         try {
             for (const [i,item] of list.entries()) {
-                const valid=()=>current.current.project===project && current.current.design===design &&
+                const valid=()=>mounted.current && current.current.project===project && current.current.design===design &&
                     current.current.tests.some(t=>t.id===item.id && t.script===item.script);
                 if(stop.current) break;
                 if(!valid()) throw Error('Run stopped because the project, graph or test changed.');

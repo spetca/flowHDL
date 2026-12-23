@@ -35,17 +35,33 @@ jobs:
       - run: node scripts/test_line_coverage.mjs
       - run: node scripts/test_workspace.mjs
       - run: node scripts/test_synthesis_report.mjs
+      - name: Check project sessions, graph edits and hardware identity
+        run: node --test scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs
       - run: python scripts/test_simulator_tools.py
-      - name: Check vector timing
+      - name: Check simulation timing and compiler behavior
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then
-            flow-build/.venv/Scripts/python.exe scripts/test_vector_timing.py
+            py=flow-build/.venv/Scripts/python.exe
           else
-            flow-build/.venv/bin/python scripts/test_vector_timing.py
+            py=flow-build/.venv/bin/python
           fi
+          "$py" scripts/test_vector_timing.py
+          "$py" scripts/test_simulation.py
+          flags=()
+          if [[ "$RUNNER_OS" == Linux ]]; then flags+=(--rtl); fi
+          "$py" scripts/test_compiler.py "${flags[@]}"
+          "$py" scripts/test_identity.py "${flags[@]}"
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
+      - name: Restart the backend, switch projects and save on close
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a npm run smoke --prefix flow-hdl -- --desktop
+          else
+            npm run smoke --prefix flow-hdl -- --desktop
+          fi
       - name: Launch Electron, run frequency translator test and generate Verilog
         if: runner.os != 'Linux'
         run: npm run smoke --prefix flow-hdl

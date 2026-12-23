@@ -72,7 +72,7 @@ next.onclick=()=>view(picker.options[picker.selectedIndex+1].value);
 view(picker.value);
 $('#show-results').onclick=()=>view('results');
 const dialog=$('dialog'),photo=$('dialog img');
-for(const link of document.querySelectorAll('.zoom'))link.onclick=e=>{
+for(const link of document.querySelectorAll('.zoom:has(img)'))link.onclick=e=>{
     e.preventDefault();
     photo.src=link.href;photo.alt=link.firstElementChild.alt;
     photo.classList.remove('full');

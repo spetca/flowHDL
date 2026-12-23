@@ -23,15 +23,16 @@
 </header>
 <div class="rule"></div>
 <main>
-<section class="intro" aria-labelledby="what-is-flow">
+<section class="intro" id="what-is-flow" aria-label="FlowHDL overview">
 <div class="story">
-<h2 id="what-is-flow">What is Flow?</h2>
 <p>Flow is an open-source alternative to MATLAB®, Simulink®, HDL&nbsp;Coder™, and HDL&nbsp;Verifier™ for the design and verification of signal processing algorithms targeting FPGAs and ASICs.</p>
 <p>Flow translates model-based designs into synthesizable Verilog you can verify with Python testbenches.</p>
 <div class="actions"><a class="primary" href="#start">Get started ↓</a></div>
 </div>
-<figure class="pipeline" aria-label="Flow Vectors replay">
-<a class="zoom" href="media/clock-1.png"><img src="media/clock-1.png" width="2528" height="1424" alt="Flow Vectors at clock 1. Input 2, delay output 0, gain output 0."></a>
+<figure class="pipeline" aria-label="Frequency translator in Flow">
+<a class="zoom" href="media/translator.mp4" aria-label="Expand the frequency translator replay">
+<video width="1760" height="1080" muted loop playsinline preload="none" poster="media/translator.png" src="media/translator.mp4" aria-label="Each click on Step 1 clock advances the input. After a three-clock delay, the first sample reaches the mixer with the oscillator output."></video>
+</a>
 <button id="playback-toggle" aria-label="Play simulation replay" hidden>▶</button>
 </figure>
 </section>
@@ -201,4 +202,5 @@ tar -xzf flow.tar.gz --strip-components=1</pre><pre data-os="win" hidden>cd /d "
 <footer><a href="#top">FlowHDL ↑</a><a href="media/DepartureMono-LICENSE.txt">Typeface license</a><a href="library.html">Block library</a>
 <p>MATLAB and Simulink are registered trademarks of The MathWorks, Inc. HDL Coder and HDL Verifier are trademarks of The MathWorks, Inc. See <a href="https://www.mathworks.com/trademarks">additional trademarks</a>. FlowHDL is independent of MathWorks.</p></footer>
 <dialog aria-label="Expanded screenshot"><button autofocus>Close ×</button><div class="expanded"><img alt=""></div></dialog>
+<dialog id="replay-view" aria-label="Frequency translator replay"><button autofocus>Close ×</button></dialog>
 </body></html>

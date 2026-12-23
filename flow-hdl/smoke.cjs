@@ -12,11 +12,17 @@ let passed = false;
 app.on('will-quit', event => {
     if (!passed) {
         event.preventDefault();
-        app.exit(1);
+        setImmediate(()=>app.exit(1));
     }
 });
 dialog.showErrorBox = (title, message) => console.error(title, message);
-setTimeout(() => { console.error('Electron smoke test timed out'); app.quit(); }, process.argv.includes('--wires') ? 900000 : 180000).unref();
+function finish() {
+    // The test profile and any modified examples belong only to this invocation.
+    dialog.showMessageBox = async () => ({response:1});
+    dialog.showMessageBoxSync = () => 1;
+    app.quit();
+}
+setTimeout(() => { console.error('Electron smoke test timed out'); finish(); }, process.argv.includes('--wires') ? 900000 : 180000).unref();
 
 async function waitFor(label, check) {
     const end = Date.now() + (process.argv.includes('--timing') ? 120000 : 60000);
@@ -36,10 +42,10 @@ async function run() {
     });
     page.setBackgroundThrottling(false);
     const evaluate = code => page.executeJavaScript(code);
-    const base = await evaluate('window.electronAPI?.apiBase');
+    const base = await evaluate('window.electronAPI?.getApiBase()');
     if (!base || !await evaluate("window.electronAPI.sandboxed")) throw Error('Sandboxed preload unavailable');
     if ((await fetch(base+'/health/')).status !== 401) throw Error('Backend accepted anonymous request');
-    if (!await evaluate("fetch(window.electronAPI.apiBase+'/health/').then(r=>r.ok)")) throw Error('Editor authentication failed');
+    if (!await evaluate("fetch(window.electronAPI.getApiBase()+'/health/').then(r=>r.ok)")) throw Error('Editor authentication failed');
     if (await evaluate("window.electronAPI.readFile("+JSON.stringify(__filename)+").then(()=>true,()=>false)"))
         throw Error('File read outside selection');
     const until = (label, code) => waitFor(label, () => evaluate(code));
@@ -294,6 +300,70 @@ async function run() {
     await until('editor font', `[...document.fonts].some(f=>f.family==='Departure' && f.status==='loaded')`);
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
+    if (process.argv.includes('--desktop')) {
+        const {readFileSync} = require('node:fs');
+        const parent = mkdtempSync(join(tmpdir(), 'flow-desktop-'));
+        dialog.showOpenDialog = async () => ({canceled:false,filePaths:[parent]});
+
+        // Simulate a failed health check, then use the real button, process and vector client.
+        page.session.webRequest.onBeforeRequest((details,done)=>done({cancel:details.url.startsWith(base+'/health')}));
+        await until('restart action', '!!document.querySelector(\'button[title="Restart flow-build"]\')');
+        page.session.webRequest.onBeforeRequest(null);
+        await click('button[title="Restart flow-build"]');
+        await until('reconnected', `document.querySelector('[aria-label="Backend connection"]')?.textContent === 'Local'`);
+        console.log('Connection badge restarted the hardware backend');
+        await button('Vectors', '[aria-label="Workspace"] button');
+        await click('.vector-panel details:has([aria-label="Number of clocks to step"]) summary');
+        await button('Step 1 clock');
+        await until('first clock after restart', `document.querySelector('[aria-label="Vector position"] strong')?.textContent === 'Clock 1'`);
+        console.log('Stepped the original graph after restart');
+        await button('Flowgraph', '[aria-label="Workspace"] button');
+
+        await click('button[data-library-state="linked"]');
+        await button('Break library link','dialog[open] button');
+        await until('modified example', `!!document.querySelector('[data-library-state="detached"]')`);
+        let canceled = false;
+        dialog.showMessageBox = async () => { canceled = true; return {response:0}; };
+        app.quit();
+        await waitFor('quit canceled', ()=>canceled);
+        await until('backend still running', "fetch(window.electronAPI.getApiBase()+'/health/').then(r=>r.ok)");
+        console.log('Canceled quit without stopping the backend');
+
+        // Leaving a nested canvas must not carry its parent into a new document.
+        dialog.showMessageBox = async () => ({response:1});
+        const crumb = '[aria-label="Hierarchy breadcrumb"] [aria-current="page"]';
+        await evaluate(`document.querySelector('.react-flow__node[data-id="nco"] .flow-block').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`);
+        await until('inner canvas', `document.querySelector('${crumb}')?.innerText === 'nco'`);
+        await click('button[title="Home"]');
+        await button('New Project');
+        await button('Choose folder');
+        await button('Create Project');
+        await click(crumb);
+        const field = 'document.querySelector(\'[aria-label="Verilog module name"]\')';
+        await until('new project',field+"?.value === 'my_project'");
+        await evaluate(`(() => {
+            const input = ${field};
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'saved_on_close');
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+        })()`);
+        await evaluate(field+".dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        await until('rename', `document.querySelector('${crumb}')?.innerText === 'saved_on_close'`);
+        const win = BrowserWindow.fromWebContents(page);
+        // Linux and Windows request quit as soon as the last window closes.
+        const deferQuit = event=>event.preventDefault();
+        app.on('before-quit',deferQuit);
+        try {
+            win.close();
+            await waitFor('native window close',()=>win.isDestroyed());
+        } finally {
+            app.off('before-quit',deferQuit);
+        }
+        const saved = JSON.parse(readFileSync(join(parent,'my_project','my_project.flow'),'utf8'));
+        if (saved.name!=='saved_on_close' || saved.graph.nodes.length || saved.graph.edges.length)
+            throw Error('New project did not flush an isolated root on close');
+        console.log('Restart, canceled quit, nested project switch and close-time save passed');
+        return;
+    }
     if (process.argv.includes('--detach')) {
         dialog.showMessageBoxSync = (_window, options) => {
             if(options.buttons?.[1] !== 'Discard changes') throw Error('Unexpected dialog');
@@ -328,10 +398,10 @@ async function run() {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'xczu7ev-ffvc1156-2-e');
             input.dispatchEvent(new Event('input',{bubbles:true}));}`);
         await until('custom part retained', `document.querySelector('input[aria-label="FPGA part"]').getAttribute('value')==='xczu7ev-ffvc1156-2-e'`);
-        const port = await evaluate('window.electronAPI.restartBackend()');
+        await evaluate('window.electronAPI.restartBackend()');
         await waitFor('Vivado backend discovery', async () => {
             try {
-                const response = await evaluate(`fetch('http://127.0.0.1:${port}/api/synthesis/targets').then(r=>r.json())`);
+                const response = await evaluate(`fetch(window.electronAPI.getApiBase()+'/api/synthesis/targets').then(r=>r.json())`);
                 return response.targets.some(t=>t.id==='vivado' && t.available);
             } catch {return false;}
         });
@@ -404,4 +474,4 @@ async function run() {
         document.querySelector('[aria-label="Linked HDL"]').innerText.includes('Show block · mixer')`);
     console.log('Generated Verilog linked to graph');
 }
-run().then(() => { passed = true; }).catch(error => console.error(error)).finally(() => app.quit());
+run().then(() => { passed = true; }).catch(error => console.error(error)).finally(finish);

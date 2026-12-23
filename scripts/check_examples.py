@@ -1,5 +1,4 @@
 """Run trusted, repository-owned Python benches and replay every capture in Icarus."""
-import hashlib
 import json
 import subprocess
 import sys
@@ -9,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app.routes.scripts import execute_worker
 from app.services.cosim import replay_capture
-from app.services.ir_schema import normalize_and_validate_ir
 
 
 def check(module, script):
@@ -18,15 +16,6 @@ def check(module, script):
     if status != 200 or not result.get("pass"):
         raise AssertionError(result.get("error") or f"Worker status {status}")
     captures = result["captures"]
-    if legacy:
-        # The inputs/verify adapter records integer samples directly on the result.
-        ir, _ = normalize_and_validate_ir(module)
-        encoded = json.dumps(ir, sort_keys=True, separators=(",", ":")).encode()
-        captures = [{
-            "module": module, "clocks": result["clocks"],
-            "designRevision": "sha256:" + hashlib.sha256(encoded).hexdigest(),
-            "signals": {key: list(map(str, values)) for key, values in result["signals"].items()},
-        }]
     if not captures:
         raise AssertionError("Testbench finished without running hardware")
     for capture in captures:

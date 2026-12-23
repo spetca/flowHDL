@@ -7,14 +7,16 @@ import re
 from functools import lru_cache
 import hashlib
 import json
-import io
-from app.services.hdl_generator import generate_amaranth
+from app.services.hdl_generator import generate_validated_amaranth
 from app.services.hdl_generator.graph_utils import has_sequential_blocks, build_signal_info_map
-from app.services.ir_schema import IRValidationError
+from app.services.ir_schema import IRValidationError, normalize_and_validate_ir
+from app.services.design_identity import design_revision
 from app.services.probe_manifest import build_probe_manifest, select_probe_values
-from app.services.experiments import prepare_experiment
-from app.services.hardware_faults import HardwareFault, check_hardware_faults
-from app.services.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTERVAL, annotate_vcd
+from app.services.experiments import prepare_experiment, describe_channels
+from app.services.hardware_faults import HardwareFault
+from app.services.memory_session import validate_memory_session, restore_memory_session, capture_memory_session
+from app.services.simulation_io import physical_drives, sample_periods
+from app.services.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, annotate_vcd
 
 simulate_bp = Blueprint('simulation', __name__)
 logger = logging.getLogger(__name__)
@@ -82,13 +84,14 @@ def _load_amaranth_class(source: str, tag: str = "_flow_sim"):
 
 
 def _compile_model(module):
-    source, _, _, _ = generate_amaranth(module, simulation_mode=True)
-    return _load_amaranth_class(source), hashlib.sha256(source.encode()).hexdigest()
+    normalized, _ = normalize_and_validate_ir(module, required_capability="hardwareSimulation")
+    source, _, _, _ = generate_validated_amaranth(normalized, simulation_mode=True)
+    return _load_amaranth_class(source), design_revision(normalized), normalized
 
 
 @lru_cache(maxsize=4)
 def _cached_model(document):
-    # Cache only the class. Every request creates its own DUT and simulator.
+    # Only compiled code and the normalized graph are shared. Never cache simulation state.
     return _compile_model(json.loads(document))
 
 
@@ -104,54 +107,47 @@ def _interactive_model(module):
 # ---------------------------------------------------------------------------
 @simulate_bp.route('/amaranth', methods=['POST'])
 def simulate_amaranth():
-    """
-    Advance N clocks, restoring register state from the previous tick.
+    """Advance held inputs or an inputVectors chunk, and return exact resumable state.
 
-    Request:
-        {
-            "module":  <TModuleConfig>,
-            "inputs":  {"signal_name": int_value, ...},
-            "state":   {"signal_name": int_value, ...},  // registered values from prev tick
-            "clocks":  1
-        }
-
-    Response:
-        {
-            "success": true,
-            "steps": [
-                {"clock": 0, "signals": {"sig": value, ...}},  // pre-edge snapshot
-                ...
-            ]
-        }
+    Held inputs yield one initial sample and every post-edge sample. Varying
+    vectors yield every pre-edge sample and the last post-edge sample.
     """
     data = request.get_json()
-    if not data or "module" not in data:
+    if not isinstance(data, dict) or "module" not in data:
         return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
     module_config = data["module"]
-    inputs  = data.get("inputs", {})
+    varying = "inputVectors" in data
+    inputs = data.get("inputVectors" if varying else "inputs", {})
+    if not isinstance(inputs, dict) or (varying and "inputs" in data):
+        return jsonify(success=False, error="Supply one inputs or inputVectors object"), 400
+    vectors = inputs if varying else {name: [value] for name, value in inputs.items()}
+    encoding = data.get("integerEncoding", "number")
+    if encoding not in ("number", "decimal-string"):
+        return jsonify(success=False, error="Unsupported integerEncoding"), 400
     reset_asserted = data.get("reset", False)
     if not isinstance(reset_asserted, bool):
         return jsonify({"success": False, "error": "'reset' must be a boolean"}), 400
     legacy_state = data.get("state", {})
     session_state = data.get("sessionState")
+    if not isinstance(legacy_state, dict) or (legacy_state and session_state is not None):
+        return jsonify(success=False, error="Invalid legacy register state"), 400
+    if legacy_state:
+        session_state = {"format": "flow-sim-state", "version": 1, "values": legacy_state}
     if session_state is not None:
         if not isinstance(session_state, dict) or session_state.get("format") != "flow-sim-state" or type(session_state.get("version")) is not int or session_state.get("version") not in (1, 2) or not isinstance(session_state.get("values"), dict):
             return jsonify({"success": False, "error": "Invalid flow-sim-state v1/v2 payload"}), 400
-        state = session_state["values"]
         if session_state["version"] == 2 and (not isinstance(session_state.get("memories"), dict) or not isinstance(session_state.get("designRevision"), str)):
-            return jsonify({"success": False, "error": "RAM state v2 requires memories and designRevision"}), 400
-    else:
-        state = legacy_state
+            return jsonify({"success": False, "error": "Simulation state v2 requires memories and designRevision"}), 400
     requested_probes = data.get("probes")
-    if requested_probes is not None and not isinstance(requested_probes, list):
+    if requested_probes is not None and (not isinstance(requested_probes, list) or not all(isinstance(p, str) for p in requested_probes)):
         return jsonify({"success": False, "error": "'probes' must be an array of stable probe IDs"}), 400
     n_clocks = data.get("clocks", 1)
     if isinstance(n_clocks, bool) or not isinstance(n_clocks, int) or not 0 <= n_clocks <= 1000:
         return jsonify({"success": False, "error": "'clocks' must be an integer from 0 to 1000"}), 400
 
     try:
-        cls, revision = _interactive_model(module_config)
+        cls, revision, module_config = _interactive_model(module_config)
     except IRValidationError as e:
         return _ir_validation_response(e)
     except ValueError as e:
@@ -167,32 +163,16 @@ def simulate_amaranth():
         sim = Simulator(dut)
 
         is_sequential = has_sequential_blocks(module_config["graph"]["nodes"])
-        logger.info(f"[tick] inputs={list(inputs.keys())} state_keys={list(state.keys())} clocks={n_clocks} sequential={is_sequential} sigs={list(dut._sigs.keys())}")
         if is_sequential:
             sim.add_clock(CLOCK_PERIOD, phase=CLOCK_PHASE)
-
-        steps = []
         _merge_sim_signals(dut)
-        from app.services.memory_session import validate_memory_session, restore_memory_session, capture_memory_session
+        steps = []
         memory_session = None
-        has_memories = bool(dut._memories)
-        if has_memories or (session_state is not None and session_state.get("version") == 2):
-            try:
-                if not has_memories:
-                    raise ValueError("RAM session no longer matches this design; clear simulation state")
-                if session_state is None and legacy_state:
-                    raise ValueError("RAM requires versioned memory state, not legacy register-only state")
-                validate_memory_session(dut, session_state, revision)
-            except ValueError as error:
-                return jsonify({"success": False, "error": str(error)}), 422
-        if session_state is not None:
-            unknown_state = sorted(set(state) - set(dut._state_sigs))
-            if unknown_state:
-                return jsonify({
-                    "success": False,
-                    "error": "Session register identities no longer match this design. Clear simulation state and restart.",
-                    "unknownStateKeys": unknown_state,
-                }), 422
+        try:
+            validate_memory_session(dut, session_state, revision)
+            drives = physical_drives(module_config, dut, vectors, max(1, n_clocks))
+        except ValueError as error:
+            return jsonify(success=False, error=str(error)), 422
         probe_manifest = build_probe_manifest(module_config)
         known_probe_ids = {entry["id"] for entry in probe_manifest}
         unknown_probes = sorted(set(requested_probes or []) - known_probe_ids)
@@ -203,93 +183,43 @@ def simulate_amaranth():
                 "unknownProbes": unknown_probes,
             }), 422
 
+        # The final pair drives graph inspection. Only requested probes need
+        # history for intermediate samples in a multi-clock editor request.
+        recorded = _recorded_signals(dut, probe_manifest, requested_probes) if varying else dut._sigs
+        port_info = build_signal_info_map(module_config["graph"]["nodes"], module_config["graph"]["edges"])
+
         async def testbench(ctx):
             nonlocal memory_session
-            # Amaranth has fully elaborated all submodules by the time the testbench
-            # runs — now child._sigs contains internal signals too. Merge them up.
-            _merge_sim_signals(dut)
-
-            def set_signals(sig_dict, signal_table):
-                for sig_name, value in sig_dict.items():
-                    sig = signal_table.get(sig_name)
-                    if sig is not None:
-                        try:
-                            ctx.set(sig, int(value))
-                        except Exception:
-                            pass
-
-            def snapshot(clock_i, phase):
-                return {
-                    "clock": clock_i,
-                    "phase": phase,
-                    "signals": {name: ctx.get(sig) for name, sig in dut._sigs.items()},
-                }
-
-            if has_memories:
-                restore_memory_session(ctx, dut, session_state)
-            else:
-                set_signals(state, dut._state_sigs)  # legacy register-only compatibility
-            set_signals(inputs, dut._sigs)
-            if is_sequential:
-                ctx.set(dut.rst, int(reset_asserted))
-            # Settle combinatorial logic before recording: ctx.set() updates `next`
-            # but ctx.get() reads `curr`; commit() only runs after an await.
-            await ctx.delay(SETTLE_INTERVAL)
-            steps.append(snapshot(0, "pre_edge"))  # settled before the first requested edge
-
-            for i in range(n_clocks):
-                if is_sequential:
-                    await ctx.tick()
-                    check_hardware_faults(ctx, dut, i + 1)
-                else:
-                    await ctx.delay(SETTLE_INTERVAL)
-                steps.append(snapshot(i + 1, "post_edge"))
-            if has_memories:
-                memory_session = capture_memory_session(ctx, dut, revision)
+            restore_memory_session(ctx, dut, session_state)
+            async for clock, phase in sample_periods(ctx, dut, drives, is_sequential,
+                                                    [reset_asserted] * max(1, n_clocks), n_clocks,
+                                                    "vectors" if varying else "held"):
+                table = dut._sigs if clock >= n_clocks - 1 else recorded
+                values = {name: ctx.get(signal) for name, signal in table.items()}
+                interpreted = {}
+                for name, value in values.items():
+                    port = port_info.get(name)
+                    if port and port.get("dataType") == "fixed" and port.get("fractionBits", 0) > 0:
+                        interpreted[name] = value / (2 ** port["fractionBits"])
+                if encoding == "decimal-string":
+                    values = {name: str(value) for name, value in values.items()}
+                step = {"clock": clock, "phase": phase, "signals": values,
+                        "probeValues": select_probe_values(values, probe_manifest, requested_probes)}
+                if interpreted:
+                    step["interpreted"] = interpreted
+                steps.append(step)
+            memory_session = capture_memory_session(ctx, dut, revision)
 
         sim.add_testbench(testbench)
         sim.run()
-        logger.info(f"[tick] step0 signals={steps[0]['signals'] if steps else 'EMPTY'}")
-
-        # Add Q interpretation to each step's signals
-        nodes = module_config.get("graph", {}).get("nodes", [])
-        edges_cfg = module_config.get("graph", {}).get("edges", [])
-        port_info = build_signal_info_map(nodes, edges_cfg)
-        for step in steps:
-            step["probeValues"] = select_probe_values(
-                step["signals"], probe_manifest, requested_probes
-            )
-            step_interp = {}
-            for sig_name, val in step["signals"].items():
-                port = port_info.get(sig_name)
-                if port and port.get("dataType") == "fixed":
-                    frac = port.get("fractionBits", 0)
-                    if frac > 0:
-                        step_interp[sig_name] = val / (2 ** frac)
-            if step_interp:
-                step["interpreted"] = step_interp
-
-        state_values = {}
-        if steps:
-            # The simulator has completed at the last post-edge sample; read the
-            # explicit state signals from that same settled design state.
-            final_signals = steps[-1]["signals"]
-            state_values = {
-                name: final_signals[name]
-                for name in dut._state_sigs
-                if name in final_signals
-            }
 
         return jsonify({
             "success": True,
             "traceFormatVersion": 1,
             "probeManifestVersion": 1,
             "probeManifest": probe_manifest,
-            "sessionState": memory_session or {
-                "format": "flow-sim-state",
-                "version": 1,
-                "values": state_values,
-            },
+            "sessionState": memory_session,
+            "integerEncoding": encoding,
             "steps": steps,
             "sequential": is_sequential,
             "controls": {"reset": reset_asserted},
@@ -328,15 +258,28 @@ def simulate_batch():
     return _simulate_batch(request.get_json())
 
 
-def _simulate_batch(data, *, record_names=None):
+def _recorded_signals(dut, probe_manifest, requested):
+    if not requested:
+        return dut._sigs
+    selected = set(requested)
+    names = {p["runtimeName"] for p in probe_manifest if p["id"] in selected}
+    return {name: dut._sigs[name] for name in names}
+
+
+def _simulate_batch(data, *, record_names=None, normalized=False):
     """Shared hardware runner; both legacy batch and logical experiments use this."""
-    if not data or "module" not in data:
+    if not isinstance(data, dict) or "module" not in data:
         return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
     module_config = data["module"]
     inputs_by_time = data.get("inputs", {})  # {sig_name: [v0, v1, ...]}
+    if not isinstance(inputs_by_time, dict) or any(not isinstance(row, list) for row in inputs_by_time.values()):
+        return jsonify(success=False, error="Inputs must be an object of physical sample arrays"), 422
+    encoding = data.get("integerEncoding", "number")
+    if encoding not in ("number", "decimal-string"):
+        return jsonify(success=False, error="Unsupported integerEncoding"), 400
     controls = data.get("controls", {})
-    if not isinstance(controls, dict):
+    if not isinstance(controls, dict) or set(controls) - {"reset"}:
         return jsonify({"success": False, "error": "'controls' must be an object"}), 400
     reset_by_time = controls.get("reset", [])
     if not isinstance(reset_by_time, list) or any(not isinstance(value, bool) for value in reset_by_time):
@@ -346,7 +289,7 @@ def _simulate_batch(data, *, record_names=None):
         return jsonify({"success": False, "error": "Unsupported samplePhase"}), 400
     include_vcd = data.get("vcd", False) is True
     requested_probes = data.get("probes")
-    if requested_probes is not None and not isinstance(requested_probes, list):
+    if requested_probes is not None and (not isinstance(requested_probes, list) or not all(isinstance(p, str) for p in requested_probes)):
         return jsonify({"success": False, "error": "'probes' must be an array of stable probe IDs"}), 400
 
     if not inputs_by_time and "clocks" not in data:
@@ -354,11 +297,15 @@ def _simulate_batch(data, *, record_names=None):
     n_clocks = data.get("clocks", max((len(v) for v in inputs_by_time.values()), default=0))
     if type(n_clocks) is not int or not 0 <= n_clocks <= 100000:
         return jsonify({"success": False, "error": "clocks must be an integer from 1 to 100000"}), 400
+    if len(reset_by_time) > n_clocks:
+        return jsonify(success=False, error="Reset sequence exceeds capture length"), 422
     if n_clocks == 0:
         return jsonify({"success": False, "error": "Input vectors are empty"}), 400
 
     try:
-        source, _, _, _ = generate_amaranth(module_config, simulation_mode=True)
+        if not normalized:
+            module_config, _ = normalize_and_validate_ir(module_config, required_capability="hardwareSimulation")
+        source, _, _, _ = generate_validated_amaranth(module_config, simulation_mode=True)
     except IRValidationError as e:
         return _ir_validation_response(e)
     except ValueError as e:
@@ -378,15 +325,11 @@ def _simulate_batch(data, *, record_names=None):
         _merge_sim_signals(dut)
 
         is_sequential = has_sequential_blocks(module_config["graph"]["nodes"])
-        logger.info(f"[batch] inputs={list(inputs_by_time.keys())} n_clocks={n_clocks} sequential={is_sequential} sigs={list(dut._sigs.keys())}")
         if is_sequential:
             sim.add_clock(CLOCK_PERIOD, phase=CLOCK_PHASE)
 
-        recordings: dict[str, list] = {}
         probe_manifest = build_probe_manifest(module_config)
-        recorded = dut._sigs
         if record_names is not None:
-            recorded = {k: sig for k, sig in recorded.items() if k in record_names}
             probe_manifest = [p for p in probe_manifest if p["runtimeName"] in record_names]
         known_probe_ids = {entry["id"] for entry in probe_manifest}
         unknown_probes = sorted(set(requested_probes or []) - known_probe_ids)
@@ -397,37 +340,20 @@ def _simulate_batch(data, *, record_names=None):
                 "unknownProbes": unknown_probes,
             }), 422
 
+        recorded = _recorded_signals(dut, probe_manifest, requested_probes)
+        if record_names is not None:
+            recorded = {name: sig for name, sig in recorded.items() if name in record_names}
+        try:
+            drives = physical_drives(module_config, dut, inputs_by_time, n_clocks)
+        except ValueError as error:
+            return jsonify(success=False, error=str(error)), 422
+        recordings = {name: [] for name in recorded}
+        columns = [(signal, recordings[name]) for name, signal in recorded.items()]
+
         async def testbench(ctx):
-            for i in range(n_clocks):
-                # Drive inputs for this clock
-                for sig_name, values in inputs_by_time.items():
-                    sig = dut._sigs.get(sig_name)
-                    if sig is not None and i < len(values):
-                        try:
-                            ctx.set(sig, int(values[i]))
-                        except Exception:
-                            pass
-                if is_sequential:
-                    ctx.set(dut.rst, int(reset_by_time[i]) if i < len(reset_by_time) else 0)
-
-                # Vectors sample at the start of the period, before the active
-                # edge. Keep the original post-edge contract for other clients.
-                if not is_sequential:
-                    await ctx.delay(SETTLE_INTERVAL)
-                elif sample_phase == "pre_edge":
-                    await ctx.delay(CLOCK_PERIOD - CLOCK_PHASE + SETTLE_INTERVAL if i else SETTLE_INTERVAL)
-                else:
-                    await ctx.tick()
-                    check_hardware_faults(ctx, dut, i + 1)
-
-                for name, sig in recorded.items():
-                    if name not in recordings:
-                        recordings[name] = []
-                    recordings[name].append(ctx.get(sig))
-
-                if is_sequential and sample_phase == "pre_edge":
-                    await ctx.tick()
-                    check_hardware_faults(ctx, dut, i + 1)
+            async for _ in sample_periods(ctx, dut, drives, is_sequential, reset_by_time, n_clocks, sample_phase):
+                for signal, column in columns:
+                    column.append(ctx.get(signal))
 
         sim.add_testbench(testbench)
         vcd_content = None
@@ -435,7 +361,7 @@ def _simulate_batch(data, *, record_names=None):
             with tempfile.NamedTemporaryFile(suffix=".vcd", delete=False) as vcd_file:
                 vcd_path = vcd_file.name
             try:
-                with sim.write_vcd(vcd_path, traces=list(dut._sigs.values())):
+                with sim.write_vcd(vcd_path, traces=list(recorded.values())):
                     sim.run()
                 with open(vcd_path, encoding="utf-8") as vcd_file:
                     vcd_content = annotate_vcd(vcd_file.read(), is_sequential, n_clocks, sample_phase)
@@ -443,13 +369,16 @@ def _simulate_batch(data, *, record_names=None):
                 os.unlink(vcd_path)
         else:
             sim.run()
-        logger.info(f"[batch] recordings clock0={dict(list(recordings.items())[:5]) if recordings else 'EMPTY'}")
         interpreted = _interpret_signals(recordings, module_config)
+        if encoding == "decimal-string":
+            for name, values in recordings.items():
+                recordings[name] = list(map(str, values))
         probe_values = select_probe_values(recordings, probe_manifest, requested_probes)
-        return jsonify({
+        return {
             "success": True,
             "traceFormatVersion": 1,
             "samplePhase": sample_phase,
+            "integerEncoding": encoding,
             "probeManifestVersion": 1,
             "probeManifest": probe_manifest,
             "probeValues": probe_values,
@@ -459,7 +388,7 @@ def _simulate_batch(data, *, record_names=None):
             "interpreted": interpreted,
             "sequential": is_sequential,
             "controls": {"reset": [bool(reset_by_time[i]) if i < len(reset_by_time) else False for i in range(n_clocks)]},
-        }), 200
+        }, 200
 
     except HardwareFault as e:
         return jsonify({"success":False,"error":str(e),"diagnostics":e.diagnostics}), 422
@@ -486,18 +415,13 @@ def run_experiment(payload):
     names = None
     if payload.get("capture") == "ports":
         names = {pin["name"] for ch in channels for pin in ch["physical"]}
-    response, status = _simulate_batch(batch, record_names=names)
+    batch["integerEncoding"] = "decimal-string"
+    result, status = _simulate_batch(batch, record_names=names, normalized=True)
     if status != 200:
-        return response, status
-    result = response.get_json()
-    # Never route exact hardware values through a browser's floating-point parser.
-    result["signals"] = {name: [str(value) for value in values] for name, values in result["signals"].items()}
-    result["probeValues"] = {name: [str(value) for value in values] for name, values in result["probeValues"].items()}
+        return result, status
     result.pop("interpreted", None)
-    result.update(experimentFormatVersion=1, integerEncoding="decimal-string", channels=channels, start="fresh")
-    result["designRevision"] = "sha256:" + hashlib.sha256(
-        json.dumps(batch["module"], sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    result.update(experimentFormatVersion=1, channels=channels, start="fresh")
+    result["designRevision"] = design_revision(batch["module"])
     return jsonify(result), 200
 
 
@@ -524,82 +448,29 @@ def run_legacy_test(data):
     if not isinstance(inputs, dict):
         return jsonify({"success": True, "pass": False, "error": "Script must define 'inputs' as a dict", "clocks": 0, "signals": {}, "metadata": None}), 200
 
-    inputs_sanitised = {str(k): [int(round(float(v))) for v in vs] for k, vs in inputs.items()}
+    try:
+        # NumPy scalars need conversion, Python integers must stay exact.
+        vectors = {str(k): [v.item() if isinstance(v, np.generic) else v for v in vs]
+                   for k, vs in inputs.items()}
+        module, _ = normalize_and_validate_ir(module_config, required_capability="hardwareSimulation")
+    except IRValidationError as error:
+        return _ir_validation_response(error)
+    except (ValueError, TypeError) as error:
+        return jsonify(success=False, error=str(error)), 422
     verify_fn = local_ns.get("verify")
-
-    # --- Step 2: batch simulate ---
-    n_clocks = max((len(v) for v in inputs_sanitised.values()), default=1)
-    if n_clocks == 0:
-        return jsonify({"success": True, "pass": False, "error": "Input vectors are empty", "clocks": 0, "signals": {}, "metadata": None}), 200
-
-    source = None
-    try:
-        source, _, _, _ = generate_amaranth(module_config, simulation_mode=True)
-        cls = _load_amaranth_class(source, "_flow_sim_test")
-    except IRValidationError as e:
-        return _ir_validation_response(e)
-    except Exception as e:
-        error_detail = str(e)
-        if isinstance(e, SyntaxError) and e.lineno and source:
-            lines = source.split('\n')
-            if e.lineno <= len(lines):
-                error_detail += f"\n  Line {e.lineno}: {lines[e.lineno - 1]!r}"
-        logger.error(f"run_test module compile error: {error_detail}\n{source or '(no source)'}")
-        return jsonify({"success": True, "pass": False, "error": f"Module compile error: {error_detail}", "clocks": 0, "signals": {}, "metadata": None}), 200
-
-    try:
-        from amaranth.sim import Simulator
-
-        dut = cls()
-        sim = Simulator(dut)
-        is_sequential = has_sequential_blocks(module_config["graph"]["nodes"])
-        if is_sequential:
-            sim.add_clock(CLOCK_PERIOD, phase=CLOCK_PHASE)
-
-        # Use a plain dict with dynamic key creation so that internal signals
-        # added to dut._sigs during elaborate() are captured automatically.
-        recordings: dict[str, list] = {}
-
-        def _merge_sub_sigs(dut):
-            """Recursively merge child _sigs into dut._sigs with prefixes after elaboration."""
-            for prefix, child in getattr(dut, '_sub_sigs', []):
-                _merge_sub_sigs(child)
-                for k, v in child._sigs.items():
-                    dut._sigs[prefix + k] = v
-
-        async def testbench(ctx):
-            _merge_sub_sigs(dut)
-            for i in range(n_clocks):
-                for sig_name, values in inputs_sanitised.items():
-                    sig = dut._sigs.get(sig_name)
-                    if sig is not None and i < len(values):
-                        try:
-                            ctx.set(sig, int(values[i]))
-                        except Exception:
-                            pass
-                if is_sequential:
-                    await ctx.tick()
-                    check_hardware_faults(ctx, dut, i + 1)
-                else:
-                    await ctx.delay(SETTLE_INTERVAL)
-                # Record AFTER settle — ctx.set() updates `next`; only after an await
-                # does commit() copy next→curr so ctx.get() returns the correct value.
-                for name, sig in dut._sigs.items():
-                    if name not in recordings:
-                        recordings[name] = []
-                    recordings[name].append(ctx.get(sig))
-
-        sim.add_testbench(testbench)
-        waveform = io.StringIO()
-        with sim.write_vcd(waveform, traces=list(dut._sigs.values())):
-            sim.run()
-        artifacts = {"vcd": {"format": "vcd", "content": annotate_vcd(waveform.getvalue(), is_sequential, n_clocks)},
-                     "stimulus": inputs_sanitised}
-    except HardwareFault as e:
-        return jsonify({"success":True,"pass":False,"error":str(e),"diagnostics":e.diagnostics,"clocks":0,"signals":{},"metadata":None}), 200
-    except Exception as e:
-        logger.exception("run_test: simulation error")
-        return jsonify({"success": True, "pass": False, "error": f"Simulation error: {e}", "clocks": 0, "signals": {}, "metadata": None}), 200
+    n_clocks = max(map(len, vectors.values()), default=1)
+    batch = {"module": module, "inputs": vectors, "clocks": n_clocks, "vcd": True}
+    result, status = _simulate_batch(batch, normalized=True)
+    if status != 200:
+        return result, status
+    recordings = result["signals"]
+    is_sequential = result["sequential"]
+    # Freeze the replay evidence before calling a potentially mutating verify().
+    capture = {"id": "run-1", "module": module_config, "clocks": n_clocks,
+               "sequential": is_sequential, "designRevision": design_revision(module),
+               "probeManifest": result["probeManifest"], "channels": describe_channels(module),
+               "signals": {key: list(map(str, values)) for key, values in recordings.items()}}
+    artifacts = {"vcd": result["vcd"], "stimulus": vectors, "captures": [capture]}
 
     # --- Step 3: verify ---
     metadata = None

@@ -201,19 +201,44 @@ def _validate_signals(data: dict, contract: dict, values: dict[str, Any]) -> lis
                 node_id, port_id,
             ))
     all_ports = data.get("inputPorts", []) + data.get("outputPorts", [])
-    if data.get('id') == 'abs' and any(p.get('dataType') == 'complex' for p in all_ports):
+    # Component lowerings require a bijection between data inputs and outputs.
+    # Arithmetic handles real/complex promotion separately. Controls are scalar.
+    rule = contract["inferenceRule"]
+    inputs = [p for p in data.get("inputPorts", []) if p["id"] not in controls]
+    outputs = data.get("outputPorts", [])
+    if rule in {"preserve", "integer_gain", "negate", "bitwise_unary", "bitwise_binary",
+                "mux", "demux", "concatenate", "bit_slice", "accumulate", "fir_declared_output",
+                "explicit_quantize"} or data.get("id") == "compare":
+        ports = inputs + outputs
+        if rule == "explicit_quantize":
+            valid = (len(inputs) == 1 and len(outputs) == 2 and
+                     outputs[1]["signal"]["type"]["complexity"] == "real" and
+                     outputs[1]["signal"]["timing"] == inputs[0]["signal"]["timing"])
+            if not valid:
+                violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
+                    "Quantize requires a real overflow flag per lane", node_id))
+            ports = inputs + outputs[:1]
+        if ports and any(p["signal"]["timing"] != ports[0]["signal"]["timing"] or
+                         p["signal"]["type"]["complexity"] != ports[0]["signal"]["type"]["complexity"]
+                         for p in ports[1:]):
+            violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
+                f"{contract['displayName']} requires matching lane counts and complexity", node_id))
+        elif rule == "preserve" and inputs and outputs and inputs[0]["signal"] != outputs[0]["signal"]:
+            violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
+                f"{contract['displayName']} must preserve the input format", node_id))
+    if rule == "absolute":
         inputs, outputs = data.get('inputPorts', []), data.get('outputPorts', [])
         valid = len(inputs) == len(outputs) == 1
         if valid:
             source, target = inputs[0], outputs[0]
-            width = source.get('widthValue', 0) + (0 if source.get('signed') else 1)
-            valid = (source.get('dataType') == 'complex' and target.get('dataType') != 'complex'
+            width = source.get("widthValue", 0) + int(source.get("dataType") == "complex" and not source.get("signed"))
+            valid = (target.get('dataType') != 'complex'
                      and not target.get('signed') and target.get('widthValue') == width and width <= 512
                      and target.get('fractionBits', 0) == source.get('fractionBits', 0)
                      and target.get('parallelization', 1) == source.get('parallelization', 1))
         if not valid:
             violations.append(ContractViolation('E_BLOCK_SIGNAL_RELATION',
-                'Complex Abs requires one unsigned real output: same fraction/lane count, width W for signed components or W+1 for unsigned components (maximum 512)', node_id))
+                'Abs requires one unsigned real output with matching fraction and lanes. Width is W+1 for unsigned complex inputs and W otherwise (maximum 512)', node_id))
     for port in all_ports:
         if not isinstance(port, dict):
             continue

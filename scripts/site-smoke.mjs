@@ -63,30 +63,35 @@ try {
         await until("document.readyState==='complete' && !!document.querySelector('#playback-toggle')");
         await evaluate("document.fonts.ready.then(()=>true)");
         assert.ok(await evaluate("[...document.fonts].some(face=>face.family==='Departure' && face.status==='loaded')"));
-        const frame = "document.querySelector('.pipeline img')";
+        const frame = "document.querySelector('.pipeline video')";
         const toggle = "document.querySelector('#playback-toggle')";
-        await evaluate(`${frame}.decode().then(()=>true)`);
-        await screenshot('page'+width);
+        assert.ok(await evaluate("document.querySelector('.story').firstElementChild.matches('p')"));
+        assert.ok(await evaluate(`${frame}.src.endsWith('/translator.mp4') && ${frame}.poster.endsWith('/translator.png')
+            && ${frame}.muted && ${frame}.loop && ${frame}.playsInline`));
         assert.ok(await evaluate("document.querySelector('.pipeline').getBoundingClientRect().bottom < innerHeight"));
         if (width === 320) {
             assert.equal(await evaluate(`${toggle}.getAttribute('aria-label')`),'Play simulation replay');
-            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
+            assert.ok(await evaluate(`${frame}.paused && ${frame}.currentTime === 0`));
+        } else {
+            await until(`${frame}.currentTime > 0 && ${frame}.videoWidth === 1760`);
         }
-        if (width === 1440) {
-            const inputs = [2,4,-3,6,1,0];
-            let held = 0;
-            for (const [i,x] of inputs.entries()) {
-                await until(`${frame}.src.endsWith('clock-${i+1}.png') && ${frame}.naturalWidth > 0`);
-                assert.ok(await evaluate(`${frame}.alt.endsWith('Input ${x}, delay output ${held}, gain output ${2*held}.') && ${frame}.src === ${frame}.parentElement.href`));
-                held = x;
+        await screenshot('page'+width);
+        if (width === 1440 || width === 320) {
+            if (width === 320) {
+                await evaluate(`${toggle}.click()`,true);
+                await until(`${frame}.currentTime > 0`);
             }
-            await until(`${frame}.src.endsWith('clock-1.png')`);
-            await evaluate(`${toggle}.click()`);
-            await new Promise(resolve=>setTimeout(resolve,1800));
-            assert.ok(await evaluate(`${frame}.src.endsWith('clock-1.png')`));
-            await evaluate(`${frame}.click()`);
-            assert.ok(await evaluate(`document.querySelector('dialog[open] img').src === ${frame}.src`));
-            await evaluate("document.querySelector('dialog button').click()");
+            await evaluate(`${toggle}.click(); ${frame}.currentTime=4.4`);
+            await until(`${frame}.paused && !${frame}.seeking`);
+            await screenshot('translator'+width);
+            const expanded = "document.querySelector('#replay-view[open] video')";
+            await evaluate(`${frame}.parentElement.click()`,true);
+            await until(`${expanded}?.readyState >= 2 && !${expanded}.seeking`);
+            assert.ok(await evaluate(`${expanded}.controls && ${expanded}.paused && Math.abs(${expanded}.currentTime - 4.4) < 0.1`));
+            await evaluate(`${expanded}.currentTime=6`);
+            await until(`!${expanded}.seeking`);
+            await evaluate("document.querySelector('#replay-view button').click()");
+            await until(`${frame}.paused && Math.abs(${frame}.currentTime - 6) < 0.1 && !${expanded}`);
         }
         await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
         assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
@@ -155,7 +160,6 @@ try {
         await evaluate("document.querySelector('#shot').click()");
         assert.equal(await evaluate("document.querySelector('dialog').open"),true);
         await evaluate("document.querySelector('dialog button').click();document.querySelector('#verify').scrollIntoView()");
-        assert.equal(await evaluate("document.querySelectorAll('.story > p').length"),2);
         await evaluate("document.querySelector('#clock').value=42;document.querySelector('#clock').dispatchEvent(new Event('input'))");
         assert.equal(await evaluate("document.querySelector('#tick').textContent"),'42 / 256');
         assert.equal(await evaluate("document.querySelectorAll('#verify [data-trace]').length"),2);

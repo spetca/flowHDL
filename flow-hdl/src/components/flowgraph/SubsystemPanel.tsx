@@ -5,11 +5,12 @@ import {Module} from "../../containers/Module.ts";
 import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
 
 type Props = {
+    beforeInsert: () => void
     setNodes: React.Dispatch<React.SetStateAction<any[]>>
     setEdges: React.Dispatch<React.SetStateAction<Edge[]>>
 }
 
-const SubsystemPanel = ({setNodes, setEdges}: Props) => {
+const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
     const {getEdges, getNodes} = useReactFlow();
 
     // useStore(s => s.nodeInternals) is the reliable way to get selected state in RF11
@@ -204,6 +205,7 @@ const SubsystemPanel = ({setNodes, setEdges}: Props) => {
             ...internalEdges.map(e => e.id),
         ]);
 
+        beforeInsert();
         setNodes((prev: any[]) => [
             ...prev.filter(n => !selectedIds.has(n.id)),
             moduleNode,

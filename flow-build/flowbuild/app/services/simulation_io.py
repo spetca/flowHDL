@@ -1,0 +1,56 @@
+"""Drive and observe generated Amaranth hardware at explicit sample times."""
+from app.services.experiments import _raw
+from app.services.hardware_faults import check_hardware_faults
+from app.services.hdl_generator.graph_utils import expand_port, inport_signal_name, wire_labels
+from app.services.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTERVAL
+
+
+def physical_drives(module, dut, vectors, clocks):
+    """Only top-level inputs are writable. Missing pins use their initial zero."""
+    nodes, edges = module["graph"]["nodes"], module["graph"]["edges"]
+    labels = wire_labels(edges)
+    inputs = {inport_signal_name(node, port, physical["handleId"], labels)
+              for node in nodes if node["data"]["id"] == "inPort"
+              for port in node["data"]["outputPorts"] for physical in expand_port(port)}
+    drives = []
+    for name, samples in vectors.items():
+        if name not in inputs or name not in dut._sigs:
+            raise ValueError(f"Unknown hardware input {name!r}")
+        if not isinstance(samples, list) or len(samples) > clocks:
+            raise ValueError(f"Input {name!r} requires an array no longer than the run")
+        signal = dut._sigs[name]
+        shape = signal.shape()
+        channel = {"width": shape.width, "signed": shape.signed}
+        values = []
+        for index, sample in enumerate(samples, 1):
+            try:
+                values.append(_raw(sample, channel, "raw"))
+            except ValueError as error:
+                raise ValueError(f"Input {name!r}, sample {index}: {error}") from error
+        drives.append((signal, values))
+    return drives
+
+
+async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
+    """Yield observations before and/or after each edge without re-driving at sample time."""
+    for index in range(max(1, clocks)):
+        if index:
+            # Drive on the falling edge. A combinational observation has no edge,
+            # so drive halfway between the declared settle times instead.
+            await ctx.delay(CLOCK_PERIOD - CLOCK_PHASE if sequential else SETTLE_INTERVAL / 2)
+        for signal, values in drives:
+            if index < len(values):  # Physical vectors hold their last value.
+                ctx.set(signal, values[index])
+        if sequential:
+            ctx.set(dut.rst, int(resets[index]) if index < len(resets) else 0)
+        if not sequential or phase != "post_edge":
+            await ctx.delay(SETTLE_INTERVAL if sequential or not index else SETTLE_INTERVAL / 2)
+        if phase == "pre_edge" or phase == "vectors" or (phase == "held" and not index):
+            yield index, "pre_edge"
+        if clocks == 0:
+            return
+        if sequential:
+            await ctx.tick()
+            check_hardware_faults(ctx, dut, index + 1)
+        if phase in ("post_edge", "held") or (phase == "vectors" and index == clocks - 1):
+            yield index + 1, "post_edge"

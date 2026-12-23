@@ -144,7 +144,7 @@ for(const mode of ['stop','rollover']){
     const port=wider.graph.nodes.find(n=>n.id==='count').data.inputPorts[0]
     port.widthValue=8
     port.signal.type.scalar.width=8
-    const next=prepareLibraryReplacement(graph,'counter',wider).graph
+    const next=prepareLibraryReplacement(graph,'counter',wider,{...config.libraryLink.generator,resizable:['count']}).graph
     const saved=parseFlowDocument(JSON.stringify({format:'flow-project',formatVersion:2,name:'counter_test',graph:next})).document
     assert.equal(saved.graph.nodes[0].data.outputPorts.find(p=>p.id===handle).widthValue,8)
     assert.equal(data.outputPorts.find(p=>p.id===handle).widthValue,2)

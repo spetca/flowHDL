@@ -21,7 +21,7 @@ type WS = {
 };
 
 const descriptorForPort = (port: IPort): SignalDescriptor =>
-    port.signal ?? signalDescriptorFromLegacyPort(port);
+    signalDescriptorFromLegacyPort(port);
 
 const arithmeticOutput = (
     operation: "add" | "multiply",
@@ -76,12 +76,12 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
         case 'binary_add':
         case 'binary_subtract': {
             const a = get('din_0'), b = get('din_1');
-            if (!a || !b) return [];
+            if (!a || !b || (a.parallelization ?? 1) !== (b.parallelization ?? 1)) return [];
             return [arithmeticOutput("add", a, b)];
         }
         case 'binary_multiply': {
             const a = get('din_0'), b = get('din_1');
-            if (!a || !b) return [];
+            if (!a || !b || (a.parallelization ?? 1) !== (b.parallelization ?? 1)) return [];
             return [arithmeticOutput("multiply", a, b)];
         }
         case 'integer_gain':
@@ -89,12 +89,13 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
         case 'bitwise_unary': {
             const inp = inputs[0];
             if (!inp) return [];
-            return [{widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType, fractionBits: inp.fractionBits}];
+            return [legacyPortFieldsFromSignalDescriptor(descriptorForPort(inp))];
         }
         case 'negate': {
             const inp = inputs[0];
             if (!inp) return [];
-            return [{widthValue: clamp(inp.widthValue + 1), signed: true, dataType: inp.dataType}];
+            return [{...legacyPortFieldsFromSignalDescriptor(descriptorForPort(inp)),
+                widthValue: clamp(inp.widthValue + 1), signed: true}];
         }
         case 'absolute': {
             const inp = inputs[0];
@@ -107,29 +108,30 @@ export function deriveOutputs(blockId: string, inputs: IPort[], outputCount = 2)
             const a = get('din_0'), b = get('din_1');
             if (!a || !b) return [];
             return [{widthValue: Math.max(a.widthValue, b.widthValue), signed: a.signed || b.signed,
-                dataType: eitherComplex(a, b)}];
+                dataType: eitherComplex(a, b), parallelization: a.parallelization ?? 1}];
         }
         case 'declared_output': {
             if (blockId !== 'compare') return [];
-            if (!get('din_0') || !get('din_1')) return [];
-            return [{widthValue: 1, signed: false, dataType: 'int', fractionBits: 0, parallelization: 1}];
+            const input = get('din_0');
+            if (!input || !get('din_1')) return [];
+            return [{widthValue: 1, signed: false, dataType: 'int', fractionBits: 0, parallelization: input.parallelization ?? 1}];
         }
         case 'mux': {
             const d0 = get('din_0');
             if (!d0) return [];
-            return [{widthValue: d0.widthValue, signed: d0.signed, dataType: d0.dataType}];
+            return [legacyPortFieldsFromSignalDescriptor(descriptorForPort(d0))];
         }
         case 'demux': {
             const inp = get('din_0');
             if (!inp) return [];
-            return [{widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType},
-                    {widthValue: inp.widthValue, signed: inp.signed, dataType: inp.dataType}];
+            const shape = legacyPortFieldsFromSignalDescriptor(descriptorForPort(inp));
+            return [shape, shape];
         }
         case 'concatenate': {
             // Sum all input widths (all ports are data ports, no sel)
             if (inputs.length === 0) return [];
             const total = inputs.reduce((sum, p) => sum + p.widthValue, 0);
-            return [{widthValue: clamp(total), signed: false}];
+            return [{widthValue: clamp(total), signed: false, parallelization: inputs[0].parallelization ?? 1}];
         }
         // bitSlice output width is derived from hi/lo params, handled by PortRebuilder — not here
         default:
@@ -163,15 +165,22 @@ export const propagateWidth = (
                 parallelization: sourcePort.parallelization ?? 1,
                 dataType: sourcePort.dataType ?? "int",
                 fractionBits: sourcePort.fractionBits ?? 0,
-                signal: sourcePort.signal ?? signalDescriptorFromLegacyPort(sourcePort),
+                signal: descriptorForPort(sourcePort),
             }
             : p
     );
 
     const derived = deriveOutputs(targetNode.data.id, updatedInputs, targetNode.data.outputPorts.length);
-    const updatedOutputs: IPort[] = derived.length > 0
-        ? targetNode.data.outputPorts.map((p, i) => derived[i] ? {...p, ...derived[i]} : p)
-        : targetNode.data.outputPorts;
+    // These blocks declare their own numeric format, but operate once per sample.
+    const rule = getBlockContract(targetNode.data.id)?.inferenceRule;
+    const lanes = updatedInputs.find(p => p.id === 'din_0')?.parallelization ?? 1;
+    const updatedOutputs = targetNode.data.outputPorts.map((port, index) => {
+        const fields = derived[index] ?? (rule === 'bit_slice' || rule === 'explicit_quantize' || rule === 'accumulate'
+            ? {parallelization: lanes} : undefined);
+        if (!fields) return port;
+        const updated = {...port, ...fields};
+        return {...updated, signal: descriptorForPort(updated)};
+    });
 
     return nodes.map(n =>
         n.id === targetNode.id

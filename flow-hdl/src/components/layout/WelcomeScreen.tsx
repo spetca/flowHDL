@@ -10,8 +10,8 @@ type ExampleEntry = {
 }
 
 type Props = {
-    onNew: (name: string, folderPath: string) => void
-    onOpen: () => void
+    onNew: (name: string, folderPath: string) => Promise<void>
+    onOpen: () => Promise<void>
     examples: ExampleEntry[]
     modules: ExampleEntry[]
     onExample: (index: number, standalone: boolean) => Promise<void>
@@ -125,9 +125,15 @@ const WelcomeScreen = ({ onNew, onOpen, examples, modules, onExample, onOpenRece
                             )}
                         </div>
 
-                        {/* Create button */}
+                        {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
                         <button
-                            onClick={() => canCreate && onNew(projectName, folderPath!)}
+                            onClick={async () => {
+                                if (!canCreate) return
+                                setOpening(projectName)
+                                setError('')
+                                try { await onNew(projectName, folderPath!) }
+                                catch (reason) { setOpening(null); setError('Could not create project. '+String(reason)) }
+                            }}
                             disabled={!canCreate}
                             className="mt-2 w-full py-2.5 rounded text-[10px] font-bold uppercase tracking-widest transition-all disabled:opacity-30 disabled:cursor-not-allowed bg-cyan/10 border border-cyan/30 text-cyan hover:bg-cyan/20 hover:border-cyan/50"
                         >
@@ -155,14 +161,17 @@ const WelcomeScreen = ({ onNew, onOpen, examples, modules, onExample, onOpenRece
                     icon={<FilePlus className="w-5 h-5" />}
                     label="New Project"
                     description="Create a project folder"
-                    onClick={() => setStep('new')}
+                    onClick={() => {setError('');setStep('new')}}
                     accent="cyan"
                 />
                 <ActionCard
                     icon={<FolderOpen className="w-5 h-5" />}
                     label="Open Project"
                     description="Load a .flow file"
-                    onClick={onOpen}
+                    onClick={async () => {
+                        setError('')
+                        try {await onOpen()} catch (reason) {setError('Could not open project. '+String(reason))}
+                    }}
                     accent="gray"
                 />
             </div>

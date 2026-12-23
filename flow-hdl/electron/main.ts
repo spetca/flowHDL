@@ -5,7 +5,9 @@ import {validateSynthesisPath} from './synthesisSettings';
 import {listProjectEntries, readProjectText} from './projectFiles';
 import {explorerOperation} from './explorerOperations';
 import {saveScriptRunFiles} from './scriptRunFiles';
-import {createExampleProject, saveProjectRun} from './projectWorkspace';
+import {createProject, createExampleProject, saveProjectRun} from './projectWorkspace';
+import {writeFileAtomic} from './atomicWrite';
+import {guardWindowClose} from './windowClose';
 import {projectGitHash} from './testResults';
 import {listSavedRuns, readSavedRun} from './savedRuns';
 import {backendLaunch} from './backendRuntime';
@@ -27,6 +29,7 @@ let mainWindow: BrowserWindow | null = null
 let flowBuildProcess: ChildProcess | null = null
 let flowBuildPort = 3000
 let backendToken = ''
+let restarting: Promise<number> | undefined
 const devUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL
 const editorUrl = new URL(devUrl || pathToFileURL(path.join(__dirname,'..','dist','index.html')).href)
 function editorFrame(frame: Electron.WebFrameMain | null | undefined) {
@@ -49,13 +52,13 @@ function findFreePort(): Promise<number> {
     })
 }
 
-async function waitForBackend(port: number, timeoutMs = 30_000): Promise<void> {
+async function waitForBackend(port: number, token: string, timeoutMs = 30_000): Promise<void> {
     const deadline = Date.now() + timeoutMs
     let lastError = ''
     while (Date.now() < deadline) {
         if (!flowBuildProcess) throw new Error('flow-build exited before it became ready')
         try {
-            const res = await fetch(`http://127.0.0.1:${port}/health/`, {headers:{Authorization:'Bearer '+backendToken}, redirect:'error',signal: AbortSignal.timeout(2000)})
+            const res = await fetch(`http://127.0.0.1:${port}/health/`, {headers:{Authorization:'Bearer '+token}, redirect:'error',signal: AbortSignal.timeout(2000)})
             if (res.ok) return
             lastError = 'HTTP ' + res.status
         } catch (error) { lastError = String(error) }
@@ -79,20 +82,25 @@ async function startFlowBuild(): Promise<number> {
         electronDirectory:__dirname,platform:process.platform,environment:process.env});
 
     const port = await findFreePort()
-    backendToken = randomBytes(32).toString('hex')
+    const token = randomBytes(32).toString('hex')
 
     appendLog(`[main] Spawning flow-build on port ${port} with ${launch.python}`)
 
     const {synthesisYosysPath, synthesisVivadoPath} = loadPreferences()
     flowBuildProcess = spawn(launch.python, [launch.entry, '--port', String(port)], {
         cwd: launch.cwd,
-        env: { ...launch.env, FLOW_API_TOKEN: backendToken, FLOW_UI_ORIGIN: editorUrl.origin,
+        env: { ...launch.env, FLOW_API_TOKEN: token, FLOW_UI_ORIGIN: editorUrl.origin,
             YOWASP_CACHE_DIR: process.env.YOWASP_CACHE_DIR || path.join(app.getPath('userData'), 'synthesis-cache'),
             ...(typeof synthesisYosysPath === 'string' && synthesisYosysPath ? {FLOW_SYNTH_YOSYS: synthesisYosysPath} : {}),
             ...(typeof synthesisVivadoPath === 'string' && synthesisVivadoPath ? {FLOW_VIVADO: synthesisVivadoPath} : {}),
         },
     })
-    flowBuildProcess.on('error',error=>appendLog(`[main] Backend launch failed: ${error.message}`));
+    const child = flowBuildProcess
+    child.on('error',error=>{
+        appendLog(`[main] Backend process error: ${error.message}`)
+        // A spawn failure has no PID and does not emit exit.
+        if (child === flowBuildProcess && !child.pid) flowBuildProcess = null
+    })
 
     flowBuildProcess.stdout?.on('data', (d: Buffer) => {
         d.toString().split('\n').filter(Boolean).forEach(appendLog)
@@ -100,7 +108,6 @@ async function startFlowBuild(): Promise<number> {
     flowBuildProcess.stderr?.on('data', (d: Buffer) => {
         d.toString().split('\n').filter(Boolean).forEach(appendLog)
     })
-    const child = flowBuildProcess
     child.on('exit', (code) => {
         if (child !== flowBuildProcess) return
         backendToken = ''
@@ -109,7 +116,8 @@ async function startFlowBuild(): Promise<number> {
     })
 
     try {
-        await waitForBackend(port, process.env.GITHUB_ACTIONS ? 90_000 : 30_000)
+        await waitForBackend(port, token, process.env.GITHUB_ACTIONS ? 90_000 : 30_000)
+        backendToken = token
         appendLog(`[main] flow-build ready on port ${port}`)
     } catch (err: any) {
         if (process.env.GITHUB_ACTIONS) console.error(backendLog.slice(-25).join('\n'))
@@ -118,6 +126,23 @@ async function startFlowBuild(): Promise<number> {
     }
 
     return port
+}
+
+async function restartFlowBuild() {
+    const child = flowBuildProcess
+    if (child) {
+        appendLog('[main] Restarting flow-build...')
+        backendToken = ''
+        await new Promise<void>(resolve => {
+            const force = setTimeout(() => child.kill('SIGKILL'), 3000)
+            child.once('exit', () => {clearTimeout(force); resolve()})
+            child.kill('SIGTERM')
+        })
+    }
+    flowBuildPort = await startFlowBuild()
+    mainWindow?.webContents.send('backend-changed', flowBuildPort)
+    appendLog(`[main] flow-build restarted on port ${flowBuildPort}`)
+    return flowBuildPort
 }
 
 // ─── Preferences ──────────────────────────────────────────────────────────────
@@ -156,7 +181,7 @@ function registerIPC() {
                 access.file(file)
             if (['read-file','write-file','delete-file','project-git-hash','list-saved-runs','save-project-run'].includes(channel))
                 args[0] = access.check(args[0])
-            if (['list-directory','ensure-directory','list-project-entries','explorer-operation','read-saved-run'].includes(channel))
+            if (['create-project','list-directory','ensure-directory','list-project-entries','explorer-operation','read-saved-run'].includes(channel))
                 args[0] = access.check(args[0], true)
             if (channel === 'read-project-text') access.check(path.resolve(args[0],args[1]))
             return listener(event,...args)
@@ -182,6 +207,8 @@ function registerIPC() {
     handle('project-git-hash', (_e, project:string) => projectGitHash(project));
     handle('list-saved-runs', (_e, project: string) => listSavedRuns(project));
     handle('read-saved-run', (_e, directory: string) => readSavedRun(directory));
+    handle('create-project', async (_e, parent: string, name: string, content: string) =>
+        access.file(await createProject(parent, name, content)))
     handle('create-example-project', async (_e, name: string, content: string) => {
         const result = await dialog.showOpenDialog(mainWindow!, {properties: ['openDirectory', 'createDirectory'],
             title: `Choose a parent folder for a new ${name} project copy`});
@@ -200,10 +227,7 @@ function registerIPC() {
     handle('read-file', (_e, filePath: string) =>
         fs.promises.readFile(filePath, 'utf8'))
 
-    handle('write-file', (_e, filePath: string, content: string) => {
-        fs.mkdirSync(path.dirname(filePath), { recursive: true })
-        return fs.promises.writeFile(filePath, content, 'utf8')
-    })
+    handle('write-file', (_e, filePath: string, content: string) => writeFileAtomic(filePath, content))
 
     handle('list-directory', async (_e, dirPath: string) => {
         try {
@@ -283,24 +307,9 @@ function registerIPC() {
     })
 
     // Backend restart
-    handle('restart-backend', async () => {
-        if (flowBuildProcess) {
-            appendLog('[main] Restarting flow-build...')
-            flowBuildProcess.kill('SIGTERM')
-            await new Promise<void>(resolve => {
-                const p = flowBuildProcess
-                if (p) {
-                    p.once('exit', () => resolve())
-                    setTimeout(resolve, 3000)
-                } else {
-                    resolve()
-                }
-            })
-            flowBuildProcess = null
-        }
-        flowBuildPort = await startFlowBuild()
-        appendLog(`[main] flow-build restarted on port ${flowBuildPort}`)
-        return flowBuildPort
+    handle('restart-backend', () => {
+        restarting ??= restartFlowBuild().finally(() => {restarting = undefined})
+        return restarting
     })
 
     // System
@@ -356,15 +365,7 @@ function createWindow() {
     mainWindow.webContents.on('render-process-gone',()=>stopTerminal());
     mainWindow.on('closed',()=>stopTerminal());
 
-    // Chromium blocks renderer confirmation dialogs during beforeunload.
-    mainWindow.webContents.on('will-prevent-unload', event => {
-        if (!mainWindow) return
-        const choice = dialog.showMessageBoxSync(mainWindow, {
-            type: 'warning', buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0,
-            message: 'Discard unsaved changes to this example?',
-        })
-        if (choice === 1) event.preventDefault()
-    })
+    guardWindowClose(mainWindow, editorFrame)
 
     mainWindow.loadURL(editorUrl.href)
     if (devUrl) mainWindow.webContents.openDevTools()
@@ -393,7 +394,8 @@ app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => {
+// before-quit can still be canceled by the editor.
+app.on('will-quit', () => {
     stopTerminal()
     if (flowBuildProcess) {
         appendLog('[main] Stopping flow-build...')

@@ -6,7 +6,7 @@ import type {VectorSet} from '../../lib/VectorSets.ts';
 import {compileStimulus, sampleAt, sampleText, vectorLength, physicalInputNames, type SimulationInput} from "../../lib/SimulationInputs.ts";
 import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Play, Save, Trash2, X, FlaskConical } from "lucide-react";
 import { TFileMeta } from "../../hooks/controls/FileManagerHooks.ts";
-import { TSimSignals, TBatchResult, TTestResult, TProbeManifestEntry } from "../../hooks/simulation/SimulationHooks.ts";
+import { TSimSignals, StepControls, TBatchResult, TTestResult, TProbeManifestEntry } from "../../hooks/simulation/SimulationHooks.ts";
 import { TTest } from "../../types/TTest.ts";
 import { TCenterTab } from "../../types/TCenterTab.ts";
 import {plotCapturedProbes} from "../../lib/NativePlots.ts";
@@ -58,7 +58,7 @@ type Props = {
     simInputs: Record<string, number>
     inputSignals: SimulationInput[]
     isSimulating: boolean
-    tick: (clocks?: number, controls?: {reset?: boolean}) => Promise<TBatchResult | null>
+    tick: (clocks?: number, controls?: StepControls) => Promise<TBatchResult | null>
     resetSim: () => void
     setInput: (name: string, value: number) => void
     runBatch: (inputs: Record<string, number[]>, options?: {vcd?: boolean}) => Promise<TBatchResult | null>
@@ -179,7 +179,11 @@ const SimTab = (props: Pick<Props,
 
     const visibleSignals = filterSignals(simSignals);
     const visibleInterpreted = filterSignals(simInterpreted);
-    const visibleBatchResult = batchResult ? {...batchResult, signals: filterSignals(batchResult.signals)!} : null;
+    const openWaveform = () => {
+        if (!batchResult) return;
+        onOpenTab({id: "waveform", kind: "waveform", label: "Waveform",
+            batchResult: {...batchResult, signals: filterSignals(batchResult.signals)!}});
+    };
 
     const {signalUnits,setSignalUnits,vectorsOpen,edgeView}=props;
     React.useEffect(()=>{
@@ -198,12 +202,9 @@ const SimTab = (props: Pick<Props,
     const handleTick = async (n: number) => {
         setIsStepping(true);
         try {
-            for (let i = 0; i < n; i++) {
-                flushAtIndex(simClock + i);
-                const result = await tick(1);
-                if (!result) break;
-
-            }
+            const inputVectors = Object.fromEntries(inputSignals.flatMap(physicalInputNames).map(name =>
+                [name, Array.from({length: n}, (_, i) => sampleAt(compiled.vectors[name], simClock + i))]));
+            await tick(n, {inputVectors});
         } finally {
             setIsStepping(false);
         }
@@ -261,7 +262,7 @@ const SimTab = (props: Pick<Props,
         if (result) {
             // Open waveform showing the subsystem-filtered view if drilled in
             const waveResult = subsystemPrefix ? (() => {
-                const filtered: Record<string, number[]> = {};
+                const filtered: TBatchResult["signals"] = {};
                 for (const [k, v] of Object.entries(result.signals)) {
                     if (k.startsWith(subsystemPrefix)) filtered[k.slice(subsystemPrefix.length)] = v;
                 }
@@ -325,7 +326,7 @@ const SimTab = (props: Pick<Props,
                         <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms">
                             {isBatchRunning ? "Running…" : "Run vector"}</button>
                         {!!plotIds.length && batchResult && <button onClick={plotSignals}>{selectedProbeIds.length ? "Plot probes" : "Plot outputs"}</button>}
-                        {visibleBatchResult && <button onClick={()=>onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:visibleBatchResult})}>Waveform</button>}
+                        {batchResult && <button onClick={openWaveform}>Waveform</button>}
                     </div>
                 </div>
                 <div className="p-3 flex flex-col gap-3">
@@ -377,8 +378,8 @@ const SimTab = (props: Pick<Props,
                     <details>
                         <summary className="cursor-pointer text-cyan">Input examples and units</summary>
                         <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Load inputs previews the next sample before the rising edge. Step shows the new input with the previous register values, then advances the hardware once. After edge shows what the registers captured. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
-                        <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,100,8). For complex inputs use 1+2j, 3-4j.</p>
-                        <p className="mt-2">Signal values scale by the fractional bits. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
+                        <p className="mt-2">Try 0, 1, 2 or 1:8 or linspace(0,70,8). For complex inputs use 1+2j, 3-4j.</p>
+                        <p className="mt-2">Signal values scale by the fractional bits and round ties to even. In Q1.15, 0.5 becomes raw 16384. Changing units restarts the clock.</p>
                     </details>
                     <details onToggle={event=>{
                         if (!event.currentTarget.open) edgeView?.setShowCaptured(false);
@@ -434,13 +435,13 @@ const SimTab = (props: Pick<Props,
                     <SectionHeader label={`Probes  ·  ${selectedProbeIds.length || "all"}`}>
                         {selectedProbeIds.length > 0 && (
                             <button
-                                onClick={() => setSelectedProbeIds([])}
+                                disabled={busy} onClick={() => setSelectedProbeIds([])}
                                 className="text-[8px] font-mono text-gray-600 hover:text-cyan"
                             >All</button>
                         )}
                     </SectionHeader>
                     <div className="px-3 py-1.5 flex flex-col gap-0.5 max-h-36 overflow-y-auto custom-scrollbar">
-                        {selectedProbeIds.length === 0 && <p className="text-[11px] text-gray-400">All probes recorded. Select specific probes to narrow the next trace.</p>}
+                        <p className="text-[11px] text-gray-400">Steps retain all wires. Select probes to plot them and limit the next vector recording.</p>
                         {probeManifest.filter(entry => `${entry.displayName ?? ''} ${entry.runtimeName}`.toLowerCase().includes(signalSearch.toLowerCase()) && (!subsystemPrefix || entry.runtimeName.startsWith(subsystemPrefix))).map(entry => {
                             const selected = selectedProbeIds.includes(entry.id);
                             return (
@@ -448,6 +449,7 @@ const SimTab = (props: Pick<Props,
                                     <input
                                         type="checkbox"
                                         checked={selected}
+                                        disabled={busy}
                                         onChange={() => setSelectedProbeIds(current =>
                                             current.includes(entry.id)
                                                 ? current.filter(id => id !== entry.id)

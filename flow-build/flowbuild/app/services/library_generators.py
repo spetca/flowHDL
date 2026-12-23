@@ -50,7 +50,9 @@ PARAMETERS = {
 def generator_catalog():
     return [{"id": id, "version": version, "name": definition.name,
              "description": definition.description, "parameters": deepcopy(definition.parameters),
-             "constraints": list(definition.constraints), "implementation": "graph", "synthesisQualified": False}
+             "constraints": list(definition.constraints), "implementation": "graph", "synthesisQualified": False,
+             "resizable": list(definition.resizable), "latencyLabel": definition.latency_label,
+             "latencyUnit": definition.latency_unit, "showDetails": definition.show_details}
             for (id, version), definition in sorted(GENERATORS.items())]
 
 
@@ -131,6 +133,11 @@ class GeneratorDefinition:
     validate: Callable[[dict], None]
     build: Callable[[dict], dict]
     summarize: Callable[[dict, dict], dict]
+    # Stable boundary node IDs, independent of the outer port names.
+    resizable: tuple[str, ...] = ()
+    latency_label: str = 'Data delay'
+    latency_unit: str = 'clocks'
+    show_details: bool = False
 
 
 # Each trusted generator owns its parameter contract, constraints, builder and summary.
@@ -184,7 +191,7 @@ GENERATORS[("flow.nco", "1.0.0")] = GeneratorDefinition(
     name="Complex NCO", description="Free-running wrapping phase accumulator and inspectable quarter-wave converter",
     parameters=deepcopy(GENERATORS[("flow.phase_to_complex", "1.0.0")].parameters),
     constraints=("addressBits <= phaseWidth",), validate=validate_address_parameters,
-    build=build_nco_graph,
+    build=build_nco_graph, latency_label="Tuning to output",
     summarize=lambda parameters,candidate: {
         "latency":parameters["addressRegisters"]+2+parameters["outputRegisters"],
         "phaseToOutputLatency":parameters["addressRegisters"]+1+parameters["outputRegisters"],
@@ -200,7 +207,7 @@ GENERATORS[("flow.nco", "2.0.0")] = GeneratorDefinition(
     description="Tuning word, dynamic phase offset and synchronous local reset; inspectable pipeline flush",
     parameters=deepcopy(GENERATORS[("flow.nco", "1.0.0")].parameters),
     constraints=("addressBits <= phaseWidth",), validate=validate_address_parameters,
-    build=build_controlled_nco_graph,
+    build=build_controlled_nco_graph, latency_label="Tuning to output",
     summarize=lambda p,c: {**GENERATORS[("flow.nco", "1.0.0")].summarize(p,c),
         "localReset":True,"phaseOffset":True,"resetOutput":"zero until phase pipeline refills",
         "phaseConvention":"convert pre-edge phase plus current offset modulo 2^phaseWidth, then accumulate"},
@@ -226,7 +233,7 @@ GENERATORS[('flow.fir','1.0.0')] = GeneratorDefinition(
         'overflow':{'type':'enum','allowed':['wrap','saturate'],'default':'saturate'},
     }, constraints=('2–64 coefficients; nearest-even coefficient quantization','Fraction bits must be less than word width',
                     'Global synchronous reset; no local enable/reset ports in this version'),
-    validate=validate_fir_parameters, build=build_fir_graph, summarize=fir_summary)
+    validate=validate_fir_parameters, build=build_fir_graph, summarize=fir_summary, show_details=True)
 
 for counter_mode in ('stop', 'rollover'):
     GENERATORS[(f'flow.{counter_mode}_counter', '1.0.0')] = GeneratorDefinition(
@@ -238,7 +245,7 @@ for counter_mode in ('stop', 'rollover'):
         },
         constraints=('Set terminalCount to -1 for the maximum value of the selected width',),
         validate=validate_counter, build=partial(build_counter, rollover=counter_mode == 'rollover'),
-        summarize=counter_summary)
+        summarize=counter_summary, resizable=('count',))
 
 GENERATORS[('flow.boxcar','1.0.0')] = GeneratorDefinition(
     name='Boxcar moving sum', description='Exact recursive moving sum: delay, subtractor and one registered accumulator',
@@ -247,7 +254,7 @@ GENERATORS[('flow.boxcar','1.0.0')] = GeneratorDefinition(
         'length':{'type':'integer','minimum':2,'maximum':1024,'default':8},
         'signed':{'type':'boolean','default':False},
     }, constraints=('Output has ceil(log2(length)) guard bits and never wraps','Window state starts at zero; global synchronous reset only'),
-    validate=validate_boxcar_parameters, build=build_boxcar_graph, summarize=boxcar_summary)
+    validate=validate_boxcar_parameters, build=build_boxcar_graph, summarize=boxcar_summary, resizable=('x', 'y'))
 
 GENERATORS[('flow.cic_decimator','1.0.0')] = GeneratorDefinition(
     name='CIC decimator', description='N-stage CIC decimator for power-of-two rates: integrators, strobe counter and clock-enabled combs',
@@ -390,7 +397,7 @@ GENERATORS[('flow.fft','1.0.0')] = GeneratorDefinition(
         'inverse':{'type':'boolean','default':False},
         'ramDelayThreshold':{'type':'integer','minimum':2,'maximum':4096,'default':32},
     }, constraints=('points is a power of two','half: every stage divides by two, output = FFT / N; none: one extra bit per stage, exact apart from twiddle rounding','natural order needs a 2N-word reorder RAM and one extra frame of latency','valid, index and enable semantics are described in the module docstring'),
-    validate=validate_fft_parameters, build=build_fft_graph, summarize=fft_summary)
+    validate=validate_fft_parameters, build=build_fft_graph, summarize=fft_summary, latency_unit='enabled clocks')
 
 GENERATORS[('flow.lms','1.0.0')] = GeneratorDefinition(
     name='LMS adaptive filter', description='Transversal LMS filter, real or complex: y = w.x, e = d - y, w += mu e conj(x), mu = 2^-muShift; nlms normalizes by eps + energy',
@@ -411,7 +418,7 @@ GENERATORS[('flow.lms','1.0.0')] = GeneratorDefinition(
         'initialWeights':{'type':'string','maxLength':4096,'default':''},
         'exposeWeights':{'type':'boolean','default':True},
     }, constraints=('dataFraction/weightFraction of -1 mean dataBits-1 and weightBits-2 (weights in [-2, 2))','sgn(0) is +1','Weights saturate rather than wrap','sign_sign needs muShift <= weight fraction','complex supports lms and nlms; initialWeights for complex are re:im pairs, e.g. 100:-20,0:5','nlms step = mu e x / (2^epsilonBits + sum |x|^2) by one long division per sample'),
-    validate=validate_lms_parameters, build=build_lms_graph, summarize=lms_summary)
+    validate=validate_lms_parameters, build=build_lms_graph, summarize=lms_summary, latency_unit='enabled clocks')
 
 GENERATORS[('flow.booth_multiplier','1.0.0')] = GeneratorDefinition(
     name='Booth multiplier', description='Radix-4 modified Booth multiplier: half the partial products of shift-and-add',

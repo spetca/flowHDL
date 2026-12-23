@@ -5,7 +5,28 @@ import type {TestMeta} from './TestMeta.ts';
 
 export const simulators = {icarus:'Icarus Verilog',verilator:'Verilator',questa:'QuestaSim (experimental)'};
 export type Simulator = keyof typeof simulators;
+export type Build = {
+    compiler:string;
+    tool:string;
+    versions:Record<string,string|null>;
+    files:Record<string,string>;
+};
+export type ToolIdentity = {compiler:string;tools:Record<Simulator,string>};
+
+export function validBuild(build:Build) {
+    const hash=(value:unknown)=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
+    return !!build && hash(build.compiler) && hash(build.tool) &&
+        !!build.files && typeof build.files==='object' && Object.keys(build.files).length>0 &&
+        Object.entries(build.files).every(([file,digest])=>file.endsWith('.v') && hash(digest));
+}
+
+export function sameBuild(check:Check, inventory?:ToolIdentity) {
+    return !!inventory && !!check.build && validBuild(check.build) && check.build.compiler===inventory.compiler
+        && check.build.tool===inventory.tools?.[check.simulator];
+}
+
 export type Check = {
+    build?:Build;
     simulator:Simulator;
     checkedAt:string;
     status:'match'|'mismatch'|'error';
@@ -18,6 +39,7 @@ export type Check = {
     coverageEnabled?:boolean;
 };
 type Report = {
+    build:Build;
     error?:string;
     rtlMatches:boolean;
     lineCoverage?:LineCoverage;
@@ -74,9 +96,10 @@ export async function cosimulate(json:string, simulator:Simulator, hash:string, 
     const captures=index===undefined ? all : [all[index]];
     const coverageEnabled=simulator==='verilator' && collect;
     const coverage:LineCoverage[]=[];
+    let build:Build|undefined;
     let samples=0, checked=0, outputs=0;
     const result=(status:Check['status'],detail:string):Check=>({
-        coverageEnabled,
+        coverageEnabled,build,
         lineCoverage:coverage.length===all.length ? mergeCoverage(coverage) : undefined,
         status,detail,simulator,samples,checked,total:all.length,captureHash:hash,checkedAt:new Date().toISOString()
     });
@@ -84,6 +107,10 @@ export async function cosimulate(json:string, simulator:Simulator, hash:string, 
         for (const capture of captures) {
             log('\n'+capture.id+' · '+simulators[simulator]+' · '+capture.clocks+' clocks\n');
             const report=await replay(capture,simulator,coverageEnabled,log);
+            if (!validBuild(report.build)) throw Error('Missing RTL build information. Restart Flow and retry.');
+            if (build && JSON.stringify(build)!==JSON.stringify(report.build))
+                throw Error('The RTL build changed during comparison. Rerun the test.');
+            build=report.build;
             if(coverageEnabled && report.lineCoverage && validCoverage(report.lineCoverage))
                 coverage.push(report.lineCoverage);
             const diff=report.mismatch;

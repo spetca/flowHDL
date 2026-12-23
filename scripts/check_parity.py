@@ -66,14 +66,22 @@ def check(module, count=8, simulator="icarus"):
     batches = {phase: run("batch", inputs=inputs, clocks=count, controls={"reset": reset},
                         samplePhase=phase)["signals"] for phase in ("pre_edge", "post_edge")}
     state = {}
+    sessions = []
     for i in range(count):
         tick = run("amaranth", inputs={k: v[i] for k, v in inputs.items()}, reset=reset[i], clocks=1, **state)
         state = {"sessionState": tick["sessionState"]}
+        sessions.append(state)
         compare("step", i, "phases", [step["phase"] for step in tick["steps"]], list(batches))
         for step in tick["steps"]:
             phase = step["phase"]
             for name, values in batches[phase].items():
                 compare("step "+phase, i, name, step["signals"][name], values[i])
+    # Real renderer transport, once per design to avoid spawning Node per clock.
+    through_js = subprocess.check_output(
+        ["node", "-e", "process.stdout.write(JSON.stringify(JSON.parse(require('node:fs').readFileSync(0, 'utf8'))))"],
+        input=json.dumps(sessions), text=True)
+    if json.loads(through_js) != sessions:
+        raise AssertionError("JavaScript JSON round trip changed register or memory state")
     with tempfile.TemporaryDirectory() as work:
         after = cosimulate(module, inputs, ports, reset, Path(work), simulator, temporary=True, capture_before=True)
         before = json.loads((Path(work)/"cosim/before.json").read_text())

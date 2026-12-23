@@ -1,93 +1,82 @@
-import {restoreExampleLayout} from '../../lib/ExampleLayout.ts';
-import React, {useCallback, useState} from "react";
-import {Edge} from "reactflow";
-import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
-import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
-import {parseFlowDocument} from "../../lib/FlowFormat.ts";
+import {useCallback, useRef, useState} from "react";
+import {restoreExampleLayout} from "../../lib/ExampleLayout.ts";
+import {projectFileIdentity} from "../../lib/ProjectFileIdentity.ts";
+import {restoreProjectTests} from "../../lib/ProjectTests.ts";
+import {createFlowProject} from "../../lib/FlowFormat.ts";
+import type {TFlowProject, TModuleConfig} from "../../types/TModuleConfig.ts";
+import type {TTest} from "../../types/TTest.ts";
 
-type TGraphIOHookProps = {
-    nodes: TReactFlowNode[]
-    edges: Edge[]
-    setNodes: React.Dispatch<React.SetStateAction<TReactFlowNode>[]>
-    setEdges: React.Dispatch<Edge[]>
+export type OpenProject = {
+    document: TFlowProject | TModuleConfig;
+    tests: TTest[];
+    path: string | null;
+    source?: string;
+    example?: string;
+};
+
+export async function prepareProject(source: string, content: string): Promise<OpenProject> {
+    const {projectPath, parsed: {document}} = projectFileIdentity(source, content);
+    const tests = restoreProjectTests(document.tests ?? []);
+    await restoreExampleLayout(document.graph, !!document.libraryLink?.generator);
+    return {source, path: window.electronAPI ? projectPath : null, document, tests};
 }
 
-export const graphIOHooks = ({
-                                 nodes,
-                                 edges,
-                                 setNodes,
-                                 setEdges,
-                             }: TGraphIOHookProps) => {
-    const [moduleName, setModuleName] = useState("top_module");
+export async function createProject(name: string, parent: string): Promise<OpenProject> {
+    const document = createFlowProject(name, [], []);
+    const path = await window.electronAPI?.createProject(parent, name, JSON.stringify(document, null, 2)) ?? null;
+    return {document, path, tests: []};
+}
 
-    const exportModule = useCallback(() => {
-        const flowData = getFlowGraphJson(moduleName, nodes, edges);
+export async function rememberProject(path: string) {
+    const api = window.electronAPI;
+    if (!api) return;
+    try {
+        const existing = (await api.getPreferences()).recentProjects ?? [];
+        await api.setPreferences({recentProjects: [path, ...existing.filter(p => p !== path)].slice(0, 8)});
+    } catch (error) {
+        // An unavailable preference store must not turn a successful save into a failed save.
+        console.warn("Could not update recent projects", error);
+    }
+}
 
-        const blob = new Blob([JSON.stringify(flowData, null, 2)], {
-            type: "application/json",
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${moduleName}_flowgraph.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    }, [nodes, edges, moduleName]);
+/** Prepare a complete destination before asking the departing editor to flush.
+ * A slower, superseded request must never save, reset, or mount a different project. */
+export function useProjectNavigation() {
+    const latest = useRef(0);
+    const active = useRef(0);
+    const [session, setSession] = useState<{id: number; project: OpenProject | null}>({id: 0, project: null});
+    const navigate = useCallback(async (read: () => Promise<OpenProject | null>, leave?: () => Promise<boolean>) => {
+        // Native file pickers may resolve after this editor has been replaced.
+        if (session.id !== active.current) return false;
+        const id = ++latest.current;
+        const project = await read();
+        if (id !== latest.current) return false;
+        if (leave && !await leave()) return false;
+        if (id !== latest.current) return false;
+        active.current = id;
+        setSession({id, project});
+        const recent = project?.path ?? project?.source;
+        if (recent) void rememberProject(recent);
+        return true;
+    }, [session.id]);
+    return {session, navigate};
+}
 
-    const loadGraphFromJson = useCallback(async (content: string): Promise<{
-        tests?: Array<{ name: string; script: string; status?: string; clocks?: number | null; errorMsg?: string | null }>;
-        simState?: { vectorSets?:import("../../lib/VectorSets.ts").VectorSet[]; signalUnits?: boolean; vectorInputs?: Record<string, string>; selectedProbeIds?: string[] };
-    } | null> => {
-        try {
-            const parsed = parseFlowDocument(content)
-            const config = parsed.document
-            if (config.graph?.nodes && config.graph?.edges) {
-                await restoreExampleLayout(config.graph, !!config.libraryLink?.generator)
-                setNodes(config.graph.nodes)
-                setEdges(config.graph.edges)
-                if (config.name) setModuleName(config.name)
-                return {
-                    tests: config.tests ?? [],
-                    simState: "simState" in config ? config.simState : undefined,
-                }
-            }
-            throw new Error('No graph data found in file.')
-        } catch (err: any) {
-            console.error('Load graph failed:', err)
-            return null
-        }
-    }, [setNodes, setEdges, setModuleName])
+export type Navigate = ReturnType<typeof useProjectNavigation>["navigate"];
 
-    const importGraph = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            loadGraphFromJson((e.target as FileReader).result as string)
-        };
-        reader.readAsText(file);
-        event.target.value = "";
-    }, [loadGraphFromJson]);
-
-    const clearGraph = useCallback(() => {
-        setNodes([]);
-        setEdges([]);
-        setModuleName("top_module");
-        localStorage.removeItem("flowClipboard");
-    }, [
-        setNodes,
-        setEdges,
-        setModuleName,
-    ]);
-
-    return {
-        moduleName,
-        setModuleName,
-        exportModule,
-        importGraph,
-        loadGraphFromJson,
-        clearGraph,
-    };
-};
+export async function chooseProject(open: (path: string, content?: string) => Promise<boolean>) {
+    if (window.electronAPI) {
+        const path = await window.electronAPI.openFileDialog({filters: [{name: "Flow Project", extensions: ["flow", "json"]}]});
+        if (path) await open(path);
+        return;
+    }
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".flow,.json";
+    const file = await new Promise<File | undefined>(resolve => {
+        picker.onchange = () => resolve(picker.files?.[0]);
+        picker.oncancel = () => resolve(undefined);
+        picker.click();
+    });
+    if (file) await open(file.name, await file.text());
+}

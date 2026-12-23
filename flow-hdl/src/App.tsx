@@ -38,11 +38,14 @@ import WelcomeScreen from "./components/layout/WelcomeScreen.tsx";
 import {restoreProjectTests} from "./lib/ProjectTests.ts";
 import { useUndoRedo } from "./hooks/flowgraph/UndoRedoHooks.ts";
 import { createFlowProject } from "./lib/FlowFormat.ts";
-import {projectFileIdentity} from "./lib/ProjectFileIdentity.ts";
+import {useProjectPersistence} from "./hooks/controls/ProjectPersistence.ts";
+import {chooseProject, createProject, prepareProject, rememberProject, useProjectNavigation, type Navigate, type OpenProject} from "./hooks/flowgraph/GraphIOHooks.ts";
+import type {TNodeUpdatePayload} from "./types/TNodeUpdatePayload.ts";
 import {useGraphPreflight} from "./hooks/flowgraph/GraphPreflightHooks.ts";
 import GeneratorDialog from "./components/flowgraph/GeneratorDialog.tsx";
 import {captureDesignKey, captureSnapshot, type CaptureInspection} from "./lib/ScriptCapture.ts";
-import {isCounterGenerator, validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
+import {hardwareModule} from "./lib/HardwareGraph.ts";
+import {validateLibraryReplacement} from "./lib/LibraryRegeneration.ts";
 import {commitHierarchy} from "./lib/HierarchyEditing.ts";
 import type {TModuleGraph} from "./types/TModuleConfig.ts";
 import {API_BASE} from "./lib/ApiBase.ts";
@@ -50,21 +53,63 @@ import {formatApiError} from "./lib/ApiDiagnostics.ts";
 
 
 
-function exampleKey(design:string, nodes:TModuleGraph['nodes'], edges:TModuleGraph['edges'], tests:TTest[], vectors:Record<string,string>, probes:string[]) {
-    const layout = (items:TModuleGraph['nodes'], wires:TModuleGraph['edges']):unknown[] => [
-        items.map(n => [n.position,n.style,n.data.graph && layout(n.data.graph.nodes,n.data.graph.edges)]),
-        wires.map(w => [w.data?.centerX,w.data?.centerY]),
+function layoutKey(nodes:TModuleGraph['nodes'], edges:TModuleGraph['edges']):unknown[] {
+    return [
+        nodes.map(n => [n.position,n.style,n.data.graph && layoutKey(n.data.graph.nodes,n.data.graph.edges)]),
+        edges.map(w => [w.data?.centerX,w.data?.centerY]),
     ];
-    return JSON.stringify([design,layout(nodes,edges),tests.map(t=>[t.id,t.name,t.script]),vectors,probes]);
 }
 
-const App = () => {
-    const [appState, setAppState] = useState<'welcome' | 'editing'>('welcome');
+function App() {
+    const {session, navigate} = useProjectNavigation();
+    // Library imports are application state. Everything from the canvas to a
+    // running simulation belongs to one mounted project, even for identical files.
+    const blocks = blockHooks();
+    const library = moduleHooks(!!session.project);
+    useEffect(() => {
+        if (!session.project) return window.electronAPI?.onBeforeClose(async () => true);
+    }, [session.project]);
+    if (session.project) return <Editor key={session.id} project={session.project} navigate={navigate}
+        blocks={blocks} library={library} />;
+
+    const modules = catalog.filter(m => isStandardModule(m.id));
+    const examples = import.meta.env.DEV && import.meta.env.VITE_FLOW_ALL_EXAMPLES==='1'
+        ? catalog : catalog.filter(m=>starterExamples.includes(m.name));
+    const open = (path: string, content?: string) => navigate(async () =>
+        prepareProject(path, content ?? await window.electronAPI!.readFile(path)));
+    return <WelcomeScreen
+        onNew={async (name, parent) => { await navigate(() => createProject(name, parent)); }}
+        onOpen={() => chooseProject(open)}
+        examples={examples}
+        modules={modules}
+        onExample={async (index, standalone) => {
+            await navigate(async () => {
+                const config = await loadModuleConfig((standalone ? modules : examples)[index]);
+                const name = config.name ?? "top_module";
+                return {path: null, example: name, tests: restoreProjectTests(config.tests ?? []),
+                    document: createFlowProject(name, config.graph.nodes, config.graph.edges)};
+            });
+        }}
+        onOpenRecent={async path => { await open(path); }}
+    />;
+}
+
+type EditorProps = {
+    project: OpenProject;
+    navigate: Navigate;
+    blocks: ReturnType<typeof blockHooks>;
+    library: ReturnType<typeof moduleHooks>;
+};
+
+function Editor({project, navigate, blocks, library}: EditorProps) {
+    const {blockDescriptors, importBlockFromFile} = blocks;
+    const {moduleDescriptors, importModuleFromFile} = library;
+    const sim = "simState" in project.document ? project.document.simState : undefined;
     const [explorerOpen, setExplorerOpen] = useState(true);
     const [synthesisExplorer, setSynthesisExplorer] = useState(false);
     const [hdlBeside, setHdlBeside] = useState(false);
     const [rightOpen, setRightOpen] = useState(true);
-    const pendingTrust = useRef<{file:string} | null>(null)
+    const pendingTrust = useRef(project.source && project.tests.length ? {file:project.source} : null)
     const authorizeTests = useCallback(async () => {
         const pending = pendingTrust.current
         if (!pending) return true
@@ -74,10 +119,9 @@ const App = () => {
         pendingTrust.current = null
         return true
     }, [])
-    const [projectPath, setProjectPath] = useState<string | null>(null);
-    const [example, setExample] = useState<{name:string; baseline:string} | null>(null);
+    const [projectPath, setProjectPath] = useState(project.path);
+    const example = projectPath ? undefined : project.example;
     const saving = useRef(false);
-    const discardExample = useRef<() => boolean>(() => true);
     const [showSettings, setShowSettings] = useState(false);
 
     // Center tabs
@@ -90,6 +134,7 @@ const App = () => {
     const openCenterTab = useCallback((tab: TCenterTab) => {
         setCenterTabs(prev => {
             const exists = prev.find(t => t.id === tab.id);
+            if (exists?.kind === "hdl" && exists.dirty) return prev;
             return exists ? prev.map(t => t.id === tab.id ? tab : t) : [...prev, tab];
         });
         setActiveCenterTab(tab.id);
@@ -107,24 +152,21 @@ const App = () => {
     }, [centerTabs]);
 
     // Tests state (lifted so LeftPanel tree and CenterPane editor share it)
-    const [tests, setTests] = useState<TTest[]>([]);
+    const [tests, setTests] = useState<TTest[]>(project.tests);
     const [captureInspection, setCaptureInspection] = useState<CaptureInspection | null>(null);
     // Sim vector inputs (lifted so they persist across tab switches and are saved to project)
     const [graphMode,setGraphMode] = useState<'graph'|'vectors'|'synthesis'>('graph');
-    const [vectorSets,setVectorSets]=useState<VectorSet[]>([]);
-    const [signalUnits,setSignalUnits] = useState(false);
-    const [vectorInputs, setVectorInputs] = useState<Record<string, string>>({});
-    const [selectedProbeIds, setSelectedProbeIds] = useState<string[]>([]);
-    const restoreGeneratedFilesRef = useRef<((path: string) => Promise<void>) | null>(null);
-    const resetHierarchyRef = useRef<(name: string) => void>(() => {});
+    const [vectorSets,setVectorSets]=useState<VectorSet[]>(() => readVectorSets(sim?.vectorSets));
+    const [signalUnits,setSignalUnits] = useState(sim?.signalUnits === true);
+    const [vectorInputs, setVectorInputs] = useState<Record<string, string>>(sim?.vectorInputs ?? {});
+    const [selectedProbeIds, setSelectedProbeIds] = useState<string[]>(sim?.selectedProbeIds ?? []);
 
     const {
         nodes, edges, setNodes, setEdges,
         onNodesChange, onEdgesChange, onConnect,
         onDrop, onDragOver,
         moduleName, setModuleName,
-        exportModule, importGraph, loadGraphFromJson, clearGraph,
-    } = graphHooks();
+    } = graphHooks(project.document);
 
     const { pushSnapshot, undo, redo, canUndo, canRedo, clearHistory } = useUndoRedo(
         setNodes as any,
@@ -164,13 +206,26 @@ const App = () => {
         pushSnapshot(nodesRef.current, edgesRef.current);
     }, [pushSnapshot]);
 
-    // Push snapshot on block param changes (stable — only re-registers when pushSnapshot changes)
     useEffect(() => {
-        const handler = () => pushSnapshot(nodesRef.current, edgesRef.current);
-        emitter.on('block_update', handler);
-        emitter.on('graph_edit_start', handler);
-        return () => { emitter.off('block_update', handler); emitter.off('graph_edit_start', handler); };
-    }, [pushSnapshot]);
+        const snapshot = () => pushSnapshot(nodesRef.current, edgesRef.current);
+        const update = ({id, patch}: TNodeUpdatePayload) => {
+            const current = nodesRef.current.find(node => node.id === id);
+            if (!current || libraryReadOnlyRef.current) return;
+            snapshot();
+            setNodes(nodes => nodes.map(node => node.id !== id ? node : {...node,
+                data: Object.assign(Object.create(Object.getPrototypeOf(node.data)), node.data, patch)}));
+            const removedInputs = current.data.inputPorts.filter(p => patch.inputPorts && !patch.inputPorts.some(port => port.id === p.id));
+            const removedOutputs = current.data.outputPorts.filter(p => patch.outputPorts && !patch.outputPorts.some(port => port.id === p.id));
+            if (removedInputs.length || removedOutputs.length) {
+                setEdges(edges => edges.filter(edge =>
+                    !(edge.target === id && removedInputs.some(p => p.id === edge.targetHandle)) &&
+                    !(edge.source === id && removedOutputs.some(p => p.id === edge.sourceHandle))));
+            }
+        };
+        emitter.on('block_update', update);
+        emitter.on('graph_edit_start', snapshot);
+        return () => { emitter.off('block_update', update); emitter.off('graph_edit_start', snapshot); };
+    }, [pushSnapshot, setNodes, setEdges]);
 
     useEffect(() => {
         const resize = ({id, width, height}: {id:string; width:number; height:number}) => {
@@ -180,245 +235,10 @@ const App = () => {
         return () => emitter.off('node_resize_end', resize);
     }, [setNodes]);
 
-    // Dynamic ports must not leave invisible dangling wires when disabled.
-    useEffect(() => {
-        const handler = ({id, inputPortIds, outputPortIds}: {
-            id: string; inputPortIds: string[]; outputPortIds: string[];
-        }) => {
-            const removedInputs = new Set(inputPortIds);
-            const removedOutputs = new Set(outputPortIds);
-            setEdges(current => current.filter(edge => !(
-                (edge.target === id && edge.targetHandle && removedInputs.has(edge.targetHandle)) ||
-                (edge.source === id && edge.sourceHandle && removedOutputs.has(edge.sourceHandle))
-            )));
-        };
-        emitter.on('block_ports_removed', handler);
-        return () => { emitter.off('block_ports_removed', handler); };
-    }, [setEdges]);
-
-    const pushRecentProject = useCallback(async (fp: string) => {
-        if (!window.electronAPI) return;
-        const prefs = await window.electronAPI.getPreferences();
-        const existing: string[] = prefs.recentProjects ?? [];
-        const updated = [fp, ...existing.filter(p => p !== fp)].slice(0, 8);
-        await window.electronAPI.setPreferences({ recentProjects: updated });
-    }, []);
-
-    const loadTestsFromConfig = useCallback((tests: Array<{id?: string; name: string; script: string}>) => {
-        setTests(restoreProjectTests(tests));
-    }, []);
-
-    const startNew = useCallback(async (name: string, folderPath: string) => {
-        const projectDir = `${folderPath}/${name}`
-        const flowFile = `${projectDir}/${name}.flow`
-        if (window.electronAPI) {
-            await window.electronAPI.ensureDirectory(projectDir)
-            await window.electronAPI.ensureDirectory(`${projectDir}/hdl`)
-            const initialData = createFlowProject(name, [], []);
-            await window.electronAPI.writeFile(flowFile, JSON.stringify(initialData, null, 2))
-            await pushRecentProject(flowFile)
-        }
-        pendingTrust.current = null
-        setExample(null);
-        clearGraph();
-        setProjectPath(window.electronAPI ? flowFile : null);
-        setModuleName(name);
-        setTests([]);
-        setSelectedProbeIds([]);
-        setAppState('editing');
-    }, [clearGraph, setModuleName, pushRecentProject]);
-
-    const openExample = useCallback(async (entry: typeof catalog[number]) => {
-        const config = await loadModuleConfig(entry);
-        const name = config.name ?? 'top_module';
-        const exampleTests = restoreProjectTests(config.tests ?? []);
-        const document = createFlowProject(name, config.graph.nodes as TReactFlowNode[], config.graph.edges, {
-            tests: exampleTests.map(({id, name, script}) => ({id, name, script})),
-        });
-        const graph = document.graph;
-        pendingTrust.current = null
-        setExample({name,baseline:exampleKey(captureDesignKey(getFlowGraphJson(name,graph.nodes,graph.edges)),
-            graph.nodes,graph.edges,exampleTests,{},[])});
-        resetHierarchyRef.current(name);
-        setNodes(document.graph.nodes as TReactFlowNode[]);
-        setEdges(document.graph.edges);
-        setModuleName(name);
-        setTests(exampleTests);
-        setProjectPath(null);
-        setVectorInputs({});
-        setSignalUnits(false);
-        setVectorSets([]);
-        setSelectedProbeIds([]);
-        setCaptureInspection(null);
-        setCenterTabs([{id: 'diagram', kind: 'diagram', label: 'Flowgraph'}]);
-        setActiveCenterTab('diagram');
-        setAppState('editing');
-    }, [setNodes, setEdges, setModuleName]);
-
-    // Ref always pointing to the root (top-level) graph — updated after breadCrumbs is available
-    const rootGraphRef = useRef({ nodes, edges, moduleName });
-
-    // Auto-save: write to project file 1.5s after any graph change
-    useEffect(() => {
-        if (!projectPath || !window.electronAPI) return
-        const timer = setTimeout(async () => {
-            const { nodes: rn, edges: re, moduleName: rm } = rootGraphRef.current;
-            const data = createFlowProject(rm, rn as TReactFlowNode[], re, {
-                tests: tests.map(t => ({
-                    id: t.id,
-                    name: t.name,
-                    script: t.script,
-                    status: t.status !== "running" ? t.status : "idle",
-                    clocks: t.clocks ?? null,
-                    errorMsg: t.errorMsg ?? null,
-                })),
-                vectorInputs, vectorSets, signalUnits,
-                selectedProbeIds,
-            });
-            try {
-                await window.electronAPI!.writeFile(projectPath, JSON.stringify(data, null, 2))
-            } catch (err) {
-                console.error('Auto-save failed:', err)
-            }
-        }, 1500)
-        return () => clearTimeout(timer)
-    }, [nodes, edges, moduleName, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds])
-
-    const loadProjectFile = useCallback(async (fp: string, view: 'graph' | 'json' = 'graph'): Promise<boolean> => {
-        if (view === 'json') {
-            const root = rootGraphRef.current;
-            const content = fp === projectPath ? JSON.stringify(createFlowProject(root.moduleName,
-                root.nodes as TReactFlowNode[], root.edges, {tests:tests.map(({id,name,script})=>({id,name,script})), vectorInputs,vectorSets,signalUnits,selectedProbeIds}),null,2)
-                : await window.electronAPI!.readFile(fp);
-            const name = fp.split('/').at(-1)!;
-            const tab: TCenterTab = {id:`file:${fp}`,kind:'hdl',label:`${name} · JSON`,file:{fileName:name,fileContent:content},filePath:fp,readOnly:true};
-            setCenterTabs(current=>[...current.filter(item=>item.id!==tab.id),tab]);
-            setActiveCenterTab(tab.id);
-            return true;
-        }
-        if (fp === projectPath) {
-            const root = rootGraphRef.current;
-            resetHierarchyRef.current(root.moduleName);
-            setNodes(root.nodes);
-            setEdges(root.edges);
-            setModuleName(root.moduleName);
-            setActiveCenterTab('diagram');
-            return true;
-        }
-        if (!discardExample.current()) return false;
-        const content = await window.electronAPI!.readFile(fp)
-        const identity = projectFileIdentity(fp, content);
-        // Flush pending autosave before switching away from its authoritative file.
-        if (projectPath) {
-            const root = rootGraphRef.current;
-            await window.electronAPI!.writeFile(projectPath, JSON.stringify(createFlowProject(root.moduleName,
-                root.nodes as TReactFlowNode[], root.edges, {tests:tests.map(({id,name,script})=>({id,name,script})),
-                    vectorInputs, vectorSets, signalUnits, selectedProbeIds}), null, 2));
-        }
-        resetHierarchyRef.current(identity.parsed.document.name);
-        const result = await loadGraphFromJson(content)
-        if (!result) return false
-        setExample(null);
-        clearHistory();
-        setHdlBeside(false);
-        pendingTrust.current = result.tests?.length ? {file:fp} : null
-        setProjectPath(identity.projectPath)
-        setCenterTabs([{id: 'diagram', kind: 'diagram', label: 'Flowgraph'}]);
-        setActiveCenterTab('diagram');
-        setCaptureInspection(null);
-        if (result.tests?.length) loadTestsFromConfig(result.tests as any); else setTests([])
-        if (result.simState?.vectorInputs) setVectorInputs(result.simState.vectorInputs); else setVectorInputs({})
-        setVectorSets(readVectorSets(result.simState?.vectorSets));
-        setSignalUnits(result.simState?.signalUnits===true);
-        setGraphMode('graph');
-        setSelectedProbeIds(result.simState?.selectedProbeIds ?? [])
-        await pushRecentProject(fp)
-        if (identity.projectPath) await restoreGeneratedFilesRef.current?.(fp)
-        else emitter.emit('toast', {type: 'info', message: 'Imported graph snapshot. Save as a .flow project to keep edits; the source JSON will not be overwritten.'});
-        setAppState('editing')
-        return true
-    }, [clearHistory, loadGraphFromJson, loadTestsFromConfig, pushRecentProject, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds])
-
-    const openProject = useCallback(async () => {
-        if (window.electronAPI) {
-            const fp = await window.electronAPI.openFileDialog({ filters: [{ name: 'Flow Project', extensions: ['flow', 'json'] }] })
-            if (!fp) return
-            await loadProjectFile(fp)
-        } else {
-            // web fallback: programmatically create file input
-            const input = document.createElement('input')
-            input.type = 'file'
-            input.accept = '.flow,.json'
-            input.onchange = (e) => importGraph(e as any)
-            input.click()
-        }
-    }, [loadProjectFile, importGraph])
-
-    const openRecentProject = useCallback(async (fp: string) => {
-        if (!await loadProjectFile(fp)) throw Error('Unable to open project');
-    }, [loadProjectFile])
-
-    const saveProject = useCallback(async () => {
-        const { nodes: rn, edges: re, moduleName: rm } = rootGraphRef.current;
-        const data = createFlowProject(rm, rn as TReactFlowNode[], re, {
-            tests: tests.map(t => ({
-                id: t.id,
-                name: t.name,
-                script: t.script,
-                status: t.status !== "running" ? t.status : "idle",
-                clocks: t.clocks ?? null,
-                errorMsg: t.errorMsg ?? null,
-            })),
-            vectorInputs, vectorSets, signalUnits,
-            selectedProbeIds,
-        });
-        const json = JSON.stringify(data, null, 2)
-        if (window.electronAPI) {
-            if (saving.current) return false;
-            if (example && (tests.some(t=>t.status==='running') || generatingRef.current)) {
-                emitter.emit('toast',{type:'info',message:'Wait for the current run or export to finish before saving a copy.'});
-                return false;
-            }
-            saving.current = true;
-            try {
-                const copy = example && !projectPath;
-                const fileName = /^[a-zA-Z_][a-zA-Z0-9_]{0,79}$/.test(rm) ? rm : sanitizeIdentifier(rm).slice(0,80);
-                const fp = projectPath ?? (copy
-                    ? await window.electronAPI.createExampleProject(fileName, json)
-                    : await window.electronAPI.saveFileDialog(rm+'.flow'));
-                if (!fp) return false;
-                if (!copy) await window.electronAPI.writeFile(fp, json);
-                setProjectPath(fp);
-                setExample(null);
-                if (!projectPath) for (const test of tests) {
-                    if (!test.runFiles || test.savedRunPath) continue;
-                    const storage = await storeTestRun(fp,test,test.runFiles);
-                    setTests(items=>items.map(t=>t.id===test.id && t.runFiles===test.runFiles ? {...t,...storage} : t));
-                }
-                await pushRecentProject(fp);
-                return true;
-            } catch (error) {
-                emitter.emit('toast',{type:'error',message:'Could not save project: '+String(error)});
-                return false;
-            } finally { saving.current = false; }
-        } else {
-            // web fallback
-            const blob = new Blob([json], { type: 'application/json' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url; a.download = `${rm}.flow`; a.click()
-            URL.revokeObjectURL(url)
-        }
-    }, [tests, projectPath, vectorInputs, vectorSets, signalUnits, selectedProbeIds, example, pushRecentProject])
-
-    const { blockDescriptors, importBlockFromFile } = blockHooks();
-    const { moduleDescriptors, importModuleFromFile } = moduleHooks(appState === 'editing');
-
     const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy, renameCurrent } = breadCrumbHooks({
         setNodes: setNodes as any, setEdges: setEdges as any, setModuleName, moduleName,
         nodesRef, edgesRef,
     });
-    resetHierarchyRef.current = resetHierarchy;
     const libraryReadOnly = !!inspectedLibrary(breadCrumbs);
     const libraryReadOnlyRef = useRef(libraryReadOnly);
     libraryReadOnlyRef.current = libraryReadOnly;
@@ -455,28 +275,62 @@ const App = () => {
     const rootModuleName = isDrilledIn ? breadCrumbs[0].moduleName : moduleName;
     const synthesisRoot = React.useMemo(() => getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges), [rootModuleName, rootNodes, rootEdges]);
     const currentDesignKey = React.useMemo(() => captureDesignKey(synthesisRoot), [synthesisRoot]);
-    const modifiedExample = !!example && (vectorSets.length>0 || signalUnits || example.baseline !== exampleKey(currentDesignKey,rootNodes as TReactFlowNode[],rootEdges,tests,vectorInputs,selectedProbeIds));
-    discardExample.current = () => !saving.current && (!modifiedExample || window.confirm('Discard your changes to this example? Choose Cancel to return and save a copy.'));
-    useEffect(() => {
-        if (!modifiedExample) return;
-        const closing = (event:BeforeUnloadEvent) => {
-            event.preventDefault();
-            event.returnValue = true;
+    const snapshot = React.useMemo(() => {
+        const scripts = tests.map(t => ({
+            id: t.id, name: t.name, script: t.script,
+            status: t.status !== "running" ? t.status : "idle",
+            clocks: t.clocks ?? null, errorMsg: t.errorMsg ?? null,
+        }));
+        // Persist result summaries in saved projects. Running a bundled example
+        // alone must not trigger a discard prompt.
+        const testRevision = projectPath ? scripts : scripts.map(t => [t.id, t.name, t.script]);
+        return {
+            revision: JSON.stringify([currentDesignKey, layoutKey(rootNodes as TReactFlowNode[], rootEdges),
+                testRevision, vectorInputs, vectorSets, signalUnits, selectedProbeIds]),
+            serialize: () => JSON.stringify(createFlowProject(rootModuleName, rootNodes as TReactFlowNode[], rootEdges, {
+                tests: scripts, vectorInputs, vectorSets, signalUnits, selectedProbeIds,
+            }), null, 2),
         };
-        window.addEventListener('beforeunload',closing);
-        return () => window.removeEventListener('beforeunload',closing);
-    }, [modifiedExample]);
+    }, [currentDesignKey, rootModuleName, rootNodes, rootEdges, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds]);
+    const {flush, markSaved, prepareLeave} = useProjectPersistence({
+        path: projectPath, snapshot, tabs: centerTabs, savingCopy: saving,
+    });
+    const loadProjectFile = async (fp: string, view: "graph" | "json" = "graph", content?: string): Promise<boolean> => {
+        const same = projectPath && fp.replaceAll("\\", "/") === projectPath.replaceAll("\\", "/");
+        if (view === "json") {
+            const text = same ? snapshot.serialize() : await window.electronAPI!.readFile(fp);
+            const name = fp.split(/[\\/]/).at(-1)!;
+            openCenterTab({id: "file:" + fp, kind: "hdl", label: name + " · JSON",
+                file: {fileName: name, fileContent: text}, filePath: fp, readOnly: true});
+            return true;
+        }
+        if (same) {
+            resetHierarchy(rootModuleName);
+            setNodes(rootNodes);
+            setEdges(rootEdges);
+            setModuleName(rootModuleName);
+            setActiveCenterTab("diagram");
+            return true;
+        }
+        return navigate(async () => prepareProject(fp, content ?? await window.electronAPI!.readFile(fp)), prepareLeave);
+    };
+    const openProject = async () => {
+        try {
+            await chooseProject((path, content) => loadProjectFile(path, "graph", content));
+        } catch (error) {
+            emitter.emit("toast", {type: "error", message: "Could not open project. " + String(error)});
+        }
+    };
+    const clearGraph = () => {
+        if (libraryReadOnly) return;
+        pushSnapshot(nodes, edges);
+        setNodes([]);
+        setEdges([]);
+    };
     const captureMatches = captureInspection?.capture.designKey === currentDesignKey;
     const capturedSignals = React.useMemo(() => captureInspection && captureMatches ? captureSnapshot(captureInspection.capture, captureInspection.index) : null, [captureInspection, captureMatches]);
 
-    useGraphPreflight(
-        rootNodes as TReactFlowNode[], rootEdges, rootModuleName, appState === "editing",
-    );
-
-    // Keep rootGraphRef in sync so auto-save (declared before breadCrumbs) always sees root graph
-    useEffect(() => {
-        rootGraphRef.current = { nodes: rootNodes, edges: rootEdges, moduleName: rootModuleName };
-    }, [rootNodes, rootEdges, rootModuleName]);
+    useGraphPreflight(currentDesignKey, rootNodes.length > 0);
 
     // Keep latest graph state for emitter handler
     const graphStateRef = useRef({ nodes, edges, moduleName });
@@ -499,10 +353,49 @@ const App = () => {
     const {
         generatedFiles, isGenerating, generationError,
         generateHDL: exportHDL, restoreGeneratedFiles,
-    } = fileManagerHooks(rootNodes as TReactFlowNode[], rootEdges, rootModuleName, projectPath);
-    const generatingRef = useRef(isGenerating);
-    generatingRef.current = isGenerating;
-    restoreGeneratedFilesRef.current = restoreGeneratedFiles;
+    } = fileManagerHooks(currentDesignKey, rootModuleName, projectPath);
+    useEffect(() => {
+        if (project.path) void restoreGeneratedFiles(project.path);
+        else if (project.source) emitter.emit("toast", {type: "info", message: "Imported graph snapshot. Save as a .flow project to keep edits. The source JSON will not be overwritten."});
+    }, [project, restoreGeneratedFiles]);
+
+    const saveProject = useCallback(async () => {
+        if (projectPath) return flush(true);
+        if (saving.current) return false;
+        if (tests.some(t => t.status === 'running') || isGenerating) {
+            emitter.emit('toast', {type: 'info', message: 'Wait for the current run or export to finish before saving a copy.'});
+            return false;
+        }
+        saving.current = true;
+        try {
+            const json = snapshot.serialize();
+            const api = window.electronAPI;
+            if (!api) {
+                const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
+                const link = document.createElement('a');
+                link.href = url; link.download = rootModuleName + '.flow'; link.click();
+                URL.revokeObjectURL(url);
+                markSaved(snapshot);
+                return true;
+            }
+            const fileName = /^[a-zA-Z_][a-zA-Z0-9_]{0,79}$/.test(rootModuleName) ? rootModuleName : sanitizeIdentifier(rootModuleName).slice(0,80);
+            const fp = example ? await api.createExampleProject(fileName, json) : await api.saveFileDialog(rootModuleName + '.flow');
+            if (!fp) return false;
+            if (!example) await api.writeFile(fp, json);
+            markSaved(snapshot);
+            setProjectPath(fp);
+            for (const test of tests) {
+                if (!test.runFiles || test.savedRunPath) continue;
+                const storage = await storeTestRun(fp, test, test.runFiles);
+                setTests(items => items.map(t => t.id === test.id && t.runFiles === test.runFiles ? {...t, ...storage} : t));
+            }
+            await rememberProject(fp);
+            return true;
+        } catch (error) {
+            emitter.emit('toast', {type: 'error', message: 'Could not save project. ' + String(error)});
+            return false;
+        } finally { saving.current = false; }
+    }, [projectPath, flush, snapshot, markSaved, rootModuleName, tests, isGenerating, example]);
     const exportContext = useRef({projectPath, currentDesignKey});
     exportContext.current = {projectPath, currentDesignKey};
     const generateHDL = useCallback(async () => {
@@ -516,7 +409,7 @@ const App = () => {
     // Sim always runs against the root (flat) graph — drill-in is just a signal filter view.
     const {
         simActive, beforeEdge, edgeView, simClock, simSignals, simInterpreted,
-        simHistory, simInputs, inputSignals,
+        simInputs, inputSignals,
         isSimulating, tick, resetSim, setInput,
         runBatch, runTest,
         batchResult, isBatchRunning,
@@ -571,8 +464,9 @@ const App = () => {
 
     const [generatorDialog, setGeneratorDialog] = useState<{nodeId: string; graph: TModuleGraph; token: string} | null>(null);
     const generatorContext = useRef({token: "", busy: false});
+    const generatorToken = React.useMemo(() => JSON.stringify([historyScope, currentDesignKey]), [historyScope, currentDesignKey]);
     generatorContext.current = {
-        token: JSON.stringify({scope: historyScope, root: getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges)}),
+        token: generatorToken,
         busy: isSimulating || isBatchRunning,
     };
     useEffect(() => {
@@ -594,7 +488,6 @@ const App = () => {
 
     // Keyboard shortcuts — use refs for nodes/edges so handler is stable
     useEffect(() => {
-        if (appState !== "editing") return;
         const handler = (e: KeyboardEvent) => {
             if (e.metaKey || e.ctrlKey) {
                 if (e.key === 's') { e.preventDefault(); saveProject(); }
@@ -607,7 +500,7 @@ const App = () => {
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
-    }, [appState, saveProject, generateHDL, undo, redo, libraryReadOnly]);
+    }, [saveProject, generateHDL, undo, redo, libraryReadOnly]);
 
     const rtlNets = React.useMemo(() => {
         const nets = new Map<string, Set<string>>();
@@ -656,22 +549,6 @@ const App = () => {
         ));
     }, [batchResult]);
 
-    if (appState === 'welcome') {
-        const modules = catalog.filter(m => isStandardModule(m.id))
-        const examples = import.meta.env.DEV && import.meta.env.VITE_FLOW_ALL_EXAMPLES==='1'
-            ? catalog : catalog.filter(m=>starterExamples.includes(m.name));
-        return (
-            <WelcomeScreen
-                onNew={startNew}
-                onOpen={openProject}
-                examples={examples}
-                modules={modules}
-                onExample={(index, standalone) => openExample((standalone ? modules : examples)[index])}
-                onOpenRecent={openRecentProject}
-            />
-        );
-    }
-
     const workspace = activeCenterTab === 'results-home' ? 'results' : workspaceForTab(centerTabs.find(tab => tab.id === activeCenterTab));
     const viewingSynthesis = graphMode==='synthesis' && activeCenterTab==='diagram';
     const leftOpen = viewingSynthesis ? synthesisExplorer : explorerOpen;
@@ -710,26 +587,9 @@ const App = () => {
                     generationError={generationError}
                     projectPath={projectPath}
                     onOpenSettings={() => setShowSettings(true)}
-                    exampleName={example?.name}
+                    exampleName={example}
                     saveCopy={saveProject}
-                    onGoHome={async () => {
-                        if (!discardExample.current()) return;
-                        if (projectPath && !await saveProject()) return;
-                        setHdlBeside(false);
-                        setProjectPath(null);
-                        setExample(null);
-                        setCenterTabs([{id:'diagram',kind:'diagram',label:'Flowgraph'}]);
-                        setActiveCenterTab('diagram');
-                        setCaptureInspection(null);
-                        setGraphMode('graph');
-                        setVectorSets([]);
-                        setSignalUnits(false);
-                        setVectorInputs({});
-                        clearHistory();
-                        resetSim();
-                        void restoreGeneratedFiles(null);
-                        setAppState('welcome');
-                    }}
+                    onGoHome={() => void navigate(async () => null, prepareLeave)}
                 />
                 <nav aria-label="Workspace" className="workspace-navigation">
                     <button aria-label="Toggle sidebar" aria-pressed={leftOpen} onClick={() => setLeftOpen(value => !value)}><PanelLeft size={16} /></button>
@@ -878,16 +738,14 @@ const App = () => {
                         };
                         assertCurrent();
                         const next = await validateLibraryReplacement(replacement, async graph => {
-                            // Expansion already checked the counter internally. Allow setup
-                            // before wiring its inputs if no output drives a parent net.
-                            const target = graph.nodes.find(n=>n.id===replacement.nodeId);
-                            if (isCounterGenerator(target?.data.libraryLink?.generator?.id ?? '') &&
+                            // Only a generator that validates its own expansion can be configured before wiring.
+                            if (replacement.allowUnwired &&
                                 !graph.edges.some(e=>e.source===replacement.nodeId || e.target===replacement.nodeId)) return;
                             const committed = commitHierarchy(breadCrumbs, graph);
                             const root = breadCrumbs.length > 1 ? {nodes: committed[0].savedNodes, edges: committed[0].savedEdges} : graph;
                             const response = await fetch(`${API_BASE}/api/validate/`, {
                                 method: "POST", headers: {"Content-Type": "application/json"},
-                                body: JSON.stringify({module: getFlowGraphJson(rootModuleName, root.nodes, root.edges)}),
+                                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(rootModuleName, root.nodes, root.edges))}),
                             });
                             const result = await response.json();
                             if (!response.ok || !result.success) throw new Error(formatApiError(result, response.status));

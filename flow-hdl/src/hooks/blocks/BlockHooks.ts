@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import type {Block} from "../../containers/Block.ts";
+import type {TNodeUpdatePayload} from "../../types/TNodeUpdatePayload.ts";
 import { TParam } from "../../types/TBlockProps.ts";
 import { IPort } from "../../interfaces/IPort.ts";
 import { emitter } from "../../events/Emitter.ts";
@@ -8,69 +10,45 @@ import {useGraphReadOnly} from "../../context/GraphReadOnlyContext.ts";
 import {useReactFlow} from 'reactflow';
 import {blockNameError} from '../../lib/BlockNames.ts';
 
-export const BlockHooks = (nodeId: string, block: any) => {
+export const BlockHooks = (nodeId: string, block: Block) => {
     const readOnly = useGraphReadOnly();
     const {getNodes} = useReactFlow();
-    const [name, setNameState] = useState<string>(block.name);
-    const [inputPorts, setInputPortsState] = useState<IPort[]>(block.inputPorts ?? []);
-    const [outputPorts, setOutputPortsState] = useState<IPort[]>(block.outputPorts ?? []);
-    const [params, setParamsState] = useState<TParam[]>(block.params ?? []);
+    const inputPorts = block.inputPorts ?? [];
+    const outputPorts = block.outputPorts ?? [];
+    const params = block.params ?? [];
+    const [draft, setDraft] = useState<string | null>(null);
 
-    // Refs to always have the latest values in the debounced emit
-    const stateRef = useRef({ name, inputPorts, outputPorts, params });
-    stateRef.current = { name, inputPorts, outputPorts, params };
-
-    const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    // Connections and undo can replace port data outside the inspector.
+    // Only an invalid intermediate name remains local. All valid changes are
+    // immediately visible to undo, save, drill-out and simulation.
+    useEffect(() => { setDraft(null); }, [block.name]);
     useEffect(() => {
-        setNameState(block.name);
-        setInputPortsState(block.inputPorts ?? []);
-        setOutputPortsState(block.outputPorts ?? []);
-        setParamsState(block.params ?? []);
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-    }, [block.name, block.inputPorts, block.outputPorts, block.params]);
-
-    useEffect(() => () => {
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-    }, []);
-
-    const emit = (patch: { name?: string; inputPorts?: IPort[]; outputPorts?: IPort[]; params?: TParam[] }) => {
-        if (readOnly) return;
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => {
-            const error = blockNameError(patch.name ?? stateRef.current.name, getNodes(), nodeId);
-            if (error) {
-                emitter.emit('toast', {type: 'error', message: error});
-                setNameState(block.name);
-                return;
-            }
-            emitter.emit('block_update', {
-                id: nodeId,
-                data: {
-                    ...block,
-                    ...stateRef.current,
-                    ...patch,
-                },
-            });
+        if (draft === null) return;
+        const timer = setTimeout(() => {
+            const error = blockNameError(draft, getNodes(), nodeId);
+            if (error) emitter.emit("toast", {type: "error", message: error});
+            setDraft(null);
         }, 400);
+        return () => clearTimeout(timer);
+    }, [draft, getNodes, nodeId]);
+
+    const emit = (patch: TNodeUpdatePayload["patch"]) => {
+        if (!readOnly) emitter.emit("block_update", {id: nodeId, patch});
     };
 
     return {
-        name,
+        name: draft ?? block.name,
         setName: (val: string) => {
-            setNameState(val);
-            emit({ name: val });
+            if (blockNameError(val, getNodes(), nodeId)) return setDraft(val);
+            setDraft(null);
+            if (val !== block.name) emit({name: val});
         },
 
         inputPorts,
         setInputPort: (port: IPort) => {
             const next = inputPorts.map(p => p.id === port.id ? port : p);
-            setInputPortsState(next);
             if (["realImagToComplex", "complexToRealImag", "lanePack", "laneUnpack"].includes(block.id)) {
                 const shapes = deriveOutputs(block.id, next, outputPorts.length);
                 const outputs = outputPorts.map((p, i) => shapes[i] ? {...p, ...shapes[i]} : p);
-                setOutputPortsState(outputs);
                 emit({inputPorts: next, outputPorts: outputs});
             } else {
                 emit({ inputPorts: next });
@@ -80,7 +58,6 @@ export const BlockHooks = (nodeId: string, block: any) => {
         outputPorts,
         setOutputPort: (port: IPort) => {
             const next = outputPorts.map(p => p.id === port.id ? port : p);
-            setOutputPortsState(next);
             emit({ outputPorts: next });
         },
 
@@ -88,28 +65,12 @@ export const BlockHooks = (nodeId: string, block: any) => {
         setParam: (param: TParam) => {
             const next = params.some(p => p.id === param.id)
                 ? params.map(p => p.id === param.id ? param : p) : [...params, param];
-            setParamsState(next);
             const rebuilt = rebuildPorts(block.id, next, inputPorts, outputPorts);
             if (rebuilt) {
                 if (block.id === "lanePack" || block.id === "laneUnpack") {
                     const outputs = rebuilt.outputPorts ?? outputPorts;
                     const shapes = deriveOutputs(block.id, rebuilt.inputPorts ?? inputPorts, outputs.length);
                     rebuilt.outputPorts = outputs.map((p, i) => shapes[i] ? {...p, ...shapes[i]} : p);
-                }
-                const removedInputIds = rebuilt.inputPorts
-                    ? inputPorts.filter(port => !rebuilt.inputPorts!.some(nextPort => nextPort.id === port.id)).map(port => port.id)
-                    : [];
-                const removedOutputIds = rebuilt.outputPorts
-                    ? outputPorts.filter(port => !rebuilt.outputPorts!.some(nextPort => nextPort.id === port.id)).map(port => port.id)
-                    : [];
-                if (rebuilt.inputPorts) setInputPortsState(rebuilt.inputPorts);
-                if (rebuilt.outputPorts) setOutputPortsState(rebuilt.outputPorts);
-                if (removedInputIds.length || removedOutputIds.length) {
-                    emitter.emit('block_ports_removed', {
-                        id: nodeId,
-                        inputPortIds: removedInputIds,
-                        outputPortIds: removedOutputIds,
-                    });
                 }
                 emit({ params: next, ...rebuilt });
             } else {
