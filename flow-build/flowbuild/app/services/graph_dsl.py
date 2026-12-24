@@ -133,6 +133,8 @@ class Dsl:
             return self.concat([v, self.const(0, -amount, False)], signed=v[2]['signed'])
         if amount == 0:
             return v
+        if rounding == 'half_up' and amount > width:
+            return self.const(0, width, v[2]['signed'])  # Every value is within half an output step of zero.
         if rounding == 'half_up':
             v = self.add(self.sx(v, width + 1), self.const(1 << (amount - 1), width + 1), width + 1)
             width += 1

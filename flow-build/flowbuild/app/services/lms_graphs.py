@@ -76,6 +76,8 @@ def build_lms_graph(p):
         if amount <= 0:
             zeros = d.const(0, -amount, False) if amount < 0 else None
             return d.concat([v, zeros], signed=True) if zeros else v
+        if rounding == 'half_up' and amount > width:
+            return d.const(0, width, True)  # Every value is within half an output step of zero.
         if rounding == 'half_up':
             v = d.add(d.sx(v, width + 1), d.const(1 << (amount - 1), width + 1), width + 1)
             width += 1

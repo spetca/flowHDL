@@ -22,11 +22,6 @@ def sanitize_identifier(name: str) -> str:
     return result
 
 
-def verilog_module_name(design_name: str) -> str:
-    """Name of the exported top module and its files. Other punctuation is kept as an escaped identifier."""
-    return re.sub(r'[\s\\"/\x00-\x1f]', "_", design_name)
-
-
 def to_class_name(name: str) -> str:
     result = "".join(w.capitalize() for w in re.split(r"[^a-zA-Z0-9]", name) if w)
     # "3 GHz" and "none" are valid design names, but 3Ghz and None are not valid class names.

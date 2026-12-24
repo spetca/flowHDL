@@ -1,6 +1,22 @@
 {
   "format": "flow-block-contracts",
   "formatVersion": 1,
+  "portRoles": {
+    "sel": [0, 0],
+    "a": [1, 0],
+    "b": [1, 1],
+    "sin": [1, 0],
+    "cos": [1, 1],
+    "amount": [2, 0],
+    "enable": [3, 0],
+    "reset": [3, 1],
+    "we": [3, 0],
+    "we_a": [3, 0],
+    "we_b": [3, 1],
+    "overflow": [3, 0],
+    "collision": [3, 0]
+  },
+  "declaredPortOrder": ["inPort", "outPort", "blackbox", "module"],
   "signalProfiles": {
     "boundary": {
       "description": "integer or fixed-point, real or complex; 1–32 parallel lanes (samples per clock), not a 32-bit word-width limit",

@@ -3,6 +3,7 @@ import {saveTrace, restoreTrace, type Origin} from "../../lib/RtlTrace.ts";
 import {apiDiagnostics, formatApiError} from "../../lib/ApiDiagnostics.ts";
 import {emitter} from "../../events/Emitter.ts";
 import {generatedDirectory} from "../../lib/ProjectPaths.ts";
+import {sanitizeIdentifier} from "../../lib/SignalNames.ts";
 import {API_BASE} from "../../lib/ApiBase.ts";
 
 export type TFileMeta = {
@@ -84,7 +85,7 @@ export const fileManagerHooks = (designKey: string, moduleName: string, projectP
             if (signal.aborted) return;
             setGeneratedFiles(files);
             pendingUnsavedExport.current = projectPath ? null : {source: designKey, files: artifacts};
-            return files.find(file => file.fileName === moduleName.replaceAll(" ", "_") + ".v");
+            return files.find(file => file.fileName === sanitizeIdentifier(moduleName) + ".v");
         } catch (err: any) {
             if (signal.aborted) return;
             const msg = err?.message ?? String(err);

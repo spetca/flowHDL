@@ -12,7 +12,6 @@ import re
 from app.services.block_contracts import get_block_contract_catalog
 
 from .graph_utils import (
-    natural_port_key,
     sanitize_identifier,
     subsystem_identifier,
     to_class_name,
@@ -286,8 +285,14 @@ def gen_quantize(node, signal_map, nets):
 def gen_bit_shift_left(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
-    amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount")
-    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} << {amount})"]
+    source = _in(nid, _ip(node, 0), signal_map)
+    if not has_port:
+        return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({source} << {get_param_value(node, 'amount')})"]
+    amount = _in(nid, "amount", signal_map)
+    # An n-bit amount makes a 2**n-bit intermediate, so shift only by amounts that can leave a bit.
+    width = node["data"]["outputPorts"][0]["widthValue"]
+    used = max(1, (width - 1).bit_length())
+    return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Mux({amount} >= {width}, 0, {source} << {amount}[:{used}]))"]
 
 
 def gen_bit_shift_right(node, signal_map, nets):
@@ -310,7 +315,7 @@ def gen_bit_concat(node, signal_map, nets):
     nid = node["id"]
     # Amaranth Cat(a, b) → a is LSBs, b is MSBs.
     # Input ports are MSB-first (Verilog convention), so reverse for Cat.
-    ports = sorted(node["data"].get("inputPorts", []), key=natural_port_key)
+    ports = node["data"].get("inputPorts", [])
     signals = [_in(nid, p["id"], signal_map) for p in reversed(ports)]
     return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Cat({', '.join(signals)}))"]
 
@@ -793,7 +798,7 @@ def gen_blackbox(node, signal_map, nets):
     for port in node["data"].get("outputPorts", []):
         sig = _out(nid, port["id"], nets)
         params.append(f"    o_{port['id']}={sig}")
-    params += ["    i_clk=ClockSignal()", "    i_rst_n=~ResetSignal()"]
+    params += ["    i_clk=ClockSignal()", "    i_rst_n=~self.rst"]
 
     param_str = ",\n".join(params)
     lines = [

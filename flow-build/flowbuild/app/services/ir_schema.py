@@ -6,7 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from app.services.port_order import DECLARED_ORDER_KINDS, ordered_ports
+from app.services.port_order import has_declared_port_order, ordered_ports
 from app.services.type_inference import infer_binary_arithmetic
 from app.services.graph_analysis import combinational_cycles
 from app.services.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
@@ -286,7 +286,7 @@ def _order_primitive_ports(nodes: list, diagnostics: list[IRDiagnostic], path: t
         data, node_path = node["data"], (*path, node["id"])
         if isinstance(data.get("graph"), dict):
             _order_primitive_ports(data["graph"]["nodes"], diagnostics, node_path)
-        elif data["id"] not in DECLARED_ORDER_KINDS:
+        elif not has_declared_port_order(data["id"]):
             for collection in ("inputPorts", "outputPorts"):
                 try:
                     data[collection] = ordered_ports(data.get(collection, []))

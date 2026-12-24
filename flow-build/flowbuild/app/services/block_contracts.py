@@ -240,8 +240,14 @@ def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, A
         if not valid:
             violations.append(ContractViolation('E_BLOCK_SIGNAL_RELATION',
                 'Abs requires one unsigned real output with matching fraction and lanes. Width is W+1 for unsigned complex inputs and W otherwise (maximum 512)', node_id))
+    coefficients = ()
+    if kind == "fir":
+        try:
+            coefficients = tuple(resolve_fir_coefficients(data.get("params", []))[0])
+        except ValueError:
+            pass  # _validate_parameters reports it.
     violations.extend(ContractViolation(code, message, node_id, port_id) for code, message, port_id in
-                      output_format_errors(kind, contract, values, inputs, outputs))
+                      output_format_errors(kind, contract, values, inputs, outputs, coefficients))
     if rule == "mux" and type(values.get("numInputs")) is int:
         needed = max(1, (values["numInputs"] - 1).bit_length())
         selector = next((port for port in data.get("inputPorts", []) if port.get("id") == "sel"), None)

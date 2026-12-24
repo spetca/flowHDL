@@ -12,7 +12,7 @@ import time
 from app.services.experiments import describe_channels
 from app.services.design_identity import design_revision
 from app.services.build_identity import compiler_identity, tool_identity
-from app.services.hdl_generator.graph_utils import verilog_module_name
+from app.services.hdl_generator.graph_utils import sanitize_identifier
 from app.services.ir_schema import normalize_and_validate_ir
 from app.services.rtl_coverage import line_coverage
 from simulator_tools import SIMULATORS, inventory
@@ -55,10 +55,10 @@ def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
     (tmp_path / "flow.rtlmap").write_text(json.dumps({"version": 1, "entries": trace_files}))
     if not design_paths:
         raise ValueError("API returned no Verilog files")
-    top_name = verilog_module_name(module.get("name", "flow_module")) + ".v"
+    top_name = sanitize_identifier(module.get("name", "flow_module")) + ".v"
     source = next((file["content"] for file in response.get_json()["files"]
                    if file["filename"] == top_name), "")
-    top = re.search(r"(?m)^module\s+([a-zA-Z_]\w*)\s*\(", source)
+    top = re.search(r"(?m)^module\s+\\?([a-zA-Z_]\w*)\s*\(", source)
     if not top:
         raise ValueError(f"Cannot identify the top module in {top_name}")
     return top[1], design_paths

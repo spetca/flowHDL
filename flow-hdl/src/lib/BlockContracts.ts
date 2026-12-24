@@ -31,6 +31,8 @@ export type BlockContract = {
 type Catalog = {
     format: "flow-block-contracts";
     formatVersion: 1;
+    portRoles: Record<string, number[]>;
+    declaredPortOrder: string[];
     signalProfiles: Record<string, {description: string}>;
     blocks: Record<string, BlockContract>;
 };

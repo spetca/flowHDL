@@ -1,7 +1,9 @@
 import {authoredEdge} from "./HardwareGraph.ts";
 import type {TModuleGraph} from "../types/TModuleConfig.ts";
+import type {IPort} from "../interfaces/IPort.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import type {SignalDescriptor} from "../interfaces/SignalType.ts";
+import {orderedPorts} from "./PortOrder.ts";
 import {legacyPortFieldsFromSignalDescriptor, signalDescriptorFromLegacyPort} from "./SignalType.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -55,12 +57,15 @@ const enrichNode = (node: TReactFlowNode): TReactFlowNode => {
         return ports.map((port, index) => isObject(port) ? {...port, boundaryRef: inner[index]} : port);
     };
 
+    const ports = (collection: "inputPorts" | "outputPorts") =>
+        orderedPorts(node.data, portsWithReferences(collection) as IPort[]);
+
     return {
         ...node,
         data: {
             ...data,
-            inputPorts: portsWithReferences("inputPorts"),
-            outputPorts: portsWithReferences("outputPorts"),
+            inputPorts: ports("inputPorts"),
+            outputPorts: ports("outputPorts"),
             ...(nestedGraph ? {graph: nestedGraph} : {}),
         },
     } as TReactFlowNode;

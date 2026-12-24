@@ -372,7 +372,7 @@ class CompilerTests(unittest.TestCase):
 
     def test_port_ids_without_one_role_are_rejected(self):
         s = fmt(8)
-        for names in (["minuend", "subtrahend"], ["a", "din_0"]):
+        for names in (["minuend", "subtrahend"], ["din_0", "subtrahend"], ["a", "din_0"]):
             module = self.one_block("subtractor", [s, s], fmt(9), names=names)
             with self.subTest(names=names), self.assertRaises(IRValidationError) as error:
                 normalize_and_validate_ir(module)
@@ -403,6 +403,12 @@ class CompilerTests(unittest.TestCase):
 
     def test_results_that_can_be_negative_need_a_signed_output(self):
         s, u, out = fmt(8), fmt(8, signed=False), fmt(16, signed=False)
+        for kind, source, params in (("gain", s, {"gain": 0}), ("fir", u, {"tapCount": 2, "coefficients": "1,-0"})):
+            normalize_and_validate_ir(self.one_block(kind, [source], out, params=params))
+        for gain in ("abc", None, [1]):
+            with self.subTest(gain=gain), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(self.one_block("gain", [u], out, params={"gain": gain}))
+            self.assertEqual({d.code for d in error.exception.diagnostics}, {"E_BLOCK_PARAMETER_TYPE"})
         cases = [("gain", s, {"gain": 1}), ("gain", u, {"gain": -1}), ("accumulator", s, {}),
                  ("fir", s, {}), ("fir", u, {"tapCount": 2, "coefficients": "1,-1"})]
         for kind, source, params in cases:
@@ -418,16 +424,59 @@ class CompilerTests(unittest.TestCase):
                 with self.subTest(kind=kind, inputs=inputs), self.assertRaises(IRValidationError) as error:
                     normalize_and_validate_ir(self.one_block(kind, [s] * inputs, s))
                 self.assertIn("E_BLOCK_PORT_COUNT", {d.code for d in error.exception.diagnostics})
+        nco = self.one_block("nco", [fmt(16, signed=False)], None, names=["phase_inc"], outputs=[("sin", fmt(16))])
+        for module in (nco, self.one_block("terminate", [s], s), self.one_block("compare", [s] * 3, fmt(1, signed=False))):
+            with self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(module)
+            self.assertIn("E_BLOCK_PORT_COUNT", {d.code for d in error.exception.diagnostics})
+
+    def test_black_box_exports_with_its_instance(self):
+        s = fmt(8)
+        source = ("module twice(input clk, input rst_n, input signed [7:0] a, output reg signed [7:0] y);\n"
+                  "always @(posedge clk) if (!rst_n) y <= 0; else y <= a <<< 1;\nendmodule\n")
+        module = self.one_block("blackbox", [s], None, names=["a"], outputs=[("y", s)],
+                                params={"module_name": "twice", "hdl_language": "verilog", "hdl_content": source})
+        nested = self.nest(module)
+        for name, design in (("top", module), ("nested", nested)):
+            response = internal_client().post("/api/generate-hdl/", json={"module": design})
+            with self.subTest(name), tempfile.TemporaryDirectory() as work:
+                self.assertEqual(response.status_code, 200, response.json)
+                files = [f for f in response.json["files"] if f["filename"].endswith(".v")]
+                self.assertTrue(any("twice" in f["content"] and "rst_n" in f["content"] and f["filename"] != "twice.v"
+                                    for f in files))
+                if RTL:
+                    paths = [Path(work) / f["filename"] for f in files]
+                    for path, file in zip(paths, files):
+                        path.write_text(file["content"])
+                    subprocess.run(["iverilog", "-Wall", "-o", "/dev/null", *paths], check=True)
+
+    @staticmethod
+    def nest(module):
+        """Put every block of a design with ports x0 and y0 inside one subsystem."""
+        ports = {n["id"]: n["data"] for n in module["graph"]["nodes"]}
+        g = GraphBuilder("outer", "", "")
+        source, sink = ports["x0"]["outputPorts"][0], ports["y0"]["inputPorts"][0]
+        shape = lambda port: {key: port[key] for key in fmt(1) if key in port}
+        x = g.node("x0", "inPort", [], shape(source))
+        unit = g.node("inner", "module", [x], shape(sink))
+        g.output(unit, "y0")
+        outer = g.module()
+        data = next(n for n in outer["graph"]["nodes"] if n["id"] == "inner")["data"]
+        data.update(params=[], graph=module["graph"])
+        return outer
 
     def test_shift_amount_port(self):
         s, names = fmt(8), ["din_0", "amount"]
         module = self.one_block("bitShiftLeft", [s, fmt(3, signed=False)], s, names=names)
         module["graph"]["nodes"][2]["data"]["inputPorts"].reverse()
         self.check_hardware(module, {"x0": [3, 3, 3], "x1": [0, 2, 7]}, {"y0": [3, 12, -128]})
-        for amount in (fmt(3), fmt(17, signed=False), fmt(4, 1, signed=False)):
+        wide = self.one_block("bitShiftLeft", [s, fmt(16, signed=False)], s, names=names)
+        self.check_hardware(wide, {"x0": [3] * 4, "x1": [2, 8, 9, 65535]}, {"y0": [12, 0, 0, 0]})
+        lanes = dict(fmt(3, signed=False), parallelization=2)
+        for amount in (fmt(3), fmt(17, signed=False), fmt(4, 1, signed=False), fmt(3, signed=False, complex=True), lanes):
             with self.subTest(amount=amount), self.assertRaises(IRValidationError) as error:
                 normalize_and_validate_ir(self.one_block("bitShiftRight", [s, amount], s, names=names))
-            self.assertEqual({d.code for d in error.exception.diagnostics}, {"E_BLOCK_CONTROL_SIGNAL"})
+            self.assertIn("E_BLOCK_CONTROL_SIGNAL", {d.code for d in error.exception.diagnostics})
 
     def test_complex_memories(self):
         c, address, bit = fmt(8, complex=True), fmt(2, signed=False), fmt(1, signed=False)
@@ -450,9 +499,10 @@ class CompilerTests(unittest.TestCase):
                 self.check_hardware(module, clocks, outputs)
 
     def test_design_names_and_empty_interfaces_export(self):
-        for name in ("\\esc", 'say "hi"', "a/b", "two\nlines", "3 GHz", "module"):
+        for name in ("", "a-b", "\\esc", 'say "hi"', "a/b", "two\nlines", "3 GHz", "module"):
             module = self.one_block("negate", [fmt(8)], fmt(9))
             module["name"] = name
+            self.check_hardware(module, {"x0": [5, -128]}, {"y0": [-5, 128]})
             with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
                 response = internal_client().post("/api/generate-hdl/", json={"module": module})
                 self.assertEqual(response.status_code, 200, response.json)
@@ -550,12 +600,13 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(response.json["diagnostics"][0]["code"], "E_VERILOG_CONVERSION")
 
     def test_design_names_that_are_not_python_names_export(self):
+        from app.services.hdl_generator.graph_utils import sanitize_identifier
         for name in ("3 GHz", "none", "class", "when?", "phase_\u03b1"):
             with self.subTest(name=name):
                 module = dict(self.one_block("negate", [fmt(8)], fmt(9)), name=name)
                 response = internal_client().post("/api/generate-hdl/", json={"module": module})
                 self.assertEqual(response.status_code, 200, response.json.get("error"))
-                self.assertIn(name.replace(" ", "_") + ".v", [f["filename"] for f in response.json["files"]])
+                self.assertIn(sanitize_identifier(name) + ".v", [f["filename"] for f in response.json["files"]])
 
     def test_generated_python_reports_unsupported_targets(self):
         response = internal_client().post("/api/generate-hdl/", json={

@@ -146,3 +146,4 @@ __pycache__/
 !/scripts/test_identity.mjs
 !/scripts/test_identity.py
 !/scripts/test_library.mjs
+!/scripts/test_width_propagation.mjs

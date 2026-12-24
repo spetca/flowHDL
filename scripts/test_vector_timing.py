@@ -182,6 +182,22 @@ class PipelineTiming(unittest.TestCase):
                         for pin, samples in expected.items():
                             self.assertEqual(signals[pin][clock], samples[index], (variant, pin, clock))
 
+    def test_updates_smaller_than_half_a_weight_step(self):
+        from app.services.lms_model import lms_model
+        from random import Random
+        rng = Random(5)
+        inputs = {k: [rng.randrange(-32768, 32768) for _ in range(60)] for k in ('x', 'd')}
+        # With few weight bits every update rounds to zero, or nearly so.
+        for params in (dict(weightBits=4), dict(weightBits=5), dict(weightFraction=0)):
+            graph, signals = self.run_graph('lms', params, dict(inputs, enable=[1]*60))
+            weight_bits = params.get('weightBits', 16)
+            y, e, weights = lms_model(inputs['x'], inputs['d'], taps=4, data_bits=16, weight_bits=weight_bits,
+                                      weight_fraction=params.get('weightFraction'))
+            latency = graph['dataLatency'] - 1  # Recordings are taken after each clock edge.
+            with self.subTest(params=params):
+                self.assertEqual(signals['e'][latency:], e[:60-latency])
+                self.assertEqual(signals['w0_out'][latency:], [row[0] for row in weights][:60-latency])
+
     def test_arithmetic_alignment(self):
         cases = [
             ('booth_multiplier', {}, ['multiplier','multiplicand'], ['product']),

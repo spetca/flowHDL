@@ -1,22 +1,23 @@
 """Give primitive ports their roles by ID, so the order of a port list never changes the hardware.
 
 Validation, lowering and probes read ports by position. A hand-edited or generated ``.flow`` file may list the
-same ports, with the same wires, in another order.
+same ports, with the same wires, in another order. The editor applies the same catalog roles in PortOrder.ts.
 """
 
 import re
 
-# These ports are defined by their author: a boundary, or the interface of external HDL.
-DECLARED_ORDER_KINDS = {"inPort", "outPort", "blackbox"}
-
-_NAMED = {"sel": (0, 0), "a": (1, 0), "b": (1, 1), "sin": (1, 0), "cos": (1, 1), "amount": (2, 0),
-          "enable": (3, 0), "reset": (3, 1), "we": (3, 0), "we_a": (3, 0), "we_b": (3, 1),
-          "overflow": (3, 0), "collision": (3, 0)}
+from app.services.block_contracts import get_block_contract_catalog
 
 
 def _role(port_id: str) -> tuple[int, int] | None:
     match = re.fullmatch(r"(?:din|dout)_(\d+)", port_id)
-    return (1, int(match[1])) if match else _NAMED.get(port_id)
+    role = (1, int(match[1])) if match else get_block_contract_catalog()["portRoles"].get(port_id)
+    return tuple(role) if role else None
+
+
+def has_declared_port_order(kind: str) -> bool:
+    """Whether the author defines the ports: a boundary, or the interface of external HDL."""
+    return kind in get_block_contract_catalog()["declaredPortOrder"]
 
 
 def ordered_ports(ports: list) -> list:

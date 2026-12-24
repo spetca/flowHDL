@@ -53,16 +53,17 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     const isPort = options.data.id === "inPort" || options.data.id === "outPort";
     const compilerDiagnostics = ((options.data as any)._compilerDiagnostics ?? []) as Array<{message: string; descendant?: boolean}>;
 
-    const contract = getBlockContract(blockKind(options.data));
+    const kind = blockKind(options.data);
+    const contract = getBlockContract(kind);
     const libraryId = options.data.libraryLink?.libraryId.replace(/^flow\./, "");
-    const blockType = options.data.id === "muxN" ? "Multiplexer"
+    const blockType = kind === "muxN" ? "Multiplexer"
         : hasGraph && libraryId ? libraryId.replaceAll("_", " ")
         : contract?.displayName ?? "Subsystem";
 
     const symbol = () => {
         const value = (id: string) => String(params.find(p => p.id === id)?.value ?? 1);
-        if (options.data.id === "delay") return <span className="flow-symbol">{showParams ? "Delay" : <>z<sup>−{value("delay")}</sup></>}</span>;
-        if (options.data.id === "gain") return <span className="flow-symbol">× {value("gain")}</span>;
+        if (kind === "delay") return <span className="flow-symbol">{showParams ? "Delay" : <>z<sup>−{value("delay")}</sup></>}</span>;
+        if (kind === "gain") return <span className="flow-symbol">× {value("gain")}</span>;
         return <LatexIcon icon={options.data.icon} />;
     };
 

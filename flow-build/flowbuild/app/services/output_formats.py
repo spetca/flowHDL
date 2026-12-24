@@ -51,8 +51,12 @@ def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int]
     return FIXED_PORT_COUNTS.get(rule)
 
 
-def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, outputs: list) -> list[tuple]:
-    """Return ``(code, message, port_id)`` for each error. ``inputs`` excludes control ports."""
+def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, outputs: list,
+                         coefficients: tuple[int, ...] = ()) -> list[tuple]:
+    """Return ``(code, message, port_id)`` for each error.
+
+    ``inputs`` excludes control ports. ``coefficients`` are a FIR's quantized integers.
+    """
     rule, name = contract["inferenceRule"], contract["displayName"]
     if kind in SHIFT_KINDS:
         amount = next((port for port in inputs if port["id"] == "amount"), None)
@@ -99,14 +103,18 @@ def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, 
 
     if kind == "constant":
         require_value("value", targets[0], "its output")
-    elif kind == "delay" or rule == "accumulate":
+    elif kind == "delay" and values.get("delay") != 0 or rule == "accumulate":
         require_value("initialValue", targets[0], "its output")
     elif rule == "fir_declared_output":
         require_value("initialValue", sources[0], "its input")
 
     if rule in {"integer_gain", "accumulate", "fir_declared_output"} and not targets[0]["signed"]:
-        negative = values.get("gain", 0) < 0 if rule == "integer_gain" else "-" in str(values.get("coefficients", ""))
-        if sources[0]["signed"] or negative:
+        if rule == "integer_gain":
+            gain = values.get("gain")
+            factors = [gain] if type(gain) is int else []  # The parameter check reports any other type.
+        else:
+            factors = coefficients if rule == "fir_declared_output" else [1]
+        if any(factor < 0 or factor and sources[0]["signed"] for factor in factors):
             errors.append(("E_BLOCK_OUTPUT_FORMAT",
                 f"{name} output '{outputs[0]['id']}' is unsigned, but the result can be negative. Use a signed output",
                 outputs[0]["id"]))
