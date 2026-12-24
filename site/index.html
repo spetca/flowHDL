@@ -65,19 +65,20 @@
 <div class="lesson">
 <div class="step-nav">
 <select id="step-picker" aria-label="Frequency translator walkthrough">
-<option value="graph">01/10 Flowgraph</option>
-<option value="hierarchy" data-clip>02/10 Hierarchy</option>
-<option value="vectors" data-clip>03/10 Vectors</option>
-<option value="testbench">04/10 Testbench</option>
-<option value="results" data-clip>05/10 Results</option>
-<option value="plots">06/10 Plots</option>
-<option value="signals">07/10 Signals</option>
-<option value="waveforms" data-clip>08/10 Waveforms</option>
-<option value="verilog" data-clip>09/10 Verilog</option>
-<option value="synthesis">10/10 Synthesis</option>
+<option value="graph">01/11 Flowgraph</option>
+<option value="hierarchy" data-clip>02/11 Hierarchy</option>
+<option value="vectors" data-clip>03/11 Vectors</option>
+<option value="replay" data-clip data-light="waveforms">04/11 Vector replay</option>
+<option value="testbench">05/11 Testbench</option>
+<option value="results" data-clip>06/11 Results</option>
+<option value="plots">07/11 Plots</option>
+<option value="signals">08/11 Signals</option>
+<option value="vcd" data-clip data-dark="waveforms">09/11 VCD viewer</option>
+<option value="verilog" data-clip>10/11 Verilog</option>
+<option value="synthesis">11/11 Synthesis</option>
 </select>
 <button id="previous-view" aria-label="Previous step" title="Previous step">←</button>
-<button id="next-view" aria-label="Next step" title="Next step">Next <span aria-hidden="true">→</span></button>
+<button id="next-view" aria-label="Next step" title="Next step"><span class="next-label">Next</span> <span aria-hidden="true">→</span></button>
 </div>
 <div class="lesson-copy">
 <div id="view-description" class="tests" aria-live="polite"></div>

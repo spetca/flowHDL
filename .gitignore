@@ -82,6 +82,7 @@ __pycache__/
 !/site/media/light/translator.mp4
 !/site/media/light/results.mp4
 !/site/media/light/waveforms.mp4
+!/site/media/light/vcd.mp4
 !/site/media/light/verilog.mp4
 !/site/media/flowhdl.svg
 !/site/media/frequency_translator.flow
@@ -108,6 +109,7 @@ __pycache__/
 !/flow-hdl/public/branding/icon.png
 !/site/media/hierarchy.mp4
 !/site/media/vectors.mp4
+!/site/media/replay.mp4
 !/site/media/translator.mp4
 !/site/media/results.mp4
 !/site/media/waveforms.mp4

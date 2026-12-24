@@ -13,8 +13,9 @@ const descriptions={
     graph:'Flowgraph · Frequency translator',
     hierarchy:'Inside the NCO module, with the path from frequency_translator to nco above the circuit',
     vectors:'Vectors · Single-clock stepping with complex inputs',
+    replay:'Vector replay · Select an earlier clock below the graph and return to live simulation',
     signals:'Signals · Captured values at clock 27',
-    waveforms:lightCaptures?'Waveforms · Select an earlier clock below the graph and return to live simulation':'Waveforms · VCD timing diagram in Surfer',
+    vcd:'VCD viewer · Inspect the frequency translator’s signals in Surfer',
     synthesis:'FPGA resource estimates and ECP5 reference timing beside the frequency translator',
     testbench:'Python testbench with the inputs dictionary highlighted on lines 17 to 21',
     results:'Results · Six frequency translator tests and their latest runs',
@@ -25,11 +26,12 @@ const features={
     "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
     "hierarchy": "Double-click `nco` to see the oscillator’s flowgraph. Click a parent name above the graph to go back. The pencil lets you rename your own modules. Linked library modules are read-only.",
     "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
+    "replay": "In Vectors, click Waveform to open the recording below the graph. Select an earlier clock to see the wire values at that sample.",
     "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
     "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
     "plots": "Open Plots to compare the input tone with the shifted output.",
     "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
-    "waveforms": "Flow’s built-in waveform viewer lets you debug without switching tools. Click a point on the waveform to read every signal at that instant.",
+    "vcd": "In Results, open the testbench’s `.vcd` file in the optional Surfer viewer. Click a point on the waveform to read the signals at that instant.",
     "verilog": "Show HDL links the blocks in your flowgraph to the Verilog they generate. Select `mixer` to highlight its code, or click the code to find the block.",
     "synthesis": "Click Run Synthesis to estimate FPGA resource usage. Under Resources by module, select `nco` to see the oscillator on the graph."
 };
@@ -49,17 +51,20 @@ function view(key){
     next.disabled=picker.selectedIndex===picker.length-1;
     $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
+    const option=picker.selectedOptions[0];
+    // The original waveforms clip shows vector replay in light mode and Surfer in dark mode.
+    const asset=option.dataset[lightCaptures?'light':'dark'] || key;
     const image=$('#shot img');
-    image.src=$('#shot').href=captures+key+'.png';
+    image.src=$('#shot').href=captures+asset+'.png';
     image.alt=descriptions[key];
-    const clip=picker.selectedOptions[0].hasAttribute('data-clip');
+    const clip=option.hasAttribute('data-clip');
     walkthrough.pause();
     walkthrough.hidden=!clip;
     $('#shot').hidden=!!clip;
     if(clip){
         walkthrough.setAttribute('aria-label',descriptions[key]);
         walkthrough.poster=image.src;
-        walkthrough.src=captures+key+'.mp4';
+        walkthrough.src=captures+asset+'.mp4';
         if(!reducedMotion.matches)walkthrough.play().catch(()=>{});
     }else if(walkthrough.hasAttribute('src')){
         walkthrough.removeAttribute('src');

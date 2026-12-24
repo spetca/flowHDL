@@ -66,6 +66,8 @@ try {
         const theme=await evaluate("document.documentElement.dataset.captures");
         assert.ok(['dark','light'].includes(theme));
         const media=theme==='light'?'/media/light/':'/media/';
+        const clips={hierarchy:'hierarchy',vectors:'vectors',replay:theme==='light'?'waveforms':'replay',
+            results:'results',vcd:theme==='light'?'vcd':'waveforms',verilog:'verilog'};
         const frame = "document.querySelector('.pipeline video')";
         const toggle = "document.querySelector('#playback-toggle')";
         assert.ok(await evaluate("document.querySelector('.story').firstElementChild.matches('p')"));
@@ -118,10 +120,17 @@ try {
         await evaluate("document.querySelector('#editor').scrollIntoView()");
         assert.ok(await evaluate(`document.querySelector('#editor math annotation[encoding="application/x-tex"]')?.textContent.includes('y[n]')`));
         if(width<=1024)assert.ok(await evaluate("document.querySelector('.port-key').getBoundingClientRect().bottom <= document.querySelector('.lesson figure').getBoundingClientRect().top"));
-        assert.ok(await evaluate("document.querySelector('#next-view').innerText.includes('Next')"));
+        assert.equal(await evaluate("document.querySelector('#next-view').getAttribute('aria-label')"),'Next step');
+        assert.ok(await evaluate(`(()=>{
+            const picker=document.querySelector('#step-picker');
+            const ctx=document.createElement('canvas').getContext('2d');
+            ctx.font=getComputedStyle(picker).font;
+            return [...picker.options].every(o=>ctx.measureText(o.text).width+22<=picker.clientWidth);
+        })()`),'Walkthrough label fits at width '+width);
         await screenshot('quick-start'+width);
-        assert.equal(await evaluate("document.querySelector('#step-picker').length"),10);
+        assert.equal(await evaluate("document.querySelector('#step-picker').length"),11);
         assert.ok(await evaluate(`(async()=>{
+            const clips=${JSON.stringify(clips)};
             const picker=document.querySelector('#step-picker');
             const back=document.querySelector('#previous-view'),next=document.querySelector('#next-view');
             if(!back.disabled)return false;
@@ -130,7 +139,8 @@ try {
                 const img=document.querySelector('#shot img');
                 await img.decode();
                 if(document.querySelector('#testbench-example').hidden !== (picker.value!=='testbench'))return false;
-                if(!img.src.endsWith('${media}'+picker.value+'.png') || img.parentElement.href!==img.src || !document.querySelector('.tests').textContent)return false;
+                const asset=clips[picker.value] || picker.value;
+                if(!img.src.endsWith('${media}'+asset+'.png') || img.parentElement.href!==img.src || !document.querySelector('.tests').textContent)return false;
                 const marked=el=>getComputedStyle(el,'::before').outlineStyle==='solid';
                 if(marked(img.parentElement)!==(picker.value==='testbench'))return false;
                 if(picker.value==='testbench'){
@@ -152,17 +162,18 @@ try {
         assert.equal(await evaluate("document.querySelector('.actions a:only-child').hash"),'#start');
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
-        for(const key of ['hierarchy','vectors','results','waveforms','verilog']){
+        for(const [key,asset] of Object.entries(clips)){
             await evaluate(`document.querySelector('#step-picker').value='${key}';document.querySelector('#step-picker').dispatchEvent(new Event('change'))`);
             await until(`document.querySelector('#walkthrough').readyState>=2`);
             assert.ok(await evaluate(`(()=>{
                 const v=document.querySelector('#walkthrough');
-                return v.src.endsWith('${media}${key}.mp4') && v.poster.endsWith('${media}${key}.png') &&
+                return v.src.endsWith('${media}${asset}.mp4') && v.poster.endsWith('${media}${asset}.png') &&
                     v.videoWidth===1600 && v.videoHeight===900 &&
                     v.muted && v.controls && v.loop && !v.hidden && document.querySelector('#shot').hidden;
             })()`));
             if(width===320)assert.ok(await evaluate("document.querySelector('#walkthrough').paused"));
             else await until("document.querySelector('#walkthrough').currentTime>0");
+            if(key==='replay'||key==='vcd')await screenshot(key+width);
         }
         await screenshot('tour'+width);
         await evaluate("document.querySelector('#step-picker').value='graph';document.querySelector('#step-picker').dispatchEvent(new Event('change'))");
