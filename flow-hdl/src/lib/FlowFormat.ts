@@ -1,6 +1,7 @@
 import {readVectorSets} from "./VectorSets.ts";
 import type {Edge} from "reactflow";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
+import type {TParam} from "../types/TBlockProps.ts";
 import type {TFlowProject, TModuleConfig, TModuleGraph} from "../types/TModuleConfig.ts";
 import {getFlowGraphJson} from "./ModuleGeneration.ts";
 import {
@@ -15,6 +16,7 @@ export {FLOW_IR_FORMAT_VERSION, FLOW_PROJECT_FORMAT_VERSION};
 type ProjectTest = NonNullable<TFlowProject["tests"]>[number];
 
 type CreateProjectOptions = {
+    params?: TParam[];
     tests?: ProjectTest[];
     vectorInputs?: Record<string, string>;
     vectorSets?: import("./VectorSets.ts").VectorSet[];
@@ -28,7 +30,7 @@ export const createFlowProject = (
     edges: Edge[],
     options: CreateProjectOptions = {},
 ): TFlowProject => {
-    const ir = getFlowGraphJson(moduleName, nodes, edges);
+    const ir = getFlowGraphJson(moduleName, nodes, edges, options.params);
     const {format: _format, formatVersion: _formatVersion, ...design} = ir;
 
     return {

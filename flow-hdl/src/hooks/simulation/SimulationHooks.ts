@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Edge} from "reactflow";
 import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
+import type {TParam} from "../../types/TBlockProps.ts";
 import {hardwareModule} from "../../lib/HardwareGraph.ts";
 import {getFlowGraphJson} from "../../lib/ModuleGeneration.ts";
 import {emitter} from "../../events/Emitter.ts";
@@ -79,6 +80,7 @@ export const simulationHooks = (
     nodes: TReactFlowNode[],
     edges: Edge[],
     moduleName: string,
+    params: TParam[],
     selectedProbeIds: string[],
     setSelectedProbeIds: React.Dispatch<React.SetStateAction<string[]>>,
 ) => {
@@ -126,7 +128,7 @@ export const simulationHooks = (
         clocks = 1,
         controls: StepControls = {},
     ): Promise<TBatchResult | null> => {
-        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges));
+        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges, params));
         const ticket = session.current;
         setIsSimulating(true);
 
@@ -217,7 +219,7 @@ export const simulationHooks = (
         } finally {
             setIsSimulating(false);
         }
-    }, [nodes, edges, moduleName, selectedProbeIds]);
+    }, [nodes, edges, moduleName, params, selectedProbeIds]);
 
     const resetSim = useCallback(() => {
         session.current++;
@@ -242,7 +244,7 @@ export const simulationHooks = (
     }, []);
 
     const runTest = useCallback(async (script: string, trusted = false): Promise<TTestResult | null> => {
-        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges));
+        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges, params));
         const experiment = isExperimentScript(script);
         try {
             const response = await fetch(`${API_BASE}/api/scripts/run`, {
@@ -274,13 +276,13 @@ export const simulationHooks = (
             const failed = {pass:false, failureKind:"execution" as const, clocks:0, signals:{}, metadata:null, plots:null, error};
             return {...failed,runFiles:scriptRunFiles(script,moduleConfig,failed)};
         }
-    }, [nodes, edges, moduleName]);
+    }, [nodes, edges, moduleName, params]);
 
     const runBatch = useCallback(async (
         inputVectors: Record<string, number[]>,
         options: {vcd?: boolean} = {},
     ): Promise<TBatchResult | null> => {
-        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges));
+        const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges, params));
         const ticket = session.current;
         setIsBatchRunning(true);
         setBatchResult(null);
@@ -333,7 +335,7 @@ export const simulationHooks = (
         } finally {
             setIsBatchRunning(false);
         }
-    }, [nodes, edges, moduleName, selectedProbeIds]);
+    }, [nodes, edges, moduleName, params, selectedProbeIds]);
 
     return {
         simActive,

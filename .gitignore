@@ -151,6 +151,8 @@ __pycache__/
 !/scripts/test_alignment.py
 !/scripts/test_assertions.py
 !/scripts/test_alignment.mjs
+!/scripts/test_subsystem_parameters.mjs
+!/scripts/test_subsystem_parameters.py
 !/scripts/type_cases.mjs
 !/scripts/test_standalone.py
 !/scripts/test_compiler.mjs

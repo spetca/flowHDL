@@ -34,7 +34,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.8.1-linux-amd64.deb
+sudo apt install ./FlowHDL-0.8.2-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
@@ -123,6 +123,16 @@ Turn on **View → Alignment** to see where a block combines signals that took a
 | Unknown | There is no fixed answer, for example inside a feedback loop or at a black box. |
 
 Paths are followed one by one, so a subsystem can delay its inputs by different amounts. A delay with an enable counts enabled samples, not clocks.
+
+## Subsystem parameters
+
+A subsystem can have parameters, such as `GAIN` or `DEPTH`. Open it, choose **Subsystem parameters** in the Design toolbar, and add a name. In any block inside, set **Value from** to that name. Each instance of the subsystem then has its own value, in the graph around it. Ports and types follow the value, as if you had typed it into the block.
+
+A name reaches the blocks directly inside the subsystem. A subsystem further inside takes the value as a parameter of its own. A design has parameters too: they become subsystem parameters when another design adds it as a module, and you can set them without breaking the library link. A parameter holds one number, text or on/off value. Port widths are not parameters: they follow the wires, and a Quantize block still states its own output format.
+
+In the file, a block's parameter names its source: `{"id": "gain", "parameter": "GAIN", "value": 3}`. The compiler replaces `value`.
+
+Instances with the same hardware share one Verilog module. Selecting a line of a shared module offers the block in every instance.
 
 ## Assertions
 

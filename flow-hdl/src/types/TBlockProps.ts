@@ -9,6 +9,8 @@ type TBaseParam<T> = {
     name: string
     description: string
     value: T
+    /** The name of a parameter of the surrounding subsystem. `value` is then a copy of its value. */
+    parameter?: string
 }
 
 export type TBooleanParam = TBaseParam<boolean>

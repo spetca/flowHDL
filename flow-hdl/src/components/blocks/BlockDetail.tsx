@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Fragment, useEffect, useRef, useState } from "react";
 import { NodeToolbar, Position } from "reactflow";
+import {useLevelParameters} from "../../context/LevelParametersContext.ts";
+import {unbound, usable} from "../../lib/SubsystemParameters.ts";
 import {useGraphReadOnly} from "../../context/GraphReadOnlyContext.ts";
 import type { TDataType, IPort, PortFormat } from "../../interfaces/IPort.ts";
 import { formatPortType } from "../../lib/PortType.ts";
@@ -250,8 +252,8 @@ const ParamRow = ({ param, spec, setParam }: {
         ) : typeof param.value === "number" ? (
             <NumInput
                 value={param.value}
-                min={spec?.minimum ?? (param as any).min ?? -99999}
-                max={spec?.maximum ?? (param as any).max ?? 99999}
+                min={spec?.minimum ?? (param as any).min ?? Number.MIN_SAFE_INTEGER}
+                max={spec?.maximum ?? (param as any).max ?? Number.MAX_SAFE_INTEGER}
                 onChange={n => setParam({ ...param, value: n })}
             />
         ) : (
@@ -266,6 +268,26 @@ const ParamRow = ({ param, spec, setParam }: {
     </div>
 );
 
+/** Choose between a value of the block itself and a parameter of the subsystem around it. */
+const ParameterSource = ({param, scope, setParam}: {param: TParam; scope: TParam[]; setParam: (param: TParam) => void}) => {
+    const choices = usable(param, scope);
+    if (!choices.length && !param.parameter) return null;
+    const missing = param.parameter && !choices.some(item => item.id === param.parameter);
+    return <div className="flex items-center gap-2 px-3 pb-1.5 text-[9px] text-gray-500">
+        <span className="flex-1">Value from</span>
+        <select aria-label={`Source of ${param.name || param.id}`} value={param.parameter ?? ""}
+            className="max-w-36 rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-0.5 font-mono text-[9px] text-gray-200"
+            onChange={event => {
+                const source = scope.find(item => item.id === event.target.value);
+                setParam(source ? {...param, parameter: source.id, value: source.value} as TParam : unbound(param));
+            }}>
+            <option value="">this block</option>
+            {missing && <option value={param.parameter}>{param.parameter} (missing)</option>}
+            {choices.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
+        </select>
+    </div>;
+};
+
 const BlockDetail = ({
     blockTypeId, description, name, setName,
     inputPorts, setInputPort,
@@ -274,6 +296,7 @@ const BlockDetail = ({
     isOpen, onClose,
 }: Props) => {
     const readOnly = useGraphReadOnly();
+    const scope = useLevelParameters();
     const [saved, setSaved] = useState(false);
     const [tab, setTab] = useState<"config" | "info">("config");
     const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -281,7 +304,7 @@ const BlockDetail = ({
     const memory = isRAM(blockTypeId);
     // Older projects retain image-sized RAM until the user explicitly edits Depth.
     const displayedParams = memory
-        ? [ramDepthParameter(ramDepth(params)), ...params.filter(p => p.id !== 'depth')]
+        ? [{...params.find(p => p.id === 'depth'), ...ramDepthParameter(ramDepth(params))} as TParam, ...params.filter(p => p.id !== 'depth')]
         : params;
 
     // Flash "saved" whenever any value changes
@@ -404,12 +427,12 @@ const BlockDetail = ({
                 {displayedParams.length > 0 && (
                     <div className="border-b border-[var(--border)]">
                         <SectionLabel>Parameters</SectionLabel>
-                        {displayedParams.map(param => <ParamRow
-                            key={param.id}
+                        {displayedParams.map(param => <Fragment key={param.id}><fieldset disabled={!!param.parameter}><ParamRow
                             param={param}
                             spec={memory && param.id === 'depth' ? {required: false, default: 4, type: 'integer', minimum: 1, maximum: 65536} : contract?.parameters[param.id]}
                             setParam={wrap(setParam)}
-                        />)}
+                        /></fieldset>
+                        <ParameterSource param={param} scope={scope} setParam={wrap(setParam)}/></Fragment>)}
                         {blockTypeId === "fir" && (() => {
                             const error = firCoefficientError(
                                 String(params.find(p => p.id === "coefficients")?.value ?? ""),

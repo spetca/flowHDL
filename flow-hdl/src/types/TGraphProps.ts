@@ -3,6 +3,7 @@ import {Edge} from "reactflow";
 import type {OnNodesChange, OnEdgesChange} from "reactflow";
 import {Connection} from "@reactflow/core/dist/esm/types/general";
 import {TReactFlowNode} from "./TReactFlowNode.ts";
+import type {TParam} from "./TBlockProps.ts";
 import type {TBreadCrumbsProps} from "./TBreadCrumbsProps.ts";
 
 export type TGraphProps = TBreadCrumbsProps & {
@@ -10,6 +11,8 @@ export type TGraphProps = TBreadCrumbsProps & {
     beforeInsert: () => void
     moduleName: string
     setModuleName: (value: string) => void
+    levelParams: TParam[]
+    changeLevelParams: (params: TParam[], released?: string) => void
     hdlState: import("../lib/HdlStatus.ts").HdlStatus
     isGenerating: boolean
     nodes: TReactFlowNode[]

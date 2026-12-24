@@ -82,7 +82,7 @@ const CenterPane = ({
     // Graph props
     nodes, edges, setNodes, setEdges,
     onNodesChange, onEdgesChange, onConnect,
-    onDrop, onDragOver, generateHDL, moduleName, setModuleName, isGenerating,
+    onDrop, onDragOver, generateHDL, moduleName, setModuleName, levelParams, changeLevelParams, isGenerating,
     hierarchyPath, alignmentRequest, breadCrumbs, removeBreadCrumb, onNodeDragStart, onNodeDragStop,
 }: Props) => {
     const {theme} = useTheme();
@@ -297,7 +297,7 @@ const CenterPane = ({
                         {hdlState}{hdlState==="HDL up to date" && !projectPath && " · in memory"}
                     </span>
                     {activeTab==="diagram" && isStandardModule(moduleName) && <OpenDocs id={moduleName}/>}
-                    {activeTab==="diagram" && moduleName==="difi_core" && <AxiExport moduleName={moduleName} nodes={nodes} edges={edges}/>}
+                    {activeTab==="diagram" && moduleName==="difi_core" && <AxiExport moduleName={moduleName} levelParams={levelParams} nodes={nodes} edges={edges}/>}
                     {activeTab==="diagram" && <button aria-pressed={hdlBeside} disabled={!hdlBeside && (isGenerating || hdlState==="Checking HDL…")} onClick={toggleHdl}
                     title="View linked Verilog beside the graph"
                     className="flex items-center gap-2 text-cyan hover:underline disabled:opacity-50">
@@ -332,7 +332,7 @@ const CenterPane = ({
                         hdlState={hdlState} generateHDL={split ? refreshHdl : generateHDL}
                         moduleName={moduleName}
                         hierarchyNav={waveOpen ? null : hierarchyNav}
-                        isGenerating={isGenerating}
+                        isGenerating={isGenerating} levelParams={levelParams} changeLevelParams={changeLevelParams}
                         hierarchyPath={hierarchyPath}
                         alignmentRequest={alignmentRequest}
                         breadCrumbs={breadCrumbs}

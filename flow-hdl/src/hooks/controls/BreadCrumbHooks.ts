@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from "react";
 import {Edge} from "reactflow";
+import type {TParam} from "../../types/TBlockProps.ts";
 import {TBreadCrumb} from "../../types/TBreadCrumb.ts";
 import {TBatchResult, sanitizeIdentifier, signalName} from "../../hooks/simulation/SimulationHooks.ts";
 import {commitHierarchy} from "../../lib/HierarchyEditing.ts";
@@ -148,8 +149,18 @@ export const breadCrumbHooks = ({setNodes, setEdges, setModuleName, moduleName, 
         });
     }
 
+    /** The graph around a subsystem holds its parameters. The caller owns those of the design itself. */
+    const setInstanceParameters = (params: TParam[]) => setBreadCrumbs(prev => {
+        const last = prev.length - 1, id = prev[last].subsystemNodeId, next = [...prev];
+        if (!last) return prev;
+        next[last - 1] = {...prev[last - 1], savedNodes: prev[last - 1].savedNodes.map(node => node.id !== id ? node
+            : {...node, data: Object.assign(Object.create(Object.getPrototypeOf(node.data)), node.data, {params})})};
+        return _commitToParent(next, nodesRef.current, edgesRef.current);
+    });
+
     return {
         renameCurrent,
+        setInstanceParameters,
         resetHierarchy: (name: string) => setBreadCrumbs([{moduleName: name, level: 0, savedNodes: [], savedEdges: []}]),
         breadCrumbs,
         drillInto,

@@ -11,7 +11,7 @@ const profiles = {
     difi_rx_axis: "RX stream",
 };
 
-export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, "nodes" | "edges" | "moduleName">) {
+export default function AxiExport({nodes, edges, moduleName, levelParams}: Pick<TGraphProps, "nodes" | "edges" | "moduleName" | "levelParams">) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [profile, choose] = useState("difi_subsystem");
     const [width, setWidth] = useState(32);
@@ -25,7 +25,7 @@ export default function AxiExport({nodes, edges, moduleName}: Pick<TGraphProps, 
         try {
             const response = await fetch(API_BASE + "/api/generate-hdl/", {
                 method: "POST", headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(moduleName, nodes, edges)), axi: {profile, width, cdc, lanes: dual ? 2 : 1}}),
+                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(moduleName, nodes, edges, levelParams)), axi: {profile, width, cdc, lanes: dual ? 2 : 1}}),
             });
             if (!response.ok || !response.headers.get("content-type")?.includes("application/zip")) {
                 const detail = await response.json().catch(() => null);

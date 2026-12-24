@@ -31,6 +31,8 @@ import SubsystemPanel from "./SubsystemPanel.tsx";
 import type {CompilerDiagnostic} from "../../lib/ApiDiagnostics.ts";
 import {diagnosticsAtLevel, type VisibleDiagnostic} from "../../lib/GraphDiagnostics.ts";
 import {inspectedLibrary} from "../../lib/LibrarySubsystem.ts";
+import {LevelParametersContext} from "../../context/LevelParametersContext.ts";
+import {LevelParameters} from "./LevelParameters.tsx";
 import {GraphReadOnlyContext} from "../../context/GraphReadOnlyContext.ts";
 import BlockSearch from "./BlockSearch.tsx";
 import {snapBlockPosition} from "../../lib/BlockSearch.ts";
@@ -133,6 +135,7 @@ const Graph = ({
     hierarchyPath, paths,
     breadCrumbs,
     alignmentRequest,
+    levelParams, changeLevelParams,
 }: Omit<TGraphProps,"setModuleName"|"removeBreadCrumb"> & {paths:string[][]; hierarchyNav:React.ReactNode}) => {
     const focusIds=useMemo(()=>new Set(paths.filter(p=>p.length>hierarchyPath.length &&
         hierarchyPath.every((id,i)=>id===p[i])).map(p=>p[hierarchyPath.length])),[paths,hierarchyPath]);
@@ -231,6 +234,7 @@ const Graph = ({
 
     return (
         <GraphReadOnlyContext.Provider value={readOnly}>
+        <LevelParametersContext.Provider value={levelParams}>
         <WireEditContext.Provider value={readOnly ? null : setEdges}>
         <div className="flex h-full min-h-0 flex-col">
             <div className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-[var(--surface)] px-3 py-2" aria-label="Graph toolbar">
@@ -239,6 +243,7 @@ const Graph = ({
                         onClick={() => setToolbarTab(tab)} className={`rounded px-3 py-2 text-xs capitalize ${toolbarTab===tab ? 'bg-cyan/10 text-cyan' : 'text-[var(--text)] hover:bg-cyan/5'}`}>{tab}</button>)}
                 </div>
                 {toolbarTab==='design' && <DesignControls hdlState={hdlState} moduleName={moduleName} generateHDL={generateHDL} isGenerating={isGenerating} />}
+                {toolbarTab==='design' && <LevelParameters key={hierarchyPath.join("/")} params={levelParams} change={changeLevelParams} readOnly={readOnly} inside={hierarchyPath.length > 0} />}
                 {toolbarTab==='view' && <EdgeDisplayControls gridSize={gridSize} setGridSize={setGridSize} />}
                 <SimulationDisplayControls />
             </div>
@@ -370,6 +375,7 @@ const Graph = ({
             </div>
         </div>
         </WireEditContext.Provider>
+        </LevelParametersContext.Provider>
         </GraphReadOnlyContext.Provider>
     );
 };

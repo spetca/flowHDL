@@ -39,7 +39,7 @@ jobs:
         # node --test ignores a missing file, so list the files first.
         shell: bash
         run: |
-          tests="scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs scripts/test_type_propagation.mjs scripts/test_alignment.mjs"
+          tests="scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs scripts/test_type_propagation.mjs scripts/test_alignment.mjs scripts/test_subsystem_parameters.mjs"
           ls $tests
           node --test $tests
       - run: python scripts/test_simulator_tools.py
@@ -63,6 +63,7 @@ jobs:
           "$py" scripts/test_type_rules.py
           "$py" scripts/test_alignment.py
           "$py" scripts/test_assertions.py
+          "$py" scripts/test_subsystem_parameters.py "${flags[@]}"
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
       - name: Restart the backend, switch projects and save on close

@@ -36,10 +36,12 @@ import SettingsModal from "./components/layout/SettingsModal.tsx";
 import { TCenterTab } from "./types/TCenterTab.ts";
 import { TTest } from "./types/TTest.ts";
 import {designDigest} from "./lib/RtlTrace.ts";
+import { bindParameters, releaseParameter } from "./lib/SubsystemParameters.ts";
+import type { TParam } from "./types/TBlockProps.ts";
 import { getFlowGraphJson } from "./lib/ModuleGeneration.ts";
 import WelcomeScreen from "./components/layout/WelcomeScreen.tsx";
 import {restoreProjectTests} from "./lib/ProjectTests.ts";
-import { useUndoRedo } from "./hooks/flowgraph/UndoRedoHooks.ts";
+import { useUndoRedo, type LevelParameterState } from "./hooks/flowgraph/UndoRedoHooks.ts";
 import { createFlowProject } from "./lib/FlowFormat.ts";
 import {useProjectPersistence} from "./hooks/controls/ProjectPersistence.ts";
 import {chooseProject, createProject, prepareProject, rememberProject, useProjectNavigation, type Navigate, type OpenProject} from "./hooks/flowgraph/GraphIOHooks.ts";
@@ -90,12 +92,14 @@ function App() {
                 const config = await loadModuleConfig((standalone ? modules : examples)[index]);
                 const name = config.name ?? "top_module";
                 return {path: null, example: name, tests: restoreProjectTests(config.tests ?? []),
-                    document: createFlowProject(name, config.graph.nodes, config.graph.edges)};
+                    document: createFlowProject(name, config.graph.nodes, config.graph.edges, {params: config.params})};
             });
         }}
         onOpenRecent={async path => { await open(path); }}
     />;
 }
+
+const NO_PARAMS: TParam[] = [];
 
 type EditorProps = {
     project: OpenProject;
@@ -168,12 +172,14 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         nodes, edges, setNodes, setEdges,
         onNodesChange, onEdgesChange, onConnect,
         onDrop, onDragOver,
-        moduleName, setModuleName,
+        moduleName, setModuleName, designParams, setDesignParams,
     } = graphHooks(project.document);
 
+    const levelRef = useRef<LevelParameterState>({params: designParams, set: setDesignParams});
     const { pushSnapshot, undo, redo, canUndo, canRedo, clearHistory } = useUndoRedo(
         setNodes as any,
         setEdges,
+        levelRef,
     );
 
     // Stable refs so callbacks always see current nodes/edges without re-registering
@@ -237,7 +243,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         return () => emitter.off('node_resize_end', resize);
     }, [setNodes]);
 
-    const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy, renameCurrent } = breadCrumbHooks({
+    const { breadCrumbs, drillInto, removeBreadCrumb, commitCurrentLevel, resetHierarchy, renameCurrent, setInstanceParameters } = breadCrumbHooks({
         setNodes: setNodes as any, setEdges: setEdges as any, setModuleName, moduleName,
         nodesRef, edgesRef,
     });
@@ -272,10 +278,28 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
     // Root graph: always the top-level design regardless of drill depth.
     // Used for save, generate, and any operation that must reflect the full project.
     const isDrilledIn = breadCrumbs.length > 1;
+    const levelParams = isDrilledIn
+        ? breadCrumbs[breadCrumbs.length - 2].savedNodes.find(node => node.id === breadCrumbs[breadCrumbs.length - 1].subsystemNodeId)?.data.params ?? NO_PARAMS
+        : designParams;
+    levelRef.current = {params: levelParams, set: isDrilledIn ? setInstanceParameters : setDesignParams};
+    const changeLevelParams = (params: TParam[], released?: string) => {
+        if (libraryReadOnly) return;
+        pushSnapshot(nodesRef.current, edgesRef.current);
+        levelRef.current.set(params);
+        if (released) setNodes(current => releaseParameter(current as TReactFlowNode[], released) as typeof current);
+    };
+    // Every way to change a graph or a parameter ends here: an edit, a paste, undo, and opening a file.
+    useEffect(() => {
+        const graph = {nodes: nodes as TReactFlowNode[], edges};
+        const bound = bindParameters(graph, levelParams);
+        if (bound === graph) return;
+        setNodes(bound.nodes as typeof nodes);
+        if (bound.edges !== edges) setEdges(bound.edges);
+    }, [nodes, edges, levelParams, setNodes, setEdges]);
     const rootNodes = isDrilledIn ? breadCrumbs[0].savedNodes : nodes;
     const rootEdges = isDrilledIn ? breadCrumbs[0].savedEdges : edges;
     const rootModuleName = isDrilledIn ? breadCrumbs[0].moduleName : moduleName;
-    const synthesisRoot = React.useMemo(() => getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges), [rootModuleName, rootNodes, rootEdges]);
+    const synthesisRoot = React.useMemo(() => getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges, designParams), [rootModuleName, rootNodes, rootEdges, designParams]);
     const currentDesignKey = React.useMemo(() => captureDesignKey(synthesisRoot), [synthesisRoot]);
     const alignmentRequest = React.useMemo(() => JSON.stringify({module: JSON.parse(currentDesignKey),
         accepted: acceptedOffsets(rootNodes as TReactFlowNode[])}), [currentDesignKey, rootNodes]);
@@ -292,10 +316,11 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
             revision: JSON.stringify([currentDesignKey, layoutKey(rootNodes as TReactFlowNode[], rootEdges), acceptedOffsets(rootNodes as TReactFlowNode[]),
                 testRevision, vectorInputs, vectorSets, signalUnits, selectedProbeIds]),
             serialize: () => JSON.stringify(createFlowProject(rootModuleName, rootNodes as TReactFlowNode[], rootEdges, {
+                params: designParams,
                 tests: scripts, vectorInputs, vectorSets, signalUnits, selectedProbeIds,
             }), null, 2),
         };
-    }, [currentDesignKey, rootModuleName, rootNodes, rootEdges, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds]);
+    }, [currentDesignKey, rootModuleName, rootNodes, rootEdges, designParams, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds]);
     const {flush, markSaved, prepareLeave} = useProjectPersistence({
         path: projectPath, snapshot, tabs: centerTabs, savingCopy: saving,
     });
@@ -419,7 +444,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         batchResult, isBatchRunning,
         probeManifest,
     } = simulationHooks(
-        rootNodes as TReactFlowNode[], rootEdges, rootModuleName,
+        rootNodes as TReactFlowNode[], rootEdges, rootModuleName, designParams,
         selectedProbeIds, setSelectedProbeIds,
     );
 
@@ -709,6 +734,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                             onNodeDragStart={onNodeDragStart}
                             generateHDL={generateHDL}
                             moduleName={moduleName}
+                            levelParams={levelParams} changeLevelParams={changeLevelParams}
                             setModuleName={renameCurrent}
                             isGenerating={isGenerating}
                             hierarchyPath={breadCrumbs.slice(1).flatMap(crumb => crumb.subsystemNodeId ? [crumb.subsystemNodeId] : [])}
@@ -758,7 +784,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                             const root = breadCrumbs.length > 1 ? {nodes: committed[0].savedNodes, edges: committed[0].savedEdges} : graph;
                             const response = await fetch(`${API_BASE}/api/validate/`, {
                                 method: "POST", headers: {"Content-Type": "application/json"},
-                                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(rootModuleName, root.nodes, root.edges))}),
+                                body: JSON.stringify({module: hardwareModule(getFlowGraphJson(rootModuleName, root.nodes, root.edges, designParams))}),
                             });
                             const result = await response.json();
                             if (!response.ok || !result.success) throw new Error(formatApiError(result, response.status));

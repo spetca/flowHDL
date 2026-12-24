@@ -14,13 +14,13 @@ Both Mac runners copy the app from the mounted DMG.
 
 Merge the tested changes into main and wait for Flow checks to pass. From a
 clean checkout, tag the commit with the version in `flow-hdl/package.json`.
-For version 0.8.1 run these commands once.
+For version 0.8.2 run these commands once.
 
 ```sh
 git switch main
 git pull --ff-only origin main
-git tag v0.8.1
-git push origin v0.8.1
+git tag v0.8.2
+git push origin v0.8.2
 ```
 
 After all five installer tests pass, open **Releases** on GitHub. Review the

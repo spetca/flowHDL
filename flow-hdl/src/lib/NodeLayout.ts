@@ -2,7 +2,7 @@ import type {TParam} from "../types/TBlockProps.ts";
 
 export function parameterSummary(params: TParam[]): {label: string; full: string}[] {
     return params.map(param => {
-        const value = String(param.value);
+        const value = param.parameter ? `${param.parameter} (${param.value})` : String(param.value);
         const full = `${param.name || param.id}: ${value}`;
         return {full, label: value.length > 32 ? `${param.name || param.id}: ${value.slice(0,29)}…` : full};
     });

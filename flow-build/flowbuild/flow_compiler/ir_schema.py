@@ -11,6 +11,7 @@ from flow_compiler.graph_analysis import combinational_cycles
 from flow_compiler.signals import (OLD_FIELDS, checked_descriptor, descriptor, from_old_fields, port_format,
                                    to_old_fields)
 from flow_compiler.block_contracts import annotate_and_validate_block_contracts
+from flow_compiler.subsystem_parameters import bind_parameters
 from flow_compiler.graph_utils import (expand_port, inport_signal_name, physical_output_signal_name,
                                        sanitize_identifier)
 
@@ -513,6 +514,9 @@ def normalize_and_validate_ir(
             "Only the sync rising-edge domain with synchronous active-high reset is supported",
         ))
     _walk_nodes(graph["nodes"], diagnostics)
+    if not any(item.severity == "error" for item in diagnostics):
+        bind_parameters(normalized, lambda code, message, path: diagnostics.append(IRDiagnostic(
+            code, "error", message, path[-1] if path else None, node_path=path or None)))
     if not any(item.severity == "error" for item in diagnostics):
         if "libraryLink" in normalized:
             _validate_library_links({"nodes": [{"id": "$module", "data": normalized}]}, diagnostics)

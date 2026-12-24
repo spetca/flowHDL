@@ -68,6 +68,55 @@ def verilog_files(source: str, module: dict, *, reserved_names: tuple[str, ...] 
         block, trace = trace_file(block, origins, path, module_name + ".py",
                                   instances.get(scope), scopes.get(scope, {}))
         files.append({"filename": f"{filename}.v", "content": block, "trace": trace})
+    return share_identical_modules(files)
+
+
+# A name with a number from Yosys. After a dot it is a port of a child, which must stay as it is.
+GENERATED = re.compile(r'(?<!\.)\\\S*\$\d+(?=[\s,)])')
+
+
+def _definition(content: str, name: str) -> str:
+    """
+    What a module does: its text without its own name, the notes on where each line came from, and the numbers
+    that Yosys counts across the whole design. A port keeps its number, because the parent connects it by name.
+    """
+    content = re.sub(r'\(\* (?:src|\\amaranth\.hierarchy) = "[^"\n]*" \*\)', "", content)
+    content = re.sub(r'(?m)^(module\s+)' + re.escape(name) + r'(?=\s*\()', r'\1', content, count=1)
+    header = re.search(r'(?m)^module\b[^;]*;', content)
+    ports = set(GENERATED.findall(header[0])) if header else set()
+    numbers: dict[str, int] = {}
+
+    def renumbered(found):
+        token = found[0]
+        return token if token in ports else f"{token.rpartition('$')[0]}$#{numbers.setdefault(token, len(numbers))}"
+
+    return GENERATED.sub(renumbered, content)
+
+
+def share_identical_modules(files: list[dict]) -> list[dict]:
+    """
+    Let instances with the same hardware use one module, and keep the first one's file.
+
+    This compares converted modules, not graphs. Yosys can give one graph a different interface in another place,
+    and then both modules stay. Modules can become equal once their children are shared, so repeat until none do.
+    """
+    while True:
+        first, replaced = {}, {}
+        for file in files:
+            name = file["filename"].removesuffix(".v")
+            kept = first.setdefault(_definition(file["content"], name), file)
+            if kept is file:
+                continue
+            replaced[name] = kept["filename"].removesuffix(".v")
+            # A line of the shared module stands for the same block in every instance.
+            kept["trace"] = [*kept["trace"], *(entry for entry in file["trace"])]
+        if not replaced:
+            break
+        pattern = re.compile(r'(?m)^(\s*)(' + "|".join(map(re.escape, replaced)) + r')(?=\s+(?:\\\S+\s|\w+\s*)\()')
+        files = [{**file, "content": pattern.sub(lambda found: found[1] + replaced[found[2]], file["content"])}
+                 for file in files if file["filename"].removesuffix(".v") not in replaced]
+    for file in files:
+        file["trace"].sort(key=lambda entry: entry["line"])
     return files
 
 
