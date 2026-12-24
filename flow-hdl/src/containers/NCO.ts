@@ -60,7 +60,7 @@ export class NCO extends Block {
                 {
                     id: "phase_trunc",
                     name: "phase_trunc",
-                    description: "LSBs to drop from accumulator before LUT lookup (phase dither guard). Default 0 uses top lut_size bits of accumulator directly.",
+                    description: "Number of top accumulator bits to ignore. Each one doubles the output frequency for the same phase increment. 0 looks up the top lut_size bits.",
                     value: 0,
                     min: 0,
                     max: 32,

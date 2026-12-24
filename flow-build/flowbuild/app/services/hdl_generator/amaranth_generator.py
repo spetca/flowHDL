@@ -692,12 +692,8 @@ def gen_nco(node, signal_map, nets, simulation_mode=False):
                      256-entry quarter-wave stored).  Must be >= 4.
       output_width — amplitude bit width of sin/cos outputs (default 16, signed).
                      LUT values span [-(2^(output_width-1)-1), +(2^(output_width-1)-1)].
-      phase_trunc  — additional LSBs to drop from the accumulator before the LUT
-                     (phase dithering guard bits). Default 0. With phase_trunc=T the
-                     effective LUT address uses bits
-                     [accum_w-1 : accum_w-lut_size] of (phase >> T), which is the same
-                     as bits [accum_w-1+T : accum_w-lut_size+T] — i.e. you can widen
-                     the accumulator by T bits and use the same lut_size.
+      phase_trunc  — top accumulator bits to ignore (default 0). Each one doubles the output
+                     frequency for the same phase increment.
 
     Architecture:
       - Quarter-wave LUT: depth = 2^(lut_size-2). Stores sin for [0, π/2).
@@ -735,8 +731,8 @@ def gen_nco(node, signal_map, nets, simulation_mode=False):
 
     lines = [
         f"import math as _math_{inst}",
-        # Quarter-wave LUT: sin([0, π/2)) mapped to signed out_w-bit integers
-        f"_qwave_{inst} = [round(_math_{inst}.sin(_math_{inst}.pi / 2 * i / {quarter_depth}) * {amp_max})"
+        # Quarter-wave LUT, sampled mid-step so that reading it backwards gives exact quadrant symmetry
+        f"_qwave_{inst} = [round(_math_{inst}.sin(_math_{inst}.pi / 2 * (i + 0.5) / {quarter_depth}) * {amp_max})"
         f" for i in range({quarter_depth})]",
         f"_sine_rom_{inst} = Memory(width={out_w}, depth={quarter_depth}, init=_qwave_{inst})",
         # Two async (combinatorial) read ports — straight addr and mirror addr

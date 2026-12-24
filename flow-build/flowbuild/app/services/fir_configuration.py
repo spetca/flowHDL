@@ -4,7 +4,8 @@ import re
 
 
 def resolve_fir_coefficients(params):
-    values = {p['id']: p.get('value') for p in params}
+    # Validation reports malformed entries separately.
+    values = {p['id']: p.get('value') for p in params if isinstance(p, dict) and isinstance(p.get('id'), str)}
     text = values.get('coefficients', '1,2,3')
     if not isinstance(text, str) or len(text) > 8192:
         raise ValueError('FIR coefficients must be a bounded comma-separated list')

@@ -184,6 +184,8 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                         "Ports in each direction require unique non-empty IDs", node_id))
                     continue
                 port_ids.add(port_id)
+                if not isinstance(port.get("name", ""), (str, type(None))):
+                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error", "Port names must be text", node_id, port_id))
                 try:
                     expected = _normalize_port(port)
                 except (TypeError, ValueError) as error:
@@ -220,6 +222,8 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                     ))
 
         nested = data.get("graph")
+        if nested is None and data["id"] == "module":
+            diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error", "A subsystem requires a graph", node_id))
         if nested is not None:
             if not isinstance(nested, dict) or not isinstance(nested.get("nodes"), list):
                 diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error",
@@ -563,6 +567,8 @@ def normalize_and_validate_ir(
             f"Migrated flow-ir v{source_version} to v{CURRENT_IR_VERSION}",
         ))
 
+    if not isinstance(normalized.get("name", ""), str):
+        diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error", "The design name must be text"))
     normalized["format"] = "flow-ir"
     normalized["formatVersion"] = CURRENT_IR_VERSION
     clocking = normalized.get("clocking")

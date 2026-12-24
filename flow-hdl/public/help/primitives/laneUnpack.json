@@ -33,7 +33,7 @@
  "dataTypes": "",
  "notes": [],
  "examples": [],
- "verification": "none",
+ "verification": "sweep",
  "see": [
   {
    "kind": "primitive",
@@ -42,5 +42,5 @@
   }
  ],
  "docsPath": "reference/primitives/laneunpack/",
- "markdown": "The inverse of **Lane Pack**.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Parallel signal. |\n| `dout_N` | out | One output per lane. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `count` | integer | `2` | 2 to 32 |  |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Lane Mux (Pack)](/flow/reference/primitives/lanepack/)"
+ "markdown": "The inverse of **Lane Pack**.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Parallel signal. |\n| `dout_N` | out | One output per lane. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `count` | integer | `2` | 2 to 32 |  |\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`).\n\n## See also\n\n[Lane Mux (Pack)](/flow/reference/primitives/lanepack/)"
 }

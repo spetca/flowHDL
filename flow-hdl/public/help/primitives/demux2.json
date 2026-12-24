@@ -35,7 +35,7 @@
  "dataTypes": "",
  "notes": [],
  "examples": [],
- "verification": "none",
+ "verification": "sweep",
  "see": [
   {
    "kind": "primitive",
@@ -44,5 +44,5 @@
   }
  ],
  "docsPath": "reference/primitives/demux2/",
- "markdown": "Sends `din_0` to `dout_0` when `sel` is 0 and to `dout_1` when `sel` is 1.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | One-bit select. |\n| `din_0` | in | Input. |\n| `dout_0` | out | Receives din_0 when sel = 0. |\n| `dout_1` | out | Receives din_0 when sel = 1. |\n\n## Verification\n\nStructural or not yet covered by a parameter sweep; see the status above.\n\n## See also\n\n[Mux 2](/flow/reference/primitives/mux2/)"
+ "markdown": "Sends `din_0` to `dout_0` when `sel` is 0 and to `dout_1` when `sel` is 1.\n\n**Library:** Routing  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `sel` | in | One-bit select. |\n| `din_0` | in | Input. |\n| `dout_0` | out | Receives din_0 when sel = 0. |\n| `dout_1` | out | Receives din_0 when sel = 1. |\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`).\n\n## See also\n\n[Mux 2](/flow/reference/primitives/mux2/)"
 }

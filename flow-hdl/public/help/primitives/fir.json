@@ -45,9 +45,9 @@
   {
    "name": "coefficientFractionBits",
    "type": "integer",
-   "default": "16",
+   "default": "0",
    "valid": "0 to 63",
-   "description": "Nearest-even coefficient quantization; must be less than width"
+   "description": "Nearest-even coefficient quantization; must be less than width. Without it, coefficients are integers"
   },
   {
    "name": "useClockEnable",
@@ -75,8 +75,8 @@
  "dataTypes": "",
  "notes": [],
  "examples": [],
- "verification": "own:`test_fir_*` suites",
+ "verification": "sweep",
  "see": [],
  "docsPath": "reference/primitives/fir/",
- "markdown": "A one-block FIR filter. New designs should use the **FIR filter** module, which builds the same filter from inspectable primitives and is the verified path.\n\n**Library:** Legacy and experimental  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Filtered output. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `tapCount` | integer | `3` | 2 to 64 |  |\n| `coefficients` | string | `1,2,3` |  | 2\u201364 decimal coefficients, tap 0 first; list length determines taps |\n| `coefficientWidth` | integer | `18` | 2 to 64 | Signed coefficient word width |\n| `coefficientFractionBits` | integer | `16` | 0 to 63 | Nearest-even coefficient quantization; must be less than width |\n| `useClockEnable` | boolean | `False` |  | Expose enable; low holds history and output |\n| `useLocalReset` | boolean | `False` |  | Expose a synchronous active-high local reset |\n| `initialValue` | integer | `0` | -32768 to 32767 | Value loaded into every history stage; output resets to zero |\n\n## Verification\n\nCovered by `test_fir_*` suites."
+ "markdown": "A one-block FIR filter. New designs should use the **FIR filter** module, which builds the same filter from inspectable primitives and is the verified path.\n\n**Library:** Legacy and experimental  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Input. |\n| `dout_0` | out | Filtered output. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `tapCount` | integer | `3` | 2 to 64 |  |\n| `coefficients` | string | `1,2,3` |  | 2\u201364 decimal coefficients, tap 0 first; list length determines taps |\n| `coefficientWidth` | integer | `18` | 2 to 64 | Signed coefficient word width |\n| `coefficientFractionBits` | integer | `0` | 0 to 63 | Nearest-even coefficient quantization; must be less than width. Without it, coefficients are integers |\n| `useClockEnable` | boolean | `False` |  | Expose enable; low holds history and output |\n| `useLocalReset` | boolean | `False` |  | Expose a synchronous active-high local reset |\n| `initialValue` | integer | `0` | -32768 to 32767 | Value loaded into every history stage; output resets to zero |\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`)."
 }

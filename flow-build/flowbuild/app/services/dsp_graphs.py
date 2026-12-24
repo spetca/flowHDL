@@ -524,7 +524,14 @@ def build_lfsr_scrambler_graph(p):
         feedbacks.append(feedback)
 
     # Keystream word: bit (w-1-i) is step i's feedback. bitConcat's din_0 is the MSB.
-    keystream = feedbacks[0] if w == 1 else g.node('keystream', 'bitConcat', feedbacks, word, 240 + 720 * w, 0, {'numInputs': w})
+    x = 240 + 720 * w
+    if w > 16:  # bitConcat takes at most 16 inputs, so join 16-bit fields first.
+        groups = [feedbacks[i:i + 16] for i in range(0, w, 16)]
+        feedbacks = [group[0] if len(group) == 1 else
+                     g.node(f'keystream_{i}', 'bitConcat', group, fmt(len(group), 0, False), x, 120 * (i + 1),
+                            {'numInputs': len(group)}) for i, group in enumerate(groups)]
+    keystream = feedbacks[0] if w == 1 else g.node('keystream', 'bitConcat', feedbacks, word, x, 0,
+                                                   {'numInputs': len(feedbacks)})
     keystream = (keystream[0], 'dout_0', word)
     scrambled = g.node('scramble', 'logicalXor', [data, keystream], word, 480 + 720 * w, 0)
     scrambled = (scrambled[0], 'dout_0', word)

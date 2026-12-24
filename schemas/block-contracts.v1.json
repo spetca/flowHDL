@@ -1174,7 +1174,7 @@
           "default": "1,2,3"
         },
         "coefficientWidth": {"type":"integer","required":false,"default":18,"minimum":2,"maximum":64},
-        "coefficientFractionBits": {"type":"integer","required":false,"default":16,"minimum":0,"maximum":63},
+        "coefficientFractionBits": {"type":"integer","required":false,"default":0,"minimum":0,"maximum":63},
         "useClockEnable": {
           "type": "boolean",
           "required": false,

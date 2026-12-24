@@ -37,6 +37,7 @@ jobs:
       - run: node scripts/test_synthesis_report.mjs
       - name: Check project sessions, graph edits and hardware identity
         # node --test ignores a missing file, so list the files first.
+        shell: bash
         run: |
           tests="scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs scripts/test_width_propagation.mjs"
           ls $tests
@@ -56,6 +57,8 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then flags+=(--rtl); fi
           "$py" scripts/test_compiler.py "${flags[@]}"
           "$py" scripts/test_identity.py "${flags[@]}"
+          "$py" scripts/test_references.py "${flags[@]}"
+          "$py" scripts/test_malformed.py
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
       - name: Restart the backend, switch projects and save on close

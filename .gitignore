@@ -138,6 +138,9 @@ __pycache__/
 
 !/scripts/reference-examples.mjs
 !/scripts/test_compiler.py
+!/scripts/reference_models.py
+!/scripts/test_references.py
+!/scripts/test_malformed.py
 !/scripts/test_compiler.mjs
 !/scripts/test_simulation.py
 !/scripts/test_simulation.mjs

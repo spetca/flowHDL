@@ -198,6 +198,25 @@ class PipelineTiming(unittest.TestCase):
                 self.assertEqual(signals['e'][latency:], e[:60-latency])
                 self.assertEqual(signals['w0_out'][latency:], [row[0] for row in weights][:60-latency])
 
+    def test_scrambler_words_of_any_width(self):
+        from random import Random
+        rng = Random(9)
+        for width in (1, 8, 16, 17, 31, 32):
+            words = [rng.getrandbits(width) for _ in range(12)]
+            last = [int(i % 5 == 4) for i in range(12)]
+            _, signals = self.run_graph('lfsr_scrambler', dict(dataWidth=width),
+                                        dict(data=words, valid=[1]*12, last=last))
+            state, expected = 169, []
+            for word, end in zip(words, last):
+                keystream = 0
+                for _ in range(width):
+                    bit = (state >> 14 ^ state >> 13) & 1
+                    state, keystream = (state << 1 | bit) & 0x7fff, keystream << 1 | bit
+                expected.append(word ^ keystream)
+                state = 169 if end else state
+            with self.subTest(width=width):
+                self.assertEqual(signals['y'], expected)
+
     def test_arithmetic_alignment(self):
         cases = [
             ('booth_multiplier', {}, ['multiplier','multiplicand'], ['product']),
