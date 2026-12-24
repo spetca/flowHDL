@@ -1,0 +1,22 @@
+# Builds the compiler on its own: pip install ./flow-build/flowbuild
+# The desktop app does not use this package. It runs the same sources in place.
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flow-compiler"
+version = "0.7.0"
+description = "Compile FlowHDL designs to Amaranth and Verilog without the editor"
+license = "MPL-2.0"
+requires-python = ">=3.11"
+dependencies = ["amaranth==0.5.8", "amaranth-yosys==0.50.0.0.post121", "numpy>=2"]
+
+[project.scripts]
+flow-compiler = "flow_compiler.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["flow_compiler"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"../../schemas/block-contracts.v1.json" = "flow_compiler/block-contracts.v1.json"

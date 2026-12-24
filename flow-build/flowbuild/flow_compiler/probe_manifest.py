@@ -2,7 +2,7 @@
 
 from urllib.parse import quote
 
-from app.services.hdl_generator.graph_utils import (
+from flow_compiler.graph_utils import (
     expand_port,
     GraphIndex,
     sanitize_identifier,

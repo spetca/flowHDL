@@ -1,7 +1,7 @@
 """Readable export-only module identities; never change probe or state keys."""
 import hashlib
 
-from .graph_utils import sanitize_identifier, subsystem_identifier
+from ..graph_utils import sanitize_identifier, subsystem_identifier
 
 
 def instance_display_paths(module):

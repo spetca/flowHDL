@@ -53,8 +53,8 @@ class FrequencyTranslator(unittest.TestCase):
 
 class Contracts(unittest.TestCase):
     def test_lowerings(self):
-        from app.services.block_contracts import get_block_contract_catalog
-        from app.services.hdl_generator.amaranth_generator import resolve_lowering, COMPONENTS, WHOLE_BLOCKS
+        from flow_compiler.block_contracts import get_block_contract_catalog
+        from flow_compiler.hdl_generator.amaranth_generator import resolve_lowering, COMPONENTS, WHOLE_BLOCKS
         used = set()
         for kind, contract in get_block_contract_catalog()['blocks'].items():
             if contract['status'] in ('boundary','hierarchy','experimental'):
@@ -65,7 +65,7 @@ class Contracts(unittest.TestCase):
         self.assertEqual(used, set(COMPONENTS) | set(WHOLE_BLOCKS))
 
     def test_complex_interfaces(self):
-        from app.services.library_generators import expand_library
+        from flow_compiler.library_generators import expand_library
         client = internal_client()
         for name, params, inputs, outputs in [
             ('fft', {'points':4}, ['x_re','x_im','sync'], ['y']),
@@ -88,9 +88,9 @@ class Contracts(unittest.TestCase):
 
     def test_editor_parity(self):
         import subprocess
-        from app.services.ir_schema import _canonical_from_legacy
-        from app.services.type_inference import infer_binary_arithmetic
-        from app.services.hdl_generator.graph_utils import sanitize_identifier
+        from flow_compiler.ir_schema import _canonical_from_legacy
+        from flow_compiler.type_inference import infer_binary_arithmetic
+        from flow_compiler.graph_utils import sanitize_identifier
         fixtures = json.loads(subprocess.check_output(['node', str(ROOT/'scripts/primitive_cases.mjs'), '--contracts']))
         for name, expected in fixtures['names']:
             self.assertEqual(sanitize_identifier(name), expected)
@@ -102,7 +102,7 @@ class Contracts(unittest.TestCase):
 
 class PipelineTiming(unittest.TestCase):
     def run_graph(self, name, params, inputs):
-        from app.services.library_generators import expand_library
+        from flow_compiler.library_generators import expand_library
         result = expand_library(dict(generatorId='flow.' + name, generatorVersion='1.0.0', parameters=params))
         module = result['module']
         response = internal_client().post('/api/simulate/batch', json=dict(module=module, inputs=inputs))
@@ -110,7 +110,7 @@ class PipelineTiming(unittest.TestCase):
         return module['graph'], response.json['signals']
 
     def test_counter_width_and_limit(self):
-        from app.services.library_generators import expand_library
+        from flow_compiler.library_generators import expand_library
         for mode in ('stop_counter', 'rollover_counter'):
             for width, limit in [(1, -1), (2, -1), (4, 9), (8, -1), (64, 3), (3, 0)]:
                 last = (1 << width) - 1 if limit == -1 else limit
@@ -126,7 +126,7 @@ class PipelineTiming(unittest.TestCase):
                     expand_library(dict(generatorId='flow.'+mode, generatorVersion='1.0.0', parameters=params))
 
     def test_bundled_delays(self):
-        from app.services.library_generators import GENERATORS
+        from flow_compiler.library_generators import GENERATORS
 
         def inspect(module):
             link = module.get('libraryLink', {})
@@ -155,7 +155,7 @@ class PipelineTiming(unittest.TestCase):
                 self.assertEqual(signals['y_re'][first], 125)
 
     def test_delayed_updates(self):
-        from app.services.lms_model import lms_model, complex_lms_model
+        from flow_compiler.lms_model import lms_model, complex_lms_model
         from random import Random
         rng = Random(41)
         for complex_data in (False, True):
@@ -183,7 +183,7 @@ class PipelineTiming(unittest.TestCase):
                             self.assertEqual(signals[pin][clock], samples[index], (variant, pin, clock))
 
     def test_updates_smaller_than_half_a_weight_step(self):
-        from app.services.lms_model import lms_model
+        from flow_compiler.lms_model import lms_model
         from random import Random
         rng = Random(5)
         inputs = {k: [rng.randrange(-32768, 32768) for _ in range(60)] for k in ('x', 'd')}
@@ -252,7 +252,7 @@ class VectorTiming(unittest.TestCase):
         return response.json
 
     def test_generated_labels_are_one_line(self):
-        from app.services.hdl_generator import generate_amaranth
+        from flow_compiler.hdl_generator import generate_amaranth
         self.module["name"] = "Moving\nSum"
         window = next(n for n in self.module["graph"]["nodes"] if n["id"] == "window")
         window["data"]["name"] = "Sample\r\nWindow"
@@ -262,7 +262,7 @@ class VectorTiming(unittest.TestCase):
         compile(source, "<generated>", "exec")
 
     def test_signal_identity(self):
-        from app.services.ir_schema import normalize_and_validate_ir, IRValidationError
+        from flow_compiler.ir_schema import normalize_and_validate_ir, IRValidationError
         edges = self.module['graph']['edges']
         first = next(e for e in edges if e['source'] == 'window')
         other = next(e for e in edges if e['source'] != 'window')
@@ -315,7 +315,7 @@ assert full["y"].raw_real == compact["y"].raw_real
         self.assertEqual(self.simulate("batch", inputs=inputs)["signals"]["y"], inputs["x"])
 
     def test_interactive_cache(self):
-        from app.routes.simulate import _cached_model
+        from flow_compiler.simulation import _cached_model
         _cached_model.cache_clear()
         first = self.simulate('amaranth', inputs={'x':7}, clocks=1)
         fresh = self.simulate('amaranth', inputs={'x':2}, clocks=1)

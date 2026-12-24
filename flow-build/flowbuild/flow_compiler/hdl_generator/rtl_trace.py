@@ -2,7 +2,7 @@
 import json
 import re
 
-from .graph_utils import GraphIndex, expand_port, sanitize_identifier, subsystem_identifier
+from ..graph_utils import GraphIndex, expand_port, sanitize_identifier, subsystem_identifier
 
 
 def python_origins(source):

@@ -8,8 +8,8 @@ against exact integer arithmetic in the tests.
 """
 from math import ceil, log2
 
-from app.services.dsp_graphs import GraphBuilder, fmt
-from app.services.graph_dsl import Dsl
+from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.graph_dsl import Dsl
 
 
 def ceil_log2(n):

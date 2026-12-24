@@ -1,6 +1,7 @@
 """Trusted, process-isolated Python exploration. Not a security sandbox."""
 import contextlib
 from copy import deepcopy
+import inspect
 import io
 import json
 import linecache
@@ -8,6 +9,11 @@ from pathlib import Path
 import sys
 import traceback
 
+from flow_compiler.design_identity import design_revision
+from flow_compiler.experiments import describe_channels
+from flow_compiler.hardware_faults import HardwareFault
+from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
+from flow_compiler.simulation import interpret_signals, simulate_batch, simulate_experiment
 from flow_client import Client, FlowError, plot as make_plot
 
 
@@ -18,10 +24,68 @@ class Console(io.StringIO):
         return super().write(value)
 
 
-def execute(payload):
-    from app import create_app
-    from app.routes.simulate import run_experiment
+def _json(value):
+    """What a client of the HTTP interface would receive. Scripts never share objects with the simulator."""
+    return json.loads(json.dumps(value))
 
+
+def _run_legacy_test(data):
+    """Compatibility adapter for saved inputs/verify scripts."""
+    import numpy as np
+
+    def failed(error, **details):
+        return {"success": True, "pass": False, "error": error, "clocks": 0, "signals": {}, "metadata": None, **details}
+
+    try:
+        namespace = {"__builtins__": __builtins__, "np": np, "numpy": np}
+        exec(compile(data["script"], "<testbench>", "exec"), namespace)
+    except Exception as error:
+        return failed(f"Script error: {error}")
+    inputs = namespace.get("inputs")
+    if not isinstance(inputs, dict):
+        return failed("Script must define 'inputs' as a dict")
+
+    try:
+        # NumPy scalars need conversion, Python integers must stay exact.
+        vectors = {str(k): [v.item() if isinstance(v, np.generic) else v for v in vs] for k, vs in inputs.items()}
+        module, _ = normalize_and_validate_ir(data["module"], required_capability="hardwareSimulation")
+        clocks = max(map(len, vectors.values()), default=1)
+        run = simulate_batch({"module": module, "inputs": vectors, "clocks": clocks, "vcd": True}, normalized=True)
+    except (ValueError, TypeError, HardwareFault) as error:
+        return failed(str(error), **_diagnostics(error))
+    signals = run["signals"]
+    # Freeze the replay evidence before calling a potentially mutating verify().
+    capture = {"id": "run-1", "module": data["module"], "clocks": clocks,
+               "sequential": run["sequential"], "designRevision": design_revision(module),
+               "probeManifest": run["probeManifest"], "channels": describe_channels(module),
+               "signals": {key: list(map(str, values)) for key, values in signals.items()}}
+    outcome = {"clocks": clocks, "signals": signals, "metadata": None, "plots": None,
+               "vcd": run["vcd"], "stimulus": vectors, "captures": [capture]}
+
+    metadata = plots = None
+    verify = namespace.get("verify")
+    if callable(verify):
+        try:
+            arguments = (signals, {}) if len(inspect.signature(verify).parameters) >= 2 else (signals,)
+            result = verify(*arguments)
+            if isinstance(result, dict):
+                plots = result.pop("plots", None)  # extract plots; leave the rest as metadata
+                metadata = result or None
+        except AssertionError:
+            return {"success": True, "pass": False, "failureKind": "assertion", "error": traceback.format_exc(), **outcome}
+        except Exception:
+            return {"success": True, "pass": False, "error": f"verify() error: {traceback.format_exc()}", **outcome}
+    return {"success": True, "pass": True, "error": None, **outcome, "metadata": metadata, "plots": plots,
+            "interpreted": interpret_signals(signals, module), "sequential": run["sequential"]}
+
+
+def _diagnostics(error):
+    if isinstance(error, IRValidationError):
+        return {"diagnostics": [item.as_dict() for item in error.diagnostics]}
+    return {"diagnostics": error.diagnostics} if isinstance(error, HardwareFault) else {}
+
+
+def execute(payload):
     plots = []
     runs = []
     captures = []
@@ -29,13 +93,9 @@ def execute(payload):
     linecache.cache["<flow-script>"] = (len(payload["script"]), None, payload["script"].splitlines(True), "<flow-script>")
     linecache.cache["<testbench>"] = (len(payload["script"]), None, payload["script"].splitlines(True), "<testbench>")
     if payload.get("legacy"):
-        from app.routes.simulate import run_legacy_test
         try:
-            with create_app().app_context(), contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
-                response, status = run_legacy_test(payload)
-            result = response.get_json()
-            if status != 200:
-                result.update(success=True, **{"pass": False})
+            with contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
+                result = _json(_run_legacy_test(payload))
         except BaseException:
             result = {"success": True, "pass": False, "error": traceback.format_exc(limit=8), "signals": {}, "clocks": 0}
         result.update(console=console.getvalue())
@@ -57,10 +117,10 @@ def execute(payload):
             if path != "/api/simulate/experiment":
                 raise ValueError("Unsupported script operation")
             body = deepcopy(body)
-            response, status = run_experiment(body)
-            result = response.get_json()
-            if status != 200:
-                raise FlowError(result)
+            try:
+                result = _json(simulate_experiment(body))
+            except Exception as error:
+                raise FlowError({"success": False, "error": str(error), **_diagnostics(error)}) from error
             runs.append({"clocks": result["clocks"], "designRevision": result["designRevision"]})
             # Persist physical identities so replay never needs a live vector session.
             probes = [{key: entry[key] for key in ("nodePath", "direction", "portId", "physicalHandle", "runtimeName")}
@@ -81,7 +141,7 @@ def execute(payload):
     error = None
     failure_kind = None
     try:
-        with create_app().app_context(), contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
+        with contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
             exec(compile(payload["script"], "<flow-script>", "exec"), namespace)
     except BaseException as exception:
         error = traceback.format_exc(limit=8)

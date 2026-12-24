@@ -9,14 +9,24 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-from app.services.signal_routing import validate_signal_routing
-from app.services.fir_configuration import resolve_fir_coefficients
-from app.services.memory_format import ram_storage_format
-from app.services.output_formats import output_format_errors
+from flow_compiler.signal_routing import validate_signal_routing
+from flow_compiler.fir_configuration import resolve_fir_coefficients
+from flow_compiler.memory_format import (ram_storage_format, resolve_ram_image, validate_ram_address,
+                                         validate_ram_config, validate_rom_image)
+from flow_compiler.output_formats import output_format_errors
 
 
-CATALOG_PATH = Path(os.environ.get('FLOW_SCHEMA_DIR',
-    str(Path(__file__).resolve().parents[4] / "schemas"))) / "block-contracts.v1.json"
+def _catalog_path() -> Path:
+    """An installed package carries its own copy. A checkout and the desktop app share one with the editor."""
+    name = "block-contracts.v1.json"
+    here = Path(__file__).resolve()
+    if os.environ.get("FLOW_SCHEMA_DIR"):
+        return Path(os.environ["FLOW_SCHEMA_DIR"]) / name
+    packaged = here.with_name(name)
+    return packaged if packaged.exists() else here.parents[3] / "schemas" / name
+
+
+CATALOG_PATH = _catalog_path()
 
 
 @dataclass(frozen=True)
@@ -377,7 +387,6 @@ def annotate_and_validate_block_contracts(
         ) for item in _validate_signals(kind, data, contract, values))
         latency = _resolve_timing_value(contract["timing"]["latency"], values)
         if kind == "trueDualRAM":
-            from app.services.hdl_generator.memory_primitives import validate_ram_config, resolve_ram_image, validate_ram_address
             try:
                 inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
                 if len(inputs) != 6 or len(outputs) != 3 or [p.get("id") for p in inputs[4:]] != ["we_a", "we_b"]:
@@ -397,7 +406,6 @@ def annotate_and_validate_block_contracts(
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
         if kind in {"ram", "simpleDualRAM", "dualRAM"}:
-            from app.services.hdl_generator.memory_primitives import validate_ram_config, resolve_ram_image, validate_ram_address
             try:
                 inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
                 dual = kind != "ram"
@@ -419,7 +427,6 @@ def annotate_and_validate_block_contracts(
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
         if kind == "rom":
-            from app.services.hdl_generator.memory_primitives import validate_rom_image
             try:
                 inputs = [p for p in data.get("inputPorts", []) if p.get("id") != "enable"]  # optional clock enable
                 outputs = data.get("outputPorts", [])

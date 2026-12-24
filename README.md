@@ -34,7 +34,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.6.2-linux-amd64.deb
+sudo apt install ./FlowHDL-0.7.0-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
@@ -89,6 +89,25 @@ Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulat
 Flow uses a single synchronous clock domain. Clock enables let different parts of your design process samples at different rates.
 
 When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
+
+## Compile without the editor
+
+The compiler is a Python package that runs on its own, for scripts and continuous integration. It reads the `.flow` files that the editor saves. From this folder, with Python 3.11 or newer:
+
+```sh
+python -m pip install ./flow-build/flowbuild
+flow-compiler validate filter.flow
+flow-compiler build filter.flow -o rtl
+flow-compiler simulate filter.flow --inputs samples.json
+```
+
+`samples.json` maps each input name to its samples, such as `{"x": [1, 2, 3]}`. The same steps are available from Python:
+
+```python
+from flow_compiler import compile_design, read_design
+
+design = compile_design(read_design("filter.flow"))
+```
 
 ## FPGA synthesis
 

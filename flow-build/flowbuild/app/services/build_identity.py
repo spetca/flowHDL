@@ -6,7 +6,7 @@ from pathlib import Path
 import json
 import shutil
 
-from app.services.block_contracts import CATALOG_PATH
+from flow_compiler.block_contracts import CATALOG_PATH
 from simulator_tools import SIMULATORS
 
 
@@ -20,10 +20,10 @@ def _version(distribution):
 @lru_cache(maxsize=1)
 def compiler_identity():
     """Include local compiler edits, even between builds with the same app version."""
-    app = Path(__file__).resolve().parents[1]
+    backend = Path(__file__).resolve().parents[2]
     h = sha256()
-    for path in sorted(app.rglob('*.py')):
-        h.update(path.relative_to(app).as_posix().encode())
+    for path in sorted(path for package in ('app', 'flow_compiler') for path in (backend / package).rglob('*.py')):
+        h.update(path.relative_to(backend).as_posix().encode())
         h.update(sha256(path.read_bytes()).digest())
     h.update(CATALOG_PATH.read_bytes())
     versions = {name: _version(name) for name in ('amaranth', 'amaranth-yosys', 'cocotb')}

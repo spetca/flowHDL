@@ -8,10 +8,10 @@ Data ports are raw integers (the binary point is the ``dataFraction`` parameter)
 same sample. The exposed weights are those used to form ``y``. In delayed LMS, the update
 after sample n uses the gradient computed for sample n - gradientDelay. Stalls freeze both paths.
 """
-from app.services.dsp_graphs import GraphBuilder, fmt
-from app.services.graph_dsl import Dsl
-from app.services.lms_model import update_shift, nlms_formats
-from app.services.arithmetic_graphs import restoring_divide
+from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.graph_dsl import Dsl
+from flow_compiler.lms_model import update_shift, nlms_formats
+from flow_compiler.arithmetic_graphs import restoring_divide
 
 
 def validate_lms_parameters(p):

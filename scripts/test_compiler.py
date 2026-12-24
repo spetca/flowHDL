@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 
 from app import internal_client
 from app.services.cosim import cosimulate
-from app.services.dsp_graphs import GraphBuilder, fmt
-from app.services.experiments import describe_channels
-from app.services.ir_schema import IRValidationError, normalize_and_validate_ir
+from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.experiments import describe_channels
+from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 
 RTL = "--rtl" in sys.argv
 
@@ -154,7 +154,7 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(response.json["diagnostics"][0]["code"], "E_ARITHMETIC_OUTPUT_TYPE")
 
     def test_port_defaults_and_prevalidated_lowering(self):
-        from app.services.hdl_generator import generate_amaranth, generate_validated_amaranth
+        from flow_compiler.hdl_generator import generate_amaranth, generate_validated_amaranth
         g = GraphBuilder("legacy_defaults", "", "")
         g.output(g.node("x", "inPort", [], {}), "y")
         raw = dict(g.module(), formatVersion=1)
@@ -286,7 +286,7 @@ class CompilerTests(unittest.TestCase):
 
     def test_verilog_conversion_failure_is_an_error(self):
         module = self.one_block("negate", [fmt(8)], fmt(9))
-        for target in ("amaranth.back.verilog.convert", "app.routes.generate_hdl._load_module"):
+        for target in ("flow_compiler.verilog.convert", "flow_compiler.verilog.load_design_class"):
             with self.subTest(target=target), mock.patch(target, side_effect=RuntimeError("no converter")), \
                     self.assertLogs("app.routes.generate_hdl", "ERROR"):
                 response = internal_client().post("/api/generate-hdl/", json={"module": module})
@@ -307,8 +307,8 @@ class CompilerTests(unittest.TestCase):
                     self.check_hardware(module, inputs, {"y0": data})
 
     def test_omitted_parameters_match_explicit_defaults(self):
-        from app.services.block_contracts import get_block_contract_catalog
-        from app.services.hdl_generator import generate_amaranth
+        from flow_compiler.block_contracts import get_block_contract_catalog
+        from flow_compiler.hdl_generator import generate_amaranth
         cases = json.loads(subprocess.check_output(["node", ROOT / "scripts/primitive_cases.mjs"]))
         compiled = set()
 
@@ -334,7 +334,7 @@ class CompilerTests(unittest.TestCase):
         self.assertLessEqual({"muxN", "bitConcat", "bitRotate", "delay", "gain", "ram", "rom"}, compiled)
 
     def test_port_list_order_does_not_change_hardware(self):
-        from app.services.hdl_generator import generate_amaranth
+        from flow_compiler.hdl_generator import generate_amaranth
         cases = json.loads(subprocess.check_output(["node", ROOT / "scripts/primitive_cases.mjs"]))
         cases.pop("blackbox", None)  # External modules connect by name and keep their declared order.
         reordered = set()
@@ -354,7 +354,7 @@ class CompilerTests(unittest.TestCase):
         self.assertLessEqual({"subtractor", "muxN", "compare", "quantize", "complexToRealImag", "trueDualRAM"}, reordered)
 
     def test_reordered_ports_keep_readings_and_probe_names(self):
-        from app.services.probe_manifest import build_probe_manifest
+        from flow_compiler.probe_manifest import build_probe_manifest
         a, b = fmt(8, 4), fmt(8, 1)
         module = self.one_block("subtractor", [a, b], fmt(12, 4))
         changed = json.loads(json.dumps(module))
@@ -527,7 +527,7 @@ class CompilerTests(unittest.TestCase):
         self.check_hardware(delay, {"x0": [5, 6, 7], "x1": [1, 0, 1]}, {"y0": [5, 5, 7]})
 
     def test_undeclared_parameter_lookup_is_an_error(self):
-        from app.services.block_contracts import parameter_value
+        from flow_compiler.block_contracts import parameter_value
         self.assertEqual(parameter_value({"id": "muxN", "params": []}, "numInputs"), 4)
         with self.assertRaises(KeyError):
             parameter_value({"id": "muxN", "params": []}, "inputs")
@@ -566,7 +566,7 @@ class CompilerTests(unittest.TestCase):
         return g.module()
 
     def test_subsystem_may_share_a_primitive_block_id(self):
-        from app.services.block_contracts import get_block_contract_catalog
+        from flow_compiler.block_contracts import get_block_contract_catalog
         inputs, expected = {"x": [1, -2], "y": [3, -4]}, {"o0": [1, -2], "o1": [3, -4]}
         self.check_hardware(self.named_subsystem("compare"), inputs, expected)
         for kind in get_block_contract_catalog()["blocks"]:
@@ -591,7 +591,7 @@ class CompilerTests(unittest.TestCase):
             "cut off": header,
             "cut off after a child": "module child(a);\nendmodule\n" + header,
         }.items():
-            with self.subTest(name), mock.patch("amaranth.back.verilog.convert", return_value=verilog), \
+            with self.subTest(name), mock.patch("flow_compiler.verilog.convert", return_value=verilog), \
                     self.assertLogs("app.routes.generate_hdl", "ERROR"):
                 response = internal_client().post("/api/generate-hdl/", json={"module": module})
                 self.assertEqual(response.status_code, 500)
@@ -600,7 +600,7 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(response.json["diagnostics"][0]["code"], "E_VERILOG_CONVERSION")
 
     def test_design_names_that_are_not_python_names_export(self):
-        from app.services.hdl_generator.graph_utils import sanitize_identifier
+        from flow_compiler.graph_utils import sanitize_identifier
         for name in ("3 GHz", "none", "class", "when?", "phase_\u03b1"):
             with self.subTest(name=name):
                 module = dict(self.one_block("negate", [fmt(8)], fmt(9)), name=name)
@@ -656,7 +656,7 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(error.exception.diagnostics[0].code, "E_EDGE_SIGNAL_MISMATCH")
 
     def test_deep_combinational_path(self):
-        from app.services.graph_analysis import combinational_cycles, topological_sort
+        from flow_compiler.graph_analysis import combinational_cycles, topological_sort
         g = GraphBuilder("long_path", "", "")
         bit = fmt(1, signed=False)
         x = g.node("x", "inPort", [], bit)
@@ -667,9 +667,9 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(topological_sort(g.nodes, g.edges), [node["id"] for node in g.nodes])
 
     def test_indexed_graph_passes(self):
-        from app.services.hdl_generator import generate_validated_amaranth
-        from app.services.hdl_generator.rtl_trace import instance_paths
-        from app.services.probe_manifest import build_probe_manifest
+        from flow_compiler.hdl_generator import generate_validated_amaranth
+        from flow_compiler.hdl_generator.rtl_trace import instance_paths
+        from flow_compiler.probe_manifest import build_probe_manifest
 
         class CountScans(list):
             scans = 0

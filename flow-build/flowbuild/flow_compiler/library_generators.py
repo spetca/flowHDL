@@ -1,18 +1,18 @@
 """Allowlisted, deterministic graph construction; no project-supplied code executes."""
 from functools import partial
 from copy import deepcopy
-from app.services.dsp_graphs import build_counter, counter_summary, validate_counter
+from flow_compiler.dsp_graphs import build_counter, counter_summary, validate_counter
 from dataclasses import dataclass
 import hashlib
 import json
 from typing import Callable
 
-from app.services.ir_schema import normalize_and_validate_ir
-from app.services.nco_graphs import build_address_graph, validate_address_parameters, build_phase_to_complex_graph, build_nco_graph, build_controlled_nco_graph
-from app.services.fir_graphs import build_fir_graph, validate_fir_parameters, fir_summary
-from app.services.lms_graphs import build_lms_graph, validate_lms_parameters, lms_summary
-from app.services.fft_graphs import build_fft_graph, validate_fft_parameters, fft_summary
-from app.services.arithmetic_graphs import (build_divider_graph, validate_divider_parameters, divider_summary,
+from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.nco_graphs import build_address_graph, validate_address_parameters, build_phase_to_complex_graph, build_nco_graph, build_controlled_nco_graph
+from flow_compiler.fir_graphs import build_fir_graph, validate_fir_parameters, fir_summary
+from flow_compiler.lms_graphs import build_lms_graph, validate_lms_parameters, lms_summary
+from flow_compiler.fft_graphs import build_fft_graph, validate_fft_parameters, fft_summary
+from flow_compiler.arithmetic_graphs import (build_divider_graph, validate_divider_parameters, divider_summary,
                                              build_sqrt_graph, validate_sqrt_parameters, sqrt_summary,
                                              build_booth_graph, validate_booth_parameters, booth_summary,
                                              build_csd_multiplier_graph, validate_csd_parameters, csd_summary,
@@ -22,9 +22,9 @@ from app.services.arithmetic_graphs import (build_divider_graph, validate_divide
                                              build_da_fir_graph, validate_da_parameters, da_summary,
                                              build_reciprocal_graph, validate_reciprocal_parameters, reciprocal_summary,
                                              build_cordic_unified_graph, validate_cordic_unified_parameters, cordic_unified_summary)
-from app.services.fir_serial_graphs import build_serial_fir_graph, validate_serial_fir_parameters, serial_fir_summary
-from app.services.lowpass_iir_graphs import build_lowpass_iir_graph, validate_lowpass_iir_parameters, lowpass_iir_summary
-from app.services.dsp_graphs import (build_boxcar_graph, validate_boxcar_parameters, boxcar_summary,
+from flow_compiler.fir_serial_graphs import build_serial_fir_graph, validate_serial_fir_parameters, serial_fir_summary
+from flow_compiler.lowpass_iir_graphs import build_lowpass_iir_graph, validate_lowpass_iir_parameters, lowpass_iir_summary
+from flow_compiler.dsp_graphs import (build_boxcar_graph, validate_boxcar_parameters, boxcar_summary,
                                       build_cic_decimator_graph, validate_cic_parameters, cic_summary,
                                       build_cordic_rotator_graph, validate_cordic_parameters, cordic_summary,
                                       build_iir_average_graph, validate_iir_average_parameters, iir_average_summary,

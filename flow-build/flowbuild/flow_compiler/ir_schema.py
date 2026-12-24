@@ -6,11 +6,12 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from app.services.port_order import has_declared_port_order, ordered_ports
-from app.services.type_inference import infer_binary_arithmetic
-from app.services.graph_analysis import combinational_cycles
-from app.services.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
-from app.services.hdl_generator.graph_utils import sanitize_identifier
+from flow_compiler.port_order import has_declared_port_order, ordered_ports
+from flow_compiler.type_inference import infer_binary_arithmetic
+from flow_compiler.graph_analysis import combinational_cycles
+from flow_compiler.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
+from flow_compiler.graph_utils import (expand_port, inport_signal_name, physical_output_signal_name,
+                                       sanitize_identifier)
 
 
 CURRENT_IR_VERSION = 2
@@ -335,8 +336,6 @@ def _order_primitive_ports(nodes: list, diagnostics: list[IRDiagnostic], path: t
 
 def _validate_signal_names(graph, diagnostics, path=()):
     """Check the namespace actually used by the generator and the simulator."""
-    from .hdl_generator.graph_utils import (expand_port, inport_signal_name,
-        physical_output_signal_name, sanitize_identifier)
     reserved = set("m self platform Signal Module Mux Cat Const signed unsigned ClockDomain "
                    "ClockSignal ResetSignal Array Memory ports elaborate clk rst _sigs _state_sigs "
                    "_memories _create_domain _submodules range len int bool max min".split())

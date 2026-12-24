@@ -1,7 +1,7 @@
 """Explicit graph expansion endpoint. Saving/opening/simulating never invokes it."""
 from flask import Blueprint, jsonify, request
-from app.services.library_generators import expand_library, generator_catalog
-from app.services.ir_schema import IRValidationError
+from flow_compiler.library_generators import expand_library, generator_catalog
+from flow_compiler.ir_schema import IRValidationError
 
 library_generators_bp = Blueprint("library_generators", __name__)
 

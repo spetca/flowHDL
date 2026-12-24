@@ -21,6 +21,10 @@
 !/flow-build/flowbuild/
 !/flow-build/flowbuild/manage.py
 !/flow-build/flowbuild/flow_client.py
+!/flow-build/flowbuild/pyproject.toml
+!/flow-build/flowbuild/flow_compiler/
+!/flow-build/flowbuild/flow_compiler/**/
+!/flow-build/flowbuild/flow_compiler/**/*.py
 !/flow-build/flowbuild/app/
 !/flow-build/flowbuild/app/**/
 !/flow-build/flowbuild/app/**/*.py
@@ -141,6 +145,7 @@ __pycache__/
 !/scripts/reference_models.py
 !/scripts/test_references.py
 !/scripts/test_malformed.py
+!/scripts/test_standalone.py
 !/scripts/test_compiler.mjs
 !/scripts/test_simulation.py
 !/scripts/test_simulation.mjs

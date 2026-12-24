@@ -3,7 +3,7 @@
 Registers can be declared before they are defined so feedback loops close naturally; arithmetic helpers insert the
 sign/zero extension and wrap-around truncation that fixed-width hardware does implicitly.
 """
-from app.services.dsp_graphs import fmt
+from flow_compiler.dsp_graphs import fmt
 
 
 class Dsl:

@@ -1,6 +1,6 @@
 """Inspectable FIR circuits built only from ordinary graph primitives."""
 from math import ceil, log2
-from app.services.fir_configuration import resolve_fir_coefficients
+from flow_compiler.fir_configuration import resolve_fir_coefficients
 
 
 def fir_coefficients(p):

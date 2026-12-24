@@ -2,7 +2,7 @@
 
 from flask import Blueprint, jsonify
 
-from app.services.block_contracts import public_block_contract_catalog
+from flow_compiler.block_contracts import public_block_contract_catalog
 
 
 block_contracts_bp = Blueprint("block_contracts", __name__)

@@ -2,7 +2,7 @@
 
 from collections import deque
 
-from app.services.block_contracts import block_breaks_combinational_path
+from flow_compiler.block_contracts import block_breaks_combinational_path
 
 
 # Primitives have a single dependency vertex. A subsystem has separate vertices

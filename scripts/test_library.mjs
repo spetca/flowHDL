@@ -17,7 +17,7 @@ const root=fileURLToPath(new URL('../flow-build/',import.meta.url))
 const python=join(root,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python')
 const fixtures=JSON.parse(execFileSync(python,['-B','-c',`
 import json
-from app.services.library_generators import expand_library,generator_catalog
+from flow_compiler.library_generators import expand_library,generator_catalog
 def generate(name, width):
     return expand_library(dict(generatorId=name,generatorVersion="1.0.0",parameters=dict(width=width)))['module']
 print(json.dumps([[generate(g['id'],4),generate(g['id'],8),g] for g in generator_catalog()

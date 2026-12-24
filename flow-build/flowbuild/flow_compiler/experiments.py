@@ -3,8 +3,8 @@ from fractions import Fraction
 import math
 from urllib.parse import quote
 
-from app.services.ir_schema import normalize_and_validate_ir
-from app.services.probe_manifest import iter_probe_ports
+from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.probe_manifest import iter_probe_ports
 
 
 def describe_channels(module):

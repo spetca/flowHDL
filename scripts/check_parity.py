@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import internal_client
 from app.services.cosim import cosimulate
-from app.services.library_generators import expand_library
-from app.services.experiments import describe_channels
-from app.services.ir_schema import normalize_and_validate_ir
+from flow_compiler.library_generators import expand_library
+from flow_compiler.experiments import describe_channels
+from flow_compiler.ir_schema import normalize_and_validate_ir
 
 
 def check(module, count=8, simulator="icarus"):

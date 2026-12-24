@@ -9,9 +9,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from app.services.ir_schema import normalize_and_validate_ir
-from app.services.hdl_generator import generate_validated_amaranth
-from app.services.hdl_generator.graph_utils import to_class_name
+from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.hdl_generator import generate_validated_amaranth
+from flow_compiler.verilog import verilog_files
 from app.services.synthesis_report import xc7_resources
 
 
@@ -28,11 +28,9 @@ def run(payload, tool):
     fingerprint = hashlib.sha256(json.dumps(module,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     # Fixed internal top keeps user strings out of tool command syntax.
     module['name'] = 'flow_synthesis_top'
-    source, extras, registry, instances = generate_validated_amaranth(module)
+    source, extras, _, _ = generate_validated_amaranth(module)
     if extras: raise ValueError('Extra HDL files are not supported by local synthesis yet')
-    from app.routes.generate_hdl import _verilog_files
-    files = _verilog_files(source,to_class_name(module['name']),registry,module['name'],instances,module)
-    if not files: raise ValueError('Verilog conversion produced no design')
+    files = verilog_files(source, module)
     for index, file in enumerate(files):
         Path(f'input_{index}.v').write_text(file['content'])
     target, part, mhz = options(payload)

@@ -10,6 +10,7 @@ from amaranth.lib.cdc import FFSynchronizer, ResetSynchronizer
 from amaranth.lib.memory import Memory
 from app.services import difi_lanes
 from app.services.axis_bus import Ports, axil, packet_input, packet_output
+from flow_compiler.experiments import describe_channels
 
 PROFILES = ("difi_tx_axis", "difi_rx_axis", "difi_duplex_axis", "difi_subsystem")
 INPUTS = dict(tx_start=1, tx_packet_class=4, tx_information_class=9, tx_tsi=2,
@@ -323,7 +324,6 @@ Read-only wrapping counters cleared by reset
 
 
 def bundle(module, files, options):
-    from app.services.experiments import describe_channels
     if module["name"] != "difi_core" or not isinstance(options, dict):
         raise ValueError("AXI profiles require difi_core")
     channels = describe_channels(module)

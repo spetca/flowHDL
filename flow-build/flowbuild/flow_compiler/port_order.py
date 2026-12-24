@@ -6,7 +6,7 @@ same ports, with the same wires, in another order. The editor applies the same c
 
 import re
 
-from app.services.block_contracts import get_block_contract_catalog
+from flow_compiler.block_contracts import get_block_contract_catalog
 
 
 def _role(port_id: str) -> tuple[int, int] | None:

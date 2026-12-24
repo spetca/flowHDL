@@ -1,0 +1,256 @@
+"""The compiler works on its own: no web framework, no import cycles, and the same hardware as the editor."""
+import ast
+import contextlib
+import gc
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+BACKEND = ROOT / "flow-build/flowbuild"
+sys.path.insert(0, str(BACKEND))
+import flow_compiler
+from flow_compiler.__main__ import main
+from flow_compiler.design_identity import design_revision
+from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.hardware_faults import HardwareFault
+
+PROJECT = ROOT / "site/media/frequency_translator.flow"
+SHIPPED = [PROJECT, *sorted((ROOT / "flow-hdl/public/coreModules").glob("*.json")),
+           *sorted((ROOT / "flow-hdl/public/ip").glob("*.json"))]
+
+
+def package_imports():
+    """Every import of one compiler module by another, also those inside functions."""
+    files = {".".join(path.relative_to(BACKEND).with_suffix("").parts).removesuffix(".__init__"): path
+             for path in (BACKEND / "flow_compiler").rglob("*.py")}
+    graph, outside = {}, set()
+    for name, path in files.items():
+        found = set()
+        package = name if path.name == "__init__.py" else name.rpartition(".")[0]
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                targets = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = package.split(".")[:len(package.split(".")) - node.level + 1] if node.level else []
+                source = ".".join([*base, *([node.module] if node.module else [])])
+                targets = [f"{source}.{alias.name}" if f"{source}.{alias.name}" in files else source
+                           for alias in node.names]
+            else:
+                continue
+            for target in targets:
+                (found if target in files else outside).add(target)
+        graph[name] = found
+    return graph, outside
+
+
+class Package(unittest.TestCase):
+    def test_no_import_cycles(self):
+        graph, _ = package_imports()
+        self.assertGreater(len(graph), 30)
+        done = set()
+
+        def visit(name, path):
+            self.assertNotIn(name, path, " imports ".join([*path, name]))
+            if name not in done:
+                for target in graph[name]:
+                    visit(target, [*path, name])
+                done.add(name)
+
+        for name in graph:
+            visit(name, [])
+
+    def test_no_dependency_on_the_application(self):
+        _, outside = package_imports()
+        roots = {name.split(".")[0] for name in outside}
+        self.assertEqual(roots - set(sys.stdlib_module_names), {"amaranth", "numpy"})
+
+    def test_runs_without_the_application_installed(self):
+        program = """
+import json, sys
+for name in ("flask", "flask_cors", "app", "flow_client", "cocotb", "requests", "scipy"):
+    sys.modules[name] = None
+from flow_compiler import compile_design, read_design, simulate_experiment
+module = read_design(sys.argv[1])
+design = compile_design(module)
+run = simulate_experiment({"module": module, "inputs": {"x": [1, 2], "tuning": [0, 0], "phase_offset": [0, 0]}})
+print(json.dumps([[f["filename"] for f in design.files], run["clocks"]]))
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, "-c", program, str(PROJECT)], cwd=directory, text=True,
+                                    capture_output=True, env={**os.environ, "PYTHONPATH": str(BACKEND)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        files, clocks = json.loads(result.stdout)
+        self.assertEqual(clocks, 2)
+        self.assertEqual(files[:2], ["frequency_translator.py", "frequency_translator.v"])
+
+    def test_versions_agree(self):
+        version = json.loads((ROOT / "flow-hdl/package.json").read_text())["version"]
+        self.assertIn(f'\nversion = "{version}"\n', (BACKEND / "pyproject.toml").read_text())
+
+
+class Documents(unittest.TestCase):
+    def test_same_hardware_as_the_editor(self):
+        """Read every shipped file here and through the editor's own code, then compare revisions."""
+        program = f"""
+import {{readFileSync}} from 'node:fs';
+import {{getFlowGraphJson}} from '{(ROOT / "flow-hdl/src/lib/ModuleGeneration.ts").as_uri()}';
+import {{parseFlowDocument}} from '{(ROOT / "flow-hdl/src/lib/FlowFormat.ts").as_uri()}';
+import {{hardwareModule}} from '{(ROOT / "flow-hdl/src/lib/HardwareGraph.ts").as_uri()}';
+console.log(JSON.stringify(process.argv.slice(1).map(path => {{
+    const {{name, graph}} = parseFlowDocument(readFileSync(path, 'utf8')).document;
+    return hardwareModule(getFlowGraphJson(name, graph.nodes, graph.edges));
+}})));"""
+        editor = json.loads(subprocess.check_output(
+            ["node", "--input-type=module", "-e", program, *map(str, SHIPPED)], encoding="utf-8"))
+        self.assertGreater(len(SHIPPED), 50)
+        for path, module in zip(SHIPPED, editor, strict=True):
+            with self.subTest(path.name):
+                revisions = [design_revision(flow_compiler.normalize_and_validate_ir(value)[0])
+                             for value in (flow_compiler.read_design(path), module)]
+                self.assertEqual(*revisions)
+
+    def test_older_and_unusable_documents(self):
+        project = json.loads(PROJECT.read_text())
+        expected = design_revision(flow_compiler.normalize_and_validate_ir(flow_compiler.read_design(PROJECT))[0])
+        unversioned = {key: value for key, value in project.items() if key not in ("format", "formatVersion")}
+        for document in ({**project, "formatVersion": 1}, unversioned):
+            module, diagnostics = flow_compiler.normalize_and_validate_ir(
+                flow_compiler.parse_design(json.dumps(document)))
+            self.assertEqual(design_revision(module), expected)
+            self.assertIn("W_IR_MIGRATED", [item["code"] for item in diagnostics])
+        for document in (b"", b"{", b"\xff\xfe\x00", b"[]", b"null", b'{"graph": []}', b'{"graph": {"nodes": []}}',
+                         b"[" * 100000,
+                         *(json.dumps({**project, **change}) for change in (
+                             {"format": "flow-library"}, {"formatVersion": 3}, {"formatVersion": "2"},
+                             {"formatVersion": True}, {"format": None}, {"format": ["flow-ir"]}))):
+            with self.subTest(document[:40]), self.assertRaises(flow_compiler.DesignFileError):
+                flow_compiler.parse_design(document)
+
+    def test_malformed_entries_reach_validation(self):
+        graph = json.loads(PROJECT.read_text())["graph"]
+        for nodes, edges in ([None], []), ([{"id": "a"}], []), ([{"id": "a", "data": 3}], []), (graph["nodes"], [7]), \
+                ([{"data": {"id": "inPort"}}], []), ([{"id": "a", "data": {"id": "module", "graph": 5}}], []):
+            with self.subTest(str(nodes)[:40]), self.assertRaises(flow_compiler.IRValidationError):
+                flow_compiler.compile_design(flow_compiler.parse_design(json.dumps({"graph": {"nodes": nodes, "edges": edges}})))
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.work = Path(directory.name)
+        graph = GraphBuilder("scale", "Fixed point delay", "x")
+        x = graph.node("x", "inPort", [], fmt(8, 4))
+        graph.output(graph.node("d", "delay", [x], fmt(8, 4), {"n": 1}), "y")
+        self.module = flow_compiler.normalize_and_validate_ir(graph.module())[0]
+        self.design = self.save("scale.json", self.module)
+
+    def save(self, name, value):
+        path = self.work / name
+        path.write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
+        return str(path)
+
+    def run_main(self, *arguments, stdin=b""):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                mock.patch("sys.stdin", mock.Mock(buffer=io.BytesIO(stdin))):
+            try:
+                status = main([str(item) for item in arguments])
+            except SystemExit as exit:
+                status = exit.code
+        return status, out.getvalue(), err.getvalue()
+
+    def test_validate(self):
+        self.assertEqual(self.run_main("validate", self.design), (0, "The design is valid\n", ""))
+        self.assertEqual(self.run_main("validate", "-", stdin=Path(self.design).read_bytes())[0], 0)
+        self.module["graph"]["edges"].pop()
+        broken = self.save("broken.json", self.module)
+        status, out, err = self.run_main("validate", broken)
+        self.assertEqual((status, out), (1, ""))
+        self.assertRegex(err, r"^error: E_INPUT_UNCONNECTED at \w+: Input port")
+        status, out, err = self.run_main("validate", broken, "--json")
+        self.assertEqual((status, err), (1, ""))
+        report = json.loads(out)
+        self.assertIs(report["success"], False)
+        self.assertEqual(report["diagnostics"][0]["code"], "E_INPUT_UNCONNECTED")
+
+    def test_build_matches_the_library(self):
+        status, out, _ = self.run_main("build", self.design, "-o", self.work / "new/rtl")
+        self.assertEqual(status, 0)
+        design = flow_compiler.compile_design(self.module)
+        self.assertEqual([Path(line).name for line in out.splitlines()], [file["filename"] for file in design.files])
+        self.assertEqual((self.work / "new/rtl/scale.v").read_text(),
+                         next(file["content"] for file in design.files if file["filename"] == "scale.v"))
+        # The generated Python file still converts itself.
+        direct = subprocess.run([sys.executable, self.work / "new/rtl/scale.py"], capture_output=True, text=True)
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        self.assertIn("endmodule", direct.stdout)
+
+    def test_build_stays_in_its_folder(self):
+        files = [{"filename": "../escape.v", "content": ""}]
+        design = flow_compiler.CompiledDesign(self.module, [], files)
+        with mock.patch("flow_compiler.__main__.compile_design", return_value=design):
+            status, _, err = self.run_main("build", self.design, "-o", self.work / "rtl")
+        self.assertEqual(status, 1)
+        self.assertIn("escape.v", err)
+        self.assertFalse((self.work / "escape.v").exists())
+
+    def test_failed_conversion(self):
+        with mock.patch("flow_compiler.verilog.convert", side_effect=RuntimeError("no converter")):
+            status, out, err = self.run_main("build", self.design, "-o", self.work / "rtl")
+        with contextlib.redirect_stderr(io.StringIO()):
+            gc.collect()  # Amaranth reports the hardware that was never converted.
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("E_VERILOG_CONVERSION: Verilog conversion failed: no converter", err)
+        self.assertFalse((self.work / "rtl").exists())
+
+    def test_simulate(self):
+        raw = self.save("raw.json", {"x": [16, -128, 127]})
+        status, out, err = self.run_main("simulate", self.design, "--inputs", raw)
+        self.assertEqual((status, err), (0, ""))
+        result = json.loads(out)
+        self.assertEqual({c["name"]: result["signals"][c["physical"][0]["name"]] for c in result["channels"]},
+                         {"x": ["16", "-128", "127"], "y": ["16", "-128", "127"]})
+        real = self.save("real.json", {"x": [1.5, -0.25]})
+        status, _, _ = self.run_main("simulate", self.design, "--inputs", real, "--units", "signal", "--reset", 1,
+                                     "--internal", "--vcd", self.work / "a.vcd", "-o", self.work / "a.json")
+        self.assertEqual(status, 0)
+        result = json.loads((self.work / "a.json").read_text())
+        self.assertEqual(result["signals"]["y"], ["0", "-4"])
+        self.assertEqual(result["controls"]["reset"], [True, False])
+        self.assertIn("internal", {channel["role"] for channel in result["channels"]})
+        self.assertIn("$enddefinitions", (self.work / "a.vcd").read_text())
+        self.assertNotIn("vcd", result)
+
+    def test_simulate_errors(self):
+        for inputs, status, message in (({"x": [999]}, 1, "outside"), ({"z": [1]}, 1, "Missing input"),
+                                        ({"x": []}, 1, "nonempty"), ([1], 1, "must be an object"), ("{", 2, "not a JSON")):
+            with self.subTest(str(inputs)):
+                got, out, err = self.run_main("simulate", self.design, "--inputs", self.save("in.json", inputs))
+                self.assertEqual((got, out), (status, ""))
+                self.assertRegex(err, "^error: .*" + message)
+        with mock.patch("flow_compiler.__main__.simulate_experiment", side_effect=HardwareFault("m", ("a",), 3)):
+            status, _, err = self.run_main("simulate", self.design)
+        self.assertEqual(status, 1)
+        self.assertIn("E_RAM_WRITE_COLLISION at a", err)
+
+    def test_usage_errors(self):
+        for arguments in ([], ["compile", self.design], ["build", self.design], ["validate", self.work / "none.flow"],
+                          ["validate", self.work], ["validate", self.save("text.flow", "hello")],
+                          ["simulate", "-", "--inputs", "-"], ["simulate", self.design, "--units", "volts"],
+                          ["build", self.design, "-o", self.design]):
+            with self.subTest(arguments):
+                status, out, err = self.run_main(*arguments)
+                self.assertEqual((status, out), (2, ""))
+                self.assertIn("error:", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

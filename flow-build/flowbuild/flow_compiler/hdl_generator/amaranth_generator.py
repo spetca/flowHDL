@@ -9,9 +9,9 @@ The generated file:
 
 import json
 import re
-from app.services.block_contracts import get_block_contract_catalog
+from flow_compiler.block_contracts import get_block_contract_catalog
 
-from .graph_utils import (
+from ..graph_utils import (
     sanitize_identifier,
     subsystem_identifier,
     to_class_name,
@@ -25,11 +25,10 @@ from .graph_utils import (
     expand_port,
     has_sequential_blocks,
 )
-from app.services.ir_schema import normalize_and_validate_ir
-from app.services.signal_routing import ROUTING_KINDS, routing_assignments
-from .memory_primitives import resolve_ram_image
-from app.services.fir_configuration import resolve_fir_coefficients
-from app.services.memory_format import ram_storage_format
+from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.signal_routing import ROUTING_KINDS, routing_assignments
+from flow_compiler.fir_configuration import resolve_fir_coefficients
+from flow_compiler.memory_format import ram_storage_format, resolve_ram_image, validate_ram_config, validate_rom_image
 from .magnitude import magnitude_lines
 
 
@@ -1527,7 +1526,7 @@ def generate_validated_amaranth(
     # Submodule classes first (dependencies before users)
     if any(any(kernel in line for kernel in ("_FlowROMKernel(", "_FlowRAMKernel(", "_FlowSimpleDualRAMKernel(", "_FlowDualRAMKernel(", "_FlowTrueDualRAMKernel(")) for lines in [top_lines, *class_registry.values()] for line in lines):
         import inspect
-        from .memory_primitives import SynchronousROM, SinglePortRAM, SimpleDualPortRAM, DualPortRAM, TrueDualPortRAM, validate_rom_image, validate_ram_config
+        from .memory_primitives import SynchronousROM, SinglePortRAM, SimpleDualPortRAM, DualPortRAM, TrueDualPortRAM
         L.extend(["from amaranth.lib.memory import Memory as _FlowMemory", "",
                   inspect.getsource(validate_rom_image),
                   inspect.getsource(SynchronousROM).replace("class SynchronousROM(", "class _FlowROMKernel(").replace("Memory(shape=", "_FlowMemory(shape="),

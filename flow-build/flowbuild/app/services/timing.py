@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from app.services.hdl_generator.rtl_trace import instance_paths
+from flow_compiler.hdl_generator.rtl_trace import instance_paths
 from app.services.synthesis_report import xc7_resources
 
 TOP = 'flow_synthesis_top'

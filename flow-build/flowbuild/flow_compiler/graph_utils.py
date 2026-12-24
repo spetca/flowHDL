@@ -2,8 +2,8 @@ import re
 import keyword
 from functools import cached_property
 
-from app.services.block_contracts import parameter_value
-from app.services.graph_analysis import topological_sort as analyze_topological_sort
+from flow_compiler.block_contracts import block_requires_clock, parameter_value
+from flow_compiler.graph_analysis import topological_sort as analyze_topological_sort
 
 
 def subsystem_identifier(node_id: str) -> str:
@@ -204,8 +204,6 @@ def expand_port(port: dict) -> list[dict]:
 
 def has_sequential_blocks(nodes: list) -> bool:
     """Return whether a graph needs a clock, as declared by block contracts."""
-    from app.services.block_contracts import block_requires_clock
-
     for n in nodes:
         if block_requires_clock(n["data"]):
             return True
@@ -214,5 +212,4 @@ def has_sequential_blocks(nodes: list) -> bool:
 
 def natural_port_key(port):
     """Sort ``din_2`` before ``din_10``: a plain string sort reverses them past ten ports."""
-    import re
     return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", str(port["id"]))]

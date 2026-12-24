@@ -1,8 +1,8 @@
 """Drive and observe generated Amaranth hardware at explicit sample times."""
-from app.services.experiments import _raw
-from app.services.hardware_faults import check_hardware_faults
-from app.services.hdl_generator.graph_utils import expand_port, inport_signal_name, wire_labels
-from app.services.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTERVAL
+from flow_compiler.experiments import _raw
+from flow_compiler.hardware_faults import check_hardware_faults
+from flow_compiler.graph_utils import expand_port, inport_signal_name, wire_labels
+from flow_compiler.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTERVAL
 
 
 def physical_drives(module, dut, vectors, clocks):

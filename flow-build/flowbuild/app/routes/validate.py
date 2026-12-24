@@ -4,7 +4,7 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.services.ir_schema import IRValidationError, normalize_and_validate_ir
+from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 
 
 logger = logging.getLogger(__name__)

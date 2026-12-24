@@ -7,7 +7,7 @@ ported. Third-party RTL is used only as a test oracle (see tests/reference_oracl
 """
 from math import ceil, log2
 
-from app.services.fir_graphs import build_fir_graph, fir_summary, validate_fir_parameters
+from flow_compiler.fir_graphs import build_fir_graph, fir_summary, validate_fir_parameters
 
 
 def fmt(width, fraction=0, signed=True, complex=False):
