@@ -21,11 +21,11 @@ registerHooks({
             return next(name, {...context, parentURL:src+'App.tsx'})
         }
         if (context.parentURL === src+'components/layout/CenterPane.tsx' && name.endsWith('.tsx')) {
-            const mock = 'export default ()=>null; export const useTheme=()=>({theme:"dark"}), PaneDivider=()=>null'
+            const mock = 'export default ()=>null; export const useTheme=()=>({theme:"dark"}), PaneDivider=()=>null, BreadCrumbs=()=>null'
             return {url:'data:text/javascript,'+encodeURIComponent(mock), shortCircuit:true}
         }
         if (name === 'virtual:example-layouts') return {url:'data:text/javascript,export default []', shortCircuit:true}
-        if (context.parentURL === src+'App.tsx' && name.startsWith('./components/')) {
+        if (context.parentURL === src+'App.tsx' && name.startsWith('./components/') && name.endsWith('.tsx')) {
             const key = name.split('/').pop().split('.')[0]
             return {url:'data:text/javascript,export default p=>{globalThis.editorPanels.'+key+'=p;return null}',shortCircuit:true}
         }
