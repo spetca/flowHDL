@@ -32,11 +32,11 @@ def run(payload, tool):
     if extras: raise ValueError('Extra HDL files are not supported by local synthesis yet')
     files = verilog_files(source, module)
     for index, file in enumerate(files):
-        Path(f'input_{index}.v').write_text(file['content'])
+        Path(f'input_{index}.v').write_text(file['content'], encoding='utf-8')
     target, part, mhz = options(payload)
     inputs = [f'input_{i}.v' for i in range(len(files))]
     if target=='vivado':
-        Path('run.tcl').write_text(vivado_script(part,mhz))
+        Path('run.tcl').write_text(vivado_script(part,mhz), encoding='utf-8')
         if payload.get('kit'):
             with ZipFile('vivado.zip','w',ZIP_DEFLATED) as kit:
                 for name in inputs+['run.tcl']:
@@ -54,7 +54,7 @@ def run(payload, tool):
     def netlist(name):
         if Path(name).stat().st_size>256*1024*1024:
             raise ValueError('Mapped netlist exceeds 256 MiB')
-        return json.loads(Path(name).read_text())
+        return json.loads(Path(name).read_text(encoding='utf-8'))
     def synth(script):
         Path('run.ys').write_text('read_verilog '+' '.join(inputs)+'\n'+script+'\ncheck -assert\nwrite_json mapped.json\n')
         invoke([tool,'-T','-s','run.ys'])

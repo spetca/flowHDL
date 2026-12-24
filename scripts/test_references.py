@@ -23,7 +23,7 @@ from reference_models import REFERENCES, limits, wrap
 
 CLOCKS = 48
 WIDTHS = [1, 2, 3, 5, 8, 16, 17, 31, 32, 33, 64, 65, 100]
-CATALOG = json.loads((ROOT / "schemas/block-contracts.v1.json").read_text())["blocks"]
+CATALOG = json.loads((ROOT / "schemas/block-contracts.v1.json").read_text(encoding="utf-8"))["blocks"]
 SCALAR = {"rom", "nco"}
 NO_LANES = SCALAR | {"ram", "simpleDualRAM", "dualRAM", "trueDualRAM", "fir"}
 # These build many wires per unit, so fewer units give the same variety in reasonable time.

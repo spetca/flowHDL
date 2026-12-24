@@ -91,8 +91,8 @@ print(json.dumps([[f["filename"] for f in design.files], run["clocks"]]))
         self.assertEqual(files[:2], ["frequency_translator.py", "frequency_translator.v"])
 
     def test_versions_agree(self):
-        version = json.loads((ROOT / "flow-hdl/package.json").read_text())["version"]
-        self.assertIn(f'\nversion = "{version}"\n', (BACKEND / "pyproject.toml").read_text())
+        version = json.loads((ROOT / "flow-hdl/package.json").read_text(encoding="utf-8"))["version"]
+        self.assertIn(f'\nversion = "{version}"\n', (BACKEND / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 class Documents(unittest.TestCase):
@@ -117,7 +117,7 @@ console.log(JSON.stringify(process.argv.slice(1).map(path => {{
                 self.assertEqual(*revisions)
 
     def test_older_and_unusable_documents(self):
-        project = json.loads(PROJECT.read_text())
+        project = json.loads(PROJECT.read_text(encoding="utf-8"))
         expected = design_revision(flow_compiler.normalize_and_validate_ir(flow_compiler.read_design(PROJECT))[0])
         unversioned = {key: value for key, value in project.items() if key not in ("format", "formatVersion")}
         for document in ({**project, "formatVersion": 1}, unversioned):
@@ -149,7 +149,7 @@ console.log(JSON.stringify(process.argv.slice(1).map(path => {{
         self.assertEqual([port["signal"]["type"]["scalar"]["width"] for port in ports], [18, 18])
 
     def test_malformed_entries_reach_validation(self):
-        graph = json.loads(PROJECT.read_text())["graph"]
+        graph = json.loads(PROJECT.read_text(encoding="utf-8"))["graph"]
         for nodes, edges in ([None], []), ([{"id": "a"}], []), ([{"id": "a", "data": 3}], []), (graph["nodes"], [7]), \
                 ([{"data": {"id": "inPort"}}], []), ([{"id": "a", "data": {"id": "module", "graph": 5}}], []):
             with self.subTest(str(nodes)[:40]), self.assertRaises(flow_compiler.IRValidationError):
@@ -201,7 +201,7 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(status, 0)
         design = flow_compiler.compile_design(self.module)
         self.assertEqual([Path(line).name for line in out.splitlines()], [file["filename"] for file in design.files])
-        self.assertEqual((self.work / "new/rtl/scale.v").read_text(),
+        self.assertEqual((self.work / "new/rtl/scale.v").read_text(encoding="utf-8"),
                          next(file["content"] for file in design.files if file["filename"] == "scale.v"))
         # The generated Python file still converts itself.
         direct = subprocess.run([sys.executable, self.work / "new/rtl/scale.py"], capture_output=True, text=True)
@@ -244,7 +244,7 @@ class CommandLine(unittest.TestCase):
     def test_other_verilog_in_the_folder(self):
         self.run_main("build", self.design, "-o", self.work / "rtl")
         self.assertEqual(self.run_main("build", self.design, "-o", self.work / "rtl")[2], "")
-        (self.work / "rtl/old.v").write_text("")
+        (self.work / "rtl/old.v").write_text("", encoding="utf-8")
         status, _, err = self.run_main("build", self.design, "-o", self.work / "rtl")
         self.assertEqual(status, 0)
         self.assertRegex(err, "^warning: W_OTHER_VERILOG: .* old.v\n$")
@@ -269,11 +269,11 @@ class CommandLine(unittest.TestCase):
         status, _, _ = self.run_main("simulate", self.design, "--inputs", real, "--units", "signal", "--reset", 1,
                                      "--internal", "--vcd", self.work / "a.vcd", "-o", self.work / "a.json")
         self.assertEqual(status, 0)
-        result = json.loads((self.work / "a.json").read_text())
+        result = json.loads((self.work / "a.json").read_text(encoding="utf-8"))
         self.assertEqual(result["signals"]["y"], ["0", "-4"])
         self.assertEqual(result["controls"]["reset"], [True, False])
         self.assertIn("internal", {channel["role"] for channel in result["channels"]})
-        self.assertIn("$enddefinitions", (self.work / "a.vcd").read_text())
+        self.assertIn("$enddefinitions", (self.work / "a.vcd").read_text(encoding="utf-8"))
         self.assertNotIn("vcd", result)
 
     def test_simulate_errors(self):

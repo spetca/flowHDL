@@ -447,7 +447,7 @@ class CompilerTests(unittest.TestCase):
                 if RTL:
                     paths = [Path(work) / f["filename"] for f in files]
                     for path, file in zip(paths, files):
-                        path.write_text(file["content"])
+                        path.write_text(file["content"], encoding="utf-8")
                     subprocess.run(["iverilog", "-Wall", "-o", "/dev/null", *paths], check=True)
 
     @staticmethod
@@ -509,7 +509,7 @@ class CompilerTests(unittest.TestCase):
                 if RTL:
                     for index, file in enumerate(f for f in response.json["files"] if f["filename"].endswith(".v")):
                         path = Path(work) / f"{index}.v"
-                        path.write_text(file["content"])
+                        path.write_text(file["content"], encoding="utf-8")
                         subprocess.run(["iverilog", "-o", "/dev/null", path], check=True)
         g = GraphBuilder("closed", "", "")
         g.node("sink", "terminate", [g.node("value", "constant", [], fmt(8), params={"value": 3})], None, outputs=[])

@@ -46,11 +46,11 @@ def export_verilog(module: dict, tmp_path: Path) -> tuple[str, list[Path]]:
             path = tmp_path / file["filename"]
             if path.parent != tmp_path or path.exists():
                 raise ValueError(f"Invalid or duplicate export path: {path}")
-            path.write_text(file["content"])
+            path.write_text(file["content"], encoding="utf-8")
             design_paths.append(path)
             trace_files.append({"name": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                                 "trace": file.get("trace", [])})
-    (tmp_path / "flow.rtlmap").write_text(json.dumps({"version": 1, "entries": trace_files}))
+    (tmp_path / "flow.rtlmap").write_text(json.dumps({"version": 1, "entries": trace_files}), encoding="utf-8")
     return design_name(design.module), design_paths
 
 
@@ -137,7 +137,7 @@ def replay_capture(payload, emit=None):
     with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
                          simulator, temporary=True, emit=emit, coverage=collect)
-        entries = json.loads((Path(tmp) / "flow.rtlmap").read_text())["entries"]
+        entries = json.loads((Path(tmp) / "flow.rtlmap").read_text(encoding="utf-8"))["entries"]
         build = {**compiler_identity(), "tool": tool_identity(simulator),
                  "files": {entry["name"]: entry["sha256"] for entry in entries}}
         coverage = line_coverage(Path(tmp)) if collect and simulator == "verilator" else None

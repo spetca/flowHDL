@@ -13,7 +13,7 @@ def line_coverage(directory: Path):
     try:
         subprocess.run(["verilator_coverage", "--write-info", "lines.info", "coverage.dat"],
                        cwd=build, check=True, timeout=30, capture_output=True)
-        entries = json.loads((directory / "flow.rtlmap").read_text())["entries"]
+        entries = json.loads((directory / "flow.rtlmap").read_text(encoding="utf-8"))["entries"]
         sources = {e["name"]: e["sha256"] for e in entries}
         lines = {}
         source = None
