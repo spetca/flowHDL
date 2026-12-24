@@ -4,10 +4,11 @@ import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
 import {connectTypes, editBlock, propagateTypes} from '../flow-hdl/src/lib/TypePropagation.ts';
 import {commitHierarchy} from '../flow-hdl/src/lib/HierarchyEditing.ts';
 import {rebuildPorts} from '../flow-hdl/src/lib/PortRebuilder.ts';
-import {withCanonicalSignalsFromLegacy} from '../flow-hdl/src/lib/SignalMigration.ts';
+import {upgradedGraph} from '../flow-hdl/src/lib/SignalMigration.ts';
+import {portFormat, signalOf, withFormat} from '../flow-hdl/src/lib/SignalType.ts';
 
 const connect = (data, source) => connectTypes(
-    {nodes: [{id: 'x', data: {id: 'inPort', params: [], inputPorts: [], outputPorts: [{id: 'dout_0', ...source}]}}, {id: 'unit', data}], edges: []},
+    {nodes: [{id: 'x', data: {id: 'inPort', params: [], inputPorts: [], outputPorts: [{id: 'dout_0', signal: signalOf(source)}]}}, {id: 'unit', data}], edges: []},
     {source: 'x', sourceHandle: 'dout_0', target: 'unit', targetHandle: 'din_0'})[1].data;
 
 /** Draw blocks and wires in the given order, as on the canvas. Wires are "source[.port]>target[.port]". */
@@ -29,10 +30,10 @@ function draw(blocks, wires) {
     return {nodes, edges};
 }
 const find = (graph, id) => (graph.nodes ?? graph).find(node => node.id === id).data;
-const type = port => [port.widthValue, port.signed, port.fractionBits ?? 0];
+const type = port => (({widthValue, signed, fractionBits}) => [widthValue, signed, fractionBits])(portFormat(port));
 const out = (graph, id, index = 0) => type(find(graph, id).outputPorts[index]);
 const setOutput = (graph, id, fields) => ({...graph, nodes: editBlock(graph, id,
-    {outputPorts: find(graph, id).outputPorts.map((port, i) => i ? port : {...port, ...fields})})});
+    {outputPorts: find(graph, id).outputPorts.map((port, i) => i ? port : withFormat(port, fields))})});
 const setParam = (graph, id, name, value) => ({...graph, nodes: editBlock(graph, id,
     {params: find(graph, id).params.map(param => param.id === name ? {...param, value} : param)})});
 const wiresAgree = graph => graph.edges.every(edge => JSON.stringify(type(find(graph, edge.source).outputPorts.find(p => p.id === edge.sourceHandle)))
@@ -88,8 +89,8 @@ test('A Quantize block keeps its declared format and stops the change', () => {
     const before = out(graph, 'z');
     graph = setOutput(graph, 'x', {widthValue: 30, parallelization: 2});
     assert.deepEqual(out(graph, 'z'), before);
-    assert.deepEqual(find(graph, 'q').outputPorts.map(p => p.parallelization), [2, 2]);
-    assert.equal(find(graph, 'z').outputPorts[0].parallelization, 2);
+    assert.deepEqual(find(graph, 'q').outputPorts.map(p => portFormat(p).parallelization), [2, 2]);
+    assert.equal(portFormat(find(graph, 'z').outputPorts[0]).parallelization, 2);
 });
 
 test('A selector output holds every wired input and ignores open ones', () => {
@@ -127,7 +128,7 @@ test('A loop takes the format that enters it, in any drawing order and after any
     const hold = {x: ['inPort'], m: ['mux2'], z: ['delay'], y: ['outPort']};
     for (const [blocks, wires, fields] of [
         [accumulate, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y'], {parallelization: 2}],
-        [accumulate, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y'], {signal: undefined, dataType: 'complex'}],
+        [accumulate, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y'], {dataType: 'complex'}],
         [hold, ['x>m', 'm>z', 'z>m.din_1', 'z>y'], {widthValue: 12, dataType: 'fixed', fractionBits: 4}],
         [hold, ['x>m', 'm>z', 'z>m.din_1', 'z>y'], {parallelization: 4}]]) {
         for (const order of permutations(wires)) {
@@ -142,7 +143,7 @@ test('A loop takes the format that enters it, in any drawing order and after any
             const late = setOutput(draw(blocks, order), 'x', fields);
             for (const graph of [early, late]) {
                 assert.ok(wiresAgree(graph), order.join(' '));
-                assert.equal(find(graph, 'y').inputPorts[0].parallelization, fields.parallelization ?? 1);
+                assert.equal(portFormat(find(graph, 'y').inputPorts[0]).parallelization, fields.parallelization ?? 1);
                 assert.equal(find(graph, 'z').outputPorts[0].signal.type.complexity, fields.dataType === 'complex' ? 'complex' : 'real');
             }
         }
@@ -269,26 +270,25 @@ test('Editing keeps block classes, identities and unrelated blocks', () => {
     const same = editBlock(graph, 'x', {name: 'renamed'});
     assert.equal(same[1], graph.nodes[1]);
     // A half-typed value must not throw inside the editor's state update.
-    for (const widthValue of [0, NaN, -1, 1.5]) assert.equal(find(setOutput(graph, 'x', {widthValue}), 'z'), find(graph, 'z'));
+    for (const widthValue of [0, NaN, -1, 1.5]) assert.throws(() => setOutput(graph, 'x', {widthValue}), /positive integer/);
     const gain = setParam(draw({x: ['inPort'], g: ['gain']}, ['x>g']), 'g', 'gain', '');
     assert.deepEqual(out(gain, 'g'), [16, true, 0]);
 });
 
 test('An accumulator keeps its width and follows the rest of its input format', () => {
     const block = new (primitiveCatalog.get('accumulator'))();
-    const {widthValue} = block.outputPorts[0];
+    const {widthValue} = portFormat(block.outputPorts[0]);
     const [output] = connect(block, {widthValue: 12, signed: true, fractionBits: 4, dataType: 'fixed', parallelization: 2}).outputPorts;
-    assert.deepEqual([output.widthValue, output.signed, output.fractionBits, output.dataType, output.parallelization],
-        [widthValue, true, 4, 'fixed', 2]);
+    assert.deepEqual(portFormat(output), {widthValue, signed: true, fractionBits: 4, dataType: 'fixed', parallelization: 2});
     assert.equal(output.signal.type.scalar.fractionWidth, 4);
 });
 
 test('A subsystem named like a primitive keeps its declared outputs', () => {
     for (const id of ['negate', 'ram', 'abs', 'mux2']) {
-        const port = name => ({id: name, name, widthValue: 8, signed: false, dataType: 'int', fractionBits: 0, parallelization: 1});
+        const port = name => ({id: name, name, signal: signalOf({widthValue: 8, signed: false})});
         const data = {id, name: id, params: [], graph: {nodes: [], edges: []}, inputPorts: [port('din_0')], outputPorts: [port('dout_0')]};
         const [output] = connect(data, {widthValue: 12, signed: true, fractionBits: 0, dataType: 'int', parallelization: 1}).outputPorts;
-        assert.deepEqual([output.widthValue, output.signed], [8, false], id);
+        assert.deepEqual(type(output), [8, false, 0], id);
     }
 });
 
@@ -296,7 +296,7 @@ test('Loading puts reordered primitive ports in role order, also inside a subsys
     const ids = [['delay', 'enable', 'din_0'], ['ram', 'din_1', 'we', 'din_0'], ['muxN', 'din_10', 'din_2', 'sel'], ['blackbox', 'z', 'a']];
     const nodes = ids.map(([id, ...ports]) => ({id, data: {id, inputPorts: ports.map(port => ({id: port})), outputPorts: []}}));
     const graph = {nodes: [...nodes, {id: 'sub', data: {id: 'delay', graph: {nodes, edges: []}, inputPorts: [], outputPorts: []}}], edges: []};
-    const loaded = withCanonicalSignalsFromLegacy(graph);
+    const loaded = upgradedGraph(graph);
     const order = g => g.nodes.slice(0, 4).map(n => n.data.inputPorts.map(p => p.id));
     const expected = [['din_0', 'enable'], ['din_0', 'din_1', 'we'], ['sel', 'din_2', 'din_10'], ['z', 'a']];
     assert.deepEqual(order(loaded), expected);

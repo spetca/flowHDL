@@ -1,3 +1,4 @@
+import {portFormat} from "./SignalType.ts";
 import {blockKind, getBlockContract} from "./BlockContracts.ts";
 import {blockLatencyLabel, moduleLatencyLabel} from "./BlockPresentation.ts";
 import {formatPortType} from "./PortType.ts";
@@ -26,12 +27,13 @@ export function displayWires({nodes,edges,probes,hierarchy,subsystemPrefix,signa
         const delay = moduleLatencyLabel(srcNode?.data) ?? blockLatencyLabel(contract, srcNode?.data.params ?? []) ??
             (contract?.timing.latency.kind === "fixed" && contract.timing.latency.value === 0 ? "0 clk" : undefined);
         const names = rtlNets.get(JSON.stringify([...hierarchy, e.source, e.sourceHandle]));
-        const typeData = srcPort ? {
-            portWidth: srcPort.widthValue,
-            portSigned: srcPort.signed,
-            portPara: srcPort.parallelization ?? 1,
-            portDataType: srcPort.dataType ?? "int",
-            portFractionBits: srcPort.fractionBits ?? 0,
+        const format = srcPort && portFormat(srcPort);
+        const typeData = format ? {
+            portWidth: format.widthValue,
+            portSigned: format.signed,
+            portPara: format.parallelization,
+            portDataType: format.dataType,
+            portFractionBits: format.fractionBits,
         } : {};
 
         const handle = e.sourceHandle ?? ""
@@ -50,7 +52,7 @@ export function displayWires({nodes,edges,probes,hierarchy,subsystemPrefix,signa
                 signalValue: inspection?.interpreted,
                 signalDetail: inspection?.detail,
                 signalNonzero: inspection?.nonzero,
-                wireHint: [srcPort && formatPortType(srcPort), delay && "Source latency " + delay,
+                wireHint: [srcPort && formatPortType(portFormat(srcPort)), delay && "Source latency " + delay,
                     names && "RTL " + [...names].join(", "), inspection?.interpreted && "Value " + inspection.interpreted,
                     inspection?.raw && "Raw " + inspection.raw].filter(Boolean).join("\n"),
             },

@@ -29,11 +29,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -73,11 +68,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -117,11 +107,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -161,11 +146,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -205,11 +185,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -249,11 +224,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -293,11 +263,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -337,11 +302,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -380,11 +340,6 @@
             {
               "id": "din_0",
               "name": "rate",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -409,11 +364,6 @@
             {
               "id": "din_1",
               "name": "error",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -438,11 +388,6 @@
             {
               "id": "din_2",
               "name": "rem",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -469,11 +414,6 @@
             {
               "id": "dout_0",
               "name": "extra_ps",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -498,11 +438,6 @@
             {
               "id": "dout_1",
               "name": "next_remainder",
-              "widthValue": 33,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -546,11 +481,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -590,11 +520,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -634,11 +559,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -677,11 +597,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -704,11 +619,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -729,11 +639,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -783,11 +688,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -810,11 +710,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -835,11 +730,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -889,11 +779,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -916,11 +801,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -941,11 +821,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -995,11 +870,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1020,11 +890,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1047,11 +912,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 34,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1090,11 +950,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 34,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1117,11 +972,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1142,11 +992,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1196,11 +1041,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1221,11 +1061,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1248,11 +1083,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1297,11 +1127,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1324,11 +1149,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1367,11 +1187,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1392,11 +1207,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1419,11 +1229,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 34,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1462,11 +1267,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 34,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1489,11 +1289,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1514,11 +1309,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1568,11 +1358,6 @@
                     {
                       "id": "sel",
                       "name": "sel",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1593,11 +1378,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1618,11 +1398,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1645,11 +1420,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1688,11 +1458,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -1732,11 +1497,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 33,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2170,11 +1930,6 @@
             {
               "id": "din_0",
               "name": "counted",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2199,11 +1954,6 @@
             {
               "id": "din_1",
               "name": "step",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2228,11 +1978,6 @@
             {
               "id": "din_2",
               "name": "extra",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2257,11 +2002,6 @@
             {
               "id": "din_3",
               "name": "rate",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2286,11 +2026,6 @@
             {
               "id": "din_4",
               "name": "sub",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2317,11 +2052,6 @@
             {
               "id": "dout_0",
               "name": "wrap",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2346,11 +2076,6 @@
             {
               "id": "dout_1",
               "name": "next_fraction",
-              "widthValue": 41,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -2394,11 +2119,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2438,11 +2158,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 40,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2482,11 +2197,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2526,11 +2236,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2570,11 +2275,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 40,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2614,11 +2314,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2663,11 +2358,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 40,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2690,11 +2380,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2715,11 +2400,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2769,11 +2449,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2796,11 +2471,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2821,11 +2491,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2875,11 +2540,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2900,11 +2560,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2927,11 +2582,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2970,11 +2620,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -2997,11 +2642,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3022,11 +2662,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3076,11 +2711,6 @@
                     {
                       "id": "sel",
                       "name": "sel",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3101,11 +2731,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3126,11 +2751,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3153,11 +2773,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3196,11 +2811,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 32,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3223,11 +2833,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3248,11 +2853,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3303,11 +2903,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3352,11 +2947,6 @@
                     {
                       "id": "sel",
                       "name": "sel",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3377,11 +2967,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3402,11 +2987,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3429,11 +3009,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3472,11 +3047,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 40,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3499,11 +3069,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3524,11 +3089,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3578,11 +3138,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3603,11 +3158,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3630,11 +3180,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3673,11 +3218,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3700,11 +3240,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3725,11 +3260,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3779,11 +3309,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3804,11 +3329,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3831,11 +3351,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3880,11 +3395,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3907,11 +3417,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3950,11 +3455,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -3975,11 +3475,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4002,11 +3497,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4045,11 +3535,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 42,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4072,11 +3557,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4097,11 +3577,6 @@
                     {
                       "id": "overflow",
                       "name": "overflow",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4151,11 +3626,6 @@
                     {
                       "id": "sel",
                       "name": "sel",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4176,11 +3646,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4201,11 +3666,6 @@
                     {
                       "id": "din_1",
                       "name": "din_1",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4228,11 +3688,6 @@
                     {
                       "id": "dout_0",
                       "name": "dout_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4271,11 +3726,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 1,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4315,11 +3765,6 @@
                     {
                       "id": "din_0",
                       "name": "din_0",
-                      "widthValue": 41,
-                      "fractionBits": 0,
-                      "dataType": "int",
-                      "signed": false,
-                      "parallelization": 1,
                       "minWidth": 1,
                       "maxWidth": 512,
                       "signal": {
@@ -4996,11 +4441,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5021,11 +4461,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5048,11 +4483,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5091,11 +4521,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5118,11 +4543,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5143,11 +4563,6 @@
             {
               "id": "overflow",
               "name": "overflow",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5197,11 +4612,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5222,11 +4632,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5249,11 +4654,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 33,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5292,11 +4692,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 33,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5319,11 +4714,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5344,11 +4734,6 @@
             {
               "id": "overflow",
               "name": "overflow",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5398,11 +4783,6 @@
             {
               "id": "sel",
               "name": "sel",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5423,11 +4803,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5448,11 +4823,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5475,11 +4845,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5518,11 +4883,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5543,11 +4903,6 @@
             {
               "id": "enable",
               "name": "enable",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5570,11 +4925,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5634,11 +4984,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 41,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5661,11 +5006,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5715,11 +5055,6 @@
             {
               "id": "sel",
               "name": "sel",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5740,11 +5075,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5765,11 +5095,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5792,11 +5117,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5835,11 +5155,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5860,11 +5175,6 @@
             {
               "id": "enable",
               "name": "enable",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5887,11 +5197,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -5952,11 +5257,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6001,11 +5301,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 33,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6028,11 +5323,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6082,11 +5372,6 @@
             {
               "id": "sel",
               "name": "sel",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6107,11 +5392,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6132,11 +5412,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6159,11 +5434,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6202,11 +5472,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6227,11 +5492,6 @@
             {
               "id": "enable",
               "name": "enable",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6254,11 +5514,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6318,11 +5573,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6345,11 +5595,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6388,11 +5633,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6413,11 +5653,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6440,11 +5675,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6483,11 +5713,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6508,11 +5733,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6535,11 +5755,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6579,11 +5794,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6628,11 +5838,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6653,11 +5858,6 @@
             {
               "id": "enable",
               "name": "enable",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6680,11 +5880,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6744,11 +5939,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 32,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6788,11 +5978,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 40,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {
@@ -6832,11 +6017,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 1,
-              "fractionBits": 0,
-              "dataType": "int",
-              "signed": false,
-              "parallelization": 1,
               "minWidth": 1,
               "maxWidth": 512,
               "signal": {

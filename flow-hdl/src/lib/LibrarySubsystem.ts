@@ -1,6 +1,6 @@
 import type {TModuleConfig, TModuleGraph} from "../types/TModuleConfig.ts";
 import type {TBreadCrumb} from "../types/TBreadCrumb.ts";
-import {withCanonicalSignalsFromLegacy} from "./SignalMigration.ts";
+import {upgradedGraph} from "./SignalMigration.ts";
 import {Block} from "../containers/Block.ts";
 
 /** A content-pinned static library snapshot, never executable project code. */
@@ -21,7 +21,7 @@ const canonical = (value: unknown): unknown => Array.isArray(value)
 
 export async function pinLibrarySnapshot(config: TModuleConfig): Promise<TModuleConfig> {
     const snapshot = structuredClone(config);
-    snapshot.graph = withCanonicalSignalsFromLegacy(snapshot.graph);
+    snapshot.graph = upgradedGraph(snapshot.graph);
     if (snapshot.libraryLink?.generator) {
         validateLibraryMetadata({nodes: [{id: "import", data: snapshot} as unknown as TModuleGraph["nodes"][number]], edges: []});
         return snapshot; // Preserve generated provenance and detached state; never silently regenerate.

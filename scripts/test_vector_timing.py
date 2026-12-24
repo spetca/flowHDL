@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import create_app, internal_client
+from flow_compiler.signals import port_format
 
 
 class SessionBoundary(unittest.TestCase):
@@ -114,7 +115,7 @@ class PipelineTiming(unittest.TestCase):
                 self.assertEqual(out['count'], count)
                 self.assertEqual(out['terminal'], [int(v == last) for v in count])
                 port = next(n for n in graph['nodes'] if n['id']=='count')['data']['inputPorts'][0]
-                self.assertEqual(port['widthValue'], width)
+                self.assertEqual(port_format(port).width, width)
             for params in [dict(width=0), dict(width=65), dict(width=2, terminalCount=4)]:
                 with self.assertRaises(ValueError):
                     expand_library(dict(generatorId='flow.'+mode, generatorVersion='1.0.0', parameters=params))

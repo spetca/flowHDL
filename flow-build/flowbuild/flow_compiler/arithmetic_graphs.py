@@ -8,7 +8,8 @@ against exact integer arithmetic in the tests.
 """
 from math import ceil, log2
 
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt
 from flow_compiler.graph_dsl import Dsl
 
 
@@ -230,7 +231,7 @@ def build_booth_graph(p):
         md_s = d.sx(d.concat([d.const(0, 1, False), md], signed=False), mm)
     width = n + m
     groups = booth_groups(p)
-    bits = [d.bit(mr_s, i) for i in range(mr_s[2]['widthValue'])]
+    bits = [d.bit(mr_s, i) for i in range(mr_s[2].width)]
     zero = d.const(0, 1, False)
     total_terms = []
     for gi in range(groups):

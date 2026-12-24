@@ -10,10 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import create_app, internal_client
 from flow_client import Client
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
 from app.services.cosim import replay_capture
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.design_identity import design_revision
+from flow_compiler.signals import fmt
 
 
 class Identity(unittest.TestCase):

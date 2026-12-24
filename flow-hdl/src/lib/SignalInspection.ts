@@ -1,4 +1,5 @@
-type DisplayPort = {dataType?: string; parallelization?: number; fractionBits?: number};
+import {portFormat} from "./SignalType.ts";
+import type {IPort} from "../interfaces/IPort.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import {subsystemPrefix} from "./HierarchyIdentity.ts";
 import {signalName, sanitizeIdentifier} from "./SignalNames.ts";
@@ -49,10 +50,9 @@ export function legacyWireName(node:TReactFlowNode, handle:string, label?:string
 }
 
 /** Presentation only: read physical HDL samples, never evaluate graph behavior. */
-export function inspectSignal(base: string | Map<string,string>, port: DisplayPort, signals: Record<string, number | string> | null) {
-    const lanes = port.parallelization ?? 1;
-    const complex = port.dataType === "complex";
-    const fraction = port.fractionBits ?? 0;
+export function inspectSignal(base: string | Map<string,string>, port: Pick<IPort, "signal">, signals: Record<string, number | string> | null) {
+    const {parallelization: lanes, dataType, fractionBits: fraction} = portFormat(port);
+    const complex = dataType === "complex";
     let observed = false;
     let nonzero = false;
     let approximate = false;

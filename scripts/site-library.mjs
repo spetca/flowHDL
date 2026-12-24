@@ -12,6 +12,7 @@ const contracts=JSON.parse(read('schemas/block-contracts.v1.json')).blocks;
 const catalog=new Map();
 const modules=new Map();
 import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
+import {portFormat} from '../flow-hdl/src/lib/SignalType.ts';
 for (const Constructor of primitiveCatalog.values()) {
     const block = new Constructor();
     if(isDiscoverableBlock(block.id)) catalog.set(block.id,block);
@@ -325,7 +326,7 @@ function reference(id,item,name,purpose,use,category){
     const module=isStandardModule(id);
     const doc=difi[id] ? {} : JSON.parse(read('flow-hdl/public/help/'+(module?'modules':'primitives')+'/'+id+'.json'));
     const info = (doc.ports??[]).filter(p=>p.name!=='(see parameters)');
-    const type=p=>(p.dataType==='complex'?'complex ':'')+(p.signed?'s':'u')+(p.fractionBits?'Q'+(p.widthValue-p.fractionBits-Number(p.signed))+'.'+p.fractionBits:p.widthValue);
+    const type=port=>{const p=portFormat(port);return (p.dataType==='complex'?'complex ':'')+(p.signed?'s':'u')+(p.fractionBits?'Q'+(p.widthValue-p.fractionBits-Number(p.signed))+'.'+p.fractionBits:p.widthValue)};
     function ports(list, direction){
         const known=info.filter(p=>p.direction.startsWith(direction));
         const rows=list.map((p,i)=>{

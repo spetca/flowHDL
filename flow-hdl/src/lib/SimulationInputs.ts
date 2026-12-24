@@ -1,3 +1,4 @@
+import {portFormat} from "./SignalType.ts";
 import type {Edge} from "reactflow";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import {sanitizeIdentifier} from "./SignalNames.ts";
@@ -21,12 +22,12 @@ export function deriveSimulationInputs(nodes: TReactFlowNode[], edges: Edge[]): 
     return nodes.filter(node => node.data.id === "inPort").flatMap(node => node.data.outputPorts.flatMap(port => {
         const wire = edges.find(edge => edge.source === node.id && edge.sourceHandle === port.id && edge.data?.wireName)?.data?.wireName;
         const base = sanitizeIdentifier(wire || node.data.name || node.id);
-        const lanes = port.parallelization ?? 1;
+        const {parallelization: lanes, fractionBits, widthValue: width, signed, dataType} = portFormat(port);
         return Array.from({length: lanes}, (_, lane) => {
             const suffix = lanes > 1 ? `_${lane}` : "";
             return {signalName: base + suffix, label: node.data.name + (lanes > 1 ? ` [lane ${lane}]` : ""),
-                fractionBits: port.fractionBits ?? 0, width: port.widthValue, signed: port.signed ?? true,
-                ...(port.dataType === "complex" ? {realSignalName: base + "_re" + suffix, imaginarySignalName: base + "_im" + suffix} : {})};
+                fractionBits, width, signed,
+                ...(dataType === "complex" ? {realSignalName: base + "_re" + suffix, imaginarySignalName: base + "_im" + suffix} : {})};
         });
     }));
 }

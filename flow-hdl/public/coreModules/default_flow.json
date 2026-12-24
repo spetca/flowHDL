@@ -11,257 +11,1258 @@
     "dataLatency": 0,
     "nodes": [
       {
-        "id": "inp_x0", "type": "inputNode",
-        "position": { "x": -640, "y": -300 },
+        "id": "inp_x0",
+        "type": "inputNode",
+        "position": {
+          "x": -640,
+          "y": -300
+        },
         "data": {
-          "id": "inPort", "name": "x0", "type": "inputNode",
-          "description": "Sample 0", "icon": "x_0",
+          "id": "inPort",
+          "name": "x0",
+          "type": "inputNode",
+          "description": "Sample 0",
+          "icon": "x_0",
           "combinatorial": true,
           "inputPorts": [],
-          "outputPorts": [{ "id": "out", "name": "out", "description": "", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
+          "outputPorts": [
+            {
+              "id": "out",
+              "name": "out",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "inp_x1", "type": "inputNode",
-        "position": { "x": -640, "y": -100 },
+        "id": "inp_x1",
+        "type": "inputNode",
+        "position": {
+          "x": -640,
+          "y": -100
+        },
         "data": {
-          "id": "inPort", "name": "x1", "type": "inputNode",
-          "description": "Sample 1", "icon": "x_1",
+          "id": "inPort",
+          "name": "x1",
+          "type": "inputNode",
+          "description": "Sample 1",
+          "icon": "x_1",
           "combinatorial": true,
           "inputPorts": [],
-          "outputPorts": [{ "id": "out", "name": "out", "description": "", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
+          "outputPorts": [
+            {
+              "id": "out",
+              "name": "out",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "inp_x2", "type": "inputNode",
-        "position": { "x": -640, "y": 100 },
+        "id": "inp_x2",
+        "type": "inputNode",
+        "position": {
+          "x": -640,
+          "y": 100
+        },
         "data": {
-          "id": "inPort", "name": "x2", "type": "inputNode",
-          "description": "Sample 2", "icon": "x_2",
+          "id": "inPort",
+          "name": "x2",
+          "type": "inputNode",
+          "description": "Sample 2",
+          "icon": "x_2",
           "combinatorial": true,
           "inputPorts": [],
-          "outputPorts": [{ "id": "out", "name": "out", "description": "", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
+          "outputPorts": [
+            {
+              "id": "out",
+              "name": "out",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "inp_x3", "type": "inputNode",
-        "position": { "x": -640, "y": 300 },
+        "id": "inp_x3",
+        "type": "inputNode",
+        "position": {
+          "x": -640,
+          "y": 300
+        },
         "data": {
-          "id": "inPort", "name": "x3", "type": "inputNode",
-          "description": "Sample 3", "icon": "x_3",
+          "id": "inPort",
+          "name": "x3",
+          "type": "inputNode",
+          "description": "Sample 3",
+          "icon": "x_3",
           "combinatorial": true,
           "inputPorts": [],
-          "outputPorts": [{ "id": "out", "name": "out", "description": "", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
+          "outputPorts": [
+            {
+              "id": "out",
+              "name": "out",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
-
       {
-        "id": "s1_add02", "type": "defaultNode",
-        "position": { "x": -300, "y": -230 },
+        "id": "s1_add02",
+        "type": "defaultNode",
+        "position": {
+          "x": -300,
+          "y": -230
+        },
         "data": {
-          "id": "adder", "name": "add_02", "type": "defaultNode",
-          "description": "x0 + x2", "icon": "+",
+          "id": "adder",
+          "name": "add_02",
+          "type": "defaultNode",
+          "description": "x0 + x2",
+          "icon": "+",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x0", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 },
-            { "id": "b", "name": "b", "description": "x2", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x0",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x2",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "sum", "name": "sum", "description": "x0+x2", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "sum",
+              "name": "sum",
+              "description": "x0+x2",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "s1_sub02", "type": "defaultNode",
-        "position": { "x": -300, "y": -50 },
+        "id": "s1_sub02",
+        "type": "defaultNode",
+        "position": {
+          "x": -300,
+          "y": -50
+        },
         "data": {
-          "id": "subtractor", "name": "sub_02", "type": "defaultNode",
-          "description": "x0 - x2 = Re{X1} = Re{X3}", "icon": "-",
+          "id": "subtractor",
+          "name": "sub_02",
+          "type": "defaultNode",
+          "description": "x0 - x2 = Re{X1} = Re{X3}",
+          "icon": "-",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x0", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 },
-            { "id": "b", "name": "b", "description": "x2", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x0",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x2",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "diff", "name": "diff", "description": "x0-x2", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "diff",
+              "name": "diff",
+              "description": "x0-x2",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "s1_add13", "type": "defaultNode",
-        "position": { "x": -300, "y": 110 },
+        "id": "s1_add13",
+        "type": "defaultNode",
+        "position": {
+          "x": -300,
+          "y": 110
+        },
         "data": {
-          "id": "adder", "name": "add_13", "type": "defaultNode",
-          "description": "x1 + x3", "icon": "+",
+          "id": "adder",
+          "name": "add_13",
+          "type": "defaultNode",
+          "description": "x1 + x3",
+          "icon": "+",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x1", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 },
-            { "id": "b", "name": "b", "description": "x3", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x1",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x3",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "sum", "name": "sum", "description": "x1+x3", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "sum",
+              "name": "sum",
+              "description": "x1+x3",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "s1_sub13", "type": "defaultNode",
-        "position": { "x": -300, "y": 280 },
+        "id": "s1_sub13",
+        "type": "defaultNode",
+        "position": {
+          "x": -300,
+          "y": 280
+        },
         "data": {
-          "id": "subtractor", "name": "sub_13", "type": "defaultNode",
-          "description": "x1 - x3 = Im{X3}", "icon": "-",
+          "id": "subtractor",
+          "name": "sub_13",
+          "type": "defaultNode",
+          "description": "x1 - x3 = Im{X3}",
+          "icon": "-",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x1", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 },
-            { "id": "b", "name": "b", "description": "x3", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x1",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x3",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "diff", "name": "diff", "description": "x1-x3", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "diff",
+              "name": "diff",
+              "description": "x1-x3",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
-
       {
-        "id": "s2_addX0", "type": "defaultNode",
-        "position": { "x": 100, "y": -180 },
+        "id": "s2_addX0",
+        "type": "defaultNode",
+        "position": {
+          "x": 100,
+          "y": -180
+        },
         "data": {
-          "id": "adder", "name": "add_X0", "type": "defaultNode",
-          "description": "(x0+x2) + (x1+x3) = X[0]", "icon": "+",
+          "id": "adder",
+          "name": "add_X0",
+          "type": "defaultNode",
+          "description": "(x0+x2) + (x1+x3) = X[0]",
+          "icon": "+",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x0+x2", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 },
-            { "id": "b", "name": "b", "description": "x1+x3", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x0+x2",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x1+x3",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "sum", "name": "sum", "description": "X[0] = DC bin", "widthValue": 18, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "sum",
+              "name": "sum",
+              "description": "X[0] = DC bin",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "s2_subX2", "type": "defaultNode",
-        "position": { "x": 100, "y": 0 },
+        "id": "s2_subX2",
+        "type": "defaultNode",
+        "position": {
+          "x": 100,
+          "y": 0
+        },
         "data": {
-          "id": "subtractor", "name": "sub_X2", "type": "defaultNode",
-          "description": "(x0+x2) - (x1+x3) = X[2]", "icon": "-",
+          "id": "subtractor",
+          "name": "sub_X2",
+          "type": "defaultNode",
+          "description": "(x0+x2) - (x1+x3) = X[2]",
+          "icon": "-",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x0+x2", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 },
-            { "id": "b", "name": "b", "description": "x1+x3", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x0+x2",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x1+x3",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "diff", "name": "diff", "description": "X[2] = Nyquist bin", "widthValue": 18, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "diff",
+              "name": "diff",
+              "description": "X[2] = Nyquist bin",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
       {
-        "id": "s2_X1im", "type": "defaultNode",
-        "position": { "x": 100, "y": 240 },
+        "id": "s2_X1im",
+        "type": "defaultNode",
+        "position": {
+          "x": 100,
+          "y": 240
+        },
         "data": {
-          "id": "subtractor", "name": "subtract_X1_im", "type": "defaultNode",
-          "description": "x3 - x1 = Im{X[1]}   (twiddle W4^1=-j flips sign)", "icon": "-",
+          "id": "subtractor",
+          "name": "subtract_X1_im",
+          "type": "defaultNode",
+          "description": "x3 - x1 = Im{X[1]}   (twiddle W4^1=-j flips sign)",
+          "icon": "-",
           "combinatorial": true,
           "inputPorts": [
-            { "id": "a", "name": "a", "description": "x3", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 },
-            { "id": "b", "name": "b", "description": "x1", "widthValue": 16, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 64 }
+            {
+              "id": "a",
+              "name": "a",
+              "description": "x3",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "description": "x1",
+              "minWidth": 1,
+              "maxWidth": 64,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 16,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
           ],
-          "outputPorts": [{ "id": "diff", "name": "diff", "description": "Im{X[1]} = x3-x1", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 128 }],
+          "outputPorts": [
+            {
+              "id": "diff",
+              "name": "diff",
+              "description": "Im{X[1]} = x3-x1",
+              "minWidth": 1,
+              "maxWidth": 128,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
           "params": []
         }
       },
-
       {
-        "id": "out_X0", "type": "outputNode",
-        "position": { "x": 500, "y": -380 },
+        "id": "out_X0",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": -380
+        },
         "data": {
-          "id": "outPort", "name": "X0", "type": "outputNode",
-          "description": "DC bin — purely real for real input", "icon": "X_0",
+          "id": "outPort",
+          "name": "X0",
+          "type": "outputNode",
+          "description": "DC bin — purely real for real input",
+          "icon": "X_0",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 18, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       },
       {
-        "id": "out_X1re", "type": "outputNode",
-        "position": { "x": 500, "y": -230 },
+        "id": "out_X1re",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": -230
+        },
         "data": {
-          "id": "outPort", "name": "X1_re", "type": "outputNode",
-          "description": "Re{X[1]} = x0 - x2", "icon": "X_{1R}",
+          "id": "outPort",
+          "name": "X1_re",
+          "type": "outputNode",
+          "description": "Re{X[1]} = x0 - x2",
+          "icon": "X_{1R}",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       },
       {
-        "id": "out_X1im", "type": "outputNode",
-        "position": { "x": 500, "y": -80 },
+        "id": "out_X1im",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": -80
+        },
         "data": {
-          "id": "outPort", "name": "X1_im", "type": "outputNode",
-          "description": "Im{X[1]} = x3 - x1", "icon": "X_{1I}",
+          "id": "outPort",
+          "name": "X1_im",
+          "type": "outputNode",
+          "description": "Im{X[1]} = x3 - x1",
+          "icon": "X_{1I}",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       },
       {
-        "id": "out_X2", "type": "outputNode",
-        "position": { "x": 500, "y": 80 },
+        "id": "out_X2",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": 80
+        },
         "data": {
-          "id": "outPort", "name": "X2", "type": "outputNode",
-          "description": "Nyquist bin — purely real for real input", "icon": "X_2",
+          "id": "outPort",
+          "name": "X2",
+          "type": "outputNode",
+          "description": "Nyquist bin — purely real for real input",
+          "icon": "X_2",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 18, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 18,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       },
       {
-        "id": "out_X3re", "type": "outputNode",
-        "position": { "x": 500, "y": 230 },
+        "id": "out_X3re",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": 230
+        },
         "data": {
-          "id": "outPort", "name": "X3_re", "type": "outputNode",
-          "description": "Re{X[3]} = x0 - x2  (conjugate of X[1])", "icon": "X_{3R}",
+          "id": "outPort",
+          "name": "X3_re",
+          "type": "outputNode",
+          "description": "Re{X[3]} = x0 - x2  (conjugate of X[1])",
+          "icon": "X_{3R}",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       },
       {
-        "id": "out_X3im", "type": "outputNode",
-        "position": { "x": 500, "y": 380 },
+        "id": "out_X3im",
+        "type": "outputNode",
+        "position": {
+          "x": 500,
+          "y": 380
+        },
         "data": {
-          "id": "outPort", "name": "X3_im", "type": "outputNode",
-          "description": "Im{X[3]} = x1 - x3  (conjugate of X[1])", "icon": "X_{3I}",
+          "id": "outPort",
+          "name": "X3_im",
+          "type": "outputNode",
+          "description": "Im{X[3]} = x1 - x3  (conjugate of X[1])",
+          "icon": "X_{3I}",
           "combinatorial": true,
-          "inputPorts": [{ "id": "in", "name": "in", "description": "", "widthValue": 17, "signed": true, "dataType": "fixed", "fractionBits": 15, "parallelization": 1, "minWidth": 1, "maxWidth": 512 }],
-          "outputPorts": [], "params": []
+          "inputPorts": [
+            {
+              "id": "in",
+              "name": "in",
+              "description": "",
+              "minWidth": 1,
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "fixed",
+                    "signed": true,
+                    "width": 17,
+                    "fractionWidth": 15
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
+            }
+          ],
+          "outputPorts": [],
+          "params": []
         }
       }
     ],
     "edges": [
-      { "id": "e-x0-add02-a",  "source": "inp_x0",  "sourceHandle": "out",  "target": "s1_add02", "targetHandle": "a",   "type": "default", "animated": false, "data": { "wireName": "x0" } },
-      { "id": "e-x0-sub02-a",  "source": "inp_x0",  "sourceHandle": "out",  "target": "s1_sub02", "targetHandle": "a",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-x1-add13-a",  "source": "inp_x1",  "sourceHandle": "out",  "target": "s1_add13", "targetHandle": "a",   "type": "default", "animated": false, "data": { "wireName": "x1" } },
-      { "id": "e-x1-sub13-a",  "source": "inp_x1",  "sourceHandle": "out",  "target": "s1_sub13", "targetHandle": "a",   "type": "default", "animated": false, "data": {} },
-      { "id": "e-x1-X1im-b",   "source": "inp_x1",  "sourceHandle": "out",  "target": "s2_X1im",  "targetHandle": "b",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-x2-add02-b",  "source": "inp_x2",  "sourceHandle": "out",  "target": "s1_add02", "targetHandle": "b",   "type": "default", "animated": false, "data": { "wireName": "x2" } },
-      { "id": "e-x2-sub02-b",  "source": "inp_x2",  "sourceHandle": "out",  "target": "s1_sub02", "targetHandle": "b",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-x3-add13-b",  "source": "inp_x3",  "sourceHandle": "out",  "target": "s1_add13", "targetHandle": "b",   "type": "default", "animated": false, "data": { "wireName": "x3" } },
-      { "id": "e-x3-sub13-b",  "source": "inp_x3",  "sourceHandle": "out",  "target": "s1_sub13", "targetHandle": "b",   "type": "default", "animated": false, "data": {} },
-      { "id": "e-x3-X1im-a",   "source": "inp_x3",  "sourceHandle": "out",  "target": "s2_X1im",  "targetHandle": "a",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-sum02-X0-a",  "source": "s1_add02", "sourceHandle": "sum",  "target": "s2_addX0", "targetHandle": "a",   "type": "default", "animated": false, "data": { "wireName": "sum02" } },
-      { "id": "e-sum02-X2-a",  "source": "s1_add02", "sourceHandle": "sum",  "target": "s2_subX2", "targetHandle": "a",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-X1re-outX1re","source": "s1_sub02", "sourceHandle": "diff", "target": "out_X1re", "targetHandle": "in",  "type": "default", "animated": false, "data": { "wireName": "X1_re" } },
-      { "id": "e-X1re-outX3re","source": "s1_sub02", "sourceHandle": "diff", "target": "out_X3re", "targetHandle": "in",  "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-sum13-X0-b",  "source": "s1_add13", "sourceHandle": "sum",  "target": "s2_addX0", "targetHandle": "b",   "type": "default", "animated": false, "data": { "wireName": "sum13" } },
-      { "id": "e-sum13-X2-b",  "source": "s1_add13", "sourceHandle": "sum",  "target": "s2_subX2", "targetHandle": "b",   "type": "default", "animated": false, "data": {} },
-
-      { "id": "e-X3im-out",    "source": "s1_sub13", "sourceHandle": "diff", "target": "out_X3im", "targetHandle": "in",  "type": "default", "animated": false, "data": { "wireName": "X3_im" } },
-
-      { "id": "e-X0-out",      "source": "s2_addX0", "sourceHandle": "sum",  "target": "out_X0",   "targetHandle": "in",  "type": "default", "animated": false, "data": { "wireName": "X0" } },
-      { "id": "e-X2-out",      "source": "s2_subX2", "sourceHandle": "diff", "target": "out_X2",   "targetHandle": "in",  "type": "default", "animated": false, "data": { "wireName": "X2" } },
-      { "id": "e-X1im-out",    "source": "s2_X1im",  "sourceHandle": "diff", "target": "out_X1im", "targetHandle": "in",  "type": "default", "animated": false, "data": { "wireName": "X1_im" } }
+      {
+        "id": "e-x0-add02-a",
+        "source": "inp_x0",
+        "sourceHandle": "out",
+        "target": "s1_add02",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "x0"
+        }
+      },
+      {
+        "id": "e-x0-sub02-a",
+        "source": "inp_x0",
+        "sourceHandle": "out",
+        "target": "s1_sub02",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-x1-add13-a",
+        "source": "inp_x1",
+        "sourceHandle": "out",
+        "target": "s1_add13",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "x1"
+        }
+      },
+      {
+        "id": "e-x1-sub13-a",
+        "source": "inp_x1",
+        "sourceHandle": "out",
+        "target": "s1_sub13",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-x1-X1im-b",
+        "source": "inp_x1",
+        "sourceHandle": "out",
+        "target": "s2_X1im",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-x2-add02-b",
+        "source": "inp_x2",
+        "sourceHandle": "out",
+        "target": "s1_add02",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "x2"
+        }
+      },
+      {
+        "id": "e-x2-sub02-b",
+        "source": "inp_x2",
+        "sourceHandle": "out",
+        "target": "s1_sub02",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-x3-add13-b",
+        "source": "inp_x3",
+        "sourceHandle": "out",
+        "target": "s1_add13",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "x3"
+        }
+      },
+      {
+        "id": "e-x3-sub13-b",
+        "source": "inp_x3",
+        "sourceHandle": "out",
+        "target": "s1_sub13",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-x3-X1im-a",
+        "source": "inp_x3",
+        "sourceHandle": "out",
+        "target": "s2_X1im",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-sum02-X0-a",
+        "source": "s1_add02",
+        "sourceHandle": "sum",
+        "target": "s2_addX0",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "sum02"
+        }
+      },
+      {
+        "id": "e-sum02-X2-a",
+        "source": "s1_add02",
+        "sourceHandle": "sum",
+        "target": "s2_subX2",
+        "targetHandle": "a",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-X1re-outX1re",
+        "source": "s1_sub02",
+        "sourceHandle": "diff",
+        "target": "out_X1re",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "X1_re"
+        }
+      },
+      {
+        "id": "e-X1re-outX3re",
+        "source": "s1_sub02",
+        "sourceHandle": "diff",
+        "target": "out_X3re",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-sum13-X0-b",
+        "source": "s1_add13",
+        "sourceHandle": "sum",
+        "target": "s2_addX0",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "sum13"
+        }
+      },
+      {
+        "id": "e-sum13-X2-b",
+        "source": "s1_add13",
+        "sourceHandle": "sum",
+        "target": "s2_subX2",
+        "targetHandle": "b",
+        "type": "default",
+        "animated": false,
+        "data": {}
+      },
+      {
+        "id": "e-X3im-out",
+        "source": "s1_sub13",
+        "sourceHandle": "diff",
+        "target": "out_X3im",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "X3_im"
+        }
+      },
+      {
+        "id": "e-X0-out",
+        "source": "s2_addX0",
+        "sourceHandle": "sum",
+        "target": "out_X0",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "X0"
+        }
+      },
+      {
+        "id": "e-X2-out",
+        "source": "s2_subX2",
+        "sourceHandle": "diff",
+        "target": "out_X2",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "X2"
+        }
+      },
+      {
+        "id": "e-X1im-out",
+        "source": "s2_X1im",
+        "sourceHandle": "diff",
+        "target": "out_X1im",
+        "targetHandle": "in",
+        "type": "default",
+        "animated": false,
+        "data": {
+          "wireName": "X1_im"
+        }
+      }
     ]
   },
   "tests": [

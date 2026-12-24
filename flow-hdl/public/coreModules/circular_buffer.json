@@ -37,11 +37,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 3,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -85,11 +80,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 3,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -110,11 +100,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 3,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -169,11 +154,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -212,11 +192,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 1,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -260,11 +235,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 3,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -283,11 +253,6 @@
             {
               "id": "din_1",
               "name": "din_1",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -306,11 +271,6 @@
             {
               "id": "we",
               "name": "we",
-              "widthValue": 1,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -331,11 +291,6 @@
             {
               "id": "dout_0",
               "name": "dout_0",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -389,11 +344,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {
@@ -432,11 +382,6 @@
             {
               "id": "din_0",
               "name": "din_0",
-              "widthValue": 3,
-              "signed": false,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "signal": {
                 "type": {
                   "scalar": {

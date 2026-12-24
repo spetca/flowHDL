@@ -5,13 +5,14 @@ import {compileStimulus, deriveSimulationInputs} from '../flow-hdl/src/lib/Simul
 import {visibleSignalsAt} from '../flow-hdl/src/lib/SignalNames.ts';
 import {terminalSignals} from '../flow-hdl/src/lib/TerminalSignals.ts';
 import {StepHistory, formatSample, sampleRange, traceRow} from '../flow-hdl/src/lib/SimulationTrace.ts';
+import {signalOf} from '../flow-hdl/src/lib/SignalType.ts';
 
 assert.deepEqual(parseStimulusVector('0.25,0.75,-0.25,-0.75', 2, true).values, [0,2,0,-2]);
 const inputs = [{label:'x', signalName:'x', width:8, signed:false}];
 assert.ok(compileStimulus(inputs, {x:'1.25'}).errors.x);
 assert.ok(compileStimulus(inputs, {x:'256'}).errors.x);
 assert.deepEqual(compileStimulus(inputs, {x:'255'}).vectors.x, [255]);
-const imported = {id:'3 in',data:{id:'inPort',outputPorts:[{id:'dout_0',dataType:'complex',parallelization:2}]}};
+const imported = {id:'3 in',data:{id:'inPort',outputPorts:[{id:'dout_0',signal:signalOf({widthValue:8,signed:true,dataType:'complex',parallelization:2})}]}};
 assert.deepEqual(deriveSimulationInputs([imported], []).map(i=>i.realSignalName), ['_3_in_re_0','_3_in_re_1']);
 
 const history = new StepHistory();

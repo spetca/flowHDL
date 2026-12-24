@@ -6,6 +6,7 @@ import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
 import {rebuildPorts} from '../flow-hdl/src/lib/PortRebuilder.ts';
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts';
 import {hardwareModule} from '../flow-hdl/src/lib/HardwareGraph.ts';
+import {withFormat} from '../flow-hdl/src/lib/SignalType.ts';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -37,7 +38,7 @@ const graphs = input.graphs.map(({blocks, wires, edits}) => {
     for (const [id, fields, kind] of edits) {
         const {data} = nodes.find(node => node.id === id);
         const patch = kind === 'params' ? {params: data.params.map(param => param.id in fields ? {...param, value: fields[param.id]} : param)}
-            : {outputPorts: data.outputPorts.map(port => ({...port, ...fields}))};
+            : {outputPorts: data.outputPorts.map(port => withFormat(port, fields))};
         nodes = editBlock({nodes, edges}, id, patch);
     }
     return hardwareModule(getFlowGraphJson('random', nodes, edges));

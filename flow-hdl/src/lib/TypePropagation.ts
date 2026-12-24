@@ -5,19 +5,16 @@ import type {SignalDescriptor} from "../interfaces/SignalType.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import {blockKind, getBlockContract, parameterValues} from "./BlockContracts.ts";
 import {isRAM, ramInputPorts, ramInputRole} from "./MemoryConfiguration.ts";
-import {legacyPortFieldsFromSignalDescriptor, signalDescriptorFromLegacyPort} from "./SignalType.ts";
+import {sameSignal, signalFormat, signalOf} from "./SignalType.ts";
 import {accepts, inferOutputs, sameFlow, type OutputType} from "./TypeInference.ts";
 
 type Data = TReactFlowNode["data"];
 type Graph = {nodes: TReactFlowNode[]; edges: Edge[]};
 type Patch = Partial<Pick<Data, "name" | "params" | "inputPorts" | "outputPorts">>;
 
-const typed = (port: IPort, signal: SignalDescriptor): IPort => {
-    const fields = legacyPortFieldsFromSignalDescriptor(signal);
-    return {...port, ...fields, signal: signalDescriptorFromLegacyPort(fields)};
-};
-const typeOf = (port: IPort): SignalDescriptor => signalDescriptorFromLegacyPort(port);
-const sameType = (a: IPort, b: IPort): boolean => JSON.stringify(typeOf(a)) === JSON.stringify(typeOf(b));
+const typed = (port: IPort, signal: SignalDescriptor): IPort => ({...port, signal: signalOf(signalFormat(signal))});
+const typeOf = (port: IPort): SignalDescriptor => port.signal;
+const sameType = (a: IPort, b: IPort): boolean => sameSignal(a.signal, b.signal);
 const replaced = (data: Data, patch: Partial<Data>): Data =>
     Object.assign(Object.create(Object.getPrototypeOf(data)), data, patch);
 

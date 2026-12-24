@@ -6,7 +6,8 @@ coefficients from the 12-bit ``freq`` word when ``ef`` is pulsed. The structure 
 are chosen so that the output equals the OpenCores LPF3x8 bit for bit (see tests/test_opencores_lowpass_iir.py),
 including the wrapping behaviour of its fixed-width words.
 """
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt
 from flow_compiler.graph_dsl import Dsl as _Dsl
 
 COEFFICIENT_DEFAULTS = {'a0': 0x1F8, 'a1': 0xC79, 'b1': 0x441}   # round(0.2462, -0.440918, 0.5317 * 2048)

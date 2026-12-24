@@ -1,6 +1,6 @@
 import React from "react";
 import { Handle, HandleType, Position } from "reactflow";
-import { TDataType } from "../../../interfaces/IPort.ts";
+import { PortFormat } from "../../../interfaces/IPort.ts";
 import { formatPortType } from "../../../lib/PortType.ts";
 import { useEdgeDisplay } from "../../../context/EdgeDisplayContext.tsx";
 
@@ -8,11 +8,7 @@ type TNodePortProps = {
     handleId: string;    // ReactFlow Handle id (may differ from display label when expanded)
     portName: string;    // display label inside node body
     hidePortName?: boolean
-    signed: boolean;
-    widthValue: number;
-    parallelization: number;
-    dataType: TDataType;
-    fractionBits: number;
+    format: PortFormat;
     index: number;
     labeledLayout?: boolean;
     anchorY?: number;
@@ -23,11 +19,7 @@ export const NodePort = ({
     handleId,
     portName,
     hidePortName,
-    signed,
-    widthValue,
-    parallelization,
-    dataType,
-    fractionBits,
+    format,
     index,
     labeledLayout,
     anchorY,
@@ -39,9 +31,9 @@ export const NodePort = ({
     const isInput = type === "target";
     const side = isInput ? "left" : "right";
 
-    const typeLabel = formatPortType({ dataType, widthValue, signed, fractionBits, parallelization });
+    const typeLabel = formatPortType(format);
     // Para badge: only show if para > 1 and showPara is on
-    const showParaBadge = showPara && !showTypes && parallelization > 1;
+    const showParaBadge = showPara && !showTypes && format.parallelization > 1;
 
     return (
         <div
@@ -57,7 +49,7 @@ export const NodePort = ({
                         <span className="node-port-type font-mono leading-3 text-cyan max-w-full truncate" style={{fontSize: 9}}>{typeLabel}</span>
                     )}
                     {showParaBadge && (
-                        <span className="text-xs font-mono leading-4 text-cyan">×{parallelization}</span>
+                        <span className="text-xs font-mono leading-4 text-cyan">×{format.parallelization}</span>
                     )}
                 </div>
             )}

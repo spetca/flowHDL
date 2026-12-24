@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.probe_manifest import iter_probe_ports
+from flow_compiler.signals import port_format
 
 
 def describe_channels(module):
@@ -15,12 +16,12 @@ def describe_channels(module):
         key = "/".join([*("node/" + quote(part, safe="") for part in probe["nodePath"]),
                         "port", probe["direction"], quote(port["id"], safe="")])
         boundary = len(probe["nodePath"]) == 1 and data["id"] in ("inPort", "outPort")
+        form = port_format(port)
         channel = groups.setdefault(key, {
             "id": key, "name": data.get("name", node["id"]) + ("/" + port["id"] if len(ports) > 1 else ""),
             "role": ("input" if data["id"] == "inPort" else "output") if boundary else "internal",
-            "width": port["widthValue"], "signed": port.get("signed", True),
-            "fractionBits": port.get("fractionBits", 0),
-            "complex": port.get("dataType") == "complex", "lanes": port.get("parallelization", 1),
+            "width": form.width, "signed": form.signed, "fractionBits": form.fraction,
+            "complex": form.complex, "lanes": form.lanes,
             "physical": [],
         })
         channel["physical"].append({"name": probe["runtimeName"], "component": probe["component"], "lane": probe["lane"]})

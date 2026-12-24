@@ -4,6 +4,7 @@ from functools import cached_property
 
 from flow_compiler.block_contracts import block_requires_clock, parameter_value
 from flow_compiler.graph_analysis import topological_sort as analyze_topological_sort
+from flow_compiler.signals import port_format
 
 
 def subsystem_identifier(node_id: str) -> str:
@@ -165,10 +166,10 @@ def get_param_value(node: dict, param_id: str):
     return parameter_value(node["data"], param_id)
 
 
-def amaranth_shape(width: int, signed_flag: bool) -> str:
-    if signed_flag:
-        return f"signed({width})"
-    return f"unsigned({width})"
+def amaranth_shape(port: dict) -> str:
+    """The shape of each physical signal of a port."""
+    form = port_format(port)
+    return f"{'signed' if form.signed else 'unsigned'}({form.width})"
 
 
 def expand_port(port: dict) -> list[dict]:
@@ -180,8 +181,8 @@ def expand_port(port: dict) -> list[dict]:
     Returns a list of {"handleId": str, "port": dict}.
     """
     base = port["id"]
-    is_complex = port.get("dataType") == "complex"
-    para = int(port.get("parallelization", 1))
+    form = port_format(port)
+    is_complex, para = form.complex, form.lanes
 
     # No expansion — most common path
     if not is_complex and para <= 1:

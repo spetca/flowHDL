@@ -1,3 +1,4 @@
+import {portFormat, sameSignal, withFormat} from "./SignalType.ts";
 import type {TModuleConfig, TModuleGraph} from "../types/TModuleConfig.ts";
 import {Block} from "../containers/Block.ts";
 import {reconcileSubsystem} from "./HierarchyEditing.ts";
@@ -44,14 +45,14 @@ export function prepareLibraryReplacement(parent: TModuleGraph, nodeId: string, 
             const other=next.find(p=>p.id===port.id);
             const ref=port.boundaryRef;
             if (!other || !ref || ref.nodeId!==other.boundaryRef?.nodeId || ref.portId!==other.boundaryRef.portId ||
-                port.signed!==other.signed || port.dataType!==other.dataType ||
-                port.fractionBits!==other.fractionBits || port.parallelization!==other.parallelization) throw incompatible();
-            if (port.widthValue===other.widthValue) continue;
+                !sameSignal(withFormat(port,{widthValue:1}).signal,withFormat(other,{widthValue:1}).signal)) throw incompatible();
+            const from=portFormat(port).widthValue, to=portFormat(other).widthValue;
+            if (from===to) continue;
             if (!policy.resizable.includes(ref.nodeId)) throw incompatible();
             const connections=parent.edges.filter(edge=>key==='inputPorts'
                 ? edge.target===nodeId && edge.targetHandle===port.id
                 : edge.source===nodeId && edge.sourceHandle===port.id).length;
-            resized.push({name:port.name, from:port.widthValue, to:other.widthValue, connections});
+            resized.push({name:port.name, from, to, connections});
         }
     }
     const graph = {...candidate, nodes: candidate.nodes.map(item => item !== updated ? item : {

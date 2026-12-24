@@ -28,9 +28,20 @@
                         {
                             "id": "dout_0",
                             "name": "out",
-                            "widthValue": 32,
-                            "signed": false,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": false,
+                                        "width": 32
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         }
                     ],
                     "params": []
@@ -54,25 +65,58 @@
                         {
                             "id": "phase_inc",
                             "name": "phase_inc",
-                            "widthValue": 32,
-                            "signed": false,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": false,
+                                        "width": 32
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         }
                     ],
                     "outputPorts": [
                         {
                             "id": "sin",
                             "name": "sin",
-                            "widthValue": 16,
-                            "signed": true,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": true,
+                                        "width": 16
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         },
                         {
                             "id": "cos",
                             "name": "cos",
-                            "widthValue": 16,
-                            "signed": true,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": true,
+                                        "width": 16
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         }
                     ],
                     "params": [
@@ -116,9 +160,20 @@
                         {
                             "id": "din_0",
                             "name": "in",
-                            "widthValue": 16,
-                            "signed": true,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": true,
+                                        "width": 16
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         }
                     ],
                     "outputPorts": [],
@@ -142,9 +197,20 @@
                         {
                             "id": "din_0",
                             "name": "in",
-                            "widthValue": 16,
-                            "signed": true,
-                            "parallelization": 1
+                            "signal": {
+                                "type": {
+                                    "scalar": {
+                                        "kind": "integer",
+                                        "signed": true,
+                                        "width": 16
+                                    },
+                                    "complexity": "real",
+                                    "shape": []
+                                },
+                                "timing": {
+                                    "samplesPerCycle": 1
+                                }
+                            }
                         }
                     ],
                     "outputPorts": [],

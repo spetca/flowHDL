@@ -3,7 +3,12 @@
   "formatVersion": 2,
   "id": "complex_pipeline",
   "name": "complex_pipeline",
-  "tests": [{"name": "drive_sim_plot", "script": "# flow:script-v1\n# Flow provides sim (the current design snapshot) and plot().\n# Signals are NOT global variables: read captured signals from run[\"name\"].\nimport numpy as np\n\n# One complex sample per clock, in signal units (this example uses signed Q0.15).\n# Trailing zeros let the pipeline drain.\nx = np.array([0.25+0.125j, -0.5+0.25j, 0.125-0.25j, 0, 0])\n\nrun = sim.simulate({\"x\": x}, units=\"signal\")\n\n# These native plots appear automatically after Run finishes.\nplot(run[\"x\"], title=\"Complex input\")\nplot(run[\"y\"], title=\"Pipeline output\")\n\n# Ordinary Python/NumPy post-processing; no verify() callback is required.\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nplot(np.abs(y), x=run.clock_edges, title=\"Output magnitude\")\n\n# Optional exact hardware checks. Two registers: the first input reaches y at edge 2.\nassert run[\"y\"].raw_real == (0, 8192, -16384, 4096, 0)\nassert run[\"y\"].raw_imag == (0, 4096, 8192, -8192, 0)\nprint(\"Clock edges:\", run.clock_edges)\nprint(\"Output:\", y)\nprint(\"Exact pipeline checks passed\")\n"}],
+  "tests": [
+    {
+      "name": "drive_sim_plot",
+      "script": "# flow:script-v1\n# Flow provides sim (the current design snapshot) and plot().\n# Signals are NOT global variables: read captured signals from run[\"name\"].\nimport numpy as np\n\n# One complex sample per clock, in signal units (this example uses signed Q0.15).\n# Trailing zeros let the pipeline drain.\nx = np.array([0.25+0.125j, -0.5+0.25j, 0.125-0.25j, 0, 0])\n\nrun = sim.simulate({\"x\": x}, units=\"signal\")\n\n# These native plots appear automatically after Run finishes.\nplot(run[\"x\"], title=\"Complex input\")\nplot(run[\"y\"], title=\"Pipeline output\")\n\n# Ordinary Python/NumPy post-processing; no verify() callback is required.\ny = np.asarray(run[\"y\"].real, dtype=float) + 1j*np.asarray(run[\"y\"].imag, dtype=float)\nplot(np.abs(y), x=run.clock_edges, title=\"Output magnitude\")\n\n# Optional exact hardware checks. Two registers: the first input reaches y at edge 2.\nassert run[\"y\"].raw_real == (0, 8192, -16384, 4096, 0)\nassert run[\"y\"].raw_imag == (0, 4096, 8192, -8192, 0)\nprint(\"Clock edges:\", run.clock_edges)\nprint(\"Output:\", y)\nprint(\"Exact pipeline checks passed\")\n"
+    }
+  ],
   "description": "Generated inspectable complex pipeline",
   "icon": "z^n",
   "params": [],
@@ -34,11 +39,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {
@@ -90,11 +90,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {
@@ -119,11 +114,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {
@@ -189,11 +179,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {
@@ -218,11 +203,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {
@@ -288,11 +268,6 @@
               "description": "",
               "minWidth": 1,
               "maxWidth": 512,
-              "widthValue": 16,
-              "signed": true,
-              "parallelization": 1,
-              "dataType": "complex",
-              "fractionBits": 15,
               "signal": {
                 "type": {
                   "scalar": {

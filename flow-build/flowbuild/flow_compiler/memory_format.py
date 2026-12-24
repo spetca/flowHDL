@@ -1,14 +1,13 @@
 """Storage rules for ROM and RAM. Logical complex RAM uses one unsigned word: I high, Q low."""
+from flow_compiler.signals import fmt, port_format
 
 
 def ram_storage_format(port):
-    width = port.get('widthValue')
-    complex_data = port.get('dataType') == 'complex'
-    if type(width) is not int:
-        raise ValueError('RAM component width must be an integer')
+    form = port_format(port)
+    width, complex_data = form.width, form.complex
     if complex_data and not 1 <= width <= 256:
         raise ValueError('Complex RAM supports 1–256 bits per component (2–512 packed bits)')
-    return width * (2 if complex_data else 1), False if complex_data else port.get('signed', False)
+    return width * (2 if complex_data else 1), form.signed and not complex_data
 
 
 def resolve_ram_image(words, depth=0):
@@ -25,10 +24,9 @@ def resolve_ram_image(words, depth=0):
 
 def validate_ram_address(address, depth):
     width = max(1, (depth - 1).bit_length())
-    if (address.get("signed") or address.get("dataType", "int") != "int"
-            or address.get("fractionBits", 0) or address.get("widthValue") != width):
+    if port_format(address) != fmt(width, signed=False):
         raise ValueError(f"RAM depth {depth} requires an unsigned {width}-bit address; "
-                         f"received width {address.get('widthValue')}. Change Depth or the address source type")
+                         f"received width {port_format(address).width}. Change Depth or the address source type")
 
 
 def validate_rom_image(*, width, words, signed_data=False):

@@ -15,7 +15,7 @@ from test_references import CATALOG, References
 
 JUNK = [None, "", "abc", -1, 0, 1, 2, 1 << 70, 1.5, True, [], [1], {}, {"id": "x"}]
 ROUNDS = 8
-FIELDS = ["widthValue", "fractionBits", "signed", "parallelization", "dataType", "name", "id"]
+FIELDS = ["width", "fractionWidth", "signed", "samplesPerCycle", "kind", "complexity", "shape", "scalar", "type", "timing"]
 HUGE = [1 << 13, (1 << 13) + 1, 1 << 20, -(1 << 20), 1 << 70, "x\0", "\ud800", "rst"]
 
 
@@ -31,7 +31,7 @@ def damage(rng, module):
     module = copy.deepcopy(module)
     if rng.random() < .15:
         # The same change everywhere, so that both ends of each wire still agree.
-        field, value = rng.choice(FIELDS[:5]), rng.choice(JUNK + HUGE)
+        field, value = rng.choice(FIELDS), rng.choice(JUNK + HUGE)
         for path in [path for path in places(module) if path[-1] == field]:
             parent = module
             for key in path[:-1]:
@@ -131,7 +131,7 @@ class Limits(unittest.TestCase):
         module = self.design()
         for node in module["graph"]["nodes"]:
             for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]:
-                port["fractionBits"] = 8193
+                port["signal"]["type"]["scalar"] = {"kind": "fixed", "signed": True, "width": 8, "fractionWidth": 8193}
         self.rejected(module, "E_IR_PORT_INVALID")
         module = self.design()
         for _ in range(49):

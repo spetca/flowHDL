@@ -8,7 +8,8 @@ Data ports are raw integers (the binary point is the ``dataFraction`` parameter)
 same sample. The exposed weights are those used to form ``y``. In delayed LMS, the update
 after sample n uses the gradient computed for sample n - gradientDelay. Stalls freeze both paths.
 """
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt, port_format
 from flow_compiler.graph_dsl import Dsl
 from flow_compiler.lms_model import update_shift, nlms_formats
 from flow_compiler.arithmetic_graphs import restoring_divide
@@ -72,7 +73,7 @@ def build_lms_graph(p):
 
     def shift_right(v, amount):
         """v / 2**amount rounded (left shift by zero-padding when amount <= 0); width follows the input."""
-        width = v[2]['widthValue']
+        width = v[2].width
         if amount <= 0:
             zeros = d.const(0, -amount, False) if amount < 0 else None
             return d.concat([v, zeros], signed=True) if zeros else v
@@ -84,7 +85,7 @@ def build_lms_graph(p):
         return d.bits(v, width - 1, min(amount, width - 1), True)
 
     def sign_bit(v):
-        return d.bit(v, v[2]['widthValue'] - 1)          # 1 for negative; sgn(0) = +1
+        return d.bit(v, v[2].width - 1)          # 1 for negative; sgn(0) = +1
 
     # the weights are registers declared first so the update loop closes through them
     weights = [d.declare(f'w{k}', wb) for k in range(taps)]
@@ -113,7 +114,7 @@ def build_lms_graph(p):
             if i + 1 == len(level):
                 nxt.append(level[i])
             else:
-                width = max(level[i][2]['widthValue'], level[i + 1][2]['widthValue']) + 1
+                width = max(level[i][2].width, level[i + 1][2].width) + 1
                 nxt.append(d.add(level[i], level[i + 1], width))
         level = nxt
     total = level[0]
@@ -176,8 +177,8 @@ def normalizer_gain(g, enable, pairs, taps, db, epsilon_bits, precision, dw, q, 
     energy = du.declare('energy', dw)
 
     def square(v):
-        node = g.node(du.uid('sq'), 'multiplier', [v, v], fmt(2 * v[2]['widthValue'], 0, True))
-        return du.sx((node[0], 'dout_0', fmt(2 * v[2]['widthValue'], 0, True)), dw, False)
+        node = g.node(du.uid('sq'), 'multiplier', [v, v], fmt(2 * v[2].width, 0, True))
+        return du.sx((node[0], 'dout_0', fmt(2 * v[2].width, 0, True)), dw, False)
 
     gain_in = None
     for incoming, outgoing in pairs:
@@ -215,7 +216,7 @@ def build_complex_lms_graph(p):
         return d.saturate(v, width)
 
     def mult(a, b, name=None):
-        shape = fmt(a[2]['widthValue'] + b[2]['widthValue'], 0, a[2]['signed'] or b[2]['signed'])
+        shape = fmt(a[2].width + b[2].width, 0, a[2].signed or b[2].signed)
         node = g.node(name or d.uid('mul'), 'multiplier', [a, b], shape)
         return (node[0], 'dout_0', shape)
 
@@ -227,7 +228,7 @@ def build_complex_lms_graph(p):
                 if i + 1 == len(level):
                     nxt.append(level[i])
                 else:
-                    width = max(level[i][2]['widthValue'], level[i + 1][2]['widthValue']) + 1
+                    width = max(level[i][2].width, level[i + 1][2].width) + 1
                     nxt.append(d.add(level[i], level[i + 1], width))
             level = nxt
         return level[0]
@@ -264,8 +265,8 @@ def build_complex_lms_graph(p):
         b_re, b_im = e_re, e_im
 
     for k in range(taps):
-        delta_re = d.add(mult(b_re, h_re[k]), mult(b_im, h_im[k]), b_re[2]['widthValue'] + db + 1)
-        delta_im = d.sub(mult(b_im, h_re[k]), mult(b_re, h_im[k]), b_re[2]['widthValue'] + db + 1)
+        delta_re = d.add(mult(b_re, h_re[k]), mult(b_im, h_im[k]), b_re[2].width + db + 1)
+        delta_im = d.sub(mult(b_im, h_re[k]), mult(b_re, h_im[k]), b_re[2].width + db + 1)
         for name, weight, delta in ((f'w{k}_re', w_re[k], delta_re), (f'w{k}_im', w_im[k], delta_im)):
             step = saturate_to(d.shift_right(delta, shift, rounding), wb)
             start = len(g.edges)
@@ -327,7 +328,7 @@ def _finish_lms(g, p, updates, enable, primed, adapt):
     def visit(name, handle):
         node = nodes[name]
         port = next(p for p in node['outputPorts'] if p['id'] == handle)
-        pin = (name, handle, {k: v for k, v in port.items() if k not in ('id', 'name')})
+        pin = (name, handle, port_format(port))
         age = balance(name)
         # Width-only casts are wiring. Keep the divider compare, subtract and
         # select together so each quotient bit takes one enabled cycle.

@@ -2,6 +2,8 @@
 import math
 from copy import deepcopy
 
+from flow_compiler.signals import fmt, make_port
+
 
 def validate_address_parameters(parameters):
     if parameters["addressBits"] > parameters["phaseWidth"]:
@@ -20,8 +22,7 @@ def build_address_graph(parameters):
     nodes, edges = [], []
 
     def port(id, width):
-        return {"id":id, "name":id, "widthValue":width, "minWidth":1, "maxWidth":512,
-                "signed":False, "dataType":"int", "fractionBits":0, "parallelization":1}
+        return make_port(id, fmt(width, signed=False))
 
     def node(id, kind, inputs, output_width, x, y=0, params=None):
         nodes.append({"id":id,"type":"defaultNode","position":{"x":x,"y":y},"data":{
@@ -84,9 +85,7 @@ def build_phase_to_complex_graph(parameters):
     words = ",".join(map(str,table))
 
     def port(id, width=amplitude, signed=True, complex=False):
-        return {"id":id,"name":id,"widthValue":width,"signed":signed,"parallelization":1,
-                "dataType":"complex" if complex else "fixed" if signed else "int",
-                "fractionBits":amplitude-1 if signed else 0,"minWidth":1,"maxWidth":512}
+        return make_port(id, fmt(width, amplitude-1 if signed else 0, signed, complex))
 
     def node(id, kind, inputs, outputs, x, y, params=None):
         graph["nodes"].append({"id":id,"type":"defaultNode","position":{"x":x,"y":y},"data":{
@@ -139,8 +138,7 @@ def build_nco_graph(parameters):
     width = parameters["phaseWidth"]
 
     def phase_port(id):
-        return {"id":id,"name":id,"widthValue":width,"minWidth":1,"maxWidth":512,
-                "signed":False,"dataType":"int","fractionBits":0,"parallelization":1}
+        return make_port(id, fmt(width, signed=False))
 
     def node(id,kind,inputs,outputs,x,y=0,params=None):
         return {"id":id,"type":"defaultNode","position":{"x":x,"y":y},"data":{
@@ -184,8 +182,7 @@ def build_controlled_nco_graph(parameters):
     graph = module['graph']; nodes = graph['nodes']; edges = graph['edges']
     phase = next(n for n in nodes if n['id'] == 'phase')
     def port(id, width=parameters['phaseWidth']):
-        return dict(id=id,name=id,widthValue=width,minWidth=1,maxWidth=512,
-                    signed=False,dataType='int',fractionBits=0,parallelization=1)
+        return make_port(id, fmt(width, signed=False))
     def node(id,kind,inputs,outputs,x,y,params=None):
         value=dict(id=id,type='defaultNode',position=dict(x=x,y=y),data=dict(
             id=kind,name=id,type='defaultNode',icon=kind,inputPorts=inputs,outputPorts=outputs,

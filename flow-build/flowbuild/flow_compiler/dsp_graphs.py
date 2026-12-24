@@ -8,16 +8,11 @@ ported. Third-party RTL is used only as a test oracle (see tests/reference_oracl
 from math import ceil, log2
 
 from flow_compiler.fir_graphs import build_fir_graph, fir_summary, validate_fir_parameters
-
-
-def fmt(width, fraction=0, signed=True, complex=False):
-    return {'widthValue': width, 'fractionBits': fraction,
-            'dataType': 'complex' if complex else ('fixed' if fraction else 'int'),
-            'signed': signed, 'parallelization': 1, 'minWidth': 1, 'maxWidth': 512}
+from flow_compiler.signals import fmt, make_port
 
 
 class GraphBuilder:
-    """Collect nodes and edges. A signal is a ``(node_id, handle, port_shape)`` tuple."""
+    """Collect nodes and edges. A signal is a ``(node_id, handle, format)`` tuple."""
 
     def __init__(self, name, description, icon):
         self.name, self.description, self.icon = name, description, icon
@@ -25,11 +20,11 @@ class GraphBuilder:
 
     def node(self, id, kind, sources, shape, x=0, y=0, params=None, outputs=None, input_names=None):
         names = input_names or [f'din_{i}' for i in range(len(sources))]
-        ins = [{'id': n, 'name': n, **s[2]} for n, s in zip(names, sources)]
+        ins = [make_port(n, s[2]) for n, s in zip(names, sources)]
         if outputs is not None:
-            outs = [{'id': h, 'name': h, **s} for h, s in outputs]
+            outs = [make_port(h, s) for h, s in outputs]
         else:
-            outs = [] if shape is None else [{'id': 'dout_0', 'name': 'dout_0', **shape}]
+            outs = [] if shape is None else [make_port('dout_0', shape)]
         self.nodes.append({'id': id, 'type': 'defaultNode', 'position': {'x': x, 'y': y}, 'data': {
             'id': kind, 'name': id, 'type': 'defaultNode', 'description': self.description, 'icon': kind,
             'inputPorts': ins, 'outputPorts': outs,
@@ -50,7 +45,7 @@ class GraphBuilder:
             self.output(real, name + "_re" + suffix)
             self.output(imag, name + "_im" + suffix)
         else:
-            shape = {**real[2], "dataType": "complex"}
+            shape = real[2]._replace(complex=True)
             pair = self.node(name + "_join", "realImagToComplex", [real, imag], shape)
             self.output(pair, name + suffix)
 
@@ -148,7 +143,7 @@ def build_boxcar_graph(p):
         sample = (sample[0], 'dout_0', sample[2])
     old = g.delay('window', sample, p['length'], 480, 0)
     difference = g.node('difference', 'subtractor', [sample, old],
-                        fmt(sample[2]['widthValue'] + 1, 0, True), 720, 0)
+                        fmt(sample[2].width + 1, 0, True), 720, 0)
     total = g.node('sum', 'accumulator', [difference], fmt(boxcar_output_width(p), 0, True), 960, 0,
                    {'initialValue': 0, 'useClockEnable': False, 'useLocalReset': False})
     g.output(total, 'y', 1200, 0)

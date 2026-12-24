@@ -18,8 +18,9 @@ sys.path.insert(0, str(BACKEND))
 import flow_compiler
 from flow_compiler.__main__ import main
 from flow_compiler.design_identity import design_revision
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.hardware_faults import HardwareFault
+from flow_compiler.signals import fmt, to_old_fields
 
 PROJECT = ROOT / "site/media/frequency_translator.flow"
 SHIPPED = [PROJECT, *sorted((ROOT / "flow-hdl/public/coreModules").glob("*.json")),
@@ -134,16 +135,16 @@ console.log(JSON.stringify(process.argv.slice(1).map(path => {{
                 flow_compiler.parse_design(document)
 
     def test_edited_width_wins_over_the_stored_descriptor(self):
-        def widen(value):
-            if isinstance(value, dict):
-                return {key: 18 if key == "widthValue" and value[key] == 16 and "signal" in value
-                        and value.get("dataType") == "int" else widen(item) for key, item in value.items()}
-            return [widen(item) for item in value] if isinstance(value, list) else value
-
         graph = GraphBuilder("edited", "Edited by hand", "x")
         graph.output(graph.node("x", "inPort", [], fmt(16)), "y")
-        document = flow_compiler.normalize_and_validate_ir(graph.module())[0]
-        module, _ = flow_compiler.normalize_and_validate_ir(flow_compiler.parse_design(json.dumps(widen(document))))
+        document = graph.module()
+        for node in document["graph"]["nodes"]:  # As an editor before 0.8 saved a port after a manual change.
+            for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]:
+                port.update(to_old_fields(fmt(18)))
+        with self.assertRaises(flow_compiler.IRValidationError) as error:  # Input from a program must be consistent.
+            flow_compiler.normalize_and_validate_ir(document)
+        self.assertEqual({item.code for item in error.exception.diagnostics}, {"E_SIGNAL_DESCRIPTOR_MISMATCH"})
+        module, _ = flow_compiler.normalize_and_validate_ir(flow_compiler.parse_design(json.dumps(document)))
         ports = [port for node in module["graph"]["nodes"]
                  for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]]
         self.assertEqual([port["signal"]["type"]["scalar"]["width"] for port in ports], [18, 18])

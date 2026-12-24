@@ -1,28 +1,9 @@
 import type {Edge} from "reactflow";
 import type {Connection} from "@reactflow/core/dist/esm/types/general";
-import type {IPort} from "../interfaces/IPort.ts";
+import type {IPort, PortFormat} from "../interfaces/IPort.ts";
+import {portFormat} from "./SignalType.ts";
 import Result from "./Result.ts";
 import {emitter} from "../events/Emitter.ts";
-
-export const validateWidthValue = (sourcePort: IPort, targetPort: IPort): Result => {
-    const result = new Result();
-
-    if (sourcePort.widthValue !== targetPort.widthValue) {
-        result.fail(`Port widths don't match (${sourcePort.name}: ${sourcePort.widthValue}) != (${targetPort.name}: ${targetPort.widthValue})`);
-    }
-
-    return result;
-}
-
-export const validateSigned = (sourcePort: IPort, targetPort: IPort): Result => {
-    const result = new Result();
-
-    if (sourcePort.signed !== targetPort.signed) {
-        result.fail(`Port signs don't match (${sourcePort.name}: ${sourcePort.signed}) != (${targetPort.name}: ${targetPort.signed})`);
-    }
-
-    return result;
-}
 
 export const isPortAvailable = (edges: Edge[], connection: Connection) => {
     const existingConnection = edges.find(
@@ -45,22 +26,17 @@ export const validateEdge = (sourcePort: IPort | undefined, targetPort: IPort | 
         return result;
     }
 
-    const widthResult = validateWidthValue(sourcePort, targetPort);
-    result.combine(widthResult);
-    const signedResult = validateSigned(sourcePort, targetPort);
-    result.combine(signedResult);
-
-    if ((sourcePort.fractionBits ?? 0) !== (targetPort.fractionBits ?? 0)) {
-        result.fail("Fractional widths don't match");
-    }
-
-    if ((sourcePort.parallelization ?? 1) !== (targetPort.parallelization ?? 1)) {
-        result.fail(`Parallelization mismatch (${sourcePort.name}: ×${sourcePort.parallelization ?? 1}) != (${targetPort.name}: ×${targetPort.parallelization ?? 1})`);
-    }
-
-    if ((sourcePort.dataType ?? "int") !== (targetPort.dataType ?? "int")) {
-        result.fail(`Type mismatch (${sourcePort.name}: ${sourcePort.dataType ?? "int"}) != (${targetPort.name}: ${targetPort.dataType ?? "int"})`);
-    }
+    const source = portFormat(sourcePort), target = portFormat(targetPort);
+    const compare = (key: keyof PortFormat, problem: string, show: (value: unknown) => string = String) => {
+        if (source[key] !== target[key]) {
+            result.fail(`${problem} (${sourcePort.name}: ${show(source[key])}) != (${targetPort.name}: ${show(target[key])})`);
+        }
+    };
+    compare("widthValue", "Port widths don't match");
+    compare("signed", "Port signs don't match");
+    compare("fractionBits", "Fractional widths don't match");
+    compare("parallelization", "Parallelization mismatch", value => `×${value}`);
+    compare("dataType", "Type mismatch");
 
     return result;
 }

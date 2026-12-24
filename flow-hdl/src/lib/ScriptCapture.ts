@@ -1,4 +1,5 @@
 import {hardwareSnapshot as captureDesignKey} from "./HardwareGraph.ts";
+import {upgradedGraph} from "./SignalMigration.ts";
 export {captureDesignKey};
 
 export type SignalProbe = {
@@ -28,7 +29,7 @@ export function parseScriptCaptures(values: unknown): ScriptCapture[] {
             throw Error("Invalid recording signal map.")
         }
         return {probeManifest:value.probeManifest, id: value.id, clocks: value.clocks, sequential: value.sequential, designRevision: value.designRevision,
-            signals: value.signals, designKey: captureDesignKey(value.module)};
+            signals: value.signals, designKey: captureDesignKey({...value.module, graph: upgradedGraph(value.module.graph)})};
     });
 }
 

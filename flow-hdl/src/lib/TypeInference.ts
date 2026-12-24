@@ -23,7 +23,6 @@ const numeric = (scalar: ScalarType): Numeric => {
         case "integer": return {signed: scalar.signed, width: scalar.width, fraction: 0, fixed: false};
         case "fixed": return {signed: scalar.signed, width: scalar.width, fraction: scalar.fractionWidth, fixed: true};
         case "float": throw new TypeInferenceError("Floating-point inference is not supported yet");
-        case "bool": throw new TypeInferenceError("Unsupported scalar kind: bool");
     }
 };
 

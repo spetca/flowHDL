@@ -2,7 +2,7 @@ import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import type {Edge} from "reactflow";
 import type {TModuleConfig} from "../types/TModuleConfig.ts";
 import {FLOW_IR_FORMAT_VERSION} from "../constants/FlowVersions.ts";
-import {withCanonicalSignalsFromLegacy} from "./SignalMigration.ts";
+import {upgradedGraph} from "./SignalMigration.ts";
 
 export const getFlowGraphJson = (moduleName: string, nodes: TReactFlowNode[], edges: Edge[]): TModuleConfig => {
     return {
@@ -15,7 +15,7 @@ export const getFlowGraphJson = (moduleName: string, nodes: TReactFlowNode[], ed
         combinatorial: false,
         parallelization: 1,
         graph: {
-            ...withCanonicalSignalsFromLegacy({nodes, edges})
+            ...upgradedGraph({nodes, edges})
         },
         hdl: "",
         params: [],

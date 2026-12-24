@@ -2,18 +2,30 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parseFlowDocument,createFlowProject} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts'
-import {captureDesignKey} from '../flow-hdl/src/lib/ScriptCapture.ts'
+import {captureDesignKey,parseScriptCaptures} from '../flow-hdl/src/lib/ScriptCapture.ts'
 import {synthesisSnapshot} from '../flow-hdl/src/lib/SynthesisSnapshot.ts'
 
-const source = parseFlowDocument(readFileSync(new URL('../site/media/frequency_translator.flow',import.meta.url),'utf8')).document
+const saved07 = readFileSync(new URL('../site/media/frequency_translator.flow',import.meta.url),'utf8') // From before 0.8
+const source = parseFlowDocument(saved07).document
 const make = graph=>getFlowGraphJson(source.name,graph.nodes,graph.edges)
 const baseline = make(source.graph)
-const descriptorsOnly = structuredClone(source)
-const port = descriptorsOnly.graph.nodes[0].data.outputPorts[0]
-for (const key of ['widthValue','signed','parallelization','dataType','fractionBits']) delete port[key]
-const restored = parseFlowDocument(JSON.stringify(descriptorsOnly)).document
-assert.deepEqual(restored.graph.nodes[0].data.outputPorts[0],source.graph.nodes[0].data.outputPorts[0])
-assert.equal(captureDesignKey(make(restored.graph))===captureDesignKey(baseline),true)
+const oldFields = ['widthValue','signed','parallelization','dataType','fractionBits']
+const portsOf = graph => graph.nodes.flatMap(({data}) => [...data.inputPorts,...data.outputPorts,...(data.graph ? portsOf(data.graph) : [])])
+const statesFormat = port => oldFields.some(key => key in port)
+assert.ok(portsOf(JSON.parse(saved07).graph).every(statesFormat))
+assert.ok(!portsOf(source.graph).some(statesFormat) && !portsOf(baseline.graph).some(statesFormat))
+const reread = change => {
+    const document = JSON.parse(saved07)
+    portsOf(document.graph).forEach(change)
+    return captureDesignKey(make(parseFlowDocument(JSON.stringify(document)).document.graph))
+}
+assert.equal(reread(port=>{for (const key of oldFields) delete port[key]}),captureDesignKey(baseline))
+assert.equal(reread(port=>{delete port.signal}),captureDesignKey(baseline))
+// In such a file the fields win, because its editor wrote them.
+assert.equal(reread(port=>{port.signal=structuredClone(source.graph.nodes[0].data.outputPorts[0].signal)}),captureDesignKey(baseline))
+assert.notEqual(reread(port=>{port.widthValue++}),captureDesignKey(baseline))
+const [capture] = parseScriptCaptures([{id:'run-1',clocks:1,sequential:true,designRevision:'',signals:{},module:{...baseline,graph:JSON.parse(saved07).graph}}])
+assert.equal(capture.designKey,captureDesignKey(baseline),'A saved run no longer matches its design')
 const graph = structuredClone(source.graph)
 const inner = graph.nodes.find(n=>n.data.graph).data.graph
 for (const current of [graph,inner]) {
@@ -43,7 +55,7 @@ for(const edit of [
     g=>g.nodes.find(n=>n.data.graph).data.graph.nodes[0].data.name='nested',
     g=>g.nodes[0].data.params.push({id:'gain',value:4}),
     g=>g.edges[0].targetHandle='other',
-    g=>g.nodes[0].data.outputPorts[0].widthValue++,
+    g=>g.nodes[0].data.outputPorts[0].signal.type.scalar.width++,
 ]) {
     const modified=structuredClone(graph)
     edit(modified)

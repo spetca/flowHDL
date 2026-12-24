@@ -12,7 +12,8 @@ Ports: ``x_re``, ``x_im`` (signed), ``enable`` (clock enable for every register)
 memory) or natural order (a ping-pong reorder RAM; one extra frame of latency). ``inverse`` swaps real and imaginary
 parts at input and output, which turns the forward transform into the inverse.
 """
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt
 from flow_compiler.fft_model import stage_widths, stages_of, twiddle_table, bit_reverse
 from flow_compiler.graph_dsl import Dsl
 

@@ -24,6 +24,7 @@ from flow_compiler.hdl_generator import generate_validated_amaranth
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.memory_session import capture_memory_session, restore_memory_session, validate_memory_session
 from flow_compiler.probe_manifest import build_probe_manifest, select_probe_values
+from flow_compiler.signals import port_format
 from flow_compiler.simulation_io import physical_drives, sample_periods
 from flow_compiler.source_loading import load_design_class
 from flow_compiler.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, annotate_vcd
@@ -133,8 +134,8 @@ def _recorded_signals(dut, manifest: list[dict], requested: list[str] | None) ->
 def _fixed_point_scales(module: dict) -> dict[str, int]:
     """Signals whose integer samples stand for a value with fraction bits."""
     ports = build_signal_info_map(module["graph"]["nodes"], module["graph"]["edges"])
-    return {name: 2 ** port["fractionBits"] for name, port in ports.items()
-            if port.get("dataType") == "fixed" and port.get("fractionBits", 0) > 0}
+    forms = {name: port_format(port) for name, port in ports.items()}
+    return {name: 2 ** form.fraction for name, form in forms.items() if form.fraction > 0 and not form.complex}
 
 
 def interpret_signals(signals: dict, module: dict) -> dict:

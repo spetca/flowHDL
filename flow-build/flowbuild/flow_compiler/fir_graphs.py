@@ -1,6 +1,7 @@
 """Inspectable FIR circuits built only from ordinary graph primitives."""
 from math import ceil, log2
 from flow_compiler.fir_configuration import resolve_fir_coefficients
+from flow_compiler.signals import fmt, make_port
 
 
 def fir_coefficients(p):
@@ -29,14 +30,10 @@ def fir_summary(p, candidate):
 def build_fir_graph(p):
     coeff, cf, symmetric = fir_coefficients(p)
     nodes, edges = [], []
-    def fmt(w, f, complex=False, signed=True):
-        return {'widthValue':w,'fractionBits':f,'dataType':'complex' if complex else ('fixed' if f else 'int'),
-                'signed':signed,'parallelization':1,'minWidth':1,'maxWidth':512}
-    def port(id, shape): return {'id':id,'name':id,**shape}
     def node(id, kind, sources, shape, x, y, params=None, output_handle='dout_0'):
-        ins=[port(f'din_{i}',source[2]) for i,source in enumerate(sources)]
-        outs=[] if shape is None else [port(output_handle,shape)]
-        if kind=='quantize': outs.append(port('overflow',fmt(1,0,signed=False)))
+        ins=[make_port(f'din_{i}',source[2]) for i,source in enumerate(sources)]
+        outs=[] if shape is None else [make_port(output_handle,shape)]
+        if kind=='quantize': outs.append(make_port('overflow',fmt(1,0,signed=False)))
         nodes.append({'id':id,'type':'defaultNode','position':{'x':x,'y':y},'data':{
             'id':kind,'name':id,'type':'defaultNode','description':'Generated FIR stage','icon':kind,
             'inputPorts':ins,'outputPorts':outs,'params':[{'id':k,'name':k,'value':v} for k,v in (params or {}).items()]}})
@@ -47,8 +44,8 @@ def build_fir_graph(p):
     def delay(id, source, count, x, y):
         return node(id,'delay',[source],source[2],x,y,{'delay':count,'initialValue':0}) if count else source
     def add(id,a,b,x,y):
-        return node(id,'adder',[a,b],fmt(max(a[2]['widthValue'],b[2]['widthValue'])+1,a[2]['fractionBits']),x,y)
-    data_fmt=fmt(p['width'],p['fractionBits'],p['complexInput'])
+        return node(id,'adder',[a,b],fmt(max(a[2].width,b[2].width)+1,a[2].fraction),x,y)
+    data_fmt=fmt(p['width'],p['fractionBits'],complex=p['complexInput'])
     x=node('x','inPort',[],data_fmt,0,0)
     taps=[x]
     for i in range(1,len(coeff)):
@@ -58,7 +55,7 @@ def build_fir_graph(p):
         components=[[],[]]
         for i,tap in enumerate(taps):
             real=node(f'split_{i}','complexToRealImag',[tap],fmt(p['width'],p['fractionBits']),240*i,180)
-            nodes[-1]['data']['outputPorts'].append(port('dout_1',real[2]))
+            nodes[-1]['data']['outputPorts'].append(make_port('dout_1',real[2]))
             components[0].append(real)
             components[1].append((real[0],'dout_1',real[2]))
     term_count=(len(coeff)+1)//2 if symmetric else len(coeff)
@@ -75,7 +72,7 @@ def build_fir_graph(p):
             if symmetric and i != len(samples)-1-i:
                 value=add(f'{prefix}_pair_{i}',value,samples[-1-i],240*i,base_y)
             value=delay(f'{prefix}_pre_pipe_{i}',value,p['preAddRegisters'],240*i,base_y+180)
-            product_fmt=fmt(value[2]['widthValue']+p['coefficientWidth'],p['fractionBits']+cf)
+            product_fmt=fmt(value[2].width+p['coefficientWidth'],p['fractionBits']+cf)
             value=node(f'{prefix}_product_{i}','multiplier',[value,constants[i]],product_fmt,240*i,base_y+360)
             terms.append(delay(f'{prefix}_product_pipe_{i}',value,p['productRegisters'],240*i,base_y+540))
         level=0
@@ -93,7 +90,7 @@ def build_fir_graph(p):
         results.append(delay(f'{prefix}_output_pipe',value,p['outputRegisters'],240*len(coeff)+600,base_y))
     value=results[0]
     if p['complexInput']:
-        value=node('combine','realImagToComplex',results,fmt(p['outputWidth'],p['outputFractionBits'],True),240*len(coeff)+900,700)
+        value=node('combine','realImagToComplex',results,fmt(p['outputWidth'],p['outputFractionBits'],complex=True),240*len(coeff)+900,700)
     node('y','outPort',[value],None,240*len(coeff)+1200,700)
     return {'format':'flow-ir','formatVersion':2,'id':'module','name':'fir_filter','description':'Configurable inspectable fixed-point FIR',
             'icon':'FIR','params':[],'combinatorial':False,'parallelization':1,'hdl':'','graph':{'nodes':nodes,'edges':edges}}

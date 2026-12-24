@@ -1,37 +1,37 @@
 import type { IPort } from "../interfaces/IPort.ts";
 import type { TParam } from "../types/TBlockProps.ts";
-import {signalDescriptorFromLegacyPort} from './SignalType.ts';
+import {signalOf} from './SignalType.ts';
 import {isRAM, ramInputPorts} from './MemoryConfiguration.ts';
 
 // Create a plain IPort-compatible object (id === name, matching Port class behavior)
 const dp = (i: number, existing?: IPort): IPort =>
     existing ?? {
         id: `din_${i}`, name: `din_${i}`, description: `Input ${i}`,
-        minWidth: 1, maxWidth: 512, widthValue: 16, signed: true, parallelization: 1,
+        minWidth: 1, maxWidth: 512, signal: signalOf({widthValue: 16, signed: true}),
     };
 
 const concatPort = (i: number, existing?: IPort): IPort =>
     existing ?? {
         id: `din_${i}`, name: `din_${i}`,
         description: i === 0 ? "MSB input" : `Input ${i}`,
-        minWidth: 1, maxWidth: 256, widthValue: 16, signed: false, parallelization: 1,
+        minWidth: 1, maxWidth: 256, signal: signalOf({widthValue: 16, signed: false}),
     };
 
 const SEL_PORT: IPort = {
     id: "sel", name: "sel", description: "Select index",
-    minWidth: 1, maxWidth: 8, widthValue: 2, signed: false, parallelization: 1,
+    minWidth: 1, maxWidth: 8, signal: signalOf({widthValue: 2, signed: false}),
 };
 
 const ENABLE_PORT: IPort = {
     id: "enable", name: "enable",
     description: "Clock enable; low holds every delay stage",
-    minWidth: 1, maxWidth: 1, widthValue: 1, signed: false, parallelization: 1,
+    minWidth: 1, maxWidth: 1, signal: signalOf({widthValue: 1, signed: false}),
 };
 
 const RESET_PORT: IPort = {
     id: "reset", name: "reset",
     description: "Synchronous active-high local reset",
-    minWidth: 1, maxWidth: 1, widthValue: 1, signed: false, parallelization: 1,
+    minWidth: 1, maxWidth: 1, signal: signalOf({widthValue: 1, signed: false}),
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -92,12 +92,10 @@ export const rebuildPorts = (
         case "multiportSwitch": {
             if (numInputs === undefined) return null;
             const n = clamp(numInputs, 2, 16);
-            const sel = {...(currentInputPorts.find(p => p.id === "sel") ?? SEL_PORT),
-                widthValue: Math.ceil(Math.log2(n)), signed: false, dataType: "int" as const,
-                parallelization: 1, fractionBits: 0};
             return {
                 inputPorts: [
-                    {...sel, signal: signalDescriptorFromLegacyPort(sel)},
+                    {...(currentInputPorts.find(p => p.id === "sel") ?? SEL_PORT),
+                        signal: signalOf({widthValue: Math.ceil(Math.log2(n)), signed: false})},
                     ...Array.from({ length: n }, (_, i) =>
                         dp(i, currentInputPorts.find(p => p.id === `din_${i}`))),
                 ],

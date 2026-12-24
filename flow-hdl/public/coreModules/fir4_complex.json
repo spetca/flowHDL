@@ -30,13 +30,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -61,13 +70,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -75,13 +93,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -112,13 +139,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -126,13 +162,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -163,13 +208,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -177,13 +231,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -214,13 +277,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -228,13 +300,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -265,13 +346,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -279,13 +369,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -316,13 +415,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -330,13 +438,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -367,13 +484,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -381,13 +507,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -419,13 +554,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -457,13 +601,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -495,13 +648,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -533,13 +695,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -571,13 +742,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -609,13 +789,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -647,13 +836,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -685,13 +883,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -722,25 +929,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -748,13 +973,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -779,25 +1013,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -805,13 +1057,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -836,25 +1097,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -862,13 +1141,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -893,25 +1181,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -919,13 +1225,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -950,25 +1265,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -976,13 +1309,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1007,25 +1349,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1033,13 +1393,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1064,25 +1433,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1090,13 +1477,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1121,25 +1517,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "coeff",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "int",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "real",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "sample",
-              "widthValue": 16,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 16
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1147,13 +1561,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1178,25 +1601,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1204,13 +1645,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1235,25 +1685,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1261,13 +1729,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1292,25 +1769,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1318,13 +1813,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1349,25 +1853,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 32,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 32
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1375,13 +1897,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1406,25 +1937,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1432,13 +1981,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 34,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 34
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1463,25 +2021,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 33,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 33
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1489,13 +2065,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 34,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 34
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1520,25 +2105,43 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 34,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 34
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             },
             {
               "id": "din_1",
               "name": "din_1",
               "description": "",
-              "widthValue": 34,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 34
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1546,13 +2149,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 35,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 35
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": []
@@ -1577,13 +2189,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 35,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 35
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [
@@ -1591,13 +2212,22 @@
               "id": "dout_0",
               "name": "dout_0",
               "description": "",
-              "widthValue": 35,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 35
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "params": [
@@ -1633,13 +2263,22 @@
               "id": "din_0",
               "name": "din_0",
               "description": "",
-              "widthValue": 35,
-              "signed": true,
-              "dataType": "complex",
-              "fractionBits": 0,
-              "parallelization": 1,
               "minWidth": 1,
-              "maxWidth": 512
+              "maxWidth": 512,
+              "signal": {
+                "type": {
+                  "scalar": {
+                    "kind": "integer",
+                    "signed": true,
+                    "width": 35
+                  },
+                  "complexity": "complex",
+                  "shape": []
+                },
+                "timing": {
+                  "samplesPerCycle": 1
+                }
+              }
             }
           ],
           "outputPorts": [],

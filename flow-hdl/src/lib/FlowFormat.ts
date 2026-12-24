@@ -7,7 +7,7 @@ import {
     FLOW_IR_FORMAT_VERSION,
     FLOW_PROJECT_FORMAT_VERSION,
 } from "../constants/FlowVersions.ts";
-import {withCanonicalSignalsFromLegacy} from "./SignalMigration.ts";
+import {upgradedGraph} from "./SignalMigration.ts";
 import {validateLibraryMetadata} from "./LibrarySubsystem.ts";
 
 export {FLOW_IR_FORMAT_VERSION, FLOW_PROJECT_FORMAT_VERSION};
@@ -80,7 +80,7 @@ export const parseFlowDocument = (content: string): ParsedFlowDocument => {
         return {
             document: {
                 ...value,
-                graph: withCanonicalSignalsFromLegacy(value.graph as unknown as TModuleConfig["graph"]),
+                graph: upgradedGraph(value.graph as unknown as TModuleConfig["graph"]),
                 format: isProject ? "flow-project" : "flow-ir",
                 formatVersion: isProject
                     ? FLOW_PROJECT_FORMAT_VERSION
@@ -105,7 +105,7 @@ export const parseFlowDocument = (content: string): ParsedFlowDocument => {
         document: {
             ...value,
             formatVersion: supportedVersion,
-            graph: withCanonicalSignalsFromLegacy(value.graph as unknown as TModuleConfig["graph"]),
+            graph: upgradedGraph(value.graph as unknown as TModuleConfig["graph"]),
         } as TFlowProject | TModuleConfig,
         kind: rawFormat === "flow-project" ? "project" : "ir",
         ...(rawVersion === 1 ? {migratedFrom: 1 as const} : {}),

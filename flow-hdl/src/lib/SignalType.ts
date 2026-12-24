@@ -1,15 +1,5 @@
-import type {IPortEditable, TDataType} from "../interfaces/IPort.ts";
-import type {
-    ScalarType,
-    SignalDescriptor,
-    SignalTiming,
-    SignalType,
-} from "../interfaces/SignalType.ts";
-
-export type LegacyPortType = Pick<
-    IPortEditable,
-    "widthValue" | "signed" | "parallelization" | "dataType" | "fractionBits"
->;
+import type {IPort, PortFormat} from "../interfaces/IPort.ts";
+import type {ScalarType, SignalDescriptor, SignalType} from "../interfaces/SignalType.ts";
 
 const assertPositiveInteger = (value: number, field: string): void => {
     if (!Number.isInteger(value) || value < 1) {
@@ -34,107 +24,59 @@ export const validateSignalType = (type: SignalType): SignalType => {
     return type;
 };
 
-const floatFormat = (width: number): "binary16" | "binary32" | "binary64" => {
-    if (width === 16) return "binary16";
-    if (width === 32) return "binary32";
-    if (width === 64) return "binary64";
-    throw new Error(`Legacy floating-point width must be 16, 32, or 64; received ${width}`);
+const FLOAT_WIDTHS = {binary16: 16, binary32: 32, binary64: 64} as const;
+
+const floatFormat = (width: number): keyof typeof FLOAT_WIDTHS => {
+    const format = (Object.keys(FLOAT_WIDTHS) as (keyof typeof FLOAT_WIDTHS)[]).find(name => FLOAT_WIDTHS[name] === width);
+    if (!format) throw new Error(`Floating-point width must be 16, 32, or 64; received ${width}`);
+    return format;
 };
 
-const floatWidth = (format: "binary16" | "binary32" | "binary64"): number =>
-    ({binary16: 16, binary32: 32, binary64: 64})[format];
-
-/**
- * Interpret today's port fields without changing their meaning.
- * Legacy parallelization means samples per cycle; it does not imply vector shape.
- */
-export const signalDescriptorFromLegacyPort = (port: LegacyPortType): SignalDescriptor => {
-    const dataType = port.dataType ?? "int";
-    const fractionWidth = port.fractionBits ?? 0;
-    const samplesPerCycle = port.parallelization ?? 1;
-    assertPositiveInteger(samplesPerCycle, "samplesPerCycle");
-
+/** Build a descriptor. Equal formats always give equal descriptors. Parallelization means samples per clock, not a vector. */
+export const signalOf = ({widthValue, signed, parallelization = 1, dataType = "int", fractionBits = 0}:
+    Pick<PortFormat, "widthValue" | "signed"> & Partial<PortFormat>): SignalDescriptor => {
+    assertPositiveInteger(parallelization, "samplesPerCycle");
     let scalar: ScalarType;
     if (dataType === "float") {
-        scalar = {kind: "float", format: floatFormat(port.widthValue)};
-    } else if (dataType === "fixed" || (dataType === "complex" && fractionWidth !== 0)) {
-        scalar = {
-            kind: "fixed",
-            signed: port.signed,
-            width: port.widthValue,
-            fractionWidth,
-        };
+        scalar = {kind: "float", format: floatFormat(widthValue)};
+    } else if (dataType === "fixed" || (dataType === "complex" && fractionBits !== 0)) {
+        scalar = {kind: "fixed", signed, width: widthValue, fractionWidth: fractionBits};
     } else {
-        scalar = {kind: "integer", signed: port.signed, width: port.widthValue};
+        scalar = {kind: "integer", signed, width: widthValue};
     }
-
     return {
-        type: validateSignalType({
-            scalar,
-            complexity: dataType === "complex" ? "complex" : "real",
-            shape: [],
-        }),
-        timing: {samplesPerCycle},
+        type: validateSignalType({scalar, complexity: dataType === "complex" ? "complex" : "real", shape: []}),
+        timing: {samplesPerCycle: parallelization},
     };
 };
 
-/**
- * Encode a canonical descriptor into the current project/IR fields.
- * Unsupported new semantics fail explicitly instead of being flattened silently.
- */
-export const legacyPortFieldsFromSignalDescriptor = (
-    descriptor: SignalDescriptor,
-): Required<LegacyPortType> => {
-    const {type, timing} = descriptor;
+/** Read a descriptor. A format that the editor cannot show fails explicitly instead of being flattened silently. */
+export const signalFormat = ({type, timing}: SignalDescriptor): PortFormat => {
     validateSignalType(type);
-
-    if (type.shape.length > 0) {
-        throw new Error("Legacy ports cannot represent vector or matrix shape");
-    }
+    if (type.shape.length > 0) throw new Error("Vector and matrix signals are not supported");
     assertPositiveInteger(timing.samplesPerCycle, "samplesPerCycle");
-
-    let dataType: TDataType;
-    let widthValue: number;
-    let signed: boolean;
-    let fractionBits: number;
-
+    const parallelization = timing.samplesPerCycle, complex = type.complexity === "complex";
     switch (type.scalar.kind) {
-        case "bool":
-            dataType = "int";
-            widthValue = 1;
-            signed = false;
-            fractionBits = 0;
-            break;
         case "integer":
-            dataType = type.complexity === "complex" ? "complex" : "int";
-            widthValue = type.scalar.width;
-            signed = type.scalar.signed;
-            fractionBits = 0;
-            break;
+            return {dataType: complex ? "complex" : "int", widthValue: type.scalar.width, signed: type.scalar.signed,
+                fractionBits: 0, parallelization};
         case "fixed":
-            dataType = type.complexity === "complex" ? "complex" : "fixed";
-            widthValue = type.scalar.width;
-            signed = type.scalar.signed;
-            fractionBits = type.scalar.fractionWidth;
-            break;
+            return {dataType: complex ? "complex" : "fixed", widthValue: type.scalar.width, signed: type.scalar.signed,
+                fractionBits: type.scalar.fractionWidth, parallelization};
         case "float":
-            if (type.complexity === "complex") {
-                throw new Error("Legacy ports cannot represent complex floating-point values");
-            }
-            dataType = "float";
-            widthValue = floatWidth(type.scalar.format);
-            signed = true;
-            fractionBits = 0;
-            break;
+            if (complex) throw new Error("Complex floating-point signals are not supported");
+            return {dataType: "float", widthValue: FLOAT_WIDTHS[type.scalar.format], signed: true, fractionBits: 0, parallelization};
+        default:
+            throw new Error(`Unsupported signal kind: ${String((type.scalar as {kind?: unknown}).kind)}`);
     }
-
-    return {
-        dataType,
-        widthValue,
-        signed,
-        fractionBits,
-        parallelization: timing.samplesPerCycle,
-    };
 };
 
-export const defaultSignalTiming = (): SignalTiming => ({samplesPerCycle: 1});
+export const portFormat = (port: Pick<IPort, "signal">): PortFormat => signalFormat(port.signal);
+
+export const withFormat = <T extends Pick<IPort, "signal">>(port: T, changes: Partial<PortFormat>): T =>
+    ({...port, signal: signalOf({...portFormat(port), ...changes})});
+
+export const sameSignal = (a: SignalDescriptor, b: SignalDescriptor): boolean => {
+    const left = signalFormat(a), right = signalFormat(b);
+    return (Object.keys(left) as (keyof PortFormat)[]).every(key => left[key] === right[key]);
+};

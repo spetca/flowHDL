@@ -1,6 +1,5 @@
 /** Numeric encoding of one real-valued scalar component. */
 export type ScalarType =
-    | {kind: "bool"}
     | {kind: "integer"; signed: boolean; width: number}
     | {kind: "fixed"; signed: boolean; width: number; fractionWidth: number}
     | {kind: "float"; format: "binary16" | "binary32" | "binary64"};
@@ -14,20 +13,12 @@ export type ScalarType =
 export type SignalType = {
     scalar: ScalarType;
     complexity: "real" | "complex";
-    /** [] is scalar, [N] is a vector, and [R, C] is a matrix. */
+    /** [] is scalar. The compiler does not support vectors or matrices yet. */
     shape: number[];
 };
 
-/** Timing is not part of mathematical value shape. */
-export type SignalTiming = {
-    samplesPerCycle: number;
-    samplePeriod?: {numerator: number; denominator: number};
-    latency?: number;
-    initiationInterval?: number;
-    clockDomain?: string;
-};
-
+/** The only statement of a port's format. The compiler's signals.py defines the same layout. */
 export type SignalDescriptor = {
     type: SignalType;
-    timing: SignalTiming;
+    timing: {samplesPerCycle: number};
 };

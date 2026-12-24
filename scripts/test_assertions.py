@@ -12,7 +12,8 @@ from app import internal_client
 from app.services.script_worker import execute
 from flow_compiler import HardwareFault, IRValidationError, compile_design, simulate_batch, simulate_experiment, simulate_steps
 from flow_compiler.__main__ import main
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt, port_format
 from test_alignment import wrap
 
 BIT = fmt(1, signed=False)
@@ -44,11 +45,11 @@ class Assertions(unittest.TestCase):
             resets = [clocked and rng.random() < .2 for _ in range(12)]
             for index in range(rng.randint(1, 3)):
                 lanes = 1 if nested else rng.choice([1, 2])
-                shape = dict(fmt(8 if nested else rng.choice([1, 4, 70]), signed=rng.random() < .5), parallelization=lanes)
+                shape = fmt(8 if nested else rng.choice([1, 4, 70]), signed=rng.random() < .5, lanes=lanes)
                 enabled = rng.random() < .5 and not nested
                 name = f"c{index}"
                 conditions.append((name, shape, enabled, ""))
-                low = -1 if shape["signed"] else 1
+                low = -1 if shape.signed else 1
                 rows = [[low if rng.random() < .96 else 0 for _ in range(12)] for _ in range(lanes)]
                 samples[name] = [all(row[clock] for row in rows) for clock in range(12)]
                 inputs |= {name + (f"_{lane}" if lanes > 1 else ""): row for lane, row in enumerate(rows)}
@@ -135,7 +136,7 @@ class Assertions(unittest.TestCase):
                 if node["data"]["id"] == "assertion":
                     graph.nodes.remove(node)
                     for index, port in enumerate(node["data"]["inputPorts"]):
-                        sink = graph.node(f"sink{index}", "terminate", [(port["id"], "dout_0", {})], None)
+                        sink = graph.node(f"sink{index}", "terminate", [(port["id"], "dout_0", port_format(port))], None)
                         graph.edges.pop()
                         edge = next(edge for edge in graph.edges if edge["target"] == node["id"] and edge["targetHandle"] == port["id"])
                         edge["target"], edge["targetHandle"] = sink[0], "din_0"

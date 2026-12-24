@@ -26,6 +26,7 @@ from ..graph_utils import (
     has_sequential_blocks,
 )
 from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.signals import port_format, with_format
 from flow_compiler.signal_routing import ROUTING_KINDS, routing_assignments
 from flow_compiler.fir_configuration import resolve_fir_coefficients
 from flow_compiler.memory_format import ram_storage_format, resolve_ram_image, validate_ram_config, validate_rom_image
@@ -35,7 +36,7 @@ from .magnitude import magnitude_lines
 def _memory_input(node, index, signal_map):
     port = node['data']['inputPorts'][index]
     handle = _ip(node, index)
-    if port.get('dataType') == 'complex':
+    if port_format(port).complex:
         # Cat places its first argument in the low bits.
         return f"Cat({_in(node['id'], handle + '_im', signal_map)}, {_in(node['id'], handle + '_re', signal_map)})"
     return _in(node['id'], handle, signal_map)
@@ -44,8 +45,9 @@ def _memory_input(node, index, signal_map):
 def _memory_output(node, index, expression, nets):
     port = node['data']['outputPorts'][index]
     handle = _op(node, index)
-    if port.get('dataType') == 'complex':
-        width = port['widthValue']
+    form = port_format(port)
+    if form.complex:
+        width = form.width
         return [f"m.d.comb += {_out(node['id'], handle + '_re', nets)}.eq({expression}[{width}:{2*width}])",
                 f"m.d.comb += {_out(node['id'], handle + '_im', nets)}.eq({expression}[:{width}])"]
     return [f"m.d.comb += {_out(node['id'], handle, nets)}.eq({expression})"]
@@ -93,12 +95,6 @@ def _out(node_id: str, port_id: str, nets: WireNames) -> str:
     return nets[node_id, port_id]
 
 
-def _port_fraction(port):
-    """Fraction width of a port, from the canonical descriptor when present, else the legacy field."""
-    scalar = port.get("signal", {}).get("type", {}).get("scalar", {})
-    return int(scalar.get("fractionWidth", port.get("fractionBits", 0)) or 0)
-
-
 def _binary_point_aligned(node, signal_map, left, right):
     """Operand expressions with binary points aligned to the larger fraction width.
 
@@ -107,7 +103,7 @@ def _binary_point_aligned(node, signal_map, left, right):
     silently computes the wrong value whenever fraction widths differ.
     """
     ports = node["data"].get("inputPorts", [])
-    fractions = [_port_fraction(ports[i]) if len(ports) > i else 0 for i in (0, 1)]
+    fractions = [port_format(ports[i]).fraction for i in (0, 1)]
     common = max(fractions)
     operands = []
     for source, fraction in zip((left, right), fractions):
@@ -142,7 +138,7 @@ def gen_complex_arithmetic(node, signal_map, nets, lane: int | None = None):
     # Each lane owns one complex value. A real operand has a zero imaginary
     # component, including when it appears on the left of a subtraction.
     def components(port_id, port):
-        if port.get("dataType") == "complex":
+        if port_format(port).complex:
             return tuple(_in(nid, f"{port_id}_{component}{lane_suffix}", signal_map)
                          for component in ("re", "im"))
         return _in(nid, port_id + lane_suffix, signal_map), "Const(0)"
@@ -169,26 +165,13 @@ def gen_complex_arithmetic(node, signal_map, nets, lane: int | None = None):
     ]
 
 
-def _scalar_binary_format(port):
-    signal = port.get("signal", {})
-    scalar = signal.get("type", {}).get("scalar", {})
-    kind = scalar.get("kind")
-    if kind not in {"integer", "fixed"}:
-        raise ValueError(f"Quantize supports integer/fixed signals; received {kind!r}")
-    return {
-        "width": int(scalar["width"]),
-        "signed": bool(scalar["signed"]),
-        "fraction": int(scalar.get("fractionWidth", 0)),
-    }
-
-
 def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle, tag):
     """Return lowering lines and the temporary overflow expression for one component/lane."""
     nid = node["id"]
     input_port = node["data"]["inputPorts"][0]
     output_port = node["data"]["outputPorts"][0]
-    source_format = _scalar_binary_format(input_port)
-    target_format = _scalar_binary_format(output_port)
+    source_format = port_format(input_port)
+    target_format = port_format(output_port)
     rounding = str(get_param_value(node, "rounding"))
     overflow = str(get_param_value(node, "overflow"))
     if rounding not in {"floor", "toward_zero", "half_up", "nearest_even"}:
@@ -198,8 +181,8 @@ def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle,
 
     source = _in(nid, input_handle, signal_map)
     output = _out(nid, output_handle, nets)
-    fraction_delta = target_format["fraction"] - source_format["fraction"]
-    calc_width = source_format["width"] + max(fraction_delta, 0) + 2
+    fraction_delta = target_format.fraction - source_format.fraction
+    calc_width = source_format.width + max(fraction_delta, 0) + 2
     stem = sanitize_identifier(f"{nid}_quantize_{tag}")
     source_temp = f"{stem}_source"
     magnitude = f"{stem}_magnitude"
@@ -207,7 +190,7 @@ def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle,
     overflowed = f"{stem}_overflowed"
     source_expr = (
         f"{_subscriptable(source)}.as_signed()"
-        if source_format["signed"]
+        if source_format.signed
         else f"Cat({_subscriptable(source)}, Const(0, 1)).as_signed()"
     )
     lines = [
@@ -238,9 +221,9 @@ def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle,
             rounded = f"({quotient} + {increment})"
             scaled_expr = f"Mux({source_temp} < 0, -{rounded}, {rounded})"
 
-    modulus = 1 << target_format["width"]
-    minimum = -(1 << (target_format["width"] - 1)) if target_format["signed"] else 0
-    maximum = (1 << (target_format["width"] - 1)) - 1 if target_format["signed"] else modulus - 1
+    modulus = 1 << target_format.width
+    minimum = -(1 << (target_format.width - 1)) if target_format.signed else 0
+    maximum = (1 << (target_format.width - 1)) - 1 if target_format.signed else modulus - 1
     lines += [
         f"m.d.comb += {scaled}.eq({scaled_expr})",
         f"m.d.comb += {overflowed}.eq(({scaled} < {minimum}) | ({scaled} > {maximum}))",
@@ -257,13 +240,13 @@ def gen_quantize(node, signal_map, nets):
     input_port = data.get("inputPorts", [{}])[0]
     value_port = data.get("outputPorts", [{}])[0]
     overflow_port = data.get("outputPorts", [{}, {}])[1]
-    complexity = input_port.get("dataType") == "complex"
-    samples_per_cycle = int(input_port.get("parallelization", 1))
+    form = port_format(input_port)
+    samples_per_cycle = form.lanes
     lines = []
     for lane in range(samples_per_cycle):
         lane_suffix = f"_{lane}" if samples_per_cycle > 1 else ""
         component_overflows = []
-        for component in (("re", "im") if complexity else (None,)):
+        for component in (("re", "im") if form.complex else (None,)):
             component_suffix = f"_{component}" if component else ""
             physical_suffix = component_suffix + lane_suffix
             component_lines, overflowed = _gen_quantize_component(
@@ -289,7 +272,7 @@ def gen_bit_shift_left(node, signal_map, nets):
         return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({source} << {get_param_value(node, 'amount')})"]
     amount = _in(nid, "amount", signal_map)
     # An n-bit amount makes a 2**n-bit intermediate, so shift only by amounts that can leave a bit.
-    width = node["data"]["outputPorts"][0]["widthValue"]
+    width = port_format(node["data"]["outputPorts"][0]).width
     used = max(1, (width - 1).bit_length())
     return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Mux({amount} >= {width}, 0, {source} << {amount}[:{used}]))"]
 
@@ -298,9 +281,8 @@ def gen_bit_shift_right(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
     amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount")
-    in_port = (node["data"].get("inputPorts") or [{}])[0]
     # An unsigned value has no sign bit to extend: an "arithmetic" shift of it is a logical shift.
-    arithmetic = get_param_value(node, "arithmetic") and bool(in_port.get("signed", False))
+    arithmetic = get_param_value(node, "arithmetic") and port_format(node["data"]["inputPorts"][0]).signed
     in_raw = _in(nid, _ip(node, 0), signal_map)
     if arithmetic:
         in_sig = _subscriptable(in_raw)
@@ -348,13 +330,13 @@ def gen_compare(node, signal_map, nets):
     if operation not in COMPARE_OPERATORS:
         raise ValueError(f"Unsupported compare operation: {operation!r}")
     ports = node["data"]["inputPorts"][:2]
-    formats = [_scalar_binary_format(port) for port in ports]
-    common_fraction = max(fmt["fraction"] for fmt in formats)
+    formats = [port_format(port) for port in ports]
+    common_fraction = max(form.fraction for form in formats)
     operands = []
-    for index, fmt in enumerate(formats):
+    for index, form in enumerate(formats):
         signal = _subscriptable(_in(nid, _ip(node, index), signal_map))
-        value = f"{signal}.as_signed()" if fmt["signed"] else f"Cat({signal}, Const(0, 1)).as_signed()"
-        shift = common_fraction - fmt["fraction"]
+        value = f"{signal}.as_signed()" if form.signed else f"Cat({signal}, Const(0, 1)).as_signed()"
+        shift = common_fraction - form.fraction
         operands.append(f"({value} << {shift})" if shift else f"({value})")
     return [f"m.d.comb += {_out(nid, _op(node, 0), nets)}.eq({operands[0]} {COMPARE_OPERATORS[operation]} {operands[1]})"]
 
@@ -367,10 +349,7 @@ def gen_logical_not(node, signal_map, nets):
 def gen_constant(node, signal_map, nets):
     nid = node["id"]
     value = get_param_value(node, "value")
-    ports = node["data"].get("outputPorts", [{}])
-    w = ports[0].get("widthValue", 1) if ports else 1
-    signed_flag = ports[0].get("signed", False) if ports else False
-    shape = amaranth_shape(w, signed_flag)
+    shape = amaranth_shape(node["data"]["outputPorts"][0])
     return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq(Const({value}, {shape}))"]
 
 
@@ -427,11 +406,7 @@ def gen_delay(node, signal_map, nets, simulation_mode=False):
     in_sig = _in(nid, _ip(node, 0), signal_map)
     out = _out(nid, _op(node, 0), nets)
     n = int(get_param_value(node, "delay"))
-    ports = node["data"].get("outputPorts", [{}])
-    port = ports[0] if ports else {}
-    w = port.get("widthValue", 1)
-    signed_flag = port.get("signed", False)
-    shape = amaranth_shape(w, signed_flag)
+    shape = amaranth_shape(node["data"]["outputPorts"][0])
     initial_value = int(get_param_value(node, "initialValue"))
     use_enable = bool(get_param_value(node, "useClockEnable"))
     use_local_reset = bool(get_param_value(node, "useLocalReset"))
@@ -535,9 +510,9 @@ def gen_fir(node, signal_map, nets, simulation_mode=False):
     tap_count = len(coefficients)
     output = node["data"].get("outputPorts", [{}])[0]
     input_port = node["data"]["inputPorts"][0]
-    if input_port.get("fractionBits", 0) != output.get("fractionBits", 0):
-        raise ValueError("FIR input/output fractionBits must match; use an explicit Quantize block")
-    shape = amaranth_shape(input_port.get("widthValue", 1), input_port.get("signed", False))
+    if port_format(input_port).fraction != port_format(output).fraction:
+        raise ValueError("FIR input and output fraction bits must match; use an explicit Quantize block")
+    shape = amaranth_shape(input_port)
     initial_value = int(get_param_value(node, "initialValue"))
     ports = node["data"].get("inputPorts", [])
     enable_port = next((port for port in ports if port.get("id") == "enable"), None)
@@ -631,9 +606,8 @@ def gen_bit_rotate(node, signal_map, nets):
     raw = _in(nid, _ip(node, 0), signal_map)
     sig = _subscriptable(raw)
     out = _out(nid, _op(node, 0), nets)
-    ports = node["data"].get("outputPorts", [{}])
-    w = int(ports[0].get("widthValue", 16)) if ports else 16
-    amount = amount % w if w > 0 else 0
+    w = port_format(node["data"]["outputPorts"][0]).width
+    amount = amount % w
     if amount == 0:
         return [f"m.d.comb += {out}.eq({raw})"]
     # Cat(low, high) puts its first argument in the least significant bits.
@@ -1203,7 +1177,7 @@ def _generate_single_class(
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
                 sig = nets[node["id"], handle_id]
-                shape = amaranth_shape(port["widthValue"], port["signed"])
+                shape = amaranth_shape(port)
                 L.append(f'        self.{sig} = Signal({shape}, name="{sig}")')
 
     # __init__: declare output port signals
@@ -1217,8 +1191,7 @@ def _generate_single_class(
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
                 # Validated IR guarantees identical formats on both ends of the wire.
-                scalar = port["signal"]["type"]["scalar"]
-                shape = amaranth_shape(scalar["width"], scalar["signed"])
+                shape = amaranth_shape(port)
                 suffix = handle_id[len(port["id"]):] if handle_id != port["id"] else ""
                 out_sig = node_name + suffix
                 L.append(f'        self.{out_sig} = Signal({shape}, name="{out_sig}")')
@@ -1279,7 +1252,7 @@ def _generate_single_class(
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
                 sig = nets[node["id"], handle_id]
-                shape = amaranth_shape(port["widthValue"], port["signed"])
+                shape = amaranth_shape(port)
                 reset_value = (
                     int(get_param_value(node, "initialValue"))
                     if node["data"].get("id") == "accumulator"
@@ -1319,24 +1292,25 @@ def _generate_single_class(
 
         # Determine whether expansion is needed from any input/output port
         all_ports = node["data"].get("inputPorts", []) + node["data"].get("outputPorts", [])
-        has_complex = any(p.get("dataType") == "complex" for p in all_ports)
+        has_complex = any(port_format(p).complex for p in all_ports)
         if block_id == 'abs' and has_complex:
             port = node['data']['inputPorts'][0]
-            lanes = port.get('parallelization', 1)
+            form = port_format(port)
+            lanes = form.lanes
             for lane in range(lanes):
                 suffix = f'_{lane}' if lanes > 1 else ''
                 lines = magnitude_lines(sanitize_identifier(f"{node['id']}_mag{suffix}"),
                     _in(node['id'], _ip(node, 0) + '_re' + suffix, signal_map),
                     _in(node['id'], _ip(node, 0) + '_im' + suffix, signal_map),
-                    _out(node['id'], _op(node, 0) + suffix, nets), port['widthValue'], port.get('signed', False))
+                    _out(node['id'], _op(node, 0) + suffix, nets), form.width, form.signed)
                 L.extend('        ' + line for line in lines)
             continue
-        rep_port = next((p for p in all_ports if p.get("parallelization", 1) > 1), None)
+        rep_port = next((p for p in all_ports if port_format(p).lanes > 1), None)
         if block_id == "fir" and rep_port is not None:
             raise ValueError("FIR currently supports scalar signals at one sample per cycle only")
         if block_id == "fir":
             data_ports = [all_ports[0], node['data']['outputPorts'][0]]
-            if len({p.get('dataType') == 'complex' for p in data_ports}) != 1:
+            if len({port_format(p).complex for p in data_ports}) != 1:
                 raise ValueError("FIR input/output complexity must match")
 
         complex_arithmetic = (
@@ -1345,7 +1319,7 @@ def _generate_single_class(
         )
         if complex_arithmetic:
             L.append(f"        # {block_name} ({block_id}) — complex arithmetic")
-            samples_per_cycle = max(int(p.get("parallelization", 1)) for p in all_ports)
+            samples_per_cycle = max(port_format(p).lanes for p in all_ports)
             lanes = range(samples_per_cycle) if samples_per_cycle > 1 else (None,)
             for lane in lanes:
                 for line in gen_complex_arithmetic(node, signal_map, nets, lane):
@@ -1378,7 +1352,7 @@ def _generate_single_class(
                     if len(expansion) != n_lanes:
                         raise ValueError(f"{block_name}: incompatible lane count or complexity")
                     h = expansion[idx]["handleId"]
-                    return {**port, "id": h, "name": h, "parallelization": 1, "dataType": "int"}
+                    return {**with_format(port, complex=False, lanes=1), "id": h, "name": h}
 
                 virtual_in = [
                     lane_port(p, exp, lane_idx)
@@ -1410,7 +1384,7 @@ def _generate_single_class(
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
                 alias = readable_names[(node["id"], "input", handle_id)]
-                shape = amaranth_shape(port["widthValue"], port["signed"])
+                shape = amaranth_shape(port)
                 driver = signal_map.get((node["id"], handle_id), "0")
                 if simulation_mode:
                     # Record the same typed wire so wide/complex samples remain exact.

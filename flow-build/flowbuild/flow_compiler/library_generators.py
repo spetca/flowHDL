@@ -8,6 +8,7 @@ import json
 from typing import Callable
 
 from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.signals import fmt, make_port
 from flow_compiler.nco_graphs import build_address_graph, validate_address_parameters, build_phase_to_complex_graph, build_nco_graph, build_controlled_nco_graph
 from flow_compiler.fir_graphs import build_fir_graph, validate_fir_parameters, fir_summary
 from flow_compiler.lms_graphs import build_lms_graph, validate_lms_parameters, lms_summary
@@ -77,10 +78,8 @@ def _check(value, spec, name):
 
 def _pipeline(parameters):
     def port(id, complex=True):
-        return {"id": id, "name": id, "description": "", "minWidth": 1, "maxWidth": 512,
-                "widthValue": parameters["width"], "signed": True, "parallelization": parameters["lanes"],
-                "dataType": "complex" if complex else ("fixed" if parameters["fractionBits"] else "int"),
-                "fractionBits": parameters["fractionBits"]}
+        return make_port(id, fmt(parameters["width"], parameters["fractionBits"], complex=complex,
+                                 lanes=parameters["lanes"]), description="")
 
     def node(id, kind, inputs, outputs, x, params=None, y=0):
         return {"id": id, "type": "defaultNode", "position": {"x": x, "y": y},

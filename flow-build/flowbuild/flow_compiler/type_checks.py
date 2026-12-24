@@ -11,6 +11,7 @@ that stores them.
 
 from __future__ import annotations
 
+from flow_compiler.signals import fmt, port_format, signal_format
 from flow_compiler.type_inference import (BITS, EXACT, HOLDS, TypeInferenceError, accepts, infer_outputs, same_flow)
 
 PORT_COUNTS = {
@@ -26,15 +27,10 @@ SHIFT_KINDS = {"bitShiftLeft", "bitShiftRight"}
 MAXIMUM_SHIFT_BITS = 16
 
 
-def _scalar(signal: dict) -> dict:
-    scalar = signal["type"]["scalar"]
-    return {"signed": scalar["signed"], "width": scalar["width"], "fraction": scalar.get("fractionWidth", 0)}
-
-
 def describe(signal: dict) -> str:
-    fmt = _scalar(signal)
-    text = f"{'signed' if fmt['signed'] else 'unsigned'} {fmt['width']}-bit"
-    return text + (f" with {fmt['fraction']} fraction bits" if fmt["fraction"] else "")
+    form = signal_format(signal)
+    text = f"{'signed' if form.signed else 'unsigned'} {form.width}-bit"
+    return text + (f" with {form.fraction} fraction bits" if form.fraction else "")
 
 
 def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int] | None:
@@ -51,10 +47,9 @@ def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int]
 
 
 def _shift_amount_error(name: str, port: dict) -> tuple | None:
-    signal = port["signal"]
-    if (signal["type"]["scalar"]["kind"] not in {"integer", "fixed"} or _scalar(signal)["signed"]
-            or _scalar(signal)["fraction"] or _scalar(signal)["width"] > MAXIMUM_SHIFT_BITS
-            or signal["type"]["complexity"] != "real" or signal["timing"]["samplesPerCycle"] != 1):
+    form = port_format(port)
+    if form != fmt(form.width, signed=False)._replace(kind=form.kind) or form.kind == "float" \
+            or form.width > MAXIMUM_SHIFT_BITS:
         return ("E_BLOCK_CONTROL_SIGNAL", f"{name} input 'amount' must be a real unsigned integer of at most "
                 f"{MAXIMUM_SHIFT_BITS} bits at one sample per cycle", "amount")
     return None
@@ -79,7 +74,7 @@ def type_errors(kind: str, contract: dict, values: dict, inputs: list, outputs: 
             "E_SIGNAL_ROUTING_CONTRACT" if rule in ROUTING else "E_BLOCK_PORT_COUNT"
         return [(code, f"{name} requires {counts[0]} data input(s) and {counts[1]} output(s); "
                  f"received {len(inputs)} and {len(outputs)}", None)]
-    if any(port["signal"]["type"]["scalar"]["kind"] not in {"integer", "fixed"} for port in inputs + outputs):
+    if any(port_format(port).kind == "float" for port in inputs + outputs):
         return []  # The signal profile reports unsupported scalar kinds.
     if rule in MEMORY or rule == "nco" and type(values.get("output_width")) is not int \
             or rule == "bit_slice" and not all(type(values.get(key)) is int for key in ("lo", "hi")):
@@ -97,8 +92,8 @@ def _stored_value_errors(kind: str, rule: str, name: str, values: dict, inputs: 
         parameter, port, target = "initialValue", inputs[0], "its input"
     else:
         return []
-    value, fmt = values.get(parameter), _scalar(port["signal"])
-    low, high = (-(1 << fmt["width"] - 1), (1 << fmt["width"] - 1) - 1) if fmt["signed"] else (0, (1 << fmt["width"]) - 1)
+    value, form = values.get(parameter), port_format(port)
+    low, high = (-(1 << form.width - 1), (1 << form.width - 1) - 1) if form.signed else (0, (1 << form.width) - 1)
     if type(value) is not int or low <= value <= high:
         return []
     return [("E_BLOCK_PARAMETER_RANGE",
@@ -138,16 +133,16 @@ def _format_error(rule: str, name: str, port: dict, output, inputs: list) -> tup
     if output.freedom == BITS:
         advice = "Match the output width to Hi - Lo + 1" if rule == "bit_slice" else \
             "Widen the output, then add a Bit Slice block if you need fewer bits"
-        return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' has {_scalar(signal)['width']} bits, but the result "
-                                         f"has {_scalar(output.signal)['width']}. {advice}"), port_id
+        return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' has {signal_format(signal).width} bits, but the result "
+                                         f"has {signal_format(output.signal).width}. {advice}"), port_id
     if output.freedom == HOLDS:
         advice = "Match the formats or add a Quantize block before the input" if rule in {"mux", "demux"} else \
             "Use that output format, then add a Quantize block if you need fewer bits"
         return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' is {describe(signal)}, but the result needs "
                                          f"{needed}. {advice}"), port_id
-    fraction = _scalar(inputs[0]["signal"])["fraction"]
-    if _scalar(signal)["fraction"] != fraction:
-        return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' has {_scalar(signal)['fraction']} fraction bits, but "
+    fraction = port_format(inputs[0]).fraction
+    if signal_format(signal).fraction != fraction:
+        return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' has {signal_format(signal).fraction} fraction bits, but "
                                          f"its input has {fraction}. Match them, then add a Quantize block to change the "
                                          "binary point"), port_id
     return "E_BLOCK_OUTPUT_FORMAT", (f"{name} output '{port_id}' is unsigned, but the result can be negative. "

@@ -1,4 +1,4 @@
-import type { IPortEditable, TDataType } from "../interfaces/IPort.ts";
+import type { PortFormat, TDataType } from "../interfaces/IPort.ts";
 
 /**
  * Format a port type as a human-readable string following common DSP conventions:
@@ -10,7 +10,7 @@ import type { IPortEditable, TDataType } from "../interfaces/IPort.ts";
  *
  * Parallelization >1 appended as ×N.
  */
-export function formatPortType(port: Partial<IPortEditable>): string {
+export function formatPortType(port: Partial<PortFormat>): string {
     const {
         dataType = "int",
         widthValue = 16,

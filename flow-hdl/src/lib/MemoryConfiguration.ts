@@ -1,6 +1,6 @@
 import type {IPort} from '../interfaces/IPort.ts';
 import type {TParam} from '../types/TBlockProps.ts';
-import {signalDescriptorFromLegacyPort} from './SignalType.ts';
+import {signalOf} from './SignalType.ts';
 
 export const isRAM = (kind: string): boolean =>
     ['ram', 'simpleDualRAM', 'dualRAM', 'trueDualRAM'].includes(kind);
@@ -26,7 +26,6 @@ export const ramInputPorts = (kind: string, params: TParam[], ports: IPort[]): I
     ports.map((port, index) => {
         const role = ramInputRole(kind, index);
         if (role === 'data') return port;
-        const next: IPort = {...port, widthValue: role === 'enable' ? 1 : Math.max(1, Math.ceil(Math.log2(ramDepth(params)))),
-            signed: false, dataType: 'int', fractionBits: 0, parallelization: 1};
-        return {...next, signal: signalDescriptorFromLegacyPort(next)};
+        const widthValue = role === 'enable' ? 1 : Math.max(1, Math.ceil(Math.log2(ramDepth(params))));
+        return {...port, signal: signalOf({widthValue, signed: false})};
     });

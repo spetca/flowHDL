@@ -19,6 +19,7 @@ from app.services.cosim import cosimulate
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.signals import fmt, signal_format
 from reference_models import REFERENCES, limits, wrap
 
 CLOCKS = 48
@@ -39,10 +40,8 @@ def shape(width, signed=True, fraction=0, complex=False, lanes=1):
 BIT = shape(1, False)
 
 
-def port_fields(fmt):
-    """Editor port fields. Real fixed-point formats must say so."""
-    return {"widthValue": fmt["width"], "signed": fmt["signed"], "fractionBits": fmt["fraction"],
-            "parallelization": fmt["lanes"], "dataType": "complex" if fmt["complex"] else "fixed" if fmt["fraction"] else "int"}
+def in_compiler_terms(form):
+    return fmt(form["width"], form["fraction"], form["signed"], form["complex"], form["lanes"])
 
 
 class Cases:
@@ -278,7 +277,7 @@ class References(unittest.TestCase):
             samples, sources = {}, []
             for port, fmt in inputs.items():
                 name = f"x{number}_{port}"
-                sources.append(g.node(name, "inPort", [], port_fields(fmt)))
+                sources.append(g.node(name, "inPort", [], in_compiler_terms(fmt)))
                 samples[port] = [[tuple(cases.sample(kind, port, inputs, outputs) for _ in lane) for lane in pins(name, fmt)]
                                  for _ in range(CLOCKS)]
                 if port == "we_b":  # The simulator stops at a forbidden double write. test_forbidden_write covers it.
@@ -292,20 +291,19 @@ class References(unittest.TestCase):
                     for part, pin in enumerate(names):
                         stimulus[pin] = [clock[lane][part] for clock in samples[port]]
             node = g.node(f"u{number}", kind, sources, None, params=params, input_names=list(inputs),
-                          outputs=[(port, port_fields(fmt)) for port, fmt in outputs.items()])
+                          outputs=[(port, in_compiler_terms(fmt)) for port, fmt in outputs.items()])
             step = REFERENCES[kind](params, inputs, outputs)
             results = [step({port: values[clock] for port, values in samples.items()}, resets[clock])
                        for clock in range(CLOCKS)]
             for port, fmt in outputs.items():
                 name = f"y{number}_{port}"
-                g.output((node[0], port, port_fields(fmt)), name)
+                g.output((node[0], port, in_compiler_terms(fmt)), name)
                 for lane, names in enumerate(pins(name, fmt)):
                     for part, pin in enumerate(names):
                         expected[pin] = [clock[port][lane][part] for clock in results], (params, inputs, outputs)
         if not expected:  # A sink has no result, so check that its input still reaches the rest of the design.
             for number, source in enumerate([n for n in g.nodes if n["data"]["id"] == "inPort"]):
-                fmt = source["data"]["outputPorts"][0]
-                g.output((source["id"], "dout_0", {k: v for k, v in fmt.items() if k not in ("id", "name")}), f"y{number}")
+                g.output((source["id"], "dout_0", signal_format(source["data"]["outputPorts"][0]["signal"])), f"y{number}")
                 for pin in [pin for pin in stimulus if pin.startswith(source["id"])]:
                     expected[f"y{number}" + pin[len(source["id"]):]] = stimulus[pin], "terminate"
         return g.module(), stimulus, resets, expected
@@ -336,12 +334,12 @@ class References(unittest.TestCase):
         address, data = shape(2, False), shape(8)
         g = GraphBuilder("forbidden_write", "", "")
         ports = {"din_0": address, "din_1": data, "din_2": address, "din_3": data, "we_a": BIT, "we_b": BIT}
-        sources = [g.node(port, "inPort", [], port_fields(fmt)) for port, fmt in ports.items()]
+        sources = [g.node(port, "inPort", [], in_compiler_terms(fmt)) for port, fmt in ports.items()]
         outputs = [("dout_0", data), ("dout_1", data), ("dout_2", BIT)]
         g.node("ram", "trueDualRAM", sources, None, params={"words": "1,2,3,4"}, input_names=list(ports),
-               outputs=[(port, port_fields(fmt)) for port, fmt in outputs])
+               outputs=[(port, in_compiler_terms(fmt)) for port, fmt in outputs])
         for port, fmt in outputs:
-            g.output(("ram", port, port_fields(fmt)), port)
+            g.output(("ram", port, in_compiler_terms(fmt)), port)
         inputs = {"din_0": [1, 1, 1], "din_1": [7, 7, 7], "din_2": [0, 1, 1], "din_3": [9, 9, 9],
                   "we_a": [0, 1, 0], "we_b": [0, 1, 0]}
         response = internal_client().post("/api/simulate/batch", json={"module": g.module(), "inputs": inputs, "clocks": 3})

@@ -9,7 +9,8 @@ unsigned and lossless. The structure and widths follow the OpenCores generic FIR
 """
 from math import ceil, log2
 
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
+from flow_compiler.signals import fmt
 from flow_compiler.graph_dsl import Dsl as _Dsl
 
 

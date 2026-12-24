@@ -2,12 +2,11 @@
 import json
 from pathlib import Path
 
-from flow_compiler.ir_schema import (CANONICAL_CLOCKING, CURRENT_IR_VERSION, SUPPORTED_LEGACY_VERSIONS,
-                                     signal_from_fields)
+from flow_compiler.ir_schema import (CANONICAL_CLOCKING, CURRENT_IR_VERSION, SUPPORTED_LEGACY_VERSIONS)
+from flow_compiler.signals import upgraded_port
 
 PROJECT_VERSIONS = (1, 2)
 BLOCK_KEYS = ("id", "name", "combinatorial", "inputPorts", "outputPorts", "params", "libraryLink")
-PORT_FIELDS = ("widthValue", "signed", "parallelization", "dataType", "fractionBits")
 EDGE_KEYS = ("id", "source", "target", "sourceHandle", "targetHandle")
 
 
@@ -51,11 +50,10 @@ def design_from_document(document) -> dict:
 
 
 def _port(port):
-    """Rebuild a stored descriptor from the port's own fields, which win in the editor after a manual change."""
-    if isinstance(port, dict) and "signal" in port and all(key in port for key in PORT_FIELDS) \
-            and type(port["widthValue"]) is int:
-        return {**port, "signal": signal_from_fields(port)}
-    return port
+    try:
+        return upgraded_port(port) if isinstance(port, dict) else port
+    except ValueError:
+        return port  # Validation names the port.
 
 
 def _hardware(graph: dict) -> dict:

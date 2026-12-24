@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from typing import Any
 from flow_compiler.fir_configuration import resolve_fir_coefficients
+from flow_compiler.signals import fmt, port_format
 from flow_compiler.memory_format import (ram_storage_format, resolve_ram_image, validate_ram_address,
                                          validate_ram_config, validate_rom_image)
 from flow_compiler.type_checks import type_errors
@@ -175,8 +176,8 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
     for relation in contract.get("parameterRelations", []):
         if relation == "bitSliceBounds" and all(type(values.get(k)) is int for k in ("lo", "hi")):
             input_ports = data.get("inputPorts", [])
-            input_width = input_ports[0].get("widthValue") if input_ports else None
-            if values["lo"] > values["hi"] or type(input_width) is int and values["hi"] >= input_width:
+            input_width = port_format(input_ports[0]).width if input_ports else None
+            if values["lo"] > values["hi"] or input_width is not None and values["hi"] >= input_width:
                 violations.append(ContractViolation(
                     "E_BLOCK_PARAMETER_RELATION",
                     "Bit Slice requires 0 <= lo <= hi < input width",
@@ -231,10 +232,10 @@ def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, A
     if rule == "mux" and type(values.get("numInputs")) is int:
         needed = max(1, (values["numInputs"] - 1).bit_length())
         selector = next((port for port in data.get("inputPorts", []) if port.get("id") == "sel"), None)
-        if selector and selector["widthValue"] < needed:
+        if selector and port_format(selector).width < needed:
             violations.append(ContractViolation(
                 "E_BLOCK_SELECTOR_WIDTH",
-                f"{contract['displayName']} selector 'sel' has {selector['widthValue']} bit(s), but choosing between "
+                f"{contract['displayName']} selector 'sel' has {port_format(selector).width} bit(s), but choosing between "
                 f"{values['numInputs']} inputs needs {needed}", node_id, "sel"))
     for port in all_ports:
         if not isinstance(port, dict):
@@ -363,7 +364,7 @@ def annotate_and_validate_block_contracts(
                 for address in [inputs[0], inputs[2]]:
                     validate_ram_address(address, len(words))
                 flag = outputs[2]
-                if flag.get("signed") or flag.get("widthValue") != 1 or flag.get("dataType", "int") != "int" or flag.get("fractionBits", 0):
+                if port_format(flag)._replace(lanes=1) != fmt(1, signed=False):
                     raise ValueError("RAM collision output must be an unsigned one-bit integer")
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
@@ -376,7 +377,7 @@ def annotate_and_validate_block_contracts(
                 address, write = inputs[:2]
                 addresses = [address, inputs[2]] if dual else [address]
                 output = outputs[0]
-                if any(p.get("signed") or p.get("dataType", "int") != "int" or p.get("fractionBits", 0) for p in addresses):
+                if any(port_format(p) != fmt(port_format(p).width, signed=False) for p in addresses):
                     raise ValueError("RAM address must be an unsigned integer")
                 if any(write.get("signal") != port.get("signal") for port in outputs):
                     raise ValueError("RAM write/read data formats must match exactly")
@@ -395,11 +396,12 @@ def annotate_and_validate_block_contracts(
                 if len(inputs) != 1 or len(outputs) != 1:
                     raise ValueError("ROM requires exactly one address input and one data output")
                 address, output = inputs[0], outputs[0]
-                if address.get("signed") or address.get("dataType", "int") != "int" or address.get("fractionBits", 0):
+                address_width, form = port_format(address).width, port_format(output)
+                if port_format(address) != fmt(address_width, signed=False):
                     raise ValueError("ROM address must be an unsigned integer")
                 words = _integer_list(values.get("words"))
-                validate_rom_image(width=output.get("widthValue"), words=words, signed_data=output.get("signed", False))
-                if address.get("widthValue") != max(1, (len(words)-1).bit_length()):
+                validate_rom_image(width=form.width, words=words, signed_data=form.signed)
+                if address_width != max(1, (len(words)-1).bit_length()):
                     raise ValueError("ROM address width must equal max(1, ceil(log2(word count)))")
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_ROM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))

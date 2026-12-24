@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { NodeToolbar, Position } from "reactflow";
 import {useGraphReadOnly} from "../../context/GraphReadOnlyContext.ts";
-import type { TDataType, IPort } from "../../interfaces/IPort.ts";
+import type { TDataType, IPort, PortFormat } from "../../interfaces/IPort.ts";
 import { formatPortType } from "../../lib/PortType.ts";
 import type { TParam } from "../../types/TBlockProps.ts";
-import {signalDescriptorFromLegacyPort} from "../../lib/SignalType.ts";
+import {portFormat, withFormat} from "../../lib/SignalType.ts";
 import {portDisplayName} from "../../lib/BlockPresentation.ts";
 import {isRAM, ramDepth, ramDepthParameter, ramInputRole} from '../../lib/MemoryConfiguration.ts';
 import {firCoefficientError, parseIntegerParameter} from "../../lib/ParameterEditing.ts";
@@ -20,7 +20,7 @@ const sanitizeVerilogId = (v: string) => v.replace(/[^a-zA-Z0-9_]/g, "");
 
 // ── Fixed-point type parser/formatter ───────────────────────────────────────
 
-function parseFixdt(raw: string): Partial<IPort> | null {
+function parseFixdt(raw: string): Partial<PortFormat> | null {
     let s = raw.trim().toLowerCase();
 
     // complex prefix: cfixdt(...) or "complex fixdt(...)" or cint16 etc.
@@ -53,23 +53,16 @@ function parseFixdt(raw: string): Partial<IPort> | null {
     return null;
 }
 
-function toFixdt(port: IPort): string {
-    const dt = port.dataType ?? "int";
-    const frac = port.fractionBits ?? 0;
-    const s = port.signed ? 1 : 0;
-    if (dt === "float") {
-        if (port.widthValue === 16) return "float16";
-        return port.widthValue === 64 ? "double" : "single";
+function toFixdt({dataType, widthValue, signed, fractionBits}: PortFormat): string {
+    const s = signed ? 1 : 0;
+    if (dataType === "float") {
+        if (widthValue === 16) return "float16";
+        return widthValue === 64 ? "double" : "single";
     }
-    const prefix = dt === "complex" ? "c" : "";
-    if (frac !== 0 || dt === "fixed") return `${prefix}fixdt(${s},${port.widthValue},${frac})`;
-    return `${prefix}fixdt(${s},${port.widthValue})`;
+    const prefix = dataType === "complex" ? "c" : "";
+    if (fractionBits !== 0 || dataType === "fixed") return `${prefix}fixdt(${s},${widthValue},${fractionBits})`;
+    return `${prefix}fixdt(${s},${widthValue})`;
 }
-
-const withCanonicalSignal = (port: IPort): IPort => ({
-    ...port,
-    signal: signalDescriptorFromLegacyPort(port),
-});
 
 // Uncontrolled input — only syncs from props when not focused
 const NumInput = ({ value, min = 1, max = 512, onChange }: {
@@ -145,7 +138,7 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
 
 /** The editable text of a port's type. It shows every new type, and leaving it unchanged edits nothing. */
 const useTypeText = (port: IPort, setPort: (p: IPort) => void) => {
-    const current = toFixdt(port);
+    const current = toFixdt(portFormat(port));
     const [raw, setRaw] = useState(current);
     const [error, setError] = useState(false);
     useEffect(() => { setRaw(current); setError(false); }, [current]);
@@ -153,11 +146,15 @@ const useTypeText = (port: IPort, setPort: (p: IPort) => void) => {
     const commit = (text: string) => {
         if (text === current) return setError(false);
         const parsed = parseFixdt(text);
-        setError(!parsed);
-        if (!parsed) return;
-        const next = withCanonicalSignal({...port, ...parsed});
-        setPort(next);
-        setRaw(toFixdt(next as IPort));
+        try {
+            const next = parsed && withFormat(port, parsed);
+            setError(!next);
+            if (!next) return;
+            setPort(next);
+            setRaw(toFixdt(portFormat(next)));
+        } catch {
+            setError(true); // Such as zero bits.
+        }
     };
     return {raw, setRaw, error, setError, commit};
 };
@@ -165,7 +162,7 @@ const useTypeText = (port: IPort, setPort: (p: IPort) => void) => {
 // Simplified fixdt-style input used for inPort / outPort blocks
 const PortTypeInput = ({ port, setPort }: { port: IPort; setPort: (p: IPort) => void }) => {
     const {raw, setRaw, error, setError, commit} = useTypeText(port, setPort);
-    const typeStr = formatPortType({ dataType: port.dataType ?? "int", widthValue: port.widthValue, signed: port.signed, fractionBits: port.fractionBits ?? 0, parallelization: port.parallelization ?? 1 });
+    const typeStr = formatPortType(portFormat(port)), {parallelization} = portFormat(port);
 
     return (
         <div className="px-3 py-3">
@@ -191,8 +188,8 @@ const PortTypeInput = ({ port, setPort }: { port: IPort; setPort: (p: IPort) => 
             {/* Parallelization — kept separate, rarely needed */}
             <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-[var(--border)]">
                 <span className="text-[9px] font-mono text-gray-600 flex-1">Parallelization</span>
-                <NumInput value={port.parallelization ?? 1} min={1} max={32} onChange={n => setPort(withCanonicalSignal({ ...port, parallelization: n }))} />
-                {(port.parallelization ?? 1) > 1 && <span className="text-[8px] text-gray-600 font-mono">×{port.parallelization}</span>}
+                <NumInput value={parallelization} min={1} max={32} onChange={n => setPort(withFormat(port, {parallelization: n}))} />
+                {parallelization > 1 && <span className="text-[8px] text-gray-600 font-mono">×{parallelization}</span>}
             </div>
         </div>
     );
@@ -201,7 +198,7 @@ const PortTypeInput = ({ port, setPort }: { port: IPort; setPort: (p: IPort) => 
 // All port rows now use fixdt-style input — consistent with inPort/outPort
 const PortRow = ({ port, setPort, label, typeSource }: { port: IPort; setPort: (p: IPort) => void; label: string; typeSource?: string }) => {
     const {raw, setRaw, error, setError, commit} = useTypeText(port, setPort);
-    const typeStr = formatPortType({ dataType: port.dataType ?? "int", widthValue: port.widthValue, signed: port.signed, fractionBits: port.fractionBits ?? 0, parallelization: port.parallelization ?? 1 });
+    const typeStr = formatPortType(portFormat(port));
 
     return (
         <div className="px-3 py-2 border-b border-[var(--border)] last:border-0">
@@ -396,7 +393,7 @@ const BlockDetail = ({
                 {readOnly && <p className="px-3 py-2 text-xs text-[var(--text)]">Library snapshot — inspection only. Break the library link in the parent graph to edit.</p>}
                 {tab === "config" && (<fieldset disabled={readOnly}>
 
-                {memory && inputPorts.some(port => port.dataType === 'complex') &&
+                {memory && inputPorts.some(port => portFormat(port).dataType === 'complex') &&
                     <p className="px-3 py-2 text-xs text-[var(--text)]" role="note">
                         Complex storage: I occupies the high bits, Q the low bits of one unsigned word.
                         Initial words are packed unsigned integers. Up to 256 bits per component;

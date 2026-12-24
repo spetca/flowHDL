@@ -7,8 +7,9 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "flow-build/flowbuild"))
 from app import internal_client
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.probe_manifest import build_probe_manifest
+from flow_compiler.signals import fmt
 from app.services.script_worker import execute
 
 

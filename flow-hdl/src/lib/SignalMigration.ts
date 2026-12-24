@@ -4,48 +4,37 @@ import type {IPort} from "../interfaces/IPort.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import type {SignalDescriptor} from "../interfaces/SignalType.ts";
 import {orderedPorts} from "./PortOrder.ts";
-import {legacyPortFieldsFromSignalDescriptor, signalDescriptorFromLegacyPort} from "./SignalType.ts";
+import {signalFormat, signalOf} from "./SignalType.ts";
 
 type JsonRecord = Record<string, unknown>;
 
 const isObject = (value: unknown): value is JsonRecord =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-const enrichPort = (port: unknown): unknown => {
+/** Files from before 0.8 state a port's format in fields of its own, which win over a descriptor beside them. */
+const upgradedPort = (port: unknown): unknown => {
     if (!isObject(port)) return port;
-    // Imported IR may supply only a descriptor. Explicit editor field edits take precedence.
-    const value = isObject(port.signal) && (port.widthValue === undefined || port.signed === undefined ||
-        port.parallelization === undefined || port.dataType === undefined || port.fractionBits === undefined)
-        ? {...legacyPortFieldsFromSignalDescriptor(port.signal as unknown as SignalDescriptor), ...port}
-        : port;
-    const widthValue = typeof value.widthValue === "number" ? value.widthValue : 16;
-    const signed = typeof value.signed === "boolean" ? value.signed : true;
-    const parallelization = typeof value.parallelization === "number" ? value.parallelization : 1;
-    const dataType = value.dataType === "fixed" || value.dataType === "float" || value.dataType === "complex"
-        ? value.dataType
-        : "int";
-    const fractionBits = typeof value.fractionBits === "number" ? value.fractionBits : 0;
-
-    return {
-        ...value,
-        signal: signalDescriptorFromLegacyPort({
-            widthValue,
-            signed,
-            parallelization,
-            dataType,
-            fractionBits,
-        }),
-    };
+    const {widthValue, signed, parallelization, dataType, fractionBits, ...rest} = port;
+    const stated = isObject(port.signal) ? signalFormat(port.signal as unknown as SignalDescriptor)
+        : {widthValue: 16, signed: true, parallelization: 1, dataType: "int" as const, fractionBits: 0};
+    return {...rest, signal: signalOf({
+        widthValue: typeof widthValue === "number" ? widthValue : stated.widthValue,
+        signed: typeof signed === "boolean" ? signed : stated.signed,
+        parallelization: typeof parallelization === "number" ? parallelization : stated.parallelization,
+        dataType: dataType === "int" || dataType === "fixed" || dataType === "float" || dataType === "complex"
+            ? dataType : stated.dataType,
+        fractionBits: typeof fractionBits === "number" ? fractionBits : stated.fractionBits,
+    })};
 };
 
-const enrichNode = (node: TReactFlowNode): TReactFlowNode => {
+const upgradedNode = (node: TReactFlowNode): TReactFlowNode => {
     const data = node.data as unknown as JsonRecord;
     const nestedGraph = isObject(data.graph)
-        ? withCanonicalSignalsFromLegacy(data.graph as unknown as TModuleGraph)
+        ? upgradedGraph(data.graph as unknown as TModuleGraph)
         : undefined;
 
     const portsWithReferences = (collection: "inputPorts" | "outputPorts"): unknown[] => {
-        const ports = Array.isArray(data[collection]) ? data[collection].map(enrichPort) : [];
+        const ports = Array.isArray(data[collection]) ? data[collection].map(upgradedPort) : [];
         if (!nestedGraph || ports.some(port => isObject(port) && "boundaryRef" in port)) return ports;
         const input = collection === "inputPorts";
         const inner = nestedGraph.nodes
@@ -71,13 +60,10 @@ const enrichNode = (node: TReactFlowNode): TReactFlowNode => {
     } as TReactFlowNode;
 };
 
-/**
- * Transitional v2 migration: derive canonical descriptors from legacy port fields.
- * Returns a fresh graph and recursively processes subsystem graphs.
- */
-export const withCanonicalSignalsFromLegacy = (graph: TModuleGraph): TModuleGraph => ({
+/** Bring a saved graph to the current form, with one descriptor per port. Returns a fresh graph, subsystems included. */
+export const upgradedGraph = (graph: TModuleGraph): TModuleGraph => ({
     ...(graph.dataLatency !== undefined && {dataLatency: graph.dataLatency}),
     ...(graph.gradientDelay !== undefined && {gradientDelay: graph.gradientDelay}),
-    nodes: (graph.nodes ?? []).map(enrichNode),
+    nodes: (graph.nodes ?? []).map(upgradedNode),
     edges: (graph.edges ?? []).map(authoredEdge),
 });

@@ -24,6 +24,7 @@ import {tmpdir} from 'node:os'
 import {createExampleProject,saveProjectRun} from '../flow-hdl/electron/projectWorkspace.ts'
 import {readSavedRun,listSavedRuns} from '../flow-hdl/electron/savedRuns.ts'
 import {generatedDirectory} from '../flow-hdl/src/lib/ProjectPaths.ts'
+import {signalOf} from '../flow-hdl/src/lib/SignalType.ts'
 
 const root=await realpath(await mkdtemp(join(tmpdir(),'flow-storage-')))
 const installed = new URL('file:///C:/Users/RUNNER%7E1/Flow%20HDL/resources/app.asar/dist/index.html')
@@ -84,7 +85,7 @@ const probes = ['_re_0','_im_0','_re_1','_im_1'].map((suffix,i)=>({
     nodePath:['parent','unit'],direction:'output',portId:'data',physicalHandle:'data'+suffix,runtimeName:'custom__'+(2+i)
 }))
 const pins = wirePins(indexProbes(probes),['parent'],{id:'unit',data:{}},'data')
-assert.equal(inspectSignal(pins,{dataType:'complex',parallelization:2},
+assert.equal(inspectSignal(pins,{signal:signalOf({widthValue:8,signed:true,dataType:'complex',parallelization:2})},
     {custom__2:1,custom__3:-2,custom__4:3,custom__5:4}).raw,'[1-2j, 3+4j]')
 try {
     const project=await createExampleProject(root,'example',JSON.stringify({format:'flow-project',formatVersion:2,graph:{}}))
@@ -142,12 +143,11 @@ for(const mode of ['stop','rollover']){
     const wider=structuredClone(config)
     wider.libraryLink.generator.parameters.width=8
     const port=wider.graph.nodes.find(n=>n.id==='count').data.inputPorts[0]
-    port.widthValue=8
     port.signal.type.scalar.width=8
     const next=prepareLibraryReplacement(graph,'counter',wider,{...config.libraryLink.generator,resizable:['count']}).graph
     const saved=parseFlowDocument(JSON.stringify({format:'flow-project',formatVersion:2,name:'counter_test',graph:next})).document
-    assert.equal(saved.graph.nodes[0].data.outputPorts.find(p=>p.id===handle).widthValue,8)
-    assert.equal(data.outputPorts.find(p=>p.id===handle).widthValue,2)
+    assert.equal(saved.graph.nodes[0].data.outputPorts.find(p=>p.id===handle).signal.type.scalar.width,8)
+    assert.equal(data.outputPorts.find(p=>p.id===handle).signal.type.scalar.width,2)
 }
 
 for (const [memory,inputs,outputs] of [
@@ -164,7 +164,6 @@ const mux = new MuxN()
 for (let n=2;n<=16;n++) {
     const ports = rebuildPorts(mux.id,[{id:'numInputs',value:n}],mux.inputPorts,mux.outputPorts).inputPorts
     assert.equal(ports.length,n+1)
-    assert.equal(ports[0].widthValue,Math.ceil(Math.log2(n)))
-    assert.equal(ports[0].signal.type.scalar.width,ports[0].widthValue)
+    assert.equal(ports[0].signal.type.scalar.width,Math.ceil(Math.log2(n)))
     assert.equal(ports[n].id,'din_'+(n-1))
 }

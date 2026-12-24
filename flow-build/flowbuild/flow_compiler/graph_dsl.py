@@ -3,7 +3,7 @@
 Registers can be declared before they are defined so feedback loops close naturally; arithmetic helpers insert the
 sign/zero extension and wrap-around truncation that fixed-width hardware does implicitly.
 """
-from flow_compiler.dsp_graphs import fmt
+from flow_compiler.signals import fmt
 
 
 class Dsl:
@@ -44,7 +44,7 @@ class Dsl:
     def sx(self, a, width, signed=None):
         signed = self.signed if signed is None else signed
         """Sign-extend (or truncate, wrapping) to ``width`` bits."""
-        if a[2]['widthValue'] == width and a[2]['signed'] == signed:
+        if a[2].width == width and a[2].signed == signed:
             return a
         shape = fmt(width, 0, signed)
         node = self.g.node(self.uid('resize'), 'quantize', [a], shape, params={'rounding': 'floor', 'overflow': 'wrap'},
@@ -65,10 +65,10 @@ class Dsl:
             groups = [parts[i:i + 16] for i in range(0, len(parts), 16)]
             chunks = [self.concat(c, signed=False) if len(c) > 1 else c[0] for c in groups]
             return self.concat(chunks, signed=signed)
-        width = sum(p[2]['widthValue'] for p in parts)
+        width = sum(p[2].width for p in parts)
         shape = fmt(width, 0, signed)
         # bitConcat treats din_0 as the most significant part; parts are unsigned bit fields.
-        fields = [self.sx(p, p[2]['widthValue'], False) for p in parts]
+        fields = [self.sx(p, p[2].width, False) for p in parts]
         return self._out(self.g.node(self.uid('concat'), 'bitConcat', fields, shape, params={'numInputs': len(parts)}), shape)
 
     def arith(self, kind, a, b, width):
@@ -80,7 +80,7 @@ class Dsl:
     def sub(self, a, b, width): return self.arith('subtractor', a, b, width)
 
     def mul(self, a, b):
-        shape = fmt(a[2]['widthValue'] + b[2]['widthValue'], 0, self.signed)
+        shape = fmt(a[2].width + b[2].width, 0, self.signed)
         return self._out(self.g.node(self.uid('mult'), 'multiplier', [a, b], shape), shape)
 
     def mux(self, sel, one, zero):
@@ -101,7 +101,7 @@ class Dsl:
         key = ('eq', a[0], value)
         if key not in self.cache:
             bit = fmt(1, 0, False)
-            k = self.const(value, a[2]['widthValue'], False)
+            k = self.const(value, a[2].width, False)
             self.cache[key] = self._out(self.g.node(self.uid('is'), 'compare', [a, k], bit, params={'operation': 'eq'}), bit)
         return self.cache[key]
 
@@ -128,17 +128,17 @@ class Dsl:
 
     def shift_right(self, v, amount, rounding='floor'):
         """``v / 2**amount`` (floor, or round half up); zero-pads on the right when ``amount`` is negative."""
-        width = v[2]['widthValue']
+        width = v[2].width
         if amount < 0:
-            return self.concat([v, self.const(0, -amount, False)], signed=v[2]['signed'])
+            return self.concat([v, self.const(0, -amount, False)], signed=v[2].signed)
         if amount == 0:
             return v
         if rounding == 'half_up' and amount > width:
-            return self.const(0, width, v[2]['signed'])  # Every value is within half an output step of zero.
+            return self.const(0, width, v[2].signed)  # Every value is within half an output step of zero.
         if rounding == 'half_up':
             v = self.add(self.sx(v, width + 1), self.const(1 << (amount - 1), width + 1), width + 1)
             width += 1
-        return self.bits(v, width - 1, min(amount, width - 1), v[2]['signed'])
+        return self.bits(v, width - 1, min(amount, width - 1), v[2].signed)
 
     def saturate(self, v, width, signed=True):
         shape = fmt(width, 0, signed)

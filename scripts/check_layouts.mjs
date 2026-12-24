@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {geometry, layoutGraph} from '../flow-hdl/exampleLayouts.ts';
 import {applyExampleLayout} from '../flow-hdl/src/lib/ExampleLayout.ts';
-import {withCanonicalSignalsFromLegacy} from '../flow-hdl/src/lib/SignalMigration.ts';
+import {upgradedGraph} from '../flow-hdl/src/lib/SignalMigration.ts';
 import {moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 
 let graphs = 0, blocks = 0, wires = 0;
@@ -39,7 +39,7 @@ for (const folder of moduleFolders) {
     const directory = new URL('../flow-hdl/public/' + folder + '/', import.meta.url);
     for (const file of readdirSync(directory).filter(f => f.endsWith('.json'))) {
         const source = JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
-        const graph = withCanonicalSignalsFromLegacy(source.graph);
+        const graph = upgradedGraph(source.graph);
         applyExampleLayout(graph, await layoutGraph(graph));
         check(graph, file);
     }

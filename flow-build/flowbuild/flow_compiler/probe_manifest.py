@@ -8,6 +8,7 @@ from flow_compiler.graph_utils import (
     sanitize_identifier,
     subsystem_identifier,
 )
+from flow_compiler.signals import port_format
 
 
 def _segment(value) -> str:
@@ -17,8 +18,8 @@ def _segment(value) -> str:
 def _physical_axes(port: dict, handle_id: str) -> tuple[str | None, int | None]:
     suffix = handle_id[len(port["id"]):].lstrip("_")
     parts = suffix.split("_") if suffix else []
-    component = parts.pop(0) if port.get("dataType") == "complex" and parts else None
-    lane = int(parts.pop(0)) if int(port.get("parallelization", 1)) > 1 and parts else None
+    component = parts.pop(0) if port_format(port).complex and parts else None
+    lane = int(parts.pop(0)) if port_format(port).lanes > 1 and parts else None
     return component, lane
 
 
@@ -40,7 +41,7 @@ def _entry(path: list[str], node: dict, port: dict, handle_id: str,
         "physicalHandle": handle_id,
         "component": component,
         "lane": lane,
-        "signal": port.get("signal"),
+        "signal": port["signal"],
     }
     return result
 

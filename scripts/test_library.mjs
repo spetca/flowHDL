@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process'
+import {portFormat} from '../flow-hdl/src/lib/SignalType.ts';
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
@@ -31,7 +32,7 @@ for (const [old,next,policy] of fixtures) {
     const parent={nodes:[node],edges:[wire]}
     const before=JSON.stringify(parent)
     const replacement=prepareLibraryReplacement(parent,node.id,next,policy)
-    assert.equal(replacement.graph.nodes[0].data.outputPorts[0].widthValue,port.widthValue+4)
+    assert.equal(portFormat(replacement.graph.nodes[0].data.outputPorts[0]).widthValue,portFormat(port).widthValue+4)
     assert.deepEqual(replacement.graph.edges,[wire])
     assert.ok(replacement.resized.some(p=>p.name===port.name && p.connections===1))
     await assert.rejects(validateLibraryReplacement(replacement,async()=>{throw Error('Mismatched parent width')},()=>parent),/Mismatched/)
@@ -40,7 +41,7 @@ for (const [old,next,policy] of fixtures) {
     const doc=createFlowProject('design',replacement.graph.nodes,replacement.graph.edges)
     const saved=parseFlowDocument(JSON.stringify(doc)).document
     assert.equal(saved.graph.nodes[0].data.outputPorts[0].id,wire.sourceHandle)
-    assert.equal(saved.graph.nodes[0].data.outputPorts[0].widthValue,port.widthValue+4)
+    assert.equal(portFormat(saved.graph.nodes[0].data.outputPorts[0]).widthValue,portFormat(port).widthValue+4)
     assert.throws(()=>prepareLibraryReplacement(parent,node.id,next,{...policy,resizable:[]}),/interface/)
     const lost=structuredClone(next)
     lost.graph.nodes=lost.graph.nodes.filter(n=>n.data.id!=='outPort')

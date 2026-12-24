@@ -14,6 +14,7 @@ import {LibraryBadge} from "./LibraryBadge.tsx";
 import {blockLatencyLabel, moduleLatencyLabel, portDisplayName} from "../../../lib/BlockPresentation.ts";
 import {blockKind, getBlockContract} from "../../../lib/BlockContracts.ts";
 import {formatPortType} from "../../../lib/PortType.ts";
+import {portFormat} from "../../../lib/SignalType.ts";
 import type {NodeAlignment} from "../../../lib/Alignment.ts";
 import {useEdgeDisplay} from "../../../context/EdgeDisplayContext.tsx";
 import {NodeResizer, useStore} from "reactflow";
@@ -80,7 +81,7 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     const parameterCount = showParams ? params.length : 0;
     const autoSize = isPort ? fitBoundaryNodeSize(name) : fitNodeSize(typeof styles.shape.width === 'number' ? styles.shape.width : 120,
         rows.height, baseHeight, labeledLayout ? [...inputLabels, ...outputLabels] : [],
-        showTypes ? [...inputPorts, ...outputPorts].map(formatPortType) : [], parameterCount);
+        showTypes ? [...inputPorts, ...outputPorts].map(port => formatPortType(portFormat(port))) : [], parameterCount);
     const shapeStyle = {...styles.shape,
         width: typeof userSize?.width === 'number' ? Math.max(autoSize.width, userSize.width) : autoSize.width,
         height: typeof userSize?.height === 'number' ? Math.max(autoSize.height, userSize.height) : autoSize.height,
@@ -140,7 +141,7 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
                     }
                 </div>
                 {isPort && showTypes && <span className="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap node-port-type font-mono text-cyan pointer-events-none" style={{fontSize:9}}>
-                    {formatPortType((inputPorts[0] ?? outputPorts[0]) || {})}
+                    {[...inputPorts, ...outputPorts].slice(0, 1).map(port => formatPortType(portFormat(port)))}
                 </span>}
                 <NodePorts port={inputPorts} type="target" hidePortName={isPort || !!styles.hidePortName} labels={inputLabels} labeledLayout={labeledLayout} anchorY={isPort ? () => boundaryAnchor : rows.y} />
                 <NodePorts port={outputPorts} type="source" hidePortName={isPort || !!styles.hidePortName} labels={outputLabels} labeledLayout={labeledLayout} anchorY={isPort ? () => boundaryAnchor : rows.y} />

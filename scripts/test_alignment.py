@@ -9,8 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app import internal_client
 from flow_compiler.alignment import INTENT_KEY, accepted_offsets, analyze_alignment
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.signals import fmt, port_format
 from flow_compiler.simulation import simulate_batch
 
 SHIPPED = ROOT / "flow-hdl/public/coreModules"
@@ -48,11 +49,11 @@ def wrap(graph, name):
         "id": "module", "name": name, "type": "defaultNode", "description": "", "icon": "", "params": [],
         "inputPorts": inputs, "outputPorts": outputs, "graph": {"nodes": graph.nodes, "edges": graph.edges}}})
     for port in inputs:
-        outer.node(port["id"], "inPort", [], {key: port[key] for key in fmt(8)})
+        outer.node(port["id"], "inPort", [], port_format(port))
         outer.edges.append({"id": "i" + port["id"], "source": port["id"], "sourceHandle": "dout_0",
                             "target": name, "targetHandle": port["id"]})
     for port in outputs:
-        outer.output((name, port["id"], {key: port[key] for key in fmt(8)}), port["id"])
+        outer.output((name, port["id"], port_format(port)), port["id"])
     return outer
 
 
@@ -64,7 +65,7 @@ class MeasuredArrivals(unittest.TestCase):
         joins = {}
         for index in range(rng.randint(3, 12)):
             left, right = rng.choice(signals), rng.choice(signals)
-            width = max(left[2]["widthValue"], right[2]["widthValue"]) + 1
+            width = max(left[2].width, right[2].width) + 1
             if rng.random() < 0.55:
                 signals.append(graph.delay(f"n{index}", left, rng.randint(1, 4)))
             else:

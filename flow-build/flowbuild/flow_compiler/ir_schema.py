@@ -8,6 +8,8 @@ from typing import Any
 
 from flow_compiler.port_order import has_declared_port_order, ordered_ports
 from flow_compiler.graph_analysis import combinational_cycles
+from flow_compiler.signals import (OLD_FIELDS, checked_descriptor, descriptor, from_old_fields, port_format,
+                                   to_old_fields)
 from flow_compiler.block_contracts import annotate_and_validate_block_contracts
 from flow_compiler.graph_utils import (expand_port, inport_signal_name, physical_output_signal_name,
                                        sanitize_identifier)
@@ -87,69 +89,24 @@ def _name_error(name) -> str | None:
     return None
 
 
-def signal_from_fields(port: dict) -> dict:
-    width = port.get("widthValue", 16)
-    signed = port.get("signed", True)
-    parallelization = port.get("parallelization", 1)
-    data_type = port.get("dataType", "int")
-    fraction_width = port.get("fractionBits", 0)
-
-    if data_type == "float":
-        formats = {16: "binary16", 32: "binary32", 64: "binary64"}
-        scalar = {"kind": "float", "format": formats.get(width, f"unsupported-{width}")}
-    elif data_type == "fixed" or (data_type == "complex" and fraction_width != 0):
-        scalar = {
-            "kind": "fixed",
-            "signed": signed,
-            "width": width,
-            "fractionWidth": fraction_width,
-        }
-    else:
-        scalar = {"kind": "integer", "signed": signed, "width": width}
-
-    return {
-        "type": {
-            "scalar": scalar,
-            "complexity": "complex" if data_type == "complex" else "real",
-            "shape": [],
-        },
-        "timing": {"samplesPerCycle": parallelization},
-    }
+class SignalDisagreement(ValueError):
+    """A port states two formats."""
 
 
-def _normalize_port(port: dict) -> dict:
-    """Materialize transitional fields once, including for descriptor-only ports."""
-    descriptor = port.get("signal")
-    if descriptor is None:
-        descriptor = signal_from_fields(port)
-    if not isinstance(descriptor, dict):
-        raise ValueError("Expected a signal descriptor object")
-    signal_type, timing = descriptor.get("type"), descriptor.get("timing")
-    if not isinstance(signal_type, dict) or not isinstance(timing, dict):
-        raise ValueError("Signal descriptors require type and timing objects")
-    scalar = signal_type.get("scalar")
-    if not isinstance(scalar, dict):
-        raise ValueError("Expected a scalar type object")
-    kind = scalar.get("kind")
-    if kind in ("integer", "fixed"):
-        if (type(scalar.get("width")) is not int or scalar["width"] < 1
-                or type(scalar.get("signed")) is not bool
-                or type(scalar.get("fractionWidth", 0)) is not int):
-            raise ValueError("Expected positive integer width, boolean signed and integer fraction width")
-        port.setdefault("widthValue", scalar["width"])
-        port.setdefault("signed", scalar["signed"])
-        port.setdefault("fractionBits", scalar.get("fractionWidth", 0))
-        data_type = "complex" if signal_type.get("complexity") == "complex" else "fixed" if kind == "fixed" else "int"
-        port.setdefault("dataType", data_type)
-    port.setdefault("parallelization", timing.get("samplesPerCycle", 1))
-    if (type(port.get("widthValue")) is not int or port["widthValue"] < 1
-            or type(port.get("signed")) is not bool or type(port.get("fractionBits", 0)) is not int
-            or type(port.get("parallelization")) is not int
-            or port.get("dataType") not in ("int", "fixed", "complex", "float")):
-        raise ValueError("Invalid port width, signedness, fraction width, lane count or data type")
-    if max(port["widthValue"], abs(port.get("fractionBits", 0))) > MAXIMUM_COMPONENT_BITS:
+def _normalize_port(port: dict) -> str | None:
+    """Leave one checked descriptor in the port. Return a warning if the port had none."""
+    stated = port.get("signal")
+    fields = {key: port.pop(key) for key in OLD_FIELDS if key in port}
+    port["signal"] = from_old_fields(fields) if stated is None else checked_descriptor(stated)
+    form = port_format(port)
+    if max(form.width, abs(form.fraction)) > MAXIMUM_COMPONENT_BITS:
         raise ValueError(f"Port width and fraction bits are limited to {MAXIMUM_COMPONENT_BITS}")
-    return signal_from_fields(port)
+    if stated is None:
+        return "The signal descriptor was built from the port fields of an older format"
+    if fields and from_old_fields({**to_old_fields(form), **fields}) != descriptor(form):
+        raise SignalDisagreement("The signal descriptor and the older port fields state different formats. Remove "
+                                 + ", ".join(fields))
+    return None
 
 
 def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
@@ -221,32 +178,14 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                     diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error",
                         f"Port name {_name_error(port['name'])}", node_id, port_id))
                 try:
-                    expected = _normalize_port(port)
-                except (TypeError, ValueError) as error:
-                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error", str(error), node_id, port_id))
+                    warning = _normalize_port(port)
+                except (KeyError, TypeError, ValueError) as error:
+                    code = "E_SIGNAL_DESCRIPTOR_MISMATCH" if isinstance(error, SignalDisagreement) else "E_IR_PORT_INVALID"
+                    diagnostics.append(IRDiagnostic(code, "error", str(error), node_id, port_id))
                     continue
-                actual = port.get("signal")
-                if actual is None:
-                    port["signal"] = expected
-                    diagnostics.append(IRDiagnostic(
-                        "W_SIGNAL_DESCRIPTOR_SYNTHESIZED",
-                        "warning",
-                        "Canonical signal descriptor was synthesized from legacy port fields",
-                        node_id,
-                        port_id,
-                    ))
-                elif actual != expected:
-                    diagnostics.append(IRDiagnostic(
-                        "E_SIGNAL_DESCRIPTOR_MISMATCH",
-                        "error",
-                        "Canonical signal descriptor disagrees with transitional legacy port fields",
-                        node_id,
-                        port_id,
-                    ))
-
-                signal = port.get("signal", expected)
-                shape = signal.get("type", {}).get("shape") if isinstance(signal, dict) else None
-                if shape:
+                if warning:
+                    diagnostics.append(IRDiagnostic("W_SIGNAL_DESCRIPTOR_SYNTHESIZED", "warning", warning, node_id, port_id))
+                if port["signal"]["type"]["shape"]:
                     diagnostics.append(IRDiagnostic(
                         "E_SIGNAL_SHAPE_UNSUPPORTED",
                         "error",

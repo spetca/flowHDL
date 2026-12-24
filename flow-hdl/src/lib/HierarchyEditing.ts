@@ -2,7 +2,8 @@ import type {IPort} from "../interfaces/IPort.ts";
 import type {TModuleGraph} from "../types/TModuleConfig.ts";
 import type {TBreadCrumb} from "../types/TBreadCrumb.ts";
 import {subsystemIdentifier} from "./HierarchyIdentity.ts";
-import {withCanonicalSignalsFromLegacy} from "./SignalMigration.ts";
+import {upgradedGraph} from "./SignalMigration.ts";
+import {portFormat} from "./SignalType.ts";
 import {Block} from "../containers/Block.ts";
 import {propagateTypes} from "./TypePropagation.ts";
 
@@ -47,8 +48,8 @@ export function reconcileSubsystem(parent: TModuleGraph, subsystemId: string, ch
     // Inspection may change selection/dimensions, but cannot rewrite a pinned snapshot.
     if (parent.nodes.find(node => node.id === subsystemId)?.data.libraryLink?.state === "linked") return parent;
     // Legacy correspondence must be captured from the OLD graph before editing.
-    const normalized = withCanonicalSignalsFromLegacy(parent);
-    const inner = withCanonicalSignalsFromLegacy(child);
+    const normalized = upgradedGraph(parent);
+    const inner = upgradedGraph(child);
     const nodes = normalized.nodes.map(node => node.id !== subsystemId ? node : {
         ...node,
         data: Object.assign(new Block({...node.data,
@@ -80,8 +81,7 @@ function unchangedCanvas(previous: TModuleGraph, next: TModuleGraph) {
     return snapshot(previous) === snapshot(next);
 }
 
-const outputTypes = (data: Block): string => JSON.stringify(data.outputPorts.map(port =>
-    [port.id, port.widthValue, port.signed, port.dataType, port.fractionBits, port.parallelization]));
+const outputTypes = (data: Block): string => JSON.stringify(data.outputPorts.map(port => [port.id, portFormat(port)]));
 
 /** Pure leaf-to-root breadcrumb commit, shared by navigation and autosave. */
 export function commitHierarchy(crumbs: TBreadCrumb[], child: TModuleGraph): TBreadCrumb[] {

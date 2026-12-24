@@ -13,9 +13,10 @@ sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 
 from app import internal_client
 from app.services.cosim import cosimulate
-from flow_compiler.dsp_graphs import GraphBuilder, fmt
+from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
+from flow_compiler.signals import OLD_FIELDS, descriptor, fmt, from_old_fields, port_format, signal_format, to_old_fields
 
 RTL = "--rtl" in sys.argv
 
@@ -43,7 +44,7 @@ class CompilerTests(unittest.TestCase):
         inputs, expected = {}, {}
         for lanes in (1, 2):
             def shape(width, fraction, complex):
-                return dict(fmt(width, fraction, complex=complex), parallelization=lanes)
+                return fmt(width, fraction, complex=complex, lanes=lanes)
 
             a = g.node(f"a{lanes}", "inPort", [], shape(8, 2, True))
             b = g.node(f"b{lanes}", "inPort", [], shape(8, 1, False))
@@ -110,15 +111,15 @@ class CompilerTests(unittest.TestCase):
     def test_layout_mismatch_is_diagnosed(self):
         for source_lanes, target_lanes in [(2, 1), (1, 2)]:
             g = GraphBuilder("bad_delay", "", "")
-            x = g.node("x", "inPort", [], dict(fmt(8), parallelization=source_lanes))
-            g.output(g.node("unit", "delay", [x], dict(fmt(8), parallelization=target_lanes)), "y")
+            x = g.node("x", "inPort", [], fmt(8, lanes=source_lanes))
+            g.output(g.node("unit", "delay", [x], fmt(8, lanes=target_lanes)), "y")
             with self.assertRaises(IRValidationError) as error:
                 normalize_and_validate_ir(g.module())
             self.assertEqual(error.exception.diagnostics[0].code, "E_BLOCK_SIGNAL_RELATION")
 
     def test_parallel_control(self):
         g = GraphBuilder("enabled_delay", "", "")
-        data = dict(fmt(8, complex=True), parallelization=2)
+        data = fmt(8, complex=True, lanes=2)
         x = g.node("x", "inPort", [], data)
         enable = g.node("en", "inPort", [], fmt(1, signed=False))
         g.output(g.node("unit", "delay", [x, enable], data, params={"useClockEnable": True},
@@ -156,13 +157,16 @@ class CompilerTests(unittest.TestCase):
     def test_port_defaults_and_prevalidated_lowering(self):
         from flow_compiler.hdl_generator import generate_amaranth, generate_validated_amaranth
         g = GraphBuilder("legacy_defaults", "", "")
-        g.output(g.node("x", "inPort", [], {}), "y")
+        g.output(g.node("x", "inPort", [], fmt(16)), "y")
         raw = dict(g.module(), formatVersion=1)
+        for node in raw["graph"]["nodes"]:
+            for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]:
+                del port["signal"]
         module, diagnostics = normalize_and_validate_ir(raw)
         self.assertTrue(any(d["code"] == "W_IR_MIGRATED" for d in diagnostics))
         self.assertEqual(normalize_and_validate_ir(module), (module, []))
         port = module["graph"]["nodes"][0]["data"]["outputPorts"][0]
-        self.assertEqual((port["widthValue"], port["signed"]), (16, True))
+        self.assertEqual(port_format(port), fmt(16))
         before = json.dumps(module, sort_keys=True)
         self.assertEqual(generate_amaranth(raw), generate_validated_amaranth(module))
         self.assertEqual(json.dumps(module, sort_keys=True), before)
@@ -457,9 +461,8 @@ class CompilerTests(unittest.TestCase):
         ports = {n["id"]: n["data"] for n in module["graph"]["nodes"]}
         g = GraphBuilder("outer", "", "")
         source, sink = ports["x0"]["outputPorts"][0], ports["y0"]["inputPorts"][0]
-        shape = lambda port: {key: port[key] for key in fmt(1) if key in port}
-        x = g.node("x0", "inPort", [], shape(source))
-        unit = g.node("inner", "module", [x], shape(sink))
+        x = g.node("x0", "inPort", [], port_format(source))
+        unit = g.node("inner", "module", [x], port_format(sink))
         g.output(unit, "y0")
         outer = g.module()
         data = next(n for n in outer["graph"]["nodes"] if n["id"] == "inner")["data"]
@@ -473,7 +476,7 @@ class CompilerTests(unittest.TestCase):
         self.check_hardware(module, {"x0": [3, 3, 3], "x1": [0, 2, 7]}, {"y0": [3, 12, -128]})
         wide = self.one_block("bitShiftLeft", [s, fmt(16, signed=False)], s, names=names)
         self.check_hardware(wide, {"x0": [3] * 4, "x1": [2, 8, 9, 65535]}, {"y0": [12, 0, 0, 0]})
-        lanes = dict(fmt(3, signed=False), parallelization=2)
+        lanes = fmt(3, signed=False, lanes=2)
         for amount in (fmt(3), fmt(17, signed=False), fmt(4, 1, signed=False), fmt(3, signed=False, complex=True), lanes):
             with self.subTest(amount=amount), self.assertRaises(IRValidationError) as error:
                 normalize_and_validate_ir(self.one_block("bitShiftRight", [s, amount], s, names=names))
@@ -647,14 +650,53 @@ class CompilerTests(unittest.TestCase):
         g.output(x, "y")
         module, _ = normalize_and_validate_ir(g.module())
         port = module["graph"]["nodes"][0]["data"]["outputPorts"][0]
-        for field in ("widthValue", "signed", "dataType", "fractionBits", "parallelization"):
-            del port[field]
+        self.assertFalse(set(OLD_FIELDS) & set(port))
         self.check_hardware(module, {"x": [255, 128]}, {"y": [255, 128]})
         legacy = dict(g.module(), formatVersion=1)
-        legacy["graph"]["nodes"][1]["data"]["inputPorts"][0]["widthValue"] = 7
+        for node, width in zip(legacy["graph"]["nodes"], (8, 7)):
+            for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]:
+                port.update(to_old_fields(port_format(port)), widthValue=width)
+                del port["signal"]
         with self.assertRaises(IRValidationError) as error:
             normalize_and_validate_ir(legacy)
         self.assertEqual(error.exception.diagnostics[0].code, "E_EDGE_SIGNAL_MISMATCH")
+
+    def test_descriptors_state_only_what_the_compiler_supports(self):
+        def attempt(change):
+            module = self.one_block("negate", [fmt(8, 2)], fmt(9, 2))
+            for node in module["graph"]["nodes"]:
+                for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]:
+                    change(port)
+            try:
+                return normalize_and_validate_ir(module)[0]
+            except IRValidationError as error:
+                return {item.code for item in error.diagnostics}
+
+        self.assertIsInstance(attempt(lambda port: None), dict)
+        for change, code in (
+                (lambda port: port["signal"].update(clock="b"), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["timing"].update(latency=3), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"].update(complexity="quaternion"), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"]["scalar"].update(kind="bool"), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"]["scalar"].update(kind="integer"), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"]["scalar"].pop("signed"), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"]["scalar"].update(width=True), "E_IR_PORT_INVALID"),
+                (lambda port: port["signal"]["type"].update(shape=[4]), "E_SIGNAL_SHAPE_UNSUPPORTED"),
+                (lambda port: port.update(widthValue=7), "E_SIGNAL_DESCRIPTOR_MISMATCH")):
+            self.assertIn(code, attempt(change))
+        same = attempt(lambda port: port.update(to_old_fields(port_format(port))))
+        self.assertEqual(same, attempt(lambda port: None))
+
+    def test_formats_and_descriptors_convert_both_ways(self):
+        for width in (1, 16, 600):
+            for fraction in (0, 3, -2, width + 1):
+                for signed, complex_, lanes in ((False, False, 1), (True, True, 3), (False, True, 1)):
+                    form = fmt(width, fraction, signed, complex_, lanes)
+                    self.assertEqual(signal_format(descriptor(form)), form)
+                    self.assertEqual(from_old_fields(to_old_fields(form)), descriptor(form))
+        for width in (16, 32, 64):
+            form = fmt(width)._replace(kind="float")
+            self.assertEqual(signal_format(from_old_fields(to_old_fields(form))), form)
 
     def test_deep_combinational_path(self):
         from flow_compiler.graph_analysis import combinational_cycles, topological_sort

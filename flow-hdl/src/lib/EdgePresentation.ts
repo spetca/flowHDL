@@ -1,6 +1,7 @@
 import type {Edge} from "reactflow";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import {validateEdge} from "./Validation.ts";
+import {portFormat} from "./SignalType.ts";
 
 /** Always resolve from current graph ports, never saved/event-cached validity. */
 export function edgePresentation(edge: Edge, nodes: TReactFlowNode[]) {
@@ -10,6 +11,6 @@ export function edgePresentation(edge: Edge, nodes: TReactFlowNode[]) {
         .find(port => port.id === edge.targetHandle);
     return {
         isValid: validateEdge(source, target).isSuccess,
-        parallelization: source?.parallelization ?? 1,
+        parallelization: source ? portFormat(source).parallelization : 1,
     };
 }

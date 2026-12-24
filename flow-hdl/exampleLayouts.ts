@@ -8,8 +8,9 @@ import type {TModuleGraph} from './src/types/TModuleConfig.ts'
 import {fitBoundaryNodeSize, fitNodeSize, portRows, terminalRow} from './src/lib/NodeLayout.ts'
 import {portDisplayName} from './src/lib/BlockPresentation.ts'
 import {formatPortType} from './src/lib/PortType.ts'
+import {portFormat} from './src/lib/SignalType.ts'
 import {snapBend, type Point} from './src/lib/WireRouting.ts'
-import {withCanonicalSignalsFromLegacy} from './src/lib/SignalMigration.ts'
+import {upgradedGraph} from './src/lib/SignalMigration.ts'
 import type {ExampleLayout} from './src/lib/ExampleLayout.ts'
 
 const elk = new ELK()
@@ -22,7 +23,7 @@ export function geometry(node: TModuleGraph['nodes'][number]) {
     const count = Math.max(inputPorts.length,outputPorts.length)
     const rows = portRows(count,labeled,node.style)
     const size = boundary ? fitBoundaryNodeSize(name) : fitNodeSize(120, rows.height,
-        node.type === 'defaultNode' ? 70 : 80, labeled ? labels : [], [...inputPorts,...outputPorts].map(formatPortType), params?.length ?? 0)
+        node.type === 'defaultNode' ? 70 : 80, labeled ? labels : [], [...inputPorts,...outputPorts].map(port => formatPortType(portFormat(port))), params?.length ?? 0)
     const width = Math.max(size.width, Number(node.style?.width) || 0)
     const height = Math.max(size.height, Number(node.style?.height) || 0)
     const ports = (side: 'WEST'|'EAST', list: typeof inputPorts) => list.map((p,i) => ({
@@ -48,7 +49,7 @@ export async function layoutGraph(graph:TModuleGraph):Promise<ExampleLayout> {
     }
     const spread = graph.nodes.filter(n => Math.max(n.data.inputPorts.length,n.data.outputPorts.length)<=5 &&
         (Math.max(incoming.get(n.id) ?? 0,outgoing.get(n.id) ?? 0)>=2 ||
-         n.data.inputPorts.filter(p=>p.dataType==='complex').length>=2)).map(n => n.id)
+         n.data.inputPorts.filter(p=>p.signal.type.complexity==='complex').length>=2)).map(n => n.id)
     let layout = await routeGraph(graph,spread,'1')
     const score = routingScore(layout.routes)
     // Try another deterministic ordering without sacrificing existing straight runs.
@@ -87,7 +88,7 @@ export function routingScore(routes: Record<string,Point[]>) {
 async function routeGraph(graph:TModuleGraph,spread:string[],seed:string) {
     // A complex product can occupy 22 characters. Leave a full line for
     // each component at closely spaced mixer inputs, even beside a fork.
-    const complex = graph.nodes.some(n=>n.data.outputPorts.some(p=>p.dataType==='complex'))
+    const complex = graph.nodes.some(n=>n.data.outputPorts.some(p=>p.signal.type.complexity==='complex'))
     const children = graph.nodes.map(n => geometry(spread.includes(n.id) ? {...n,style:{...n.style,...terminalRow}} : n))
     const result:ElkNode = await elk.layout({id:'$root',children,
         edges:graph.edges.map((e,i)=>({id:'edge:'+i, sources:[JSON.stringify([e.source,'EAST',e.sourceHandle])],
@@ -176,7 +177,7 @@ export function exampleLayouts():Plugin {
                     return 'export default '+JSON.stringify(JSON.parse(await readFile(cache,'utf8')))
                 } catch { /* Cold cache. Compute just this diagram. */ }
             }
-            const layout = await layoutGraph(withCanonicalSignalsFromLegacy(JSON.parse(contents).graph))
+            const layout = await layoutGraph(upgradedGraph(JSON.parse(contents).graph))
             const json = JSON.stringify(layout)
             if (cache && cacheDir) {
                 try {

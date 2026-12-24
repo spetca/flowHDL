@@ -1,3 +1,4 @@
+import {signalOf} from "../../lib/SignalType.ts";
 import React from "react";
 import {uniqueBlockName} from '../../lib/BlockNames.ts';
 import {Edge, Panel, useReactFlow, useStore} from "reactflow";
@@ -44,7 +45,7 @@ const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
         const getSrcPort = (nodeId: string, portId: string) => {
             const node = allNodes.find(n => n.id === nodeId);
             return node?.data?.outputPorts?.find((p: any) => p.id === portId)
-                ?? {widthValue: 16, signed: true, parallelization: 1, minWidth: 1, maxWidth: 512};
+                ?? {signal: signalOf({widthValue: 16, signed: true}), minWidth: 1, maxWidth: 512};
         };
 
         // Create inPort boundary nodes (one per unique incoming source port)
@@ -78,11 +79,7 @@ const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
                             id: `in_${idx}`,
                             name: `in${idx}`,
                             description: "",
-                            widthValue: srcPort.widthValue,
-                            signed: srcPort.signed,
-                            dataType: srcPort.dataType ?? "int",
-                            fractionBits: srcPort.fractionBits ?? 0,
-                            parallelization: srcPort.parallelization ?? 1,
+                            signal: srcPort.signal,
                             minWidth: srcPort.minWidth ?? 1,
                             maxWidth: srcPort.maxWidth ?? 512,
                         }],
@@ -122,11 +119,7 @@ const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
                         id: `out_${i}`,
                         name: `out${i}`,
                         description: "",
-                        widthValue: srcPort.widthValue,
-                        signed: srcPort.signed,
-                        dataType: srcPort.dataType ?? "int",
-                        fractionBits: srcPort.fractionBits ?? 0,
-                        parallelization: srcPort.parallelization ?? 1,
+                        signal: srcPort.signal,
                         minWidth: srcPort.minWidth ?? 1,
                         maxWidth: srcPort.maxWidth ?? 512,
                     }],
