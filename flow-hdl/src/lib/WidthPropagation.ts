@@ -1,4 +1,4 @@
-import {getBlockContract} from "./BlockContracts.ts";
+import {blockKind, getBlockContract} from "./BlockContracts.ts";
 import type {IPort, TDataType} from "../interfaces/IPort.ts";
 import {Block} from "../containers/Block.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
@@ -154,10 +154,11 @@ export const propagateWidth = (
     const sourcePort = sourceNode.data.outputPorts.find(p => p.id === connection.sourceHandle);
     if (!sourcePort) return nodes;
 
-    const memory = isRAM(targetNode.data.id);
-    const inputs = memory ? ramInputPorts(targetNode.data.id, targetNode.data.params, targetNode.data.inputPorts) : targetNode.data.inputPorts;
+    const kind = blockKind(targetNode.data);
+    const memory = isRAM(kind);
+    const inputs = memory ? ramInputPorts(kind, targetNode.data.params, targetNode.data.inputPorts) : targetNode.data.inputPorts;
     const updatedInputs: IPort[] = inputs.map((p, index) =>
-        p.id === connection.targetHandle && (!memory || ramInputRole(targetNode.data.id, index) === 'data')
+        p.id === connection.targetHandle && (!memory || ramInputRole(kind, index) === 'data')
             ? {
                 ...p,
                 widthValue: sourcePort.widthValue,
@@ -170,13 +171,18 @@ export const propagateWidth = (
             : p
     );
 
-    const derived = deriveOutputs(targetNode.data.id, updatedInputs, targetNode.data.outputPorts.length);
+    const derived = deriveOutputs(kind, updatedInputs, targetNode.data.outputPorts.length);
     // These blocks declare their own numeric format, but operate once per sample.
-    const rule = getBlockContract(targetNode.data.id)?.inferenceRule;
-    const lanes = updatedInputs.find(p => p.id === 'din_0')?.parallelization ?? 1;
+    const rule = getBlockContract(kind)?.inferenceRule;
+    const input = updatedInputs.find(p => p.id === 'din_0');
+    const lanes = input?.parallelization ?? 1;
     const updatedOutputs = targetNode.data.outputPorts.map((port, index) => {
-        const fields = derived[index] ?? (rule === 'bit_slice' || rule === 'explicit_quantize' || rule === 'accumulate'
-            ? {parallelization: lanes} : undefined);
+        const fields = derived[index] ?? (rule === 'bit_slice' || rule === 'explicit_quantize'
+            ? {parallelization: lanes}
+            // The designer chooses an accumulator's width. Everything else follows its input.
+            : rule === 'accumulate' ? {parallelization: lanes, signed: port.signed || (input?.signed ?? false),
+                fractionBits: input?.fractionBits ?? 0, dataType: input?.dataType ?? 'int'}
+            : undefined);
         if (!fields) return port;
         const updated = {...port, ...fields};
         return {...updated, signal: descriptorForPort(updated)};

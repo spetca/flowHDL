@@ -6,7 +6,7 @@ import os
 import uuid
 from flask import Blueprint, request, jsonify
 from app.services.hdl_generator import generate_validated_amaranth
-from app.services.hdl_generator.graph_utils import sanitize_identifier
+from app.services.hdl_generator.graph_utils import sanitize_identifier, verilog_module_name
 from app.services.hdl_generator.module_names import readable_module_names
 from app.services.hdl_generator.rtl_trace import python_origins, instance_paths, trace_file
 from app.services.ir_schema import IRValidationError, normalize_and_validate_ir
@@ -145,7 +145,7 @@ def generate_hdl():
         module_config, diagnostics = normalize_and_validate_ir(data["module"])
         source, extra_files, class_registry, inst_class_map = generate_validated_amaranth(module_config)
 
-        module_name = module_config.get("name", "flow_module").replace(" ", "_")
+        module_name = verilog_module_name(module_config.get("name", "flow_module"))
         from app.services.hdl_generator.graph_utils import to_class_name
         top_class_name = to_class_name(module_name) or "FlowModule"
 

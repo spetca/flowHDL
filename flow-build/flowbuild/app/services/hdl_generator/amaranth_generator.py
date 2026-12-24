@@ -27,7 +27,6 @@ from .graph_utils import (
     has_sequential_blocks,
 )
 from app.services.ir_schema import normalize_and_validate_ir
-from app.services.port_order import with_ordered_ports
 from app.services.signal_routing import ROUTING_KINDS, routing_assignments
 from .memory_primitives import resolve_ram_image
 from app.services.fir_configuration import resolve_fir_coefficients
@@ -958,7 +957,6 @@ def _memory_lines(node, signal_map, nets, simulation_mode):
 
     if block_id in {"rom", "ram", "simpleDualRAM", "dualRAM"}:
         writable = block_id != "rom"
-        output = _out(node["id"], _op(node, 0), nets)
         address = _in(node["id"], _ip(node, 0), signal_map)
         port = node["data"]["outputPorts"][0]
         storage_width, storage_signed = ram_storage_format(port)
@@ -1174,6 +1172,9 @@ def _generate_single_class(
     def origin(node):
         # Only export needs provenance. Use IDs so duplicate display names are safe.
         return "        # flow-origin " + json.dumps(node["_flow_path"], ensure_ascii=True)
+
+    if not (simulation_mode or is_sequential_class or in_port_nodes or out_port_nodes):
+        L.append("        pass")
 
     # __init__: declare input port signals
     if in_port_nodes:
@@ -1449,8 +1450,6 @@ def _scoped_nodes(nodes, instances, path=(), ids=()):
             graph = node["data"]["graph"]
             children = _scoped_nodes(graph["nodes"], instances, child_path, node["_flow_path"])
             node["data"] = {**node["data"], "graph": {**graph, "nodes": children}}
-        else:
-            node["data"] = with_ordered_ports(node["data"])
         scoped.append(node)
     return scoped
 

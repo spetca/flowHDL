@@ -41,6 +41,9 @@ export function getBlockContract(kind: string): BlockContract | undefined {
     return blockContractCatalog.blocks[kind];
 }
 
+/** A subsystem can have any ID, even a primitive's. Its embedded graph decides what it is. */
+export const blockKind = (data: {id: string; graph?: unknown}): string => data.graph ? 'module' : data.id;
+
 function parameterValue(params: TParam[], id: string, fallback: unknown): unknown {
     return params.find(param => param.id === id)?.value ?? fallback;
 }

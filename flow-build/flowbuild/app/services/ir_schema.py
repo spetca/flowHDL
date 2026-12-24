@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
+from app.services.port_order import DECLARED_ORDER_KINDS, ordered_ports
 from app.services.type_inference import infer_binary_arithmetic
 from app.services.graph_analysis import combinational_cycles
 from app.services.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
@@ -277,6 +278,21 @@ def _validate_hierarchy_interfaces(nodes: list, diagnostics: list[IRDiagnostic])
                         str(node["id"]), str(external["id"]),
                     ))
         _validate_hierarchy_interfaces(children, diagnostics)
+
+
+def _order_primitive_ports(nodes: list, diagnostics: list[IRDiagnostic], path: tuple[str, ...] = ()) -> None:
+    """Put each primitive's ports in role order once, so that no later consumer depends on the order in the file."""
+    for node in nodes:
+        data, node_path = node["data"], (*path, node["id"])
+        if isinstance(data.get("graph"), dict):
+            _order_primitive_ports(data["graph"]["nodes"], diagnostics, node_path)
+        elif data["id"] not in DECLARED_ORDER_KINDS:
+            for collection in ("inputPorts", "outputPorts"):
+                try:
+                    data[collection] = ordered_ports(data.get(collection, []))
+                except ValueError as error:
+                    diagnostics.append(IRDiagnostic("E_BLOCK_PORT_ID", "error",
+                        f"Block '{data.get('name', node['id'])}': {error}", node["id"], node_path=node_path))
 
 
 def _validate_signal_names(graph, diagnostics, path=()):
@@ -563,6 +579,7 @@ def normalize_and_validate_ir(
         else:
             _validate_library_links(graph, diagnostics)
         _validate_hierarchy_interfaces(graph["nodes"], diagnostics)
+        _order_primitive_ports(graph["nodes"], diagnostics)
         diagnostics.extend(IRDiagnostic(
             item.code, "error", item.message, item.node_id, item.port_id,
             node_path=item.node_path,

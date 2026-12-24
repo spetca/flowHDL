@@ -121,6 +121,14 @@ export const rebuildPorts = (
             };
         }
 
+        case "nco": {
+            const width = clamp(Number(params.find(p => p.id === "output_width")?.value ?? 16), 4, 32);
+            return {outputPorts: currentOutputPorts.map(port => {
+                const next = {...port, widthValue: width};
+                return {...next, signal: signalDescriptorFromLegacyPort(next)};
+            })};
+        }
+
         default:
             return null;
     }

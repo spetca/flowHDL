@@ -36,7 +36,7 @@ jobs:
       - run: node scripts/test_workspace.mjs
       - run: node scripts/test_synthesis_report.mjs
       - name: Check project sessions, graph edits and hardware identity
-        run: node --test scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs
+        run: node --test scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs scripts/test_width_propagation.mjs
       - run: python scripts/test_simulator_tools.py
       - name: Check simulation timing and compiler behavior
         shell: bash

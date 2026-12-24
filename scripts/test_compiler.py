@@ -353,6 +353,119 @@ class CompilerTests(unittest.TestCase):
             reordered.add(kind)
         self.assertLessEqual({"subtractor", "muxN", "compare", "quantize", "complexToRealImag", "trueDualRAM"}, reordered)
 
+    def test_reordered_ports_keep_readings_and_probe_names(self):
+        from app.services.probe_manifest import build_probe_manifest
+        a, b = fmt(8, 4), fmt(8, 1)
+        module = self.one_block("subtractor", [a, b], fmt(12, 4))
+        changed = json.loads(json.dumps(module))
+        changed["graph"]["nodes"][2]["data"]["inputPorts"].reverse()
+        responses = []
+        for design in (module, changed):
+            response = internal_client().post("/api/simulate/batch", json={
+                "module": design, "inputs": {"x0": [16], "x1": [2]}, "clocks": 1})
+            self.assertEqual(response.status_code, 200, response.json)
+            responses.append(response.json)
+        self.assertEqual(responses[1]["signals"], responses[0]["signals"])
+        self.assertEqual(responses[1].get("interpreted"), responses[0].get("interpreted"))
+        manifests = [build_probe_manifest(normalize_and_validate_ir(design)[0]) for design in (module, changed)]
+        self.assertEqual(manifests[1], manifests[0])
+
+    def test_port_ids_without_one_role_are_rejected(self):
+        s = fmt(8)
+        for names in (["minuend", "subtrahend"], ["a", "din_0"]):
+            module = self.one_block("subtractor", [s, s], fmt(9), names=names)
+            with self.subTest(names=names), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(module)
+            self.assertIn("E_BLOCK_PORT_ID", {d.code for d in error.exception.diagnostics})
+
+    def test_stored_values_must_fit_their_format(self):
+        s, u = fmt(8), fmt(8, signed=False)
+        fir = {"tapCount": 3, "coefficients": "1,2,3"}
+        cases = [
+            ("constant", [], u, "value", [0, 255], [-1, 256]),
+            ("constant", [], s, "value", [-128, 127], [-129, 128]),
+            ("constant", [], fmt(4, signed=False, complex=True), "value", [15], [16]),
+            ("delay", [s], s, "initialValue", [-128, 127], [-129, 128]),
+            ("accumulator", [u], fmt(9, signed=False), "initialValue", [511], [-1, 512]),
+            ("fir", [s], fmt(20), "initialValue", [-128, 127], [-129, 128]),
+        ]
+        for kind, sources, output, parameter, accepted, rejected in cases:
+            for value in accepted + rejected:
+                params = {parameter: value, **(fir if kind == "fir" else {})}
+                module = self.one_block(kind, sources, output, params=params)
+                with self.subTest(kind=kind, value=value):
+                    if value in accepted:
+                        normalize_and_validate_ir(module)
+                        continue
+                    with self.assertRaises(IRValidationError) as error:
+                        normalize_and_validate_ir(module)
+                    self.assertEqual({d.code for d in error.exception.diagnostics}, {"E_BLOCK_PARAMETER_RANGE"})
+
+    def test_results_that_can_be_negative_need_a_signed_output(self):
+        s, u, out = fmt(8), fmt(8, signed=False), fmt(16, signed=False)
+        cases = [("gain", s, {"gain": 1}), ("gain", u, {"gain": -1}), ("accumulator", s, {}),
+                 ("fir", s, {}), ("fir", u, {"tapCount": 2, "coefficients": "1,-1"})]
+        for kind, source, params in cases:
+            with self.subTest(kind=kind, params=params), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(self.one_block(kind, [source], out, params=params))
+            self.assertEqual({d.code for d in error.exception.diagnostics}, {"E_BLOCK_OUTPUT_FORMAT"})
+
+    def test_extra_and_missing_data_ports_are_rejected(self):
+        s = fmt(8)
+        for kind in ("delay", "bitShiftLeft", "bitRotate", "fir", "constant", "ground"):
+            count = 0 if kind in {"constant", "ground"} else 1
+            for inputs in {count + 1, max(0, count - 1)} - {count}:
+                with self.subTest(kind=kind, inputs=inputs), self.assertRaises(IRValidationError) as error:
+                    normalize_and_validate_ir(self.one_block(kind, [s] * inputs, s))
+                self.assertIn("E_BLOCK_PORT_COUNT", {d.code for d in error.exception.diagnostics})
+
+    def test_shift_amount_port(self):
+        s, names = fmt(8), ["din_0", "amount"]
+        module = self.one_block("bitShiftLeft", [s, fmt(3, signed=False)], s, names=names)
+        module["graph"]["nodes"][2]["data"]["inputPorts"].reverse()
+        self.check_hardware(module, {"x0": [3, 3, 3], "x1": [0, 2, 7]}, {"y0": [3, 12, -128]})
+        for amount in (fmt(3), fmt(17, signed=False), fmt(4, 1, signed=False)):
+            with self.subTest(amount=amount), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(self.one_block("bitShiftRight", [s, amount], s, names=names))
+            self.assertEqual({d.code for d in error.exception.diagnostics}, {"E_BLOCK_CONTROL_SIGNAL"})
+
+    def test_complex_memories(self):
+        c, address, bit = fmt(8, complex=True), fmt(2, signed=False), fmt(1, signed=False)
+        dual = [address, c, address, bit]
+        inputs = {"x0": [1, 1], "x1_re": [5, 0], "x1_im": [-7, 0], "x2": [1, 0]}
+        for kind, sources, count in (("ram", [address, c, bit], 1), ("simpleDualRAM", dual, 1), ("dualRAM", dual, 2)):
+            names = [f"din_{i}" for i in range(len(sources) - 1)] + ["we"]
+            module = self.one_block(kind, sources, None, names=names,
+                                    outputs=[(f"dout_{i}", c) for i in range(count)])
+            stimulus = inputs if kind == "ram" else {**inputs, "x2": [1, 1], "x3": [1, 0]}
+            clocks = {name: values + values[-1:] for name, values in stimulus.items()}
+            module, _ = normalize_and_validate_ir(module)
+            response = internal_client().post("/api/simulate/batch", json={
+                "module": module, "inputs": clocks, "clocks": 3, "samplePhase": "post_edge"})
+            with self.subTest(kind=kind):
+                self.assertEqual(response.status_code, 200, response.json)
+                outputs = {f"y{i}_{part}": list(map(int, response.json["signals"][f"y{i}_{part}"]))
+                           for i in range(count) for part in ("re", "im")}
+                self.assertEqual([values[-1] for values in outputs.values()], [5, -7] * count)
+                self.check_hardware(module, clocks, outputs)
+
+    def test_design_names_and_empty_interfaces_export(self):
+        for name in ("\\esc", 'say "hi"', "a/b", "two\nlines", "3 GHz", "module"):
+            module = self.one_block("negate", [fmt(8)], fmt(9))
+            module["name"] = name
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
+                response = internal_client().post("/api/generate-hdl/", json={"module": module})
+                self.assertEqual(response.status_code, 200, response.json)
+                if RTL:
+                    for index, file in enumerate(f for f in response.json["files"] if f["filename"].endswith(".v")):
+                        path = Path(work) / f"{index}.v"
+                        path.write_text(file["content"])
+                        subprocess.run(["iverilog", "-o", "/dev/null", path], check=True)
+        g = GraphBuilder("closed", "", "")
+        g.node("sink", "terminate", [g.node("value", "constant", [], fmt(8), params={"value": 3})], None, outputs=[])
+        response = internal_client().post("/api/generate-hdl/", json={"module": g.module()})
+        self.assertEqual(response.status_code, 200, response.json)
+
     def test_reordered_ports_keep_exact_values(self):
         s, bit = fmt(8), fmt(1, signed=False)
         inputs = {"x0": [0, 1], "x1": [11, 11], "x2": [22, 22]}

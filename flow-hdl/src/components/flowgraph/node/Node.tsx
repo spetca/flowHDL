@@ -12,7 +12,7 @@ import { emitter } from "../../../events/Emitter.ts";
 import { TNodeUpdatePayload } from "../../../types/TNodeUpdatePayload.ts";
 import {LibraryBadge} from "./LibraryBadge.tsx";
 import {blockLatencyLabel, moduleLatencyLabel, portDisplayName} from "../../../lib/BlockPresentation.ts";
-import {getBlockContract} from "../../../lib/BlockContracts.ts";
+import {blockKind, getBlockContract} from "../../../lib/BlockContracts.ts";
 import {formatPortType} from "../../../lib/PortType.ts";
 import {useEdgeDisplay} from "../../../context/EdgeDisplayContext.tsx";
 import {NodeResizer, useStore} from "reactflow";
@@ -53,7 +53,7 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
     const isPort = options.data.id === "inPort" || options.data.id === "outPort";
     const compilerDiagnostics = ((options.data as any)._compilerDiagnostics ?? []) as Array<{message: string; descendant?: boolean}>;
 
-    const contract = getBlockContract(options.data.id);
+    const contract = getBlockContract(blockKind(options.data));
     const libraryId = options.data.libraryLink?.libraryId.replace(/^flow\./, "");
     const blockType = options.data.id === "muxN" ? "Multiplexer"
         : hasGraph && libraryId ? libraryId.replaceAll("_", " ")

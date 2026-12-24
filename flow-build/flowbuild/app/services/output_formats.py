@@ -5,16 +5,19 @@ fraction width moves the binary point. The model and the exported Verilog then a
 value, so co-simulation cannot find either mistake.
 
 Wider outputs are allowed because they hold the same value. Gain and accumulator widths are left to the
-designer, whose documented contract is to wrap, but their binary point must match the input. Bit operations
+designer, whose documented contract is to wrap, but their sign and binary point must follow the input. Bit operations
 work on bit patterns, so only lost bits are errors. Adders, multipliers and the ``preserve`` blocks have
-exact rules elsewhere.
+exact rules elsewhere. Constants and initial values must fit the format that stores them.
 """
 
 from __future__ import annotations
 
 FLAG = {"signed": False, "width": 1, "fraction": 0}
 FIXED_PORT_COUNTS = {"negate": (1, 1), "integer_gain": (1, 1), "accumulate": (1, 1), "bitwise_unary": (1, 1),
-                     "bitwise_binary": (2, 1), "bit_slice": (1, 1), "demux": (1, 2)}
+                     "bitwise_binary": (2, 1), "bit_slice": (1, 1), "demux": (1, 2),
+                     "preserve": (1, 1), "fir_declared_output": (1, 1), "nco": (1, 2), "sink": (1, 0)}
+SHIFT_KINDS = {"bitShiftLeft", "bitShiftRight"}
+MAXIMUM_SHIFT_BITS = 16
 
 
 def _format(port: dict) -> dict | None:
@@ -40,6 +43,8 @@ def _holds(target: dict, source: dict) -> bool:
 def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int] | None:
     if kind in {"mux2", "compare"}:
         return 2, 1
+    if kind in {"constant", "ground"}:
+        return 0, 1
     if rule in {"mux", "concatenate"}:
         count = values.get("numInputs")
         return (count, 1) if type(count) is int else None
@@ -49,6 +54,16 @@ def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int]
 def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, outputs: list) -> list[tuple]:
     """Return ``(code, message, port_id)`` for each error. ``inputs`` excludes control ports."""
     rule, name = contract["inferenceRule"], contract["displayName"]
+    if kind in SHIFT_KINDS:
+        amount = next((port for port in inputs if port["id"] == "amount"), None)
+        inputs = [port for port in inputs if port is not amount]
+        if amount is not None:
+            fmt = _format(amount)
+            if (fmt is None or fmt["signed"] or fmt["fraction"] or fmt["width"] > MAXIMUM_SHIFT_BITS
+                    or amount["signal"]["type"]["complexity"] != "real"
+                    or amount["signal"]["timing"]["samplesPerCycle"] != 1):
+                return [("E_BLOCK_CONTROL_SIGNAL", f"{name} input 'amount' must be a real unsigned integer of at most "
+                         f"{MAXIMUM_SHIFT_BITS} bits at one sample per cycle", "amount")]
     counts = _expected_port_counts(kind, rule, values)
     if counts and counts != (len(inputs), len(outputs)):
         return [("E_BLOCK_PORT_COUNT",
@@ -59,6 +74,14 @@ def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, 
         return []  # The signal profile reports unsupported scalar kinds.
 
     errors = []
+
+    def require_value(parameter: str, fmt: dict, target: str) -> None:
+        value = values.get(parameter)
+        low, high = (-(1 << fmt["width"] - 1), (1 << fmt["width"] - 1) - 1) if fmt["signed"] else (0, (1 << fmt["width"]) - 1)
+        if type(value) is int and not low <= value <= high:
+            errors.append(("E_BLOCK_PARAMETER_RANGE",
+                f"{name} parameter '{parameter}' is {value}, but {target} is {_describe(fmt)} and holds "
+                f"{low} to {high}. Change the value or the format", None))
 
     def require(index: int, needed: dict) -> None:
         if not _holds(targets[index], needed):
@@ -74,6 +97,19 @@ def output_format_errors(kind: str, contract: dict, values: dict, inputs: list, 
                 f"{name} output '{outputs[0]['id']}' has {targets[0]['width']} bits, but the result has {width}. "
                 + advice, outputs[0]["id"]))
 
+    if kind == "constant":
+        require_value("value", targets[0], "its output")
+    elif kind == "delay" or rule == "accumulate":
+        require_value("initialValue", targets[0], "its output")
+    elif rule == "fir_declared_output":
+        require_value("initialValue", sources[0], "its input")
+
+    if rule in {"integer_gain", "accumulate", "fir_declared_output"} and not targets[0]["signed"]:
+        negative = values.get("gain", 0) < 0 if rule == "integer_gain" else "-" in str(values.get("coefficients", ""))
+        if sources[0]["signed"] or negative:
+            errors.append(("E_BLOCK_OUTPUT_FORMAT",
+                f"{name} output '{outputs[0]['id']}' is unsigned, but the result can be negative. Use a signed output",
+                outputs[0]["id"]))
     if rule == "negate":
         require(0, {**sources[0], "signed": True, "width": sources[0]["width"] + 1})
     elif rule in {"mux", "demux"}:
