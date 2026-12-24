@@ -297,8 +297,14 @@ def _is_external(data: dict) -> bool:
 
 
 def _data_inputs(data: dict) -> list[str]:
-    """Enables and resets act on their own clock. The names mean that only where the block declares them."""
-    controls = get_block_contract_catalog()["blocks"][data["id"]]["interface"]["controlInputs"].keys() & {"enable", "reset"}
+    """Enables and resets of registers act on their own clock. The names mean that only where the block declares them.
+
+    A block without registers uses its enable together with its data.
+    """
+    contract = get_block_contract_catalog()["blocks"][data["id"]]
+    controls = contract["interface"]["controlInputs"].keys() & {"enable", "reset"}
+    if contract["timing"]["latency"] == {"kind": "fixed", "value": 0}:
+        controls = set()
     return [port["id"] for port in data.get("inputPorts", []) if port["id"] not in controls]
 
 

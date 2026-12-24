@@ -76,6 +76,9 @@ class Malformed(unittest.TestCase):
                     response = client.post("/api/generate-hdl/", json={"module": damaged})
                     self.assertEqual(response.status_code, 200, str(response.json)[:600])
                     response = client.post("/api/simulate/batch", json={"module": damaged, "inputs": {}, "clocks": 2})
+                    if kind == "assertion" and response.status_code == 422:  # Its condition is false for zeros.
+                        self.assertEqual({item["code"] for item in response.json["diagnostics"]}, {"E_ASSERTION"})
+                        continue
                     self.assertEqual(response.status_code, 200, str(response.json)[:600])
                 else:
                     self.assertIn(response.status_code, (200, 400, 422), str(response.json)[:600])

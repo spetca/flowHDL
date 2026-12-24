@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app import internal_client
+from app.services.script_worker import execute
 from flow_compiler import HardwareFault, IRValidationError, compile_design, simulate_batch, simulate_experiment, simulate_steps
 from flow_compiler.__main__ import main
 from flow_compiler.dsp_graphs import GraphBuilder, fmt
@@ -87,8 +88,35 @@ class Assertions(unittest.TestCase):
         steps = simulate_steps({"module": module, "inputs": {"ok": 1}})
         held = {"module": module, "inputs": {"ok": 0}, "sessionState": steps["sessionState"]}
         self.assertEqual(self.fault(simulate_steps, held)[0]["clock"], 1)
+        later, = self.fault(simulate_steps, {**held, "elapsedClocks": 6})
+        self.assertEqual((later["clock"], later["message"]), (7, "Assertion 'check_ok' failed at clock 7 (sample index 6): must stay high"))
+        looking = {"module": design([("ok", BIT, False, "")], clocked=False).module(), "inputs": {"ok": 0}}
+        self.assertTrue(simulate_steps({**looking, "clocks": 0})["success"])
+        self.fault(simulate_steps, looking)
         self.assertTrue(simulate_steps({**held, "clocks": 0})["success"])
         self.assertTrue(simulate_steps({**held, "reset": True})["success"])
+
+    def test_a_testbench_reports_a_failed_check(self):
+        module = design([("ok", BIT, False, "")]).module()
+        for legacy, script in ((True, "inputs = {'ok': [1, 0]}"), (False, "sim.simulate({'ok': [1, 0]}, units='raw')")):
+            result = execute({"module": module, "script": script, "legacy": legacy})
+            self.assertEqual((result["pass"], result["failureKind"]), (False, "assertion"), result["error"])
+            self.assertIn("Assertion 'check_ok' failed at clock 2", result["error"])
+
+    def test_names_of_wires_and_instances(self):
+        graph = design([("ok", BIT, False, "")])
+        x = graph.node("x", "inPort", [], fmt(4))
+        graph.output(graph.node("n", "negate", [x], fmt(5)), "q")
+        graph.edges[-1]["data"] = {"wireName": "_assertion_check_ok"}
+        run = simulate_batch({"module": graph.module(), "inputs": {"ok": [1, 1], "x": [3, -8]}})
+        self.assertEqual(run["signals"]["_assertion_check_ok"], [-3, 8])
+        module = design([("ok", BIT, False, "")], nested=True).module()
+        module["graph"]["nodes"][0]["data"]["name"] = "left"
+        item, = self.fault(simulate_batch, {"module": module, "inputs": {"ok": [0]}})
+        self.assertIn("Assertion 'left/check_ok' failed", item["message"])
+        module["graph"]["nodes"][1]["data"]["name"] = "_assertions"
+        with self.assertRaises(IRValidationError):
+            compile_design(module)
 
     def test_command_line(self):
         with tempfile.TemporaryDirectory() as folder:

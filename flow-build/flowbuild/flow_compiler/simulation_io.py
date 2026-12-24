@@ -32,8 +32,11 @@ def physical_drives(module, dut, vectors, clocks):
     return drives
 
 
-async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
-    """Yield observations before and/or after each edge without re-driving at sample time."""
+async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase, elapsed=0):
+    """Yield observations before and/or after each edge without re-driving at sample time.
+
+    Failures count the ``elapsed`` clocks of earlier requests of the same session.
+    """
     faults, assertions = fault_signals(dut), assertion_signals(dut)
     for index in range(max(1, clocks)):
         if index:
@@ -45,18 +48,18 @@ async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
                 ctx.set(signal, values[index])
         if sequential:
             ctx.set(dut.rst, int(resets[index]) if index < len(resets) else 0)
-        if not sequential or phase != "post_edge" or assertions:
+        if not sequential or phase != "post_edge":
             await ctx.delay(SETTLE_INTERVAL if sequential or not index else SETTLE_INTERVAL / 2)
         if phase == "pre_edge" or phase == "vectors" or (phase == "held" and not index):
             yield index, "pre_edge"
-        # Reset turns assertions off. Without a clock, every observation is a sample.
-        in_reset = sequential and (clocks == 0 or (index < len(resets) and resets[index]))
-        if assertions and not in_reset:
-            check_assertions(ctx, assertions, index + 1)
         if clocks == 0:
-            return
+            return  # Looking at a design is not a sample.
+        # Reset turns assertions off. Without a clock, every requested sample is checked.
+        in_reset = sequential and index < len(resets) and resets[index]
+        if assertions and not in_reset:
+            check_assertions(ctx, assertions, elapsed + index + 1)
         if sequential:
             await ctx.tick()
-            check_hardware_faults(ctx, faults, index + 1)
+            check_hardware_faults(ctx, faults, elapsed + index + 1)
         if phase in ("post_edge", "held") or (phase == "vectors" and index == clocks - 1):
             yield index + 1, "post_edge"

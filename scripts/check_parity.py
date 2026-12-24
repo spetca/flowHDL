@@ -48,6 +48,8 @@ def check(module, count=8, simulator="icarus"):
         # Both ports write, but never on the same cycle.
         inputs["x4"] = [i % 2 for i in range(count)]
         inputs["x5"] = [1 - bit for bit in inputs["x4"]]
+    if module["name"] == "check_assertion":
+        inputs["x0"] = [value or 1 for value in inputs["x0"]]  # A zero would stop the run.
     if not outputs:
         raise AssertionError("No observable output")
     reset = [i == 4 for i in range(count)]

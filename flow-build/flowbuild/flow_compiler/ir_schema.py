@@ -62,7 +62,7 @@ MAXIMUM_COMPONENT_BITS = 8192  # Wider words exceed what the simulator and Veril
 MAXIMUM_HIERARCHY_DEPTH = 48
 # Names the generated module uses for its own clock, reset, methods and diagnostics.
 RESERVED_BOUNDARY_NAMES = {"clk", "rst", "ports", "elaborate", "_create_domain", "_sigs", "_state_sigs", "_sub_sigs",
-                           "_memories", "_fault_sigs", "_assertions", "_graph_node_id"}
+                           "_memories", "_fault_sigs", "_assertions", "_graph_node_id", "_graph_node_name"}
 
 
 def _hierarchy_depth(graph) -> int:

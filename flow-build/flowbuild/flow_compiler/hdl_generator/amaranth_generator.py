@@ -911,6 +911,7 @@ def _declare_submodule(node, simulation_mode):
     if simulation_mode:
         lines.append(f'self._sub_sigs.append(({repr(inst + ".")}, {inst}))')
         lines.append(f'{inst}._graph_node_id = {nid!r}')
+        lines.append(f'{inst}._graph_node_name = {node["data"].get("name", nid)!r}')
     return lines
 
 
@@ -1029,10 +1030,10 @@ def _assertion_lines(node, signal_map, nets, simulation_mode):
     holds = " & ".join(f"({lane} != 0)" for lane in lanes)
     if get_param_value(node, "useClockEnable"):
         holds = f"({holds}) | ({_in(node['id'], 'enable', signal_map)} == 0)"
-    signal = "_assertion_" + sanitize_identifier(node["id"])
-    entry = f"({signal}, {node['data'].get('name', node['id'])!r}, {get_param_value(node, 'message')!r})"
-    return [f"        {signal} = Signal()", f"        m.d.comb += {signal}.eq({holds})",
-            f"        self._assertions[{node['id']!r}] = {entry}"]
+    # A local variable could take the name of a wire, so the signal has none.
+    entry = f"self._assertions[{node['id']!r}]"
+    return [f"        {entry} = (Signal(), {node['data'].get('name', node['id'])!r}, {get_param_value(node, 'message')!r})",
+            f"        m.d.comb += {entry}[0].eq({holds})"]
 
 
 # Keys are implementation.lowering from the shared catalog. Whole-block

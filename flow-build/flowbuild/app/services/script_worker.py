@@ -54,7 +54,7 @@ def _run_legacy_test(data):
         clocks = max(map(len, vectors.values()), default=1)
         run = simulate_batch({"module": module, "inputs": vectors, "clocks": clocks, "vcd": True}, normalized=True)
     except (ValueError, TypeError, HardwareFault) as error:
-        return failed(str(error), **_diagnostics(error))
+        return failed(str(error), failureKind=_failure_kind(error), **_diagnostics(error))
     signals = run["signals"]
     # Freeze the replay evidence before calling a potentially mutating verify().
     capture = {"id": "run-1", "module": data["module"], "clocks": clocks,
@@ -85,6 +85,13 @@ def _diagnostics(error):
     if isinstance(error, IRValidationError):
         return {"diagnostics": [item.as_dict() for item in error.diagnostics]}
     return {"diagnostics": error.diagnostics} if isinstance(error, HardwareFault) else {}
+
+
+def _failure_kind(error):
+    """A failed assertion in the design is a failed check, like one in the script."""
+    failure = error.response if isinstance(error, FlowError) else _diagnostics(error)
+    codes = {item["code"] for item in failure.get("diagnostics", [])}
+    return "assertion" if isinstance(error, AssertionError) or "E_ASSERTION" in codes else "execution"
 
 
 def execute(payload):
@@ -147,7 +154,7 @@ def execute(payload):
             exec(compile(payload["script"], "<flow-script>", "exec"), namespace)
     except BaseException as exception:
         error = traceback.format_exc(limit=8)
-        failure_kind = "assertion" if isinstance(exception, AssertionError) else "execution"
+        failure_kind = _failure_kind(exception)
     try:
         metrics = namespace.get("meta")
         if not isinstance(metrics, dict) or not all(isinstance(key, str) for key in metrics):

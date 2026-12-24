@@ -142,6 +142,7 @@ export const simulationHooks = (
                 integerEncoding: "decimal-string",
                 ...(currentState ? {sessionState: currentState} : {}),
                 clocks,
+                elapsedClocks: currentClock,
                 reset: controls.reset === true,
                 // Interactive graph inspection keeps every raw wire. Probe
                 // selection is applied by readers and by full vector captures.

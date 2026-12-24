@@ -317,6 +317,13 @@ class Judgement(unittest.TestCase):
     def test_an_enable_that_is_never_on(self):
         self.assertEqual(self.enabled([True], [False], enable="ground")["state"], "unknown")
 
+    def test_the_enable_of_an_assertion_belongs_to_its_data(self):
+        for delay, state in ((0, "aligned"), (2, "offset")):
+            graph, (x,) = builder("x", x=fmt(1, signed=False))
+            graph.node("check", "assertion", [graph.delay("d", x, 2), graph.delay("e", x, 2 + delay)], None,
+                       input_names=["din_0", "enable"], params={"useClockEnable": True})
+            self.assertEqual(analyze(graph)[0].get("check", {"state": "aligned"})["state"], state)
+
 
 class Interfaces(unittest.TestCase):
     def test_route(self):

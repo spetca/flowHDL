@@ -167,6 +167,8 @@ def simulate_steps(data: dict) -> dict:
 
     Held inputs yield one initial sample and every post-edge sample. Varying
     vectors yield every pre-edge sample and the last post-edge sample.
+    ``elapsedClocks`` is the number of clocks that the session ran before, so
+    that a failure names the right clock.
     """
     _require(isinstance(data, dict) and "module" in data, "Missing 'module' field")
     varying = "inputVectors" in data
@@ -182,6 +184,8 @@ def simulate_steps(data: dict) -> dict:
     clocks = data.get("clocks", 1)
     _require(type(clocks) is int and 0 <= clocks <= MAXIMUM_STEP_CLOCKS,
              f"'clocks' must be an integer from 0 to {MAXIMUM_STEP_CLOCKS}")
+    elapsed = data.get("elapsedClocks", 0)
+    _require(type(elapsed) is int and elapsed >= 0, "'elapsedClocks' must be a nonnegative integer")
 
     cls, revision, module = _interactive_model(data["module"])
     dut, simulator, sequential = _simulator(cls, module)
@@ -201,7 +205,7 @@ def simulate_steps(data: dict) -> dict:
         nonlocal memory_session
         restore_memory_session(ctx, dut, session_state)
         async for clock, phase in sample_periods(ctx, dut, drives, sequential, [reset] * max(1, clocks), clocks,
-                                                 "vectors" if varying else "held"):
+                                                 "vectors" if varying else "held", elapsed):
             table = dut._sigs if clock >= clocks - 1 else recorded
             values = {name: ctx.get(signal) for name, signal in table.items()}
             interpreted = {name: value / scales[name] for name, value in values.items() if name in scales}
