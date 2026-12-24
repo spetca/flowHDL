@@ -50,6 +50,15 @@
    "path": "primitives/terminate.json"
   },
   {
+   "id": "assertion",
+   "kind": "primitive",
+   "title": "Assertion",
+   "summary": "Stop the simulation when a condition is false.",
+   "library": "Sources and sinks",
+   "status": "verified",
+   "path": "primitives/assertion.json"
+  },
+  {
    "id": "adder",
    "kind": "primitive",
    "title": "Adder",
@@ -880,6 +889,7 @@
   "flow.quadrature_oscillator": "modules/quadrature_oscillator.json",
   "flow.reciprocal": "modules/reciprocal_newton.json",
   "flow.fir_serial": "modules/serial_fir.json",
-  "flow.waveform_generator": "modules/waveform_generator.json"
+  "flow.waveform_generator": "modules/waveform_generator.json",
+  "assertion": "primitives/assertion.json"
  }
 }

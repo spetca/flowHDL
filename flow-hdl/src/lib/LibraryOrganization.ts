@@ -20,6 +20,7 @@ export const libraryDescriptions: Readonly<Record<string, string>> = {
     "outPort": "Exposes a signal outside the design.",
     "constant": "Outputs a fixed value.",
     "terminate": "Ends a signal path without adding an output.",
+    "assertion": "Stops the simulation when a condition is false.",
     "adder": "Adds two signals.",
     "subtractor": "Subtracts the second input from the first.",
     "multiplier": "Multiplies two real or complex signals.",

@@ -1021,12 +1021,27 @@ def _stateful(generate):
     return lower
 
 
+def _assertion_lines(node, signal_map, nets, simulation_mode):
+    """An assertion watches the simulated design. Exported hardware contains no logic for it."""
+    if not simulation_mode:
+        return ["        # Checked in simulation only"]
+    lanes = [_in(node["id"], pin["handleId"], signal_map) for pin in expand_port(node["data"]["inputPorts"][0])]
+    holds = " & ".join(f"({lane} != 0)" for lane in lanes)
+    if get_param_value(node, "useClockEnable"):
+        holds = f"({holds}) | ({_in(node['id'], 'enable', signal_map)} == 0)"
+    signal = "_assertion_" + sanitize_identifier(node["id"])
+    entry = f"({signal}, {node['data'].get('name', node['id'])!r}, {get_param_value(node, 'message')!r})"
+    return [f"        {signal} = Signal()", f"        m.d.comb += {signal}.eq({holds})",
+            f"        self._assertions[{node['id']!r}] = {entry}"]
+
+
 # Keys are implementation.lowering from the shared catalog. Whole-block
 # implementations own lane expansion. Component implementations share it.
 WHOLE_BLOCKS = {
     **{kind: _memory_lines for kind in ("rom", "ram", "simpleDualRAM", "dualRAM", "trueDualRAM")},
     **{kind: _routing_lines for kind in ROUTING_KINDS},
     "quantize": _quantize_lines,
+    "assertion": _assertion_lines,
 }
 
 COMPONENTS = {
@@ -1163,6 +1178,7 @@ def _generate_single_class(
         L.append("        self._state_sigs = {}")
         L.append("        self._memories = {}")
         L.append("        self._fault_sigs = {}")
+        L.append("        self._assertions = {}")
     if is_sequential_class:
         L.append('        self._create_domain = create_domain')
         L.append('        self.rst = Signal(name="rst")')

@@ -170,6 +170,11 @@ class Cases:
             return ({"value": self.value(a)} if kind == "constant" else {}), {}, {"dout_0": a}
         if kind == "terminate":
             return {}, {"din_0": a}, {}
+        if kind == "assertion":
+            params, controls = self.controls()
+            del params["useLocalReset"]
+            controls.pop("reset", None)
+            return params, {"din_0": {**a, "complex": False}, **controls}, {}
         if kind in {"mux2", "muxN", "multiportSwitch"}:
             count = 2 if kind == "mux2" else rng.choice([2, 3, 4, 4, 5, 8, 9, 15, 16])
             select = BIT if kind == "mux2" else shape((count - 1).bit_length() + rng.randint(0, 1), False)
@@ -281,6 +286,8 @@ class References(unittest.TestCase):
                     for clock, value in enumerate(samples[port]):
                         if samples["din_0"][clock] == samples["din_2"][clock] and samples["din_0"][clock][0][0] < depth:
                             value[0] = (0,)
+                if kind == "assertion" and port == "din_0":  # It must hold here. test_assertions.py covers failures.
+                    samples[port] = [[(value or (-1 if fmt["signed"] else 1),) for value, in clock] for clock in samples[port]]
                 for lane, names in enumerate(pins(name, fmt)):
                     for part, pin in enumerate(names):
                         stimulus[pin] = [clock[lane][part] for clock in samples[port]]

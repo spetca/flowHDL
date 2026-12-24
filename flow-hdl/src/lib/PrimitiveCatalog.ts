@@ -17,6 +17,7 @@ import { Compare } from "../containers/Compare.ts";
 import { LogicalNot } from "../containers/LogicalNot.ts";
 import { Constant } from "../containers/Constant.ts";
 import { Ground } from "../containers/Ground.ts";
+import { Assertion } from "../containers/Assertion.ts";
 import { Terminate } from "../containers/Terminate.ts";
 import { Mux2 } from "../containers/Mux2.ts";
 import { MuxN } from "../containers/MuxN.ts";
@@ -87,6 +88,7 @@ const constructors: readonly (new () => Block)[] = [
     TrueDualRAM,
     Ground,
     Terminate,
+    Assertion,
 
     // Sequential
     Delay,

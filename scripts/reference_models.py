@@ -332,6 +332,7 @@ REFERENCES = {
     "constant": stateless(lambda values, params, inputs, outputs: zero(outputs["dout_0"], params.get("value", 0))),
     "ground": stateless(lambda values, params, inputs, outputs: zero(outputs["dout_0"])),
     "terminate": stateless(lambda values, params, inputs, outputs: {}),
+    "assertion": stateless(lambda values, params, inputs, outputs: {}),
     "mux2": stateless(lambda values, params, inputs, outputs: values["din_0" if values["sel"][0][0] else "din_1"]),
     "muxN": stateless(_indexed_mux), "multiportSwitch": stateless(_indexed_mux), "demux2": stateless(_demux),
     "realImagToComplex": stateless(lambda values, params, inputs, outputs:

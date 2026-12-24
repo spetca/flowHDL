@@ -1,6 +1,7 @@
 """Drive and observe generated Amaranth hardware at explicit sample times."""
 from flow_compiler.experiments import _raw
-from flow_compiler.hardware_faults import check_hardware_faults
+from flow_compiler.hardware_faults import (assertion_signals, check_assertions, check_hardware_faults,
+                                            fault_signals)
 from flow_compiler.graph_utils import expand_port, inport_signal_name, wire_labels
 from flow_compiler.waveform_timing import CLOCK_PERIOD, CLOCK_PHASE, SETTLE_INTERVAL
 
@@ -33,6 +34,7 @@ def physical_drives(module, dut, vectors, clocks):
 
 async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
     """Yield observations before and/or after each edge without re-driving at sample time."""
+    faults, assertions = fault_signals(dut), assertion_signals(dut)
     for index in range(max(1, clocks)):
         if index:
             # Drive on the falling edge. A combinational observation has no edge,
@@ -43,14 +45,18 @@ async def sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
                 ctx.set(signal, values[index])
         if sequential:
             ctx.set(dut.rst, int(resets[index]) if index < len(resets) else 0)
-        if not sequential or phase != "post_edge":
+        if not sequential or phase != "post_edge" or assertions:
             await ctx.delay(SETTLE_INTERVAL if sequential or not index else SETTLE_INTERVAL / 2)
         if phase == "pre_edge" or phase == "vectors" or (phase == "held" and not index):
             yield index, "pre_edge"
+        # Reset turns assertions off. Without a clock, every observation is a sample.
+        in_reset = sequential and (clocks == 0 or (index < len(resets) and resets[index]))
+        if assertions and not in_reset:
+            check_assertions(ctx, assertions, index + 1)
         if clocks == 0:
             return
         if sequential:
             await ctx.tick()
-            check_hardware_faults(ctx, dut, index + 1)
+            check_hardware_faults(ctx, faults, index + 1)
         if phase in ("post_edge", "held") or (phase == "vectors" and index == clocks - 1):
             yield index + 1, "post_edge"

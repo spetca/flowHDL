@@ -34,7 +34,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.7.2-linux-amd64.deb
+sudo apt install ./FlowHDL-0.7.3-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
@@ -123,6 +123,10 @@ Turn on **View → Alignment** to see where a block combines signals that took a
 | Unknown | There is no fixed answer, for example inside a feedback loop or at a black box. |
 
 Paths are followed one by one, so a subsystem can delay its inputs by different amounts. A delay with an enable counts enabled samples, not clocks.
+
+## Assertions
+
+An **Assertion** block states a condition that must hold on every clock. When it is false, the simulation stops and names the block and the clock, in the editor, in testbenches and with `flow-compiler simulate`. Connect the enable to skip clocks without valid data. The generated Verilog contains no logic for it.
 
 ## FPGA synthesis
 

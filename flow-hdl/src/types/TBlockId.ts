@@ -42,3 +42,4 @@ export type TBlockId =
     | "nco"
     | "module"
     | "terminate"
+    | "assertion"

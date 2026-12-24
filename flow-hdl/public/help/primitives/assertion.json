@@ -1,0 +1,61 @@
+{
+ "id": "assertion",
+ "kind": "primitive",
+ "title": "Assertion",
+ "summary": "Stop the simulation when a condition is false.",
+ "library": "Sources and sinks",
+ "status": "verified",
+ "statusText": "Verified: real-hardware simulation and independently executed Verilog evidence.",
+ "timing": "latency 0; initiation interval 1",
+ "description": "Watches a condition while the design is simulated. The first clock on which the condition is zero stops the run, and the message names the block and the clock. Use it to state what must always hold, such as a counter that stays below its limit.",
+ "ports": [
+  {
+   "name": "din_0",
+   "direction": "in",
+   "description": "Condition. It holds while every lane is nonzero."
+  },
+  {
+   "name": "enable",
+   "direction": "in",
+   "description": "Only with Use enable: the condition is checked while this is 1."
+  }
+ ],
+ "parameters": [
+  {
+   "name": "message",
+   "type": "string",
+   "default": "",
+   "valid": "",
+   "description": "Shown when the assertion fails"
+  },
+  {
+   "name": "useClockEnable",
+   "type": "boolean",
+   "default": "False",
+   "valid": "",
+   "description": "Expose enable; the condition is only checked while it is high"
+  }
+ ],
+ "algorithm": "The condition is read just before each clock edge, as a register would read it. It is not checked during reset.",
+ "dataTypes": "",
+ "notes": [
+  "Drive the enable with a valid signal to skip the clocks before a pipeline is full.",
+  "It works in the Vectors, Testbench and step views and with `flow-compiler simulate`. The generated Verilog contains no logic for it, so an HDL simulator or an FPGA does not check it."
+ ],
+ "examples": [],
+ "verification": "sweep",
+ "see": [
+  {
+   "kind": "primitive",
+   "id": "compare",
+   "title": "Compare"
+  },
+  {
+   "kind": "primitive",
+   "id": "terminate",
+   "title": "Terminate"
+  }
+ ],
+ "docsPath": "reference/primitives/assertion/",
+ "markdown": "Watches a condition while the design is simulated. The first clock on which the condition is zero stops the run, and the message names the block and the clock. Use it to state what must always hold, such as a counter that stays below its limit.\n\n**Library:** Sources and sinks  \n**Status:** Verified: real-hardware simulation and independently executed Verilog evidence.  \n**Timing:** latency 0; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `din_0` | in | Condition. It holds while every lane is nonzero. |\n| `enable` | in | Only with Use enable: the condition is checked while this is 1. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `message` | string |  |  | Shown when the assertion fails |\n| `useClockEnable` | boolean | `False` |  | Expose enable; the condition is only checked while it is high |\n\n## Algorithm\n\nThe condition is read just before each clock edge, as a register would read it. It is not checked during reset.\n\n## Notes\n\n- Drive the enable with a valid signal to skip the clocks before a pipeline is full.\n- It works in the Vectors, Testbench and step views and with `flow-compiler simulate`. The generated Verilog contains no logic for it, so an HDL simulator or an FPGA does not check it.\n\n## Verification\n\nChecked against an independent prediction of the first failing clock over random conditions, enables and resets (`scripts/test_assertions.py`).\n\n## See also\n\n[Compare](/flow/reference/primitives/compare/) · [Terminate](/flow/reference/primitives/terminate/)"
+}

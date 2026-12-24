@@ -147,6 +147,7 @@ __pycache__/
 !/scripts/test_malformed.py
 !/scripts/test_type_rules.py
 !/scripts/test_alignment.py
+!/scripts/test_assertions.py
 !/scripts/test_alignment.mjs
 !/scripts/type_cases.mjs
 !/scripts/test_standalone.py

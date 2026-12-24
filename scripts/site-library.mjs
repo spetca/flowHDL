@@ -31,7 +31,8 @@ const guide={
 inPort:'The port name identifies the input in a Python testbench. For an input named `x`, element n of `inputs["x"]` supplies the sample for clock n.',
 outPort:'The port name identifies the output in a simulation recording. For an output named `y`, `run["y"]` contains the samples of the connected signal.',
 constant:'The output is independent of the clock and of other signals in the graph. The output type determines the representation of the constant.',
-terminate:'A terminated signal has no corresponding output port in the generated module.'},
+terminate:'A terminated signal has no corresponding output port in the generated module.',
+assertion:'The condition is read just before each clock edge, as a register would read it. Reset turns the check off. The generated Verilog contains no logic for the block.'},
 'Arithmetic and precision':{
 adder:'For two unsigned 8-bit inputs, the maximum sum is 510. A 9-bit unsigned output represents the full range.',
 subtractor:'The block subtracts `din_1` from `din_0`. For complex inputs, it subtracts the real and imaginary components separately.',
@@ -258,6 +259,7 @@ const simpleExamples={
     outPort:'For a signal connected directly from `x` to `y`, the samples in `run["y"].raw_real` equal the raw real input samples on `x`.',
     constant:'With the value set to 2, a multiplier connected to this block produces 14 for an input of 7.',
     terminate:'A divider with its remainder connected to Terminate can supply the quotient to another block without exposing a remainder port.',
+    assertion:'A Compare block that tests `count <= 9` connected to an Assertion stops the simulation on the first clock where the count is 10 or more.',
     realImagToComplex:'An in-phase input of 3 and a quadrature input of −4 produce the complex value 3 − 4j.',
     complexToRealImag:'For an input of 3 − 4j, the real output is 3 and the imaginary output is −4.',
     lanePack:'Packing the pairs [1, 2] and [3, 4] produces [1, 2, 3, 4] in lane order.',

@@ -63,6 +63,7 @@ export const rebuildPorts = (
             return packing ? {inputPorts: ports} : {outputPorts: ports};
         }
         case "delay":
+        case "assertion":
         case "accumulator": {
             const useClockEnable = params.find(p => p.id === "useClockEnable")?.value === true;
             const useLocalReset = params.find(p => p.id === "useLocalReset")?.value === true;

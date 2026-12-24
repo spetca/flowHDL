@@ -291,7 +291,8 @@ class CommandLine(unittest.TestCase):
                 got, out, err = self.run_main("simulate", self.design, "--inputs", self.save("in.json", inputs))
                 self.assertEqual((got, out), (status, ""))
                 self.assertRegex(err, "^error: .*" + message)
-        with mock.patch("flow_compiler.__main__.simulate_experiment", side_effect=HardwareFault("m", ("a",), 3)):
+        with mock.patch("flow_compiler.__main__.simulate_experiment", side_effect=HardwareFault([{
+                "code": "E_RAM_WRITE_COLLISION", "severity": "error", "message": "m", "node_path": ["a"]}])):
             status, _, err = self.run_main("simulate", self.design)
         self.assertEqual(status, 1)
         self.assertIn("E_RAM_WRITE_COLLISION at a", err)

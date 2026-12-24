@@ -62,6 +62,7 @@ jobs:
           "$py" scripts/test_standalone.py
           "$py" scripts/test_type_rules.py
           "$py" scripts/test_alignment.py
+          "$py" scripts/test_assertions.py
       - run: npm run typecheck --prefix flow-hdl
       - run: npm run build --prefix flow-hdl
       - name: Restart the backend, switch projects and save on close

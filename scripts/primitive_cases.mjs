@@ -30,8 +30,8 @@ for (const Constructor of primitiveCatalog.values()) {
         add(input,'x'+i,0,i*150);
         wire('x'+i,'dout_0','unit',port.id);
     });
-    // Terminate has no output. Expose the tapped net to check it remains intact.
-    const sink = block.id==='terminate';
+    // A sink has no output. Expose the tapped net to check it remains intact.
+    const sink = ['terminate','assertion'].includes(block.id);
     (sink ? block.inputPorts : block.outputPorts).forEach((port,i)=>{
         add(new OutPort(),'y'+i,720,i*150);
         wire(sink?'x0':'unit',sink?'dout_0':port.id,'y'+i,'din_0');

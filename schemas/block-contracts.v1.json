@@ -880,6 +880,27 @@
         "synthesis": "implemented"
       }
     },
+    "assertion": {
+      "displayName": "Assertion",
+      "category": "sink",
+      "status": "verified",
+      "signalProfile": "realNumeric",
+      "parameters": {
+        "message": {"type": "string", "required": false, "default": ""},
+        "useClockEnable": {"type": "boolean", "required": false, "default": false, "requiresInputPort": "enable"}
+      },
+      "interface": {
+        "controlInputs": {
+          "enable": {"minimumWidth": 1, "maximumWidth": 1, "signed": false, "presentWhen": "useClockEnable"}
+        }
+      },
+      "inferenceRule": "sink",
+      "timing": {
+        "latency": {"kind": "fixed", "value": 0},
+        "initiationInterval": {"kind": "fixed", "value": 1}
+      },
+      "implementation": {"lowering": "assertion", "hardwareSimulation": true, "verilog": true, "synthesis": "verified"}
+    },
     "mux2": {
       "displayName": "Mux 2",
       "category": "routing",
