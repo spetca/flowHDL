@@ -15,8 +15,10 @@ def sanitize_identifier(name: str) -> str:
     result = re.sub(r"[^a-zA-Z0-9_]", "_", name)
     if result and result[0].isdigit():
         result = "_" + result
-    if not result:
+    # Python renames attributes that begin with two underscores, and a suffix such as _re can add the second.
+    if not result.strip("_"):
         result = "_unnamed"
+    result = re.sub(r"^__+", "_", result)
     if keyword.iskeyword(result):
         result += "_"
     return result

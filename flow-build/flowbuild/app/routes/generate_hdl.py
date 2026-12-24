@@ -138,8 +138,8 @@ def generate_hdl():
     Response: {"success": true, "files": [{"filename": "...", "content": "..."}]}
     """
     try:
-        data = request.get_json()
-        if not data or "module" not in data:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or "module" not in data:
             return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
         module_config, diagnostics = normalize_and_validate_ir(data["module"])

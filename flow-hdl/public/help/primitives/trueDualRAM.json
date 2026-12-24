@@ -47,7 +47,10 @@
  ],
  "algorithm": "",
  "dataTypes": "",
- "notes": [],
+ "notes": [
+  "An address outside the memory reads zero and is never written.",
+  "If both ports write the same address on the same edge, neither write happens, both outputs hold, and the collision output is 1. Simulation stops with an error at that edge."
+ ],
  "examples": [],
  "verification": "sweep",
  "see": [
@@ -63,5 +66,5 @@
   }
  ],
  "docsPath": "reference/primitives/truedualram/",
- "markdown": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.\n\n**Library:** State and memory  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Ports follow the RAM family: address, data and write enable per port. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `depth` | integer | `0` | 0 to 65536 |  |\n| `words` | integerList | `0,0,0,0` | 1 to 65536 integers, comma separated |  |\n| `modeA` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n| `modeB` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`).\n\n## See also\n\n[ROM](/flow/reference/primitives/rom/), [Delay](/flow/reference/primitives/delay/)"
+ "markdown": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.\n\n**Library:** State and memory  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Ports follow the RAM family: address, data and write enable per port. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `depth` | integer | `0` | 0 to 65536 |  |\n| `words` | integerList | `0,0,0,0` | 1 to 65536 integers, comma separated |  |\n| `modeA` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n| `modeB` | enum | `read_first` | `read_first` / `write_first` / `no_change` |  |\n\n## Notes\n\n- An address outside the memory reads zero and is never written.\n- If both ports write the same address on the same edge, neither write happens, both outputs hold, and the collision output is 1. Simulation stops with an error at that edge.\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`).\n\n## See also\n\n[ROM](/flow/reference/primitives/rom/), [Delay](/flow/reference/primitives/delay/)"
 }

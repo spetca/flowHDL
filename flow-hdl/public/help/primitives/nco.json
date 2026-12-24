@@ -28,7 +28,7 @@
    "type": "integer",
    "default": "10",
    "valid": "4 to 16",
-   "description": "Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 \u2192 256-entry quarter-wave"
+   "description": "Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 → 256-entry quarter-wave"
   },
   {
    "name": "output_width",
@@ -47,10 +47,14 @@
  ],
  "algorithm": "",
  "dataTypes": "",
- "notes": [],
+ "notes": [
+  "The outputs span plus and minus `2^(output_width-1) - 1`.",
+  "Each table step holds the value at its middle, so the first sine sample is a small positive number, not 0.",
+  "A captured sample includes the phase increment of the same clock edge."
+ ],
  "examples": [],
  "verification": "sweep",
  "see": [],
  "docsPath": "reference/primitives/nco/",
- "markdown": "A one-block numerically controlled oscillator. Prefer the **NCO**, **DDS synthesizer** and **waveform generator** modules.\n\n**Library:** Legacy and experimental  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Phase increment in; sine and cosine out. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `accum_width` | integer | `32` | 8 to 64 | Phase accumulator bit width. Frequency resolution = f_clk / 2^accum_width |\n| `lut_size` | integer | `10` | 4 to 16 | Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 \u2192 256-entry quarter-wave |\n| `output_width` | integer | `16` | 4 to 32 | Amplitude bit width of sin/cos outputs (signed). Also sets LUT word width. |\n| `phase_trunc` | integer | `0` | 0 to 32 | Number of top accumulator bits to ignore. Each one doubles the output frequency for the same phase increment. 0 looks up the top lut_size bits. |\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`)."
+ "markdown": "A one-block numerically controlled oscillator. Prefer the **NCO**, **DDS synthesizer** and **waveform generator** modules.\n\n**Library:** Legacy and experimental  \n**Status:** Implemented: lowering exists; full qualification is incomplete.  \n**Timing:** latency 1; initiation interval 1\n\n## Ports\n\n| Port | Direction | Description |\n| --- | --- | --- |\n| `(see parameters)` | in | Phase increment in; sine and cosine out. |\n\n## Parameters\n\n| Parameter | Type | Default | Valid values | Description |\n| --- | --- | --- | --- | --- |\n| `accum_width` | integer | `32` | 8 to 64 | Phase accumulator bit width. Frequency resolution = f_clk / 2^accum_width |\n| `lut_size` | integer | `10` | 4 to 16 | Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 → 256-entry quarter-wave |\n| `output_width` | integer | `16` | 4 to 32 | Amplitude bit width of sin/cos outputs (signed). Also sets LUT word width. |\n| `phase_trunc` | integer | `0` | 0 to 32 | Number of top accumulator bits to ignore. Each one doubles the output frequency for the same phase increment. 0 looks up the top lut_size bits. |\n\n## Notes\n\n- The outputs span plus and minus `2^(output_width-1) - 1`.\n- Each table step holds the value at its middle, so the first sine sample is a small positive number, not 0.\n- A captured sample includes the phase increment of the same clock edge.\n\n## Verification\n\nChecked against an independent numerical reference over random formats and parameters, in simulation and in exported Verilog (`scripts/test_references.py`)."
 }

@@ -15,7 +15,7 @@ validate_bp = Blueprint("validation", __name__)
 def validate():
     """Validate and normalize Design IR without lowering or executing hardware."""
     data = request.get_json(silent=True)
-    if not data or "module" not in data:
+    if not isinstance(data, dict) or "module" not in data:
         return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
     try:

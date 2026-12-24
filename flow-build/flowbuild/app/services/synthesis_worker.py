@@ -22,8 +22,8 @@ def run(payload, tool):
             if node['data'].get('id') == 'blackbox' and 'graph' not in node['data']:
                 raise ValueError('External HDL black boxes are not supported by local synthesis yet')
             if 'graph' in node['data']: check(node['data']['graph'])
-    check(payload['module']['graph'])
     module, diagnostics = normalize_and_validate_ir(payload['module'])
+    check(module['graph'])
     design_name=module.get('name','flow_module')
     fingerprint = hashlib.sha256(json.dumps(module,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     # Fixed internal top keeps user strings out of tool command syntax.

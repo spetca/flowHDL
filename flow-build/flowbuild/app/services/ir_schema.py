@@ -58,6 +58,35 @@ class IRValidationError(ValueError):
         super().__init__("; ".join(d.message for d in diagnostics))
 
 
+MAXIMUM_COMPONENT_BITS = 8192  # Wider words exceed what the simulator and Verilog tools handle.
+MAXIMUM_HIERARCHY_DEPTH = 48
+# Names the generated module uses for its own clock, reset, methods and diagnostics.
+RESERVED_BOUNDARY_NAMES = {"clk", "rst", "ports", "elaborate", "_create_domain", "_sigs", "_state_sigs", "_sub_sigs",
+                           "_memories", "_fault_sigs", "_graph_node_id"}
+
+
+def _hierarchy_depth(graph) -> int:
+    """Count nested subsystem levels without recursion, because the input is not yet trusted."""
+    depth, level = 0, [graph]
+    while level:
+        nodes = [node for graph in level if isinstance(graph, dict) and isinstance(graph.get("nodes"), list)
+                 for node in graph["nodes"]]
+        level = [node["data"]["graph"] for node in nodes if isinstance(node, dict)
+                 and isinstance(node.get("data"), dict) and isinstance(node["data"].get("graph"), dict)]
+        depth += bool(level)
+        if depth > MAXIMUM_HIERARCHY_DEPTH:
+            break
+    return depth
+
+
+def _name_error(name) -> str | None:
+    if not isinstance(name, str):
+        return "must be text"
+    if any(character == "\0" or 0xD800 <= ord(character) <= 0xDFFF for character in name):
+        return "contains a character that cannot be written to a file"
+    return None
+
+
 def _canonical_from_legacy(port: dict) -> dict:
     width = port.get("widthValue", 16)
     signed = port.get("signed", True)
@@ -118,6 +147,8 @@ def _normalize_port(port: dict) -> dict:
             or type(port.get("parallelization")) is not int
             or port.get("dataType") not in ("int", "fixed", "complex", "float")):
         raise ValueError("Invalid port width, signedness, fraction width, lane count or data type")
+    if max(port["widthValue"], abs(port.get("fractionBits", 0))) > MAXIMUM_COMPONENT_BITS:
+        raise ValueError(f"Port width and fraction bits are limited to {MAXIMUM_COMPONENT_BITS}")
     return _canonical_from_legacy(port)
 
 
@@ -153,11 +184,13 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
         name = data.get("name", node_id)
         if not isinstance(name, str) or not name.strip():
             diagnostics.append(IRDiagnostic("E_NODE_NAME_INVALID", "error", "Block name must not be empty", node_id))
+        elif _name_error(name):
+            diagnostics.append(IRDiagnostic("E_NODE_NAME_INVALID", "error", f"Block name {_name_error(name)}", node_id))
         else:
             sanitized = sanitize_identifier(name)
-            if data.get("id") in {"inPort", "outPort"} and sanitized in {"_fault_sigs", "_graph_node_id"}:
+            if data.get("id") in {"inPort", "outPort"} and sanitized in RESERVED_BOUNDARY_NAMES:
                 diagnostics.append(IRDiagnostic("E_NODE_NAME_RESERVED", "error",
-                    f"Boundary name '{name}' is reserved for hardware diagnostic metadata", node_id))
+                    f"Port name '{name}' is reserved for the generated hardware. Rename the port", node_id))
             if sanitized in seen_names:
                 diagnostics.append(IRDiagnostic("E_NODE_NAME_DUPLICATE", "error",
                     f"Block name '{name}' conflicts with another block in this graph after HDL sanitization", node_id))
@@ -184,8 +217,9 @@ def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
                         "Ports in each direction require unique non-empty IDs", node_id))
                     continue
                 port_ids.add(port_id)
-                if not isinstance(port.get("name", ""), (str, type(None))):
-                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error", "Port names must be text", node_id, port_id))
+                if _name_error(port.get("name") or ""):
+                    diagnostics.append(IRDiagnostic("E_IR_PORT_INVALID", "error",
+                        f"Port name {_name_error(port['name'])}", node_id, port_id))
                 try:
                     expected = _normalize_port(port)
                 except (TypeError, ValueError) as error:
@@ -527,6 +561,10 @@ def normalize_and_validate_ir(
             "E_IR_SCHEMA_INVALID", "error", "Module configuration must be an object"
         )])
 
+    if _hierarchy_depth(module_config.get("graph")) > MAXIMUM_HIERARCHY_DEPTH:
+        raise IRValidationError([IRDiagnostic("E_IR_SCHEMA_INVALID", "error",
+            f"Subsystems can be nested at most {MAXIMUM_HIERARCHY_DEPTH} levels deep")])
+
     normalized = deepcopy(module_config)
     diagnostics: list[IRDiagnostic] = []
     raw_format = normalized.get("format")
@@ -567,8 +605,8 @@ def normalize_and_validate_ir(
             f"Migrated flow-ir v{source_version} to v{CURRENT_IR_VERSION}",
         ))
 
-    if not isinstance(normalized.get("name", ""), str):
-        diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error", "The design name must be text"))
+    if _name_error(normalized.get("name", "")):
+        diagnostics.append(IRDiagnostic("E_IR_SCHEMA_INVALID", "error", f"The design name {_name_error(normalized['name'])}"))
     normalized["format"] = "flow-ir"
     normalized["formatVersion"] = CURRENT_IR_VERSION
     clocking = normalized.get("clocking")

@@ -325,7 +325,8 @@ REFERENCES = {
     "bitRotate": componentwise(_rotate), "bitConcat": stateless(_concat),
     "bitSlice": componentwise(lambda value, source, target, params:
         pattern(value, source) >> params.get("lo", 0) & (1 << params.get("hi", 7) - params.get("lo", 0) + 1) - 1),
-    "logicalNot": componentwise(lambda value, source, target, params: ~value),
+    "logicalNot": componentwise(lambda value, source, target, params:
+        ~value if source["signed"] else pattern(~value, source)),
     "logicalAnd": _bitwise(lambda a, b: a & b), "logicalOr": _bitwise(lambda a, b: a | b),
     "logicalXor": _bitwise(lambda a, b: a ^ b),
     "constant": stateless(lambda values, params, inputs, outputs: zero(outputs["dout_0"], params.get("value", 0))),

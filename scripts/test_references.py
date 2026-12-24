@@ -1,5 +1,6 @@
 """Compare every primitive with an independent numerical reference, in simulation and in exported Verilog."""
 
+from decimal import Decimal
 import json
 from pathlib import Path
 from random import Random
@@ -22,10 +23,11 @@ from reference_models import REFERENCES, limits, wrap
 
 CLOCKS = 48
 WIDTHS = [1, 2, 3, 5, 8, 16, 17, 31, 32, 33, 64, 65, 100]
+CATALOG = json.loads((ROOT / "schemas/block-contracts.v1.json").read_text())["blocks"]
 SCALAR = {"rom", "nco"}
 NO_LANES = SCALAR | {"ram", "simpleDualRAM", "dualRAM", "trueDualRAM", "fir"}
 # These build many wires per unit, so fewer units give the same variety in reasonable time.
-UNITS = {"lanePack": 15, "laneUnpack": 15, "muxN": 25, "multiportSwitch": 25, "bitConcat": 25, "abs": 15}
+UNITS = {"lanePack": 15, "laneUnpack": 15, "muxN": 20, "multiportSwitch": 20, "bitConcat": 16, "abs": 15, "quantize": 64, "fir": 80, "multiplier": 60}
 REAL_ONLY = SCALAR | {"compare", "bitConcat", "bitSlice", "bitRotate", "logicalAnd", "logicalOr", "logicalXor",
                       "logicalNot", "ground"}
 
@@ -47,11 +49,11 @@ class Cases:
     """Random legal parameters and formats. ``make(kind)`` returns (parameters, input formats, output formats)."""
 
     def __init__(self, seed):
-        self.rng = Random(seed)
+        self.rng, self.count = Random(seed), 0
 
     def fmt(self, kind, widths=WIDTHS, like=None):
         rng, width = self.rng, self.rng.choice(widths)
-        return {**shape(width, rng.random() < .6, rng.randint(0, width) if rng.random() < .5 else 0,
+        return {**shape(width, rng.random() < .6, rng.randint(0, width + 3) if rng.random() < .5 else 0,
                         kind not in REAL_ONLY and rng.random() < .3,
                         1 if kind in NO_LANES else rng.choice([1, 1, 1, 2, 3])),
                 **({"complex": like["complex"], "lanes": like["lanes"]} if like else {})}
@@ -64,16 +66,50 @@ class Cases:
         low, high = limits(fmt)
         return self.rng.choice([low, high, 0, max(low, -1), self.rng.randint(low, high)])
 
+    def part_of(self, fmt):
+        """A format whose every value also fits in ``fmt``."""
+        width = self.rng.randint(max(1, fmt["width"] - 4), fmt["width"])
+        if fmt["signed"] and fmt["width"] > 1 and self.rng.random() < .4:
+            return {**fmt, "signed": False, "width": min(width, fmt["width"] - 1)}
+        return {**fmt, "width": width}
+
+    def sample(self, kind, port, inputs, outputs):
+        rng, fmt = self.rng, inputs[port]
+        if port in ("reset", "enable"):
+            return int(rng.random() < (.15 if port == "reset" else .7))
+        low, high = limits(fmt)
+        if port == "amount":
+            width = inputs["din_0"]["width"]
+            return min(high, rng.choice([0, 1, width - 1, width, width + 1, rng.randint(low, high)]))
+        if kind == "quantize" and (drop := fmt["fraction"] - outputs["dout_0"]["fraction"]) > 0 and rng.random() < .7:
+            # Rounding differs only at and next to the exact half step.
+            step, half = 1 << drop, 1 << drop - 1
+            value = rng.randint(low // step, high // step) * step + rng.choice([0, 1, half - 1, half, half + 1])
+            return min(high, max(low, value))
+        return self.value(fmt)
+
+    def make(self, kind):
+        """Leave out about half of the parameters that equal their documented default."""
+        params, inputs, outputs = self.explicit(kind)
+        self.count += 1
+        defaults = {name: spec.get("default") for name, spec in CATALOG[kind]["parameters"].items()}
+        if kind == "fir":  # Without a fraction width, the coefficients are integers and need a tap count.
+            del defaults["coefficientFractionBits"]
+        return ({name: value for name, value in params.items() if value != defaults.get(name) or type(value) is not
+                 type(defaults[name]) or self.rng.random() < .5}, inputs, outputs)
+
     def controls(self):
         params = {name: self.rng.random() < .5 for name in ("useClockEnable", "useLocalReset")}
         return params, {port: BIT for name, port in (("useClockEnable", "enable"), ("useLocalReset", "reset"))
                         if params[name]}
 
-    def make(self, kind):
+    def explicit(self, kind):
         rng, a = self.rng, self.fmt(kind)
         one = lambda params, source, target: (params, {"din_0": source}, {"dout_0": target})
         if kind in {"adder", "subtractor", "multiplier"}:
             b = {**self.fmt(kind), "lanes": a["lanes"]}
+            if kind == "multiplier" and rng.random() < .5:
+                b.update(complex=a["complex"], signed=a["signed"])
             signed, product = a["signed"] or b["signed"], kind == "multiplier"
             paired = a["complex"] or b["complex"]
             if product:
@@ -98,8 +134,11 @@ class Cases:
                                "width": a["width"] + (a["complex"] and not a["signed"])})
         if kind == "quantize":
             target = self.fmt(kind, like=a)
-            return ({"rounding": rng.choice(["floor", "toward_zero", "half_up", "nearest_even"]),
-                     "overflow": rng.choice(["wrap", "saturate"])}, {"din_0": a},
+            if self.count % 4:  # Most units drop fraction bits. The rest keep or add some.
+                a["fraction"] = max(a["fraction"], rng.randint(1, 20))
+                target["fraction"] = a["fraction"] - rng.randint(1, a["fraction"])
+            return ({"rounding": ["floor", "toward_zero", "half_up", "nearest_even"][self.count // 8 % 4],
+                     "overflow": ["wrap", "saturate"][self.count % 2]}, {"din_0": a},
                     {"dout_0": target, "overflow": {**BIT, "lanes": a["lanes"]}})
         if kind == "compare":
             return ({"operation": rng.choice(["eq", "ne", "lt", "le", "gt", "ge"])},
@@ -112,7 +151,7 @@ class Cases:
         if kind == "bitRotate":
             return one({"amount": rng.randint(0, 63), "direction": rng.choice(["left", "right"])}, a, a)
         if kind == "bitConcat":
-            count = rng.randint(2, 6)
+            count = rng.randint(2, 16)
             parts = [self.fmt(kind, like=a) for _ in range(count)]
             width = sum(part["width"] for part in parts)
             return ({"numInputs": count}, {f"din_{i}": part for i, part in enumerate(parts)},
@@ -123,20 +162,19 @@ class Cases:
             return one({"hi": high, "lo": low}, a, self.grow(shape(high - low + 1, False, 0, False, a["lanes"])))
         if kind in {"logicalAnd", "logicalOr", "logicalXor"}:
             b = self.fmt(kind, like=a)
-            # Mixed signs need one more bit to keep the unsigned operand's value.
-            width = max(f["width"] + (not f["signed"]) for f in (a, b))
-            return {}, {"din_0": a, "din_1": b}, {"dout_0": shape(width, True, 0, False, a["lanes"])}
+            width = max(a["width"], b["width"])
+            return {}, {"din_0": a, "din_1": b}, {"dout_0": self.grow(shape(width, rng.random() < .5, 0, False, a["lanes"]))}
         if kind == "logicalNot":
-            return one({}, a, a)
+            return one({}, a, self.grow({**a, "signed": rng.random() < .5}))
         if kind in {"constant", "ground"}:
             return ({"value": self.value(a)} if kind == "constant" else {}), {}, {"dout_0": a}
         if kind == "terminate":
             return {}, {"din_0": a}, {}
         if kind in {"mux2", "muxN", "multiportSwitch"}:
-            count = 2 if kind == "mux2" else rng.randint(2, 7)
+            count = 2 if kind == "mux2" else rng.choice([2, 3, 4, 4, 5, 8, 9, 15, 16])
             select = BIT if kind == "mux2" else shape((count - 1).bit_length() + rng.randint(0, 1), False)
             return ({} if kind == "mux2" else {"numInputs": count},
-                    {"sel": select, **{f"din_{i}": a for i in range(count)}}, {"dout_0": self.grow(a)})
+                    {"sel": select, **{f"din_{i}": self.part_of(a) for i in range(count)}}, {"dout_0": self.grow(a)})
         if kind == "demux2":
             return {}, {"sel": BIT, "din_0": a}, {"dout_0": self.grow(a), "dout_1": self.grow(a)}
         if kind == "realImagToComplex":
@@ -147,9 +185,11 @@ class Cases:
             return {}, {"din_0": {**a, "complex": True}}, {"dout_0": real, "dout_1": real}
         if kind in {"lanePack", "laneUnpack"}:
             count = rng.randint(2, 5)
-            wide, side = {**a, "lanes": a["lanes"] * count}, "din" if kind == "lanePack" else "dout"
-            parts = {f"{side}_{i}": a for i in range(count)}
-            return ({"count": count}, parts, {"dout_0": wide}) if side == "din" else ({"count": count}, {"din_0": wide}, parts)
+            if kind == "laneUnpack":
+                return ({"count": count}, {"din_0": {**a, "lanes": a["lanes"] * count}},
+                        {f"dout_{i}": a for i in range(count)})
+            parts = {f"din_{i}": {**a, "lanes": rng.randint(1, 3)} for i in range(count)}
+            return {"count": count}, parts, {"dout_0": {**a, "lanes": sum(part["lanes"] for part in parts.values())}}
         if kind in {"delay", "accumulator", "fir"}:
             params, controls = self.controls()
             target = a
@@ -159,7 +199,7 @@ class Cases:
                 target = {**a, "width": max(a["fraction"], 1) + rng.choice([0, 1, 8, 40])}
                 params["initialValue"] = self.value(target)
             else:
-                target = {**a, "signed": True, "width": a["width"] + rng.choice([0, 4, 30])}
+                target = {**a, "signed": True, "width": max(1, a["width"] + rng.choice([-3, 0, 4, 30]))}
                 small = {**a, "width": min(a["width"], 12)}
                 params["initialValue"] = self.value(small)
                 count = rng.randint(2, 7)
@@ -167,21 +207,25 @@ class Cases:
                     taps = [rng.randint(-99, 99) for _ in range(count)]
                     params.update(tapCount=count, coefficients=",".join(map(str, taps)))
                 else:
-                    taps = [round(rng.uniform(-1.9, 1.9), 4) for _ in range(count)]
-                    if rng.random() < .5:
-                        taps = taps + taps[::-1]
-                    params.update(coefficients=",".join(map(str, taps)), coefficientWidth=18,
-                                  coefficientFractionBits=rng.choice([0, 5, 16]))
+                    fraction = rng.choice([0, 5, 16])
+                    # Odd multiples of half a step are exact ties.
+                    taps = [Decimal(rng.randint(-(2 << fraction), (2 << fraction) - 1) * 2 + 1) / (2 << fraction)
+                            if rng.random() < .5 else Decimal(rng.randint(-19000, 19000)) / 10000 for _ in range(count)]
+                    if rng.random() < .6:
+                        taps += taps[::-1][rng.randint(0, 1):]
+                    params.update(coefficients=",".join(f"{tap:f}" for tap in taps), coefficientWidth=18,
+                                  coefficientFractionBits=fraction)
             return params, {"din_0": a, **controls}, {"dout_0": target}
         if kind == "nco":
-            width, table, output = rng.randint(8, 40), rng.randint(4, 8), rng.randint(4, 24)
+            width, table, output = rng.choice([(32, 10, 16), (64, 11, 32), (8, 4, 4), (rng.randint(12, 64), rng.randint(4, 12),
+                                                                                      rng.randint(4, 32))])
             params = {"accum_width": width, "lut_size": table, "output_width": output,
-                      "phase_trunc": rng.randint(0, width - table) if rng.random() < .3 else 0}
+                      "phase_trunc": rng.randint(0, min(32, width - table)) if rng.random() < .3 else 0}
             return (params, {"phase_inc": shape(rng.choice([4, width]), False)},
                     {"sin": shape(output), "cos": shape(output)})
         # Memories
-        a["width"] = min(a["width"], 33)
-        a["fraction"] = min(a["fraction"], a["width"])
+        if rng.random() < .1:
+            a["width"] = 256  # Two components fill the widest memory word.
         depth = rng.randint(1, 9)
         address = shape(max(1, (depth - 1).bit_length()), False)
         stored = shape(a["width"] * 2, False) if a["complex"] else a
@@ -190,7 +234,7 @@ class Cases:
         if kind == "rom":
             controls = {"enable": BIT} if rng.random() < .5 else {}
             return {**params, "useClockEnable": bool(controls)}, {"din_0": address, **controls}, {"dout_0": a}
-        params["depth"] = depth
+        params["depth"] = 0 if params["words"].count(",") == depth - 1 else depth  # 0 takes the depth from the words.
         if kind == "ram":
             return {**params, "mode": mode()}, {"din_0": address, "din_1": a, "we": BIT}, {"dout_0": a}
         if kind == "trueDualRAM":
@@ -216,8 +260,7 @@ class References(unittest.TestCase):
     maxDiff = 2000
 
     def test_every_primitive_has_a_reference(self):
-        catalog = json.loads((ROOT / "schemas/block-contracts.v1.json").read_text())["blocks"]
-        kinds = {kind for kind, contract in catalog.items() if contract["status"] in ("implemented", "verified")}
+        kinds = {kind for kind, contract in CATALOG.items() if contract["status"] in ("implemented", "verified")}
         self.assertEqual(set(REFERENCES), kinds)
 
     def build(self, kind, count, seed):
@@ -231,11 +274,12 @@ class References(unittest.TestCase):
             for port, fmt in inputs.items():
                 name = f"x{number}_{port}"
                 sources.append(g.node(name, "inPort", [], port_fields(fmt)))
-                samples[port] = [[tuple(self.sample(cases, port, fmt) for _ in lane) for lane in pins(name, fmt)]
+                samples[port] = [[tuple(cases.sample(kind, port, inputs, outputs) for _ in lane) for lane in pins(name, fmt)]
                                  for _ in range(CLOCKS)]
                 if port == "we_b":  # The simulator stops at a forbidden double write. test_forbidden_write covers it.
+                    depth = params.get("depth", 0) or params["words"].count(",") + 1
                     for clock, value in enumerate(samples[port]):
-                        if samples["din_0"][clock] == samples["din_2"][clock]:
+                        if samples["din_0"][clock] == samples["din_2"][clock] and samples["din_0"][clock][0][0] < depth:
                             value[0] = (0,)
                 for lane, names in enumerate(pins(name, fmt)):
                     for part, pin in enumerate(names):
@@ -258,12 +302,6 @@ class References(unittest.TestCase):
                 for pin in [pin for pin in stimulus if pin.startswith(source["id"])]:
                     expected[f"y{number}" + pin[len(source["id"]):]] = stimulus[pin], "terminate"
         return g.module(), stimulus, resets, expected
-
-    @staticmethod
-    def sample(cases, port, fmt):
-        if port in ("reset", "enable"):
-            return int(cases.rng.random() < (.15 if port == "reset" else .7))
-        return cases.value(fmt)
 
     def check(self, backend, actual, expected):
         for pin, (samples, case) in expected.items():

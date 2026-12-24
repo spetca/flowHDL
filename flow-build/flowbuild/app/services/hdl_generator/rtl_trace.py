@@ -9,8 +9,9 @@ def python_origins(source):
     origins = {}
     path = ()
     for number, line in enumerate(source.splitlines(), 1):
-        if line.startswith("        # flow-origin "):
-            path = tuple(json.loads(line.split("flow-origin ", 1)[1]))
+        origin = re.fullmatch(r"        # flow-origin (\[.*\])", line)
+        if origin:
+            path = tuple(json.loads(origin[1]))
         elif path and line.startswith("        ") and not line.lstrip().startswith("#"):
             origins[number] = path
     return origins

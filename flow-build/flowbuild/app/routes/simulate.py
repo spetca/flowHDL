@@ -112,7 +112,7 @@ def simulate_amaranth():
     Held inputs yield one initial sample and every post-edge sample. Varying
     vectors yield every pre-edge sample and the last post-edge sample.
     """
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not isinstance(data, dict) or "module" not in data:
         return jsonify({"success": False, "error": "Missing 'module' field"}), 400
 
@@ -255,7 +255,7 @@ def simulate_batch():
             "signals": {"signal_name": [v0, v1, ...]}       // all signals at each clock
         }
     """
-    return _simulate_batch(request.get_json())
+    return _simulate_batch(request.get_json(silent=True))
 
 
 def _recorded_signals(dut, probe_manifest, requested):
