@@ -12,7 +12,7 @@ that stores them.
 from __future__ import annotations
 
 from flow_compiler.signals import fmt, port_format, signal_format
-from flow_compiler.type_inference import (BITS, EXACT, HOLDS, TypeInferenceError, accepts, infer_outputs, same_flow)
+from flow_compiler.type_inference import (BITS, EXACT, HOLDS, SIGNED, TypeInferenceError, accepts, infer_outputs, same_flow)
 
 ARITHMETIC = {"binary_add", "binary_subtract", "binary_multiply"}
 ROUTING = {"realImagToComplex", "complexToRealImag", "lanePack", "laneUnpack"}
@@ -110,11 +110,13 @@ def _format_errors(rule: str, name: str, values: dict, inputs: list, outputs: li
 
 def _format_error(rule: str, name: str, port: dict, output, inputs: list) -> tuple:
     signal, port_id, needed = port["signal"], port["id"], describe(output.signal)
-    if output.freedom == EXACT:
+    if output.freedom in (EXACT, SIGNED):
         code = "E_ARITHMETIC_OUTPUT_TYPE" if rule in ARITHMETIC else \
             "E_SIGNAL_ROUTING_CONTRACT" if rule in ROUTING else "E_BLOCK_SIGNAL_RELATION"
         return code, (f"{name} output '{port_id}' is {describe(signal)}, but the result is exactly {needed}. "
-                      "Use that output format, then add a Quantize block to change it"), port_id
+                      "Use that output format, then add a Quantize block to change it"
+                      + (". The signed format of that width also works, and keeps negative results"
+                         if output.freedom == SIGNED and not signal_format(output.signal).signed else "")), port_id
     if output.freedom == BITS:
         advice = "Match the output width to Hi - Lo + 1" if rule == "bit_slice" else \
             "Widen the output, then add a Bit Slice block if you need fewer bits"

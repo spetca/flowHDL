@@ -88,9 +88,9 @@ class GraphIndex:
         return names
 
     @cached_property
-    def output_port_names(self) -> set[str]:
-        """The signals of the module's own outputs."""
-        return {sanitize_identifier(node["data"].get("name", node["id"])) + physical["handleId"][len(port["id"]):]
+    def output_port_names(self) -> dict[str, dict]:
+        """The signals of the module's own outputs, each with its port."""
+        return {sanitize_identifier(node["data"].get("name", node["id"])) + physical["handleId"][len(port["id"]):]: port
                 for node in self.nodes.values() if node["data"].get("id") == "outPort"
                 for port in node["data"].get("inputPorts", []) for physical in expand_port(port)}
 
@@ -144,7 +144,7 @@ def _readable_port_names(scope: GraphIndex) -> dict:
 def build_signal_info_map(nodes: list, edges: list) -> dict:
     """Map generated names and aliases to their original port formats."""
     scope = GraphIndex(nodes, edges)
-    info = {}
+    info = dict(scope.output_port_names)
     for direction, ports in (("input", scope.inputs), ("output", scope.outputs)):
         for (nid, _), port in ports.items():
             for physical in expand_port(port):

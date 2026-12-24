@@ -38,7 +38,7 @@ def _raw(value, channel, units):
             raise ValueError("String samples must be decimal integers")
     number = value if type(value) is int else Fraction(value)
     if units == "signal":
-        number *= 2 ** channel["fractionBits"]
+        number *= Fraction(2) ** channel["fractionBits"]  # Exact, also below zero.
         result = round(number)  # Explicit nearest-even conversion, before range validation.
     elif number.denominator != 1:
         raise ValueError("Raw samples must be integral")

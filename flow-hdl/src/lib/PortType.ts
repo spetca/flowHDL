@@ -24,7 +24,7 @@ export function formatPortType(port: Partial<PortFormat>): string {
 
     if (dataType === "complex") {
         // Complex: show component type with 'c' prefix, e.g. csQ1.15 or cs16
-        const innerFixed = fractionBits > 0;
+        const innerFixed = fractionBits !== 0;
         if (innerFixed) {
             const intBits = widthValue - fractionBits - (signed ? 1 : 0);
             base = `c${sign}Q${Math.max(0, intBits)}.${fractionBits}`;

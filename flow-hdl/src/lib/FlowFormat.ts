@@ -8,6 +8,7 @@ import {
     FLOW_IR_FORMAT_VERSION,
     FLOW_PROJECT_FORMAT_VERSION,
 } from "../constants/FlowVersions.ts";
+import {CLOCKING} from "../constants/Clocking.ts";
 import {upgradedGraph} from "./SignalMigration.ts";
 import {validateLibraryMetadata} from "./LibrarySubsystem.ts";
 
@@ -62,6 +63,15 @@ const hasGraph = (value: Record<string, unknown>): boolean => {
     return Array.isArray(value.graph.nodes) && Array.isArray(value.graph.edges);
 };
 
+/** Whether two JSON values are equal. The order of an object's keys does not matter. */
+const sameEntries = (left: unknown, right: unknown): boolean => {
+    if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) return left === right;
+    const keys = Object.keys(left);
+    return Array.isArray(left) === Array.isArray(right) && keys.length === Object.keys(right).length
+        && keys.every(key => Object.hasOwn(right, key)
+            && sameEntries((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key]));
+};
+
 /** Parse and migrate legacy unversioned/v1 files to the current document version. */
 export const parseFlowDocument = (content: string): ParsedFlowDocument => {
     const value: unknown = JSON.parse(content);
@@ -70,6 +80,10 @@ export const parseFlowDocument = (content: string): ParsedFlowDocument => {
     }
 
     if (isObject(value.simState)) readVectorSets(value.simState.vectorSets);
+    // The editor writes this clocking itself, so opening another one would change the design on the next save.
+    if (value.clocking !== undefined && value.clocking !== null && !sameEntries(value.clocking, CLOCKING)) {
+        throw new Error("Only the sync rising-edge domain with synchronous active-high reset is supported");
+    }
     const rawFormat = value.format;
     validateLibraryMetadata(value.graph as TModuleGraph);
     if (value.libraryLink !== undefined) {

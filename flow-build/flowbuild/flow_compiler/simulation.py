@@ -131,17 +131,26 @@ def _recorded_signals(dut, manifest: list[dict], requested: list[str] | None) ->
     return {name: dut._sigs[name] for name in {p["runtimeName"] for p in manifest if p["id"] in selected}}
 
 
-def _fixed_point_scales(module: dict) -> dict[str, int]:
-    """Signals whose integer samples stand for a value with fraction bits."""
+def _fixed_point_fractions(module: dict) -> dict[str, int]:
+    """The fraction bits of the signals whose integer samples stand for another value."""
     ports = build_signal_info_map(module["graph"]["nodes"], module["graph"]["edges"])
     forms = {name: port_format(port) for name, port in ports.items()}
-    return {name: 2 ** form.fraction for name, form in forms.items() if form.fraction > 0 and not form.complex}
+    return {name: form.fraction for name, form in forms.items() if form.fraction and not form.complex}
+
+
+def _actual_value(raw: int, fraction: int) -> int | float:
+    if fraction < 0:
+        return raw << -fraction
+    try:
+        return raw / (1 << fraction)
+    except OverflowError:  # Too large for a float, so the fraction does not matter.
+        return raw >> fraction
 
 
 def interpret_signals(signals: dict, module: dict) -> dict:
     """Real-world values of the fixed-point signals only. The exact integers in `signals` stay unchanged."""
-    scales = _fixed_point_scales(module)
-    return {name: [value / scales[name] for value in values] for name, values in signals.items() if name in scales}
+    fractions = _fixed_point_fractions(module)
+    return {name: [_actual_value(value, fractions[name]) for value in values] for name, values in signals.items() if name in fractions}
 
 
 # ---------------------------------------------------------------------------
@@ -198,7 +207,7 @@ def simulate_steps(data: dict) -> dict:
     # The final pair drives graph inspection. Only requested probes need
     # history for intermediate samples in a multi-clock editor request.
     recorded = _recorded_signals(dut, manifest, requested) if varying else dut._sigs
-    scales = _fixed_point_scales(module)
+    fractions = _fixed_point_fractions(module)
     steps = []
     memory_session = None
 
@@ -209,7 +218,7 @@ def simulate_steps(data: dict) -> dict:
                                                  "vectors" if varying else "held", elapsed):
             table = dut._sigs if clock >= clocks - 1 else recorded
             values = {name: ctx.get(signal) for name, signal in table.items()}
-            interpreted = {name: value / scales[name] for name, value in values.items() if name in scales}
+            interpreted = {name: _actual_value(value, fractions[name]) for name, value in values.items() if name in fractions}
             if encoding == "decimal-string":
                 values = {name: str(value) for name, value in values.items()}
             step = {"clock": clock, "phase": phase, "signals": values,

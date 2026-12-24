@@ -6,7 +6,7 @@ import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import {blockKind, getBlockContract, parameterValues} from "./BlockContracts.ts";
 import {isRAM, ramInputPorts, ramInputRole} from "./MemoryConfiguration.ts";
 import {sameSignal, signalFormat, signalOf} from "./SignalType.ts";
-import {accepts, inferOutputs, sameFlow, type OutputType} from "./TypeInference.ts";
+import {accepts, inferOutputs, sameFlow, withChoice, type OutputType} from "./TypeInference.ts";
 
 type Data = TReactFlowNode["data"];
 type Graph = {nodes: TReactFlowNode[]; edges: Edge[]};
@@ -97,8 +97,8 @@ function derivedOutputs(before: Data, after: Data, {wiredBefore, wired, follow, 
         const deviates = (types: OutputType[]) => accepts(types[index], declared) && !sameType(port, typed(port, types[index].signal));
         const chosen = !follow && ((earlier.length > 0 && earlier.every(deviates))
             || (!!fromOutside && deviates(fromOutside) && !sameType(port, loop!.natural[index])));
-        const kept = {type: {...output.signal.type, scalar: declared.type.scalar}, timing: output.signal.timing};
-        const result = typed(port, chosen && accepts(output, declared) ? kept : output.signal);
+        const scalar = chosen ? withChoice(output, declared) : undefined;
+        const result = typed(port, scalar ? {...output.signal, type: {...output.signal.type, scalar}} : output.signal);
         return sameType(port, result) ? port : result;
     });
 }

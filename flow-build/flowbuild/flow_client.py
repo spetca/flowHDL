@@ -53,8 +53,8 @@ class SignalTrace:
                         if port["component"] == component), key=lambda port: port["lane"] or 0)
         if not ports:
             raise ValueError("This signal has no imaginary component")
-        scale = 1 << self.channel["fractionBits"]
-        arrays = [tuple(Fraction(value, scale) if scaled else value
+        step = Fraction(2) ** -self.channel["fractionBits"]
+        arrays = [tuple(value * step if scaled else value
                         for value in self._signals[port["name"]]) for port in ports]
         return arrays[0] if self.channel["lanes"] == 1 else tuple(zip(*arrays))
 

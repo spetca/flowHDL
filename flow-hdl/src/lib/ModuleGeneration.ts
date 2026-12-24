@@ -3,6 +3,7 @@ import type {Edge} from "reactflow";
 import type {TParam} from "../types/TBlockProps.ts";
 import type {TModuleConfig} from "../types/TModuleConfig.ts";
 import {FLOW_IR_FORMAT_VERSION} from "../constants/FlowVersions.ts";
+import {CLOCKING} from "../constants/Clocking.ts";
 import {upgradedGraph} from "./SignalMigration.ts";
 
 export const getFlowGraphJson = (moduleName: string, nodes: TReactFlowNode[], edges: Edge[], params: TParam[] = []): TModuleConfig => {
@@ -20,12 +21,6 @@ export const getFlowGraphJson = (moduleName: string, nodes: TReactFlowNode[], ed
         },
         hdl: "",
         params,
-        clocking: {
-            domains: [{
-                id: "sync",
-                edge: "rising",
-                reset: {mode: "synchronous", polarity: "active_high"},
-            }],
-        }
+        clocking: CLOCKING,
     }
 }

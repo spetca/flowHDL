@@ -77,6 +77,57 @@ class CompilerTests(unittest.TestCase):
                         expected[f"{tag}_im{suffix}"] = [int(r.imag) for r in results]
         self.check_hardware(g.module(), inputs, expected)
 
+    def test_unsigned_subtraction_can_keep_its_sign(self):
+        """0 - 5 wraps to 507 in nine unsigned bits. The signed format of the same width holds every difference."""
+        g = GraphBuilder("unsigned_subtraction", "", "")
+        left, right = [0, 5, 255, 0, 200], [5, 0, 0, 255, 100]
+        a, b = (g.node(name, "inPort", [], fmt(8, signed=False)) for name in "ab")
+        half = g.node("half", "inPort", [], fmt(8, 1, signed=False))
+        for signed in (False, True):
+            g.output(g.node(f"minus_{signed}", "subtractor", [a, b], fmt(9, signed=signed)), f"y_{signed}")
+            g.output(g.node(f"half_{signed}", "subtractor", [a, half], fmt(10, 1, signed=signed)), f"z_{signed}")
+        self.check_hardware(g.module(), {"a": left, "b": right, "half": right}, {
+            "y_False": [(x - y) % 512 for x, y in zip(left, right)], "y_True": [x - y for x, y in zip(left, right)],
+            "z_False": [(2 * x - y) % 1024 for x, y in zip(left, right)], "z_True": [2 * x - y for x, y in zip(left, right)]})
+        for wrong in (fmt(10), fmt(8), fmt(9, 1)):
+            with self.assertRaisesRegex(IRValidationError, "exactly .*signed format of that width also works"):
+                normalize_and_validate_ir(self.one_block("subtractor", [fmt(8, signed=False)] * 2, wrong))
+        with self.assertRaisesRegex(IRValidationError, "exactly"):
+            normalize_and_validate_ir(self.one_block("subtractor", [fmt(8)] * 2, fmt(9, signed=False)))
+
+    def test_fraction_bits_below_zero(self):
+        """One raw step is 2, 4 or 8 here. Every conversion between raw integers and values has to be exact."""
+        from flow_client import SignalTrace
+        from flow_compiler.experiments import prepare_experiment
+        from flow_compiler.simulation import simulate_batch
+        for fraction, samples, raw in ((-1, [12, -12, 13, 15], [6, -6, 6, 8]),
+                                       (-3, [2**60 + 8, 2**60 + 4, 2**60 + 12, -2**60 - 8], [2**57 + 1, 2**57, 2**57 + 2, -2**57 - 1])):
+            module = self.one_block("delay", [fmt(64, fraction)], fmt(64, fraction), params={"delay": 1})
+            source = module["graph"]["nodes"][0]["data"]["name"]
+            prepared, channels = prepare_experiment({"module": module, "inputs": {source: samples}, "units": "signal"})
+            self.assertEqual(prepared["inputs"][source], raw)
+            channel = next(item for item in channels if item["role"] == "input")
+            signal = SignalTrace(channel, {channel["physical"][0]["name"]: raw})
+            self.assertEqual(signal.real, tuple(value * 2**-fraction for value in raw))
+        run = simulate_batch({"module": self.one_block("negate", [fmt(8, -1)], fmt(9, -1)), "clocks": 1, "inputs": {source: [6]}})
+        self.assertEqual({value for name, (value,) in run["interpreted"].items()}, {12, -12})
+        self.assertEqual(run["interpreted"].keys(), run["signals"].keys())  # Also the output port.
+        wide = self.one_block("negate", [fmt(1200, 1)], fmt(1201, 1))  # Its values are too large for a float.
+        run = simulate_batch({"module": wide, "clocks": 1, "inputs": {source: [2**1190]}})
+        self.assertEqual({value for name, (value,) in run["interpreted"].items()}, {2**1189, -2**1189})
+
+    def test_design_names_that_the_generated_code_uses(self):
+        """The exported Python runs on its own, also for a design called "signal"."""
+        from flow_compiler.hdl_generator import generate_amaranth
+        for name in ("module", "signal", "memory", "reset inserter", "value error", "elaboratable", "const", "filter"):
+            module = {**self.one_block("delay", [fmt(8)], fmt(8), params={"delay": 2}), "name": name}
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "design.py"
+                path.write_text(generate_amaranth(module)[0], encoding="utf-8")
+                result = subprocess.run([sys.executable, path, "verilog"], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stderr), (0, ""), name)
+            self.assertIn("endmodule", result.stdout)
+
     def test_unsigned_and_signed_unary(self):
         g = GraphBuilder("unary_arithmetic", "", "")
         inputs, expected = {}, {}
@@ -739,10 +790,13 @@ class CompilerTests(unittest.TestCase):
             form = fmt(width)._replace(kind="float")
             self.assertEqual(signal_format(from_old_fields(to_old_fields(form))), form)
 
-    def test_old_fields_replace_any_descriptor_beside_them(self):
+    def test_old_fields_replace_a_valid_descriptor_beside_them(self):
         old = to_old_fields(fmt(12, 4))
-        for signal in ({}, {"type": {}}, descriptor(fmt(8))):
+        for signal in (None, descriptor(fmt(8))):
             self.assertEqual(upgraded_port({**old, "signal": signal}), {"signal": descriptor(fmt(12, 4))})
+        for signal in ({}, {"type": {}}, {**descriptor(fmt(8)), "domain": "fast"}):
+            with self.assertRaisesRegex(ValueError, "signal descriptor"):
+                upgraded_port({**old, "signal": signal})
         self.assertEqual(upgraded_port({"widthValue": 9, "signal": descriptor(fmt(12, 4))})["signal"], descriptor(fmt(9, 4)))
         no_lanes = {**descriptor(fmt(8)), "timing": {}}
         with self.assertRaisesRegex(ValueError, "requires samplesPerCycle"):

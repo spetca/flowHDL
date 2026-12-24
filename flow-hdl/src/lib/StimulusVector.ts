@@ -60,7 +60,10 @@ export function parseStimulusVector(raw: string, scale = 1, signalUnits = scale 
             count(tokens.length);
             values = tokens.map(number);
         }
+        const unsafe = "Samples must fit JavaScript's exact integer range; use Python for wider values.";
         if (signalUnits) {
+            // A larger number was already rounded when it was read, also if its raw integer is small.
+            if (values.some(v => Math.abs(v) > Number.MAX_SAFE_INTEGER)) throw Error(unsafe);
             // Match the nearest-even quantization in experiments._raw.
             values = values.map(value => {
                 const raw = value * scale;
@@ -72,7 +75,7 @@ export function parseStimulusVector(raw: string, scale = 1, signalUnits = scale 
         } else if (values.some(v => !Number.isInteger(v))) {
             throw Error("Raw samples must be integers. Use Signal values for fractional inputs.");
         }
-        if (values.some(v => !Number.isSafeInteger(v))) throw Error("Samples must fit JavaScript's exact integer range; use Python for wider values.");
+        if (values.some(v => !Number.isSafeInteger(v))) throw Error(unsafe);
         return {values, error: null};
     } catch (error) {
         return {values: [], error: error instanceof Error ? error.message : "Invalid vector."};

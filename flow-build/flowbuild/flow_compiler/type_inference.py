@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 # How far a designer may choose an output format other than the inferred one. Lanes and complexity always follow.
 EXACT = "exact"        # The same format.
+SIGNED = "signed"      # The same format, or the signed one of the same width.
 HOLDS = "holds"        # Any format that holds every value of the inferred one unchanged.
 BITS = "bits"          # Any format with at least as many bits, because the result is a bit pattern.
 SCALE = "scale"        # Any width, which wraps as documented. The binary point is fixed, and the sign if needed.
@@ -115,8 +116,11 @@ def infer_outputs(rule: str, values: dict, inputs: list[dict], declared: list[di
         return None
 
     first = inputs[0]
-    if rule in {"binary_add", "binary_subtract"}:
+    if rule == "binary_add":
         return [OutputType(infer_add(*inputs), EXACT)]
+    if rule == "binary_subtract":
+        # A difference of unsigned values wraps if it is negative. The same number of bits, read as signed, holds all of them.
+        return [OutputType(infer_add(*inputs), SIGNED)]
     if rule == "binary_multiply":
         return [OutputType(infer_multiply(*inputs), EXACT)]
     if rule == "preserve":
@@ -198,6 +202,8 @@ def accepts(output: OutputType, declared: dict) -> bool:
     needed, target = _numeric(output.signal["type"]["scalar"]), _numeric(declared["type"]["scalar"])
     if output.freedom == EXACT:
         return _same_scalar(output.signal["type"]["scalar"], declared["type"]["scalar"])
+    if output.freedom == SIGNED:
+        return (target["width"], target["fraction"]) == (needed["width"], needed["fraction"]) and target["signed"] >= needed["signed"]
     if output.freedom == HOLDS:
         # A signed format spends one bit on the sign, which an unsigned value then lacks.
         return (target["fraction"] == needed["fraction"] and (target["signed"] or not needed["signed"])

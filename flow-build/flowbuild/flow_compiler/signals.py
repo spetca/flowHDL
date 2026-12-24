@@ -117,8 +117,9 @@ def upgraded_port(port: dict) -> dict:
     """A port of a saved file with a descriptor only. Fields of its own win, as they did in the editor that wrote them."""
     if not any(key in port for key in OLD_FIELDS):
         return port
+    # A descriptor is checked even if the fields state everything, so that nothing invalid disappears.
     signal, stated = port.get("signal"), {}
-    if signal is not None and not all(key in port for key in OLD_FIELDS):
+    if signal is not None:
         stated = to_old_fields(signal_format(checked_descriptor(signal)))
     return {**without_old_fields(port), "signal": from_old_fields({**stated, **port})}
 

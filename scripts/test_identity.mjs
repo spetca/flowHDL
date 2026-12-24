@@ -35,9 +35,9 @@ assert.equal(await designDigest(captureDesignKey(getFlowGraphJson(shipped.name,s
 for (const [field,value] of [['widthValue','12'],['widthValue',null],['signed',1],['dataType','bool'],['parallelization',null],['fractionBits','0']]) {
     assert.throws(()=>reread(port=>{port[field]=value}),new RegExp(`invalid ${field}`))
 }
-assert.equal(reread(port=>{port.signal={}}),captureDesignKey(baseline))
+assert.throws(()=>reread(port=>{port.signal={}}),/signal descriptor requires/)
 for (const broken of [{},{type:{scalar:{kind:'integer',width:8},shape:[]},timing:{samplesPerCycle:1}}]) {
-    assert.throws(()=>reread(port=>{for (const key of oldFields) delete port[key]; port.signal=broken; port.widthValue=8}),/signal descriptor requires/)
+    assert.throws(()=>reread(port=>{for (const key of oldFields) delete port[key]; port.signal=broken; port.widthValue=8}),/signal descriptor requires|complexity must be/)
 }
 const graph = structuredClone(source.graph)
 const inner = graph.nodes.find(n=>n.data.graph).data.graph

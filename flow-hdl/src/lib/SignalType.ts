@@ -77,6 +77,29 @@ export const signalFormat = ({type, timing}: SignalDescriptor): PortFormat => {
     }
 };
 
+const ENTRIES = {
+    integer: ["kind", "width", "signed"], fixed: ["kind", "width", "signed", "fractionWidth"], float: ["kind", "format"],
+} as const;
+
+/** Check a descriptor from a file. The compiler rejects the same entries (signals.py), so none may be dropped silently. */
+export const checkedDescriptor = (value: unknown): SignalDescriptor => {
+    const entries = (item: unknown, allowed: readonly string[], name: string): void => {
+        if (typeof item !== "object" || item === null || Array.isArray(item)) throw new Error(`A signal descriptor requires a ${name} object`);
+        const unknown = Object.keys(item).find(key => !allowed.includes(key));
+        if (unknown !== undefined) throw new Error(`Unsupported entry '${unknown}' in the ${name} of a signal descriptor`);
+    };
+    const signal = value as SignalDescriptor;
+    entries(signal, ["type", "timing"], "signal");
+    entries(signal.type, ["scalar", "complexity", "shape"], "type");
+    entries(signal.timing, ["samplesPerCycle"], "timing");
+    const kind = signal.type.scalar?.kind;
+    if (!Object.hasOwn(ENTRIES, kind)) throw new Error(`Signal kind must be integer, fixed or float, not ${JSON.stringify(kind)}`);
+    entries(signal.type.scalar, ENTRIES[kind], "scalar");
+    if (!["real", "complex"].includes(signal.type.complexity)) throw new Error("Signal complexity must be real or complex");
+    signalFormat(signal);
+    return signal;
+};
+
 export const portFormat = (port: Pick<IPort, "signal">): PortFormat => signalFormat(port.signal);
 
 export const withFormat = <T extends Pick<IPort, "signal">>(port: T, changes: Partial<PortFormat>): T =>

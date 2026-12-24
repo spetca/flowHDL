@@ -9,6 +9,7 @@ import {validateSignalType} from "./SignalType.ts";
 /** How far a designer may choose another output format. Lanes and complexity always follow. */
 export type Freedom =
     | "exact"      // The same format.
+    | "signed"     // The same format, or the signed one of the same width.
     | "holds"      // Any format that holds every value unchanged.
     | "bits"       // Any format with at least as many bits.
     | "scale"      // Any width. The binary point is fixed, and the sign if needed.
@@ -83,8 +84,9 @@ export function inferOutputs(rule: string, values: Record<string, unknown>, inpu
     const every = (signal: SignalDescriptor, freedom: Freedom): OutputType[] => declared.map(() => ({signal, freedom}));
     const one = (signal: SignalDescriptor, freedom: Freedom): OutputType[] => [{signal, freedom}];
     switch (rule) {
-        case "binary_add":
-        case "binary_subtract": return one(inferAdd(first, inputs[1]), "exact");
+        case "binary_add": return one(inferAdd(first, inputs[1]), "exact");
+        // A difference of unsigned values wraps if it is negative. The same bits, read as signed, hold all of them.
+        case "binary_subtract": return one(inferAdd(first, inputs[1]), "signed");
         case "binary_multiply": return one(inferMultiply(first, inputs[1]), "exact");
         case "preserve": return one(first, "exact");
         case "ram": return every(inputs[1], "exact");
@@ -151,11 +153,20 @@ export function accepts(output: OutputType, declared: SignalDescriptor): boolean
     const sign = target.signed || !needed.signed, fraction = target.fraction === needed.fraction;
     switch (output.freedom) {
         case "exact": return fraction && target.signed === needed.signed && target.width === needed.width;
+        case "signed": return fraction && sign && target.width === needed.width;
         case "holds": return fraction && sign && target.width >= needed.width + Number(target.signed && !needed.signed);
         case "bits": return target.width >= needed.width;
         case "scale": return fraction && sign;
         case "declared": return true;
     }
+}
+
+/** The output format for a designer's choice, or undefined if the block no longer accepts it. */
+export function withChoice(output: OutputType, declared: SignalDescriptor): ScalarType | undefined {
+    const {scalar} = output.signal.type;
+    // Here the choice is the sign. The width follows the inputs.
+    if (output.freedom === "signed" && scalar.kind !== "float") return {...scalar, signed: true};
+    return accepts(output, declared) ? declared.type.scalar : undefined;
 }
 
 export const sameFlow = (a: SignalDescriptor, b: SignalDescriptor): boolean => a.type.complexity === b.type.complexity

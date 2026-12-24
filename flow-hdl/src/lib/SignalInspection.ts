@@ -83,7 +83,7 @@ export function inspectSignal(base: string | Map<string,string>, port: Pick<IPor
         return `${re}${im.startsWith("-") ? "" : "+"}${im}j`;
     });
     const raw = values(false);
-    const scaled = fraction > 0 ? values(true) : undefined;
+    const scaled = fraction !== 0 ? values(true) : undefined;
     if (!observed) return undefined;
     const format = (items: string[], compact: boolean) => lanes === 1 ? items[0]
         : `[${(compact ? items.slice(0, 4) : items).join(", ")}${compact && lanes > 4 ? `, … +${lanes - 4} lanes` : ""}]`;

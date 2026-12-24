@@ -2,9 +2,8 @@ import {authoredEdge} from "./HardwareGraph.ts";
 import type {TModuleGraph} from "../types/TModuleConfig.ts";
 import type {IPort, PortFormat} from "../interfaces/IPort.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
-import type {SignalDescriptor} from "../interfaces/SignalType.ts";
 import {orderedPorts} from "./PortOrder.ts";
-import {signalFormat, signalOf} from "./SignalType.ts";
+import {checkedDescriptor, signalFormat, signalOf} from "./SignalType.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -26,9 +25,8 @@ const upgradedPort = (port: unknown): unknown => {
             throw new Error(`Port ${String(port.name ?? port.id)} has an invalid ${name}: ${JSON.stringify(value)}`);
         }
     }
-    const complete = Object.keys(fields).length === Object.keys(OLD_FIELDS).length;
-    const stated = isObject(port.signal) && !complete ? signalFormat(port.signal as unknown as SignalDescriptor)
-        : {widthValue: 16, signed: true};
+    const stated = port.signal === undefined || port.signal === null ? {widthValue: 16, signed: true}
+        : signalFormat(checkedDescriptor(port.signal));
     return {...rest, signal: signalOf({...stated, ...fields})};
 };
 
@@ -39,7 +37,16 @@ const upgradedNode = (node: TReactFlowNode): TReactFlowNode => {
         : undefined;
 
     const portsWithReferences = (collection: "inputPorts" | "outputPorts"): unknown[] => {
-        const ports = Array.isArray(data[collection]) ? data[collection].map(upgradedPort) : [];
+        const saved = data[collection] === undefined ? [] : data[collection];
+        const name = `Block ${JSON.stringify(data.name ?? node.id)}`;
+        if (!Array.isArray(saved)) throw new Error(`${name}: ${collection} must be an array`);
+        const ports = saved.map(port => {
+            try {
+                return upgradedPort(port);
+            } catch (error) {
+                throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+            }
+        });
         if (!nestedGraph || ports.some(port => isObject(port) && "boundaryRef" in port)) return ports;
         const input = collection === "inputPorts";
         const inner = nestedGraph.nodes

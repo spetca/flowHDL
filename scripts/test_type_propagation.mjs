@@ -275,6 +275,25 @@ test('Editing keeps block classes, identities and unrelated blocks', () => {
     assert.deepEqual(out(gain, 'g'), [16, true, 0]);
 });
 
+test('A subtractor of unsigned values keeps a chosen sign and follows the width', () => {
+    let graph = draw({a: ['inPort'], b: ['inPort']}, []);
+    for (const id of ['a', 'b']) graph = setOutput(graph, id, {widthValue: 8, signed: false});
+    const [sub] = draw({s: ['subtractor']}, []).nodes;
+    graph.nodes.push(sub);
+    for (const [source, targetHandle] of [['a', 'din_0'], ['b', 'din_1']]) {
+        const edge = {id: source, source, sourceHandle: 'dout_0', target: 's', targetHandle};
+        graph = {nodes: connectTypes(graph, edge), edges: [...graph.edges, edge]};
+    }
+    assert.deepEqual(out(graph, 's'), [9, false, 0]); // Unsigned unless the designer asks for a sign.
+    graph = setOutput(graph, 's', {signed: true});
+    assert.deepEqual(out(graph, 's'), [9, true, 0]);
+    graph = setOutput(graph, 'a', {widthValue: 12});
+    assert.deepEqual(out(graph, 's'), [13, true, 0]);
+    graph = setOutput(graph, 's', {signed: false});
+    graph = setOutput(graph, 'a', {widthValue: 10});
+    assert.deepEqual(out(graph, 's'), [11, false, 0]);
+});
+
 test('An accumulator keeps its width and follows the rest of its input format', () => {
     const block = new (primitiveCatalog.get('accumulator'))();
     const {widthValue} = portFormat(block.outputPorts[0]);

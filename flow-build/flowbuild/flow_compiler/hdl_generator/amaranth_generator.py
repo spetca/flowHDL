@@ -7,8 +7,11 @@ The generated file:
   - Can be imported and simulated using amaranth.sim.Simulator
 """
 
+import builtins
 import json
 import re
+
+import amaranth
 
 from ..graph_utils import (
     sanitize_identifier,
@@ -56,6 +59,15 @@ def _is_submodule_node(node: dict) -> bool:
     This covers both old-style 'module' block IDs and subsystem_* IDs.
     """
     return bool(node["data"].get("graph"))
+
+
+# A class with such a name would replace what the generated code uses. A design can be called "signal" or "module".
+_IMPORTED_NAMES = {*vars(amaranth), *vars(builtins)}
+
+
+def _design_class_name(module: dict) -> str:
+    name = to_class_name(module.get("name", "flow_module")) or "FlowModule"
+    return "Flow" + name if name in _IMPORTED_NAMES else name
 
 
 def _node_class_name(node: dict) -> str:
@@ -227,8 +239,7 @@ def _generate_single_class(
     """
     nodes = module_config["graph"]["nodes"]
     edges = module_config["graph"]["edges"]
-    raw_name = module_config.get("name", "flow_module")
-    class_name = class_name_override or (to_class_name(raw_name) or "FlowModule")
+    class_name = class_name_override or _design_class_name(module_config)
     is_sequential_class = has_sequential_blocks(nodes)
 
     scope = GraphIndex(nodes, edges)
@@ -496,7 +507,7 @@ def generate_validated_amaranth(
     nodes = _scoped_nodes(graph["nodes"], inst_class_map)
     module_config = {**module_config, "graph": {**graph, "nodes": nodes}}
     raw_name = module_config.get("name", "flow_module")
-    class_name = to_class_name(raw_name) or "FlowModule"
+    class_name = _design_class_name(module_config)
 
     extra_files: list[dict] = []
 

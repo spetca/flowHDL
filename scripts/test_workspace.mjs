@@ -10,7 +10,7 @@ import {defaultWirePoints,simplifyWirePoints,sameRow} from '../flow-hdl/src/lib/
 import {matchesEditorUrl} from '../flow-hdl/electron/editorUrl.ts'
 import {portDisplayName,moduleLatencyLabel} from '../flow-hdl/src/lib/BlockPresentation.ts'
 import {placeGeneratedGraph} from '../flow-hdl/src/lib/GeneratedLayout.ts'
-import {parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
+import {createFlowProject,parseFlowDocument} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {indexProbes, wirePins, inspectSignal} from '../flow-hdl/src/lib/SignalInspection.ts'
 import {sanitizeIdentifier} from '../flow-hdl/src/lib/SignalNames.ts'
 import {InPort} from '../flow-hdl/src/containers/InPort.ts'
@@ -25,6 +25,7 @@ import {createExampleProject,saveProjectRun} from '../flow-hdl/electron/projectW
 import {readSavedRun,listSavedRuns} from '../flow-hdl/electron/savedRuns.ts'
 import {generatedDirectory} from '../flow-hdl/src/lib/ProjectPaths.ts'
 import {signalOf} from '../flow-hdl/src/lib/SignalType.ts'
+import {compileStimulus} from '../flow-hdl/src/lib/SimulationInputs.ts'
 
 const root=await realpath(await mkdtemp(join(tmpdir(),'flow-storage-')))
 const installed = new URL('file:///C:/Users/RUNNER%7E1/Flow%20HDL/resources/app.asar/dist/index.html')
@@ -166,4 +167,49 @@ for (let n=2;n<=16;n++) {
     assert.equal(ports.length,n+1)
     assert.equal(ports[0].signal.type.scalar.width,Math.ceil(Math.log2(n)))
     assert.equal(ports[n].id,'din_'+(n-1))
+}
+
+// With fraction bits below zero, one raw step is more than one: 12 in fixdt(1,8,-1) is stored as 6.
+{
+    const port = {signal: signalOf({widthValue: 8, signed: true, dataType: 'fixed', fractionBits: -1})}
+    assert.equal(inspectSignal('x', port, {x: 6}).interpreted, '12')
+    assert.equal(inspectSignal('x', port, {x: '-6'}).interpreted, '-12')
+    const wide = {signal: signalOf({widthValue: 80, signed: true, dataType: 'fixed', fractionBits: -3})}
+    assert.equal(inspectSignal('x', wide, {x: '9007199254740993'}).interpreted, '72057594037927944')
+    const typed = compileStimulus([{signalName: 'x', label: 'x', width: 8, signed: true, fractionBits: -1}], {x: '12, -12, 13, 15'}, true)
+    assert.deepEqual(typed.vectors.x, [6, -6, 6, 8]) // Halves go to the even neighbour, as in the Python client.
+    // This number cannot be read exactly, although its raw integer would be small enough.
+    assert.match(compileStimulus([{signalName: 'x', label: 'x', width: 60, signed: true, fractionBits: -3}],
+        {x: '18014398509481995'}, true).errors.x, /exact integer range/)
+}
+
+// The editor refuses what the compiler rejects. Dropping it would make the saved design valid with another meaning.
+{
+    const saved = createFlowProject('p', [{id: 'x', type: 'defaultNode', position: {x: 0, y: 0}, data: {id: 'inPort', name: 'x', params: [], inputPorts: [],
+        outputPorts: [{id: 'dout_0', name: 'dout_0', signal: signalOf({widthValue: 8, signed: true})}]}}], [])
+    const change = edit => {
+        const copy = structuredClone(saved)
+        edit(copy, copy.graph.nodes[0].data)
+        return () => parseFlowDocument(JSON.stringify(copy))
+    }
+    const signal = data => data.outputPorts[0].signal
+    change(() => {})()
+    change(file => { delete file.clocking })()
+    change(file => { file.clocking.domains[0] = {reset: {polarity: 'active_high', mode: 'synchronous'}, edge: 'rising', id: 'sync'} })()
+    for (const [edit, message] of [
+        [file => { file.clocking.domains[0].edge = 'falling' }, /rising-edge/],
+        [file => { file.clocking.domains.push(file.clocking.domains[0]) }, /rising-edge/],
+        [file => { file.clocking.domains[0].frequency = 1 }, /rising-edge/],
+        [(_, data) => { signal(data).type.scalar.fractionWidth = 1.5 }, /Block "x": .*'fractionWidth' in the scalar/],
+        [(_, data) => { signal(data).type.scalar = {kind: 'fixed', signed: true, width: 8, fractionWidth: 1.5} }, /fractionWidth must be an integer/],
+        [(_, data) => { signal(data).type.scalar.kind = 'toString' }, /Signal kind/],
+        [(_, data) => { signal(data).type.overflow = 'wrap' }, /'overflow' in the type/],
+        [(_, data) => { signal(data).timing.clockDomain = 'fast' }, /'clockDomain' in the timing/],
+        [(_, data) => { delete signal(data).type.complexity }, /complexity/],
+        [(_, data) => { signal(data).type.shape = [3] }, /Vector/],
+        // Fields from before 0.8 win over a descriptor, but do not hide what is wrong in it.
+        [(_, data) => { Object.assign(data.outputPorts[0], {widthValue: 8, signed: true, parallelization: 1, dataType: 'int', fractionBits: 0})
+            signal(data).domain = 'fast' }, /'domain' in the signal/],
+        [(_, data) => { data.inputPorts = 'none' }, /inputPorts must be an array/],
+    ]) assert.throws(change(edit), message)
 }

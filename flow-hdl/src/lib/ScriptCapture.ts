@@ -41,6 +41,8 @@ export function captureSnapshot(capture: ScriptCapture, index: number): Record<s
 export function exactFixed(value: string, fraction: number): string {
     const raw = BigInt(value);
     if (!fraction) return raw.toString();
+    // With fraction bits below zero, one step of the raw integer is more than one.
+    if (fraction < 0) return (raw << BigInt(-fraction)).toString();
     const magnitude = raw < 0n ? -raw : raw;
     const denominator = 1n << BigInt(fraction);
     const remainder = magnitude % denominator;
