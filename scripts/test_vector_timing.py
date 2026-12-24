@@ -70,6 +70,7 @@ class Contracts(unittest.TestCase):
         """A catalog entry and one function are all that the compiler needs to support another block."""
         from flow_compiler.block_contracts import get_block_contract_catalog
         from flow_compiler.dsp_graphs import GraphBuilder
+        from flow_compiler.hardware import Assign
         from flow_compiler.hdl_generator import lowerings
         from flow_compiler.signals import fmt
         from flow_compiler.simulation import simulate_batch
@@ -79,9 +80,8 @@ class Contracts(unittest.TestCase):
         entry.update(displayName='XNOR', implementation={**entry['implementation'], 'lowering': 'test_xnor'})
         with patch.dict(blocks, testXnor=entry), patch.dict(lowerings.LOWERINGS):
             @lowerings.lowers('test_xnor')
-            def xnor(node, signal_map, nets):
-                left, right = (signal_map[node['id'], port['id']] for port in node['data']['inputPorts'])
-                return [f"m.d.comb += {nets[node['id'], 'dout_0']}.eq(~({left} ^ {right}))"]
+            def xnor(block):
+                return [Assign(block.output(), ~(block.input(0) ^ block.input(1)))]
 
             byte = fmt(8, signed=False)
             graph = GraphBuilder('xnor', 'XNOR', 'test')

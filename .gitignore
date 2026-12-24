@@ -102,6 +102,7 @@ __pycache__/
 
 !/flow-hdl/src/fonts/DepartureMono-Regular.woff2
 !/flow-hdl/public/branding/DepartureMono-LICENSE.txt
+!/scripts/test_hardware.py
 !/scripts/test_vector_timing.py
 !/scripts/test_line_coverage.mjs
 !/scripts/test_workspace.mjs

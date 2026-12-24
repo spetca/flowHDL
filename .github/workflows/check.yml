@@ -52,6 +52,7 @@ jobs:
             py=flow-build/.venv/bin/python
           fi
           "$py" scripts/test_vector_timing.py
+          "$py" scripts/test_hardware.py
           "$py" scripts/test_simulation.py
           flags=()
           if [[ "$RUNNER_OS" == Linux ]]; then flags+=(--rtl); fi

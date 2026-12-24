@@ -467,7 +467,8 @@ class CompilerTests(unittest.TestCase):
         source = [generate_amaranth(self.one_block(
             "nco", [step], None, names=[phase], outputs=[(sine, wave), (cosine, wave)]))[0]
             for phase, sine, cosine in (("phase_inc", "sin", "cos"), ("din_0", "dout_0", "dout_1"))]
-        self.assertIn("_qwave_", source[1])
+        for text in source:
+            self.assertRegex(text, r"_sine_rom_\w+ = Memory\(width=16, depth=256,")  # A quarter of the wave.
 
     def test_black_box_ports_are_scalar(self):
         for form in (fmt(8, complex=True), fmt(8, lanes=2)):

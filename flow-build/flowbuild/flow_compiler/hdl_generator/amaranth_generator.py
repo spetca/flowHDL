@@ -9,7 +9,6 @@ The generated file:
 
 import json
 import re
-from flow_compiler.block_contracts import get_block_contract_catalog
 
 from ..graph_utils import (
     sanitize_identifier,
@@ -25,9 +24,10 @@ from ..graph_utils import (
     has_sequential_blocks,
 )
 from flow_compiler.ir_schema import normalize_and_validate_ir
-from flow_compiler.signals import port_format, with_format
 from flow_compiler.memory_format import validate_ram_config, validate_rom_image
-from .lowerings import lowering_of
+from flow_compiler.hardware import BlockHardware, Register
+from .amaranth_printer import amaranth_lines
+from .lowerings import Scope, lower_block, lowering_of
 
 _PORT_IDS = {"inPort", "outPort"}
 
@@ -185,6 +185,27 @@ def _collect_submodule_classes(
         extra_files_out.extend(sub_extra)
 
 
+def _module_hardware(nodes: list, signal_map: WireNames, nets: WireNames):
+    """Each block of one module that is not a subsystem, and its operations."""
+    names = Scope(signal_map, nets)
+    return [(node, lower_block(node, names)) for node in nodes if not _is_submodule_node(node)]
+
+
+def design_hardware(module: dict) -> list[BlockHardware]:
+    """The operations of every block of a validated design, also inside subsystems."""
+    result = []
+
+    def visit(nodes, edges):
+        scope = GraphIndex(nodes, edges)
+        inside = [node for node in nodes if node["data"]["id"] not in _PORT_IDS]
+        result.extend(block for _, block in _module_hardware(inside, scope.signal_map(_child_outputs(nodes)), scope.output_names))
+        for node in filter(_is_submodule_node, inside):
+            visit(node["data"]["graph"]["nodes"], node["data"]["graph"]["edges"])
+
+    visit(_scoped_nodes(module["graph"]["nodes"], {}), module["graph"]["edges"])
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Single-class generator (the original generate_amaranth logic, extracted)
 # ---------------------------------------------------------------------------
@@ -219,6 +240,9 @@ def _generate_single_class(
     sorted_ids = topological_sort(nodes, edges)
     boundary_ids = {n["id"] for n in in_port_nodes + out_port_nodes}
     internal_sorted = [scope.nodes[nid] for nid in sorted_ids if nid not in boundary_ids]
+
+    hardware = {node["id"]: block for node, block in _module_hardware(internal_sorted, signal_map, nets)}
+    initial = {item.target.name: item.initial for block in hardware.values() for item in block.operations if isinstance(item, Register)}
 
     extra_files: list[dict] = []
     L = []  # output lines
@@ -331,8 +355,6 @@ def _generate_single_class(
         if _is_submodule_node(node):
             internal_decls.extend("        " + line for line in _declare_submodule(node, simulation_mode))
             continue
-        starts_at = lowering_of(node["data"]["id"]).reset_value
-        reset_value = starts_at(node) if starts_at else 0
         for port in node["data"].get("outputPorts", []):
             for expanded in expand_port(port):
                 handle_id = expanded["handleId"]
@@ -340,7 +362,7 @@ def _generate_single_class(
                 shape = amaranth_shape(port)
                 alias = readable_names[(node["id"], "output", handle_id)]
                 hdl_name = sig if (node["id"], port["id"]) in scope.labels else alias
-                internal_decls.append(f"        {sig} = Signal({shape}, init={int(reset_value)}, name={hdl_name!r})")
+                internal_decls.append(f"        {sig} = Signal({shape}, init={initial.get(sig, 0)}, name={hdl_name!r})")
                 if simulation_mode:
                     internal_decls.append(f"        self._sigs[\"{sig}\"] = {sig}")
                     internal_decls.append(f"        self._sigs[{alias!r}] = {sig}")
@@ -364,36 +386,9 @@ def _generate_single_class(
 
         lowering = lowering_of(block_id)
         extra_files.extend(lowering.files(node) if lowering.files else [])
-        inputs, outputs = node["data"].get("inputPorts", []), node["data"].get("outputPorts", [])
-        has_complex = any(port_format(port).complex for port in inputs + outputs)
-        count = max((len(expand_port(port)) for port in inputs + outputs), default=1)
-        note = ""
-        if lowering.whole or count == 1 and not has_complex:
-            lines = lowering.lines(node, signal_map, nets, simulation_mode)
-        elif has_complex and lowering.complex_form:
-            note = " — complex"
-            lines = lowering.complex_form(node, signal_map, nets)
-        else:
-            note = " — complex" if has_complex else f" — {count} lane(s)"
-            controls = get_block_contract_catalog()["blocks"][block_id]["interface"]["controlInputs"]
-
-            def component(port, index):
-                # Only a declared scalar control reaches every component.
-                if port["id"] in controls:
-                    return port
-                expanded = expand_port(port)
-                if len(expanded) != count:
-                    raise ValueError(f"{block_name}: incompatible lane count or complexity")
-                handle = expanded[index]["handleId"]
-                return {**with_format(port, complex=False, lanes=1), "id": handle, "name": handle}
-
-            lines = []
-            for index in range(count):
-                part = {**node, "_component": f"_{index}", "data": {
-                    **node["data"], "inputPorts": [component(port, index) for port in inputs],
-                    "outputPorts": [component(port, index) for port in outputs]}}
-                lines += lowering.lines(part, signal_map, nets, simulation_mode)
-        L.append(f"        # {block_name} ({block_id}){note}")
+        lines = amaranth_lines(hardware[node["id"]].operations, set(nets.values()), simulation_mode,
+                               {"id": node["id"], "name": node["data"].get("name", node["id"])})
+        L.append(f"        # {block_name} ({block_id})")
         L.extend(f"        {line}" for line in lines)
         L.append("")
 
