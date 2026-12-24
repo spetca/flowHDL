@@ -19,7 +19,7 @@ def run(payload, tool):
     # No external HDL/includes or user commands in this first synthesis surface.
     def check(graph):
         for node in graph.get('nodes', []):
-            if node['data'].get('id') == 'blackbox':
+            if node['data'].get('id') == 'blackbox' and 'graph' not in node['data']:
                 raise ValueError('External HDL black boxes are not supported by local synthesis yet')
             if 'graph' in node['data']: check(node['data']['graph'])
     check(payload['module']['graph'])

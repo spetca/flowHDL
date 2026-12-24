@@ -20,6 +20,14 @@ AMARANTH_HEADER = (
 )
 
 
+class VerilogConversionError(RuntimeError):
+    """The graph is valid, but its generated hardware could not be converted to Verilog."""
+
+    def __init__(self, cause: Exception | str):
+        super().__init__(f"Verilog conversion failed: {str(cause) or type(cause).__name__}")
+        self.diagnostics = [{"code": "E_VERILOG_CONVERSION", "severity": "error", "message": str(self)}]
+
+
 def _load_module(source: str, tag: str):
     """Write source to a temp file and import it as a module named tag."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
@@ -34,7 +42,7 @@ def _load_module(source: str, tag: str):
         os.unlink(tmp)
 
 
-def _convert_class(mod, class_name: str, name: str = "top") -> str | None:
+def _convert_class(mod, class_name: str, name: str = "top") -> str:
     """Convert a single Elaboratable class from an already-loaded module to Verilog."""
     try:
         from amaranth.back.verilog import convert
@@ -42,8 +50,7 @@ def _convert_class(mod, class_name: str, name: str = "top") -> str | None:
         dut = cls()
         return convert(dut, ports=dut.ports(), name=name)
     except Exception as e:
-        logger.warning("Verilog conversion failed for %s: %s", class_name, e)
-        return None
+        raise VerilogConversionError(e) from e
 
 
 def _extract_verilog_module_name(verilog: str) -> str | None:
@@ -87,22 +94,23 @@ def _verilog_files(
     try:
         mod = _load_module(source_for_load, tag)
     except Exception as e:
-        logger.warning("Failed to load combined module: %s", e)
-        return []
+        raise VerilogConversionError(e) from e
 
     # Partition one conversion, retaining its exact optimized child interfaces.
     # Independently converting each child can choose different port aliases
     # (e.g. sum_dout_0 versus inner_y), yielding invalid parent instantiations.
     top_verilog = _convert_class(mod, unique_tag, module_name)
-    if not top_verilog:
-        return []
-    blocks = [block + "\nendmodule\n" for block in re.split(r'(?m)^endmodule\s*$', top_verilog)
-              if re.search(r'(?m)^module\s+', block)]
+    *complete, remainder = re.split(r'(?m)^endmodule\s*$', top_verilog)
+    if re.search(r'(?m)^module\s+', remainder):
+        raise VerilogConversionError("the converter returned an unfinished module")
+    blocks = [block + "\nendmodule\n" for block in complete if re.search(r'(?m)^module\s+', block)]
     # A single-port header may end immediately before a Yosys (* attribute *).
     # Stop at the opening parenthesis, even without whitespace after the name.
     names = [_extract_verilog_module_name(block) for block in blocks]
     if None in names:
-        raise ValueError("Could not parse exported Verilog module header")
+        raise VerilogConversionError("could not parse an exported module header")
+    if module_name not in [name.lstrip("\\") for name in names]:
+        raise VerilogConversionError(f"the export does not contain the top-level module '{module_name}'")
     renames = readable_module_names(names, module_config or {}, reserved=[module_name, *reserved_names], top_name=module_name)
     origins = python_origins(combined_source)
     instances, scopes = instance_paths(module_config) if module_config else ({}, {})
@@ -124,7 +132,7 @@ def _verilog_files(
 @generate_hdl_bp.route("/", methods=["POST"])
 def generate_hdl():
     """
-    Generate Amaranth HDL (+ Verilog if yosys available) from a TModuleConfig.
+    Generate Amaranth HDL and Verilog from a TModuleConfig. A failed conversion is an error, not a partial export.
 
     Request:  {"module": <TModuleConfig>, "language": "amaranth"}
     Response: {"success": true, "files": [{"filename": "...", "content": "..."}]}
@@ -165,6 +173,10 @@ def generate_hdl():
             "error": str(e),
             "diagnostics": details,
         }), 422
+
+    except VerilogConversionError as e:
+        logger.exception("Verilog conversion failed")
+        return jsonify({"success": False, "error": str(e), "diagnostics": e.diagnostics}), 500
 
     except ValueError as e:
         logger.warning("HDL generation failed (graph error): %s", e)

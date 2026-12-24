@@ -3,7 +3,7 @@ Generates an Amaranth HDL Python module from a TModuleConfig JSON dict.
 
 The generated file:
   - Is a valid Python module defining an Elaboratable class
-  - Can be run directly: `python my_module.py verilog|vhdl|rtlil`
+  - Can be run directly: `python my_module.py verilog|rtlil`
   - Can be imported and simulated using amaranth.sim.Simulator
 """
 
@@ -191,8 +191,8 @@ def _gen_quantize_component(node, signal_map, nets, input_handle, output_handle,
     output_port = node["data"]["outputPorts"][0]
     source_format = _scalar_binary_format(input_port)
     target_format = _scalar_binary_format(output_port)
-    rounding = str(get_param_value(node, "rounding", "nearest_even"))
-    overflow = str(get_param_value(node, "overflow", "saturate"))
+    rounding = str(get_param_value(node, "rounding"))
+    overflow = str(get_param_value(node, "overflow"))
     if rounding not in {"floor", "toward_zero", "half_up", "nearest_even"}:
         raise ValueError(f"Unsupported quantize rounding mode: {rounding!r}")
     if overflow not in {"wrap", "saturate"}:
@@ -286,17 +286,17 @@ def gen_quantize(node, signal_map, nets):
 def gen_bit_shift_left(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
-    amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount", 1)
+    amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount")
     return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} << {amount})"]
 
 
 def gen_bit_shift_right(node, signal_map, nets):
     nid = node["id"]
     has_port = any(p["id"] == "amount" for p in node["data"].get("inputPorts", []))
-    amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount", 1)
+    amount = _in(nid, "amount", signal_map) if has_port else get_param_value(node, "amount")
     in_port = (node["data"].get("inputPorts") or [{}])[0]
     # An unsigned value has no sign bit to extend: an "arithmetic" shift of it is a logical shift.
-    arithmetic = get_param_value(node, "arithmetic", False) and bool(in_port.get("signed", False))
+    arithmetic = get_param_value(node, "arithmetic") and bool(in_port.get("signed", False))
     in_raw = _in(nid, _ip(node, 0), signal_map)
     if arithmetic:
         in_sig = _subscriptable(in_raw)
@@ -340,7 +340,7 @@ def gen_compare(node, signal_map, nets):
     fraction widths are aligned to the larger fraction first, so ``0.5`` equals ``0.5`` in any format.
     """
     nid = node["id"]
-    operation = str(get_param_value(node, "operation", "eq"))
+    operation = str(get_param_value(node, "operation"))
     if operation not in COMPARE_OPERATORS:
         raise ValueError(f"Unsupported compare operation: {operation!r}")
     ports = node["data"]["inputPorts"][:2]
@@ -362,7 +362,7 @@ def gen_logical_not(node, signal_map, nets):
 
 def gen_constant(node, signal_map, nets):
     nid = node["id"]
-    value = get_param_value(node, "value", 0)
+    value = get_param_value(node, "value")
     ports = node["data"].get("outputPorts", [{}])
     w = ports[0].get("widthValue", 1) if ports else 1
     signed_flag = ports[0].get("signed", False) if ports else False
@@ -389,7 +389,7 @@ def gen_mux_n(node, signal_map, nets):
     sel_id = ip[0]["id"] if ip else "sel"
     sel = _in(nid, sel_id, signal_map)
     out = _out(nid, _op(node, 0), nets)
-    n = int(get_param_value(node, "numInputs", 2))
+    n = int(get_param_value(node, "numInputs"))
     data_ports = ip[1:n + 1]  # everything after sel
     lines = [f"with m.Switch({sel}):"]
     for i, port in enumerate(data_ports):
@@ -422,15 +422,15 @@ def gen_delay(node, signal_map, nets, simulation_mode=False):
     nid = node["id"]
     in_sig = _in(nid, _ip(node, 0), signal_map)
     out = _out(nid, _op(node, 0), nets)
-    n = int(get_param_value(node, "delay", 1))
+    n = int(get_param_value(node, "delay"))
     ports = node["data"].get("outputPorts", [{}])
     port = ports[0] if ports else {}
     w = port.get("widthValue", 1)
     signed_flag = port.get("signed", False)
     shape = amaranth_shape(w, signed_flag)
-    initial_value = int(get_param_value(node, "initialValue", 0))
-    use_enable = bool(get_param_value(node, "useClockEnable", False))
-    use_local_reset = bool(get_param_value(node, "useLocalReset", False))
+    initial_value = int(get_param_value(node, "initialValue"))
+    use_enable = bool(get_param_value(node, "useClockEnable"))
+    use_local_reset = bool(get_param_value(node, "useLocalReset"))
     input_ports = node["data"].get("inputPorts", [])
     enable_port = next((port for port in input_ports if port.get("id") == "enable"), None)
     reset_port = next((port for port in input_ports if port.get("id") == "reset"), None)
@@ -497,12 +497,12 @@ def gen_accumulator(node, signal_map, nets, simulation_mode=False):
     nid = node["id"]
     in_sig = _in(nid, _ip(node, 0), signal_map)
     out = _out(nid, _op(node, 0), nets)
-    initial_value = int(get_param_value(node, "initialValue", 0))
+    initial_value = int(get_param_value(node, "initialValue"))
     ports = node["data"].get("inputPorts", [])
     enable_port = next((port for port in ports if port.get("id") == "enable"), None)
     reset_port = next((port for port in ports if port.get("id") == "reset"), None)
-    use_enable = bool(get_param_value(node, "useClockEnable", False)) and enable_port is not None
-    use_local_reset = bool(get_param_value(node, "useLocalReset", False)) and reset_port is not None
+    use_enable = bool(get_param_value(node, "useClockEnable")) and enable_port is not None
+    use_local_reset = bool(get_param_value(node, "useLocalReset")) and reset_port is not None
     enable = _in(nid, enable_port["id"], signal_map) if enable_port else "0"
     local_reset = _in(nid, reset_port["id"], signal_map) if reset_port else "0"
     add_expr = f"{out} + {in_sig}"
@@ -534,15 +534,15 @@ def gen_fir(node, signal_map, nets, simulation_mode=False):
     if input_port.get("fractionBits", 0) != output.get("fractionBits", 0):
         raise ValueError("FIR input/output fractionBits must match; use an explicit Quantize block")
     shape = amaranth_shape(input_port.get("widthValue", 1), input_port.get("signed", False))
-    initial_value = int(get_param_value(node, "initialValue", 0))
+    initial_value = int(get_param_value(node, "initialValue"))
     ports = node["data"].get("inputPorts", [])
     enable_port = next((port for port in ports if port.get("id") == "enable"), None)
     reset_port = next((port for port in ports if port.get("id") == "reset"), None)
-    use_enable = bool(get_param_value(node, "useClockEnable", False)) and enable_port is not None
-    use_local_reset = bool(get_param_value(node, "useLocalReset", False)) and reset_port is not None
-    if get_param_value(node, "useClockEnable", False) and enable_port is None:
+    use_enable = bool(get_param_value(node, "useClockEnable")) and enable_port is not None
+    use_local_reset = bool(get_param_value(node, "useLocalReset")) and reset_port is not None
+    if get_param_value(node, "useClockEnable") and enable_port is None:
         raise ValueError("FIR useClockEnable requires an enable port")
-    if get_param_value(node, "useLocalReset", False) and reset_port is None:
+    if get_param_value(node, "useLocalReset") and reset_port is None:
         raise ValueError("FIR useLocalReset requires a reset port")
     enable = _in(nid, enable_port["id"], signal_map) if enable_port else "0"
     local_reset = _in(nid, reset_port["id"], signal_map) if reset_port else "0"
@@ -588,7 +588,7 @@ def gen_fir(node, signal_map, nets, simulation_mode=False):
 
 def gen_gain(node, signal_map, nets):
     nid = node["id"]
-    gain = int(get_param_value(node, "gain", 1))
+    gain = int(get_param_value(node, "gain"))
     return [f"m.d.comb += {_out(nid, _op(node,0), nets)}.eq({_in(nid, _ip(node,0), signal_map)} * {gain})"]
 
 
@@ -612,8 +612,8 @@ def gen_ground(node, signal_map, nets):
 
 def gen_bit_slice(node, signal_map, nets):
     nid = node["id"]
-    lo = int(get_param_value(node, "lo", 0))
-    hi = int(get_param_value(node, "hi", 7))
+    lo = int(get_param_value(node, "lo"))
+    hi = int(get_param_value(node, "hi"))
     hi = max(hi, lo)  # guard against inverted range
     sig = _subscriptable(_in(nid, _ip(node, 0), signal_map))
     out = _out(nid, _op(node, 0), nets)
@@ -622,8 +622,8 @@ def gen_bit_slice(node, signal_map, nets):
 
 def gen_bit_rotate(node, signal_map, nets):
     nid = node["id"]
-    amount = int(get_param_value(node, "amount", 1))
-    direction = str(get_param_value(node, "direction", "left"))
+    amount = int(get_param_value(node, "amount"))
+    direction = str(get_param_value(node, "direction"))
     raw = _in(nid, _ip(node, 0), signal_map)
     sig = _subscriptable(raw)
     out = _out(nid, _op(node, 0), nets)
@@ -643,8 +643,8 @@ def gen_bit_rotate(node, signal_map, nets):
 
 def gen_fft(node, signal_map, nets):
     nid = node["id"]
-    n_points = int(get_param_value(node, "N", 64))
-    inverse = get_param_value(node, "inverse", False)
+    n_points = int(get_param_value(node, "N"))
+    inverse = get_param_value(node, "inverse")
     # FFT is typically complex in/out
     in_re = _in(nid, "din_0_re", signal_map)
     in_im = _in(nid, "din_0_im", signal_map)
@@ -708,10 +708,10 @@ def gen_nco(node, signal_map, nets, simulation_mode=False):
       - Outputs are signed output_width-bit values.
     """
     nid = node["id"]
-    accum_w   = int(get_param_value(node, "accum_width",  32))
-    lut_size  = int(get_param_value(node, "lut_size",     10))
-    out_w     = int(get_param_value(node, "output_width", 16))
-    trunc     = int(get_param_value(node, "phase_trunc",   0))
+    accum_w   = int(get_param_value(node, "accum_width"))
+    lut_size  = int(get_param_value(node, "lut_size"))
+    out_w     = int(get_param_value(node, "output_width"))
+    trunc     = int(get_param_value(node, "phase_trunc"))
 
     # Derived geometry
     addr_bits    = lut_size - 2          # bits used as table index (within a quadrant)
@@ -777,13 +777,13 @@ def gen_nco(node, signal_map, nets, simulation_mode=False):
 
 def gen_blackbox(node, signal_map, nets):
     nid = node["id"]
-    module_name = get_param_value(node, "module_name", f"blackbox_{sanitize_identifier(nid)}")
+    module_name = get_param_value(node, "module_name")
     if not isinstance(module_name, str) or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9$]*", module_name):
         raise ValueError(f"Invalid external HDL module name on {nid}")
     for port in node["data"].get("inputPorts", []) + node["data"].get("outputPorts", []):
         if not re.fullmatch(r"[a-zA-Z_0-9]+", port["id"]):
             raise ValueError(f"Invalid external HDL port identifier on {nid}")
-    hdl_content = get_param_value(node, "hdl_content", "")
+    hdl_content = get_param_value(node, "hdl_content")
     inst = sanitize_identifier(nid)
 
     params = []
@@ -805,7 +805,7 @@ def gen_blackbox(node, signal_map, nets):
     extra_files = []
     if hdl_content:
         ext = {"systemverilog": ".sv", "vhdl": ".vhd", "amaranth": ".py"}.get(
-            get_param_value(node, "hdl_language", "verilog"), ".v"
+            get_param_value(node, "hdl_language"), ".v"
         )
         extra_files.append({"filename": f"{module_name}{ext}", "content": hdl_content})
     return lines, extra_files
@@ -933,10 +933,10 @@ def _memory_lines(node, signal_map, nets, simulation_mode):
         instance = "_trueDualRAM_" + sanitize_identifier(node["id"])
         port = node["data"]["outputPorts"][0]
         storage_width, storage_signed = ram_storage_format(port)
-        words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0")).split(",")]
-        words = resolve_ram_image(words, get_param_value(node, "depth", 0))
+        words = [int(word.strip()) for word in str(get_param_value(node, "words")).split(",")]
+        words = resolve_ram_image(words, get_param_value(node, "depth"))
         L.extend([
-            f"        {instance} = _FlowTrueDualRAMKernel(width={storage_width}, words={words!r}, signed_data={storage_signed!r}, mode_a={get_param_value(node, 'modeA', 'read_first')!r}, mode_b={get_param_value(node, 'modeB', 'read_first')!r})",
+            f"        {instance} = _FlowTrueDualRAMKernel(width={storage_width}, words={words!r}, signed_data={storage_signed!r}, mode_a={get_param_value(node, 'modeA')!r}, mode_b={get_param_value(node, 'modeB')!r})",
             f"        m.submodules.{instance} = {instance}",
             f"        m.d.comb += [{instance}.enable.eq(1), {instance}.reset.eq(self.rst)]",
         ])
@@ -961,18 +961,18 @@ def _memory_lines(node, signal_map, nets, simulation_mode):
         address = _in(node["id"], _ip(node, 0), signal_map)
         port = node["data"]["outputPorts"][0]
         storage_width, storage_signed = ram_storage_format(port)
-        words = [int(word.strip()) for word in str(get_param_value(node, "words", "0,0,0,0" if writable else "0,1,2,3")).split(",")]
+        words = [int(word.strip()) for word in str(get_param_value(node, "words")).split(",")]
         if writable:
-            words = resolve_ram_image(words, get_param_value(node, "depth", 0))
+            words = resolve_ram_image(words, get_param_value(node, "depth"))
         instance = "_" + block_id + "_" + sanitize_identifier(node["id"])
         # A ROM read can be held by a clock enable (like a vendor block RAM's CE pin).
         enable_port = next((p for p in node["data"].get("inputPorts", []) if p.get("id") == "enable"), None)
-        use_enable = block_id == "rom" and bool(get_param_value(node, "useClockEnable", False)) and enable_port is not None
+        use_enable = block_id == "rom" and bool(get_param_value(node, "useClockEnable")) and enable_port is not None
         enable_expression = _in(node["id"], "enable", signal_map) if use_enable else "1"
         kernel = {"ram":"_FlowRAMKernel", "rom":"_FlowROMKernel", "simpleDualRAM":"_FlowSimpleDualRAMKernel", "dualRAM":"_FlowDualRAMKernel"}[block_id]
-        options = f", mode={get_param_value(node, 'mode', 'read_first')!r}" if writable else ""
+        options = f", mode={get_param_value(node, 'mode')!r}" if writable else ""
         if block_id == "dualRAM":
-            options += f", writer_mode={get_param_value(node, 'writerMode', 'read_first')!r}"
+            options += f", writer_mode={get_param_value(node, 'writerMode')!r}"
         L.extend([
             f"        {instance} = {kernel}(width={storage_width}, words={words!r}, signed_data={storage_signed!r}{options})",
             f"        m.submodules.{instance} = {instance}",
@@ -1262,9 +1262,9 @@ def _generate_single_class(
                 sig = nets[node["id"], handle_id]
                 shape = amaranth_shape(port["widthValue"], port["signed"])
                 reset_value = (
-                    int(get_param_value(node, "initialValue", 0))
+                    int(get_param_value(node, "initialValue"))
                     if node["data"].get("id") == "accumulator"
-                    or (node["data"].get("id") == "delay" and int(get_param_value(node, "delay", 1)) == 1)
+                    or (node["data"].get("id") == "delay" and int(get_param_value(node, "delay")) == 1)
                     else 0
                 )
                 alias = readable_names[(node["id"], "output", handle_id)]
@@ -1550,12 +1550,11 @@ def generate_validated_amaranth(
         "    if target == 'verilog':",
         "        from amaranth.back.verilog import convert",
         "        print(convert(dut, ports=dut.ports()))",
-        "    elif target == 'vhdl':",
-        "        from amaranth.back.vhdl import convert",
-        "        print(convert(dut, ports=dut.ports()))",
         "    elif target == 'rtlil':",
         "        from amaranth.back.rtlil import convert",
         "        print(convert(dut, ports=dut.ports()))",
+        "    else:",
+        "        sys.exit(f'Unsupported target {target!r}. Use verilog or rtlil.')",
     ]
 
     return "\n".join(L), extra_files, class_registry, inst_class_map

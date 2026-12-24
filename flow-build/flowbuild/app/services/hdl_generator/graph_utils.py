@@ -2,6 +2,7 @@ import re
 import keyword
 from functools import cached_property
 
+from app.services.block_contracts import parameter_value
 from app.services.graph_analysis import topological_sort as analyze_topological_sort
 
 
@@ -22,7 +23,9 @@ def sanitize_identifier(name: str) -> str:
 
 
 def to_class_name(name: str) -> str:
-    return "".join(w.capitalize() for w in re.split(r"[^a-zA-Z0-9]", name) if w)
+    result = "".join(w.capitalize() for w in re.split(r"[^a-zA-Z0-9]", name) if w)
+    # "3 GHz" and "none" are valid design names, but 3Ghz and None are not valid class names.
+    return "Flow" + result if result[:1].isdigit() or keyword.iskeyword(result) else result
 
 
 def output_signal_name(node_id: str, port_id: str) -> str:
@@ -155,12 +158,9 @@ def topological_sort(nodes: list, edges: list) -> list[str]:
     return analyze_topological_sort(nodes, edges)
 
 
-def get_param_value(node: dict, param_id: str, default=None):
-    for p in node["data"].get("params", []):
-        # Check 'id' first, fallback to 'name' for older or manually created JSON
-        if p.get("id") == param_id or p.get("name") == param_id:
-            return p["value"]
-    return default
+def get_param_value(node: dict, param_id: str):
+    """Read a validated parameter. Defaults come only from the block catalog, so lowering cannot disagree with it."""
+    return parameter_value(node["data"], param_id)
 
 
 def amaranth_shape(width: int, signed_flag: bool) -> str:

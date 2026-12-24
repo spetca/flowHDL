@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
@@ -191,6 +192,246 @@ class CompilerTests(unittest.TestCase):
         g.output(("box", "dout_0", bit), "q")
         g.output(("box", "dout_1", bit), "wire_out")
         return g.module()
+
+    @staticmethod
+    def one_block(kind, sources, output, params=None, names=None, outputs=None):
+        g = GraphBuilder("one_block", "", "")
+        inputs = [g.node(f"x{i}", "inPort", [], shape) for i, shape in enumerate(sources)]
+        unit = g.node("unit", kind, inputs, output, params=params, input_names=names, outputs=outputs)
+        for i, (handle, shape) in enumerate(outputs or [("dout_0", output)]):
+            g.output((unit[0], handle, shape), f"y{i}")
+        return g.module()
+
+    def test_value_changing_outputs_are_rejected(self):
+        u, s, bit = fmt(8, signed=False), fmt(8), fmt(1, signed=False)
+        mux = {"names": ["sel", "din_0", "din_1"]}
+        cases = {
+            "negate narrows": ("negate", [s], fmt(4), {}),
+            "negate loses the most negative value": ("negate", [s], fmt(8), {}),
+            "negate drops the sign": ("negate", [u], fmt(9, signed=False), {}),
+            "negate moves the binary point": ("negate", [fmt(8, 4)], fmt(9), {}),
+            "complex negate narrows": ("negate", [fmt(8, complex=True)], fmt(8, complex=True), {}),
+            "not narrows": ("logicalNot", [u], fmt(3, signed=False), {}),
+            "and narrows": ("logicalAnd", [u, u], fmt(3, signed=False), {}),
+            "or narrows": ("logicalOr", [bit, u], bit, {}),
+            "xor narrows": ("logicalXor", [u, u], fmt(7, signed=False), {}),
+            "gain moves the binary point": ("gain", [fmt(8, 4)], fmt(8), {"params": {"gain": 1}}),
+            "accumulator moves the binary point": ("accumulator", [fmt(8, 4)], fmt(16), {}),
+            "mux narrows": ("mux2", [bit, s, s], fmt(4), mux),
+            "mux moves one binary point": ("mux2", [bit, fmt(8, 4), s], fmt(8, 4), mux),
+            "mux reads unsigned as signed": ("mux2", [bit, s, u], s, mux),
+            "mux drops the sign": ("mux2", [bit, u, s], u, mux),
+            "indexed mux narrows": ("muxN", [bit, s, fmt(9)], s, {"params": {"numInputs": 2}, **mux}),
+            "switch narrows": ("multiportSwitch", [bit, s, fmt(9)], s, {"params": {"numInputs": 2}, **mux}),
+            "demux narrows one branch": ("demux2", [bit, s], None,
+                {"names": ["sel", "din_0"], "outputs": [("dout_0", s), ("dout_1", fmt(7))]}),
+            "concat drops the first input": ("bitConcat", [u, u], fmt(9, signed=False), {"params": {"numInputs": 2}}),
+            "slice narrows": ("bitSlice", [u], fmt(3, signed=False), {"params": {"hi": 7, "lo": 0}}),
+            "compare reads true as -1": ("compare", [s, s], fmt(1), {"params": {"operation": "eq"}}),
+            "quantize flag reads true as -1": ("quantize", [s], None,
+                {"outputs": [("dout_0", fmt(4)), ("overflow", fmt(1))]}),
+        }
+        for name, (kind, sources, output, options) in cases.items():
+            with self.subTest(name), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(self.one_block(kind, sources, output, **options))
+            self.assertEqual({(d.node_id, d.code) for d in error.exception.diagnostics},
+                             {("unit", "E_BLOCK_OUTPUT_FORMAT")}, name)
+
+    def test_nco_output_width_matches_its_parameter(self):
+        def module(width):
+            return self.one_block("nco", [fmt(16, signed=False)], None, names=["phase_inc"],
+                params={"accum_width": 16, "lut_size": 6, "output_width": 12, "phase_trunc": 0},
+                outputs=[("sin", fmt(width)), ("cos", fmt(width))])
+        normalize_and_validate_ir(module(12))
+        with self.assertRaises(IRValidationError) as error:
+            normalize_and_validate_ir(module(8))
+        self.assertEqual([(d.port_id, d.code) for d in error.exception.diagnostics],
+                         [("sin", "E_BLOCK_OUTPUT_FORMAT"), ("cos", "E_BLOCK_OUTPUT_FORMAT")])
+
+    def test_wrong_data_port_counts_are_rejected(self):
+        s, bit = fmt(8), fmt(1, signed=False)
+        names = ["sel", "din_0", "din_1", "din_2"]
+        for kind, sources, options in [
+            ("negate", [s, s], {}),
+            ("logicalAnd", [s], {}),
+            ("mux2", [bit, s, s, s], {"names": names}),
+            ("muxN", [bit, s, s, s], {"names": names, "params": {"numInputs": 2}}),
+            ("bitConcat", [s, s, s], {"params": {"numInputs": 2}}),
+        ]:
+            with self.subTest(kind=kind), self.assertRaises(IRValidationError) as error:
+                normalize_and_validate_ir(self.one_block(kind, sources, fmt(32), **options))
+            self.assertIn(("unit", "E_BLOCK_PORT_COUNT"),
+                          [(d.node_id, d.code) for d in error.exception.diagnostics], kind)
+
+    def test_value_preserving_outputs_keep_exact_values(self):
+        u, s, bit = fmt(8, signed=False), fmt(8), fmt(1, signed=False)
+        mux = {"names": ["sel", "din_0", "din_1"]}
+        values, raw = [-128, 100, -1], [128, 100, 255]
+        for kind, sources, output, options, inputs, expected in [
+            ("negate", [s], fmt(9), {}, [values], [128, -100, 1]),
+            ("negate", [s], fmt(16), {}, [values], [128, -100, 1]),
+            ("logicalAnd", [u, u], u, {}, [raw, [255, 15, 129]], [128, 4, 129]),
+            ("gain", [fmt(8, 4)], fmt(12, 4), {"params": {"gain": 7}}, [values], [-896, 700, -7]),
+            # A gain output may be too narrow by design. Its documented behaviour is to wrap.
+            ("gain", [s], s, {"params": {"gain": 100}}, [values], [0, 16, -100]),
+            ("mux2", [bit, s, u], fmt(9), mux, [[1, 0, 1], values, raw], [-128, 100, -1]),
+            ("mux2", [bit, s, u], fmt(9), mux, [[0, 0, 0], values, raw], raw),
+            ("bitConcat", [u, u], fmt(16, signed=False), {"params": {"numInputs": 2}},
+             [raw, [255, 1, 0]], [128*256 + 255, 100*256 + 1, 255*256]),
+            ("bitSlice", [u], fmt(4, signed=False), {"params": {"hi": 7, "lo": 4}}, [raw], [8, 6, 15]),
+        ]:
+            with self.subTest(kind=kind, output=output):
+                self.check_hardware(self.one_block(kind, sources, output, **options),
+                                    {f"x{i}": samples for i, samples in enumerate(inputs)}, {"y0": expected})
+
+    def test_verilog_conversion_failure_is_an_error(self):
+        module = self.one_block("negate", [fmt(8)], fmt(9))
+        for target in ("amaranth.back.verilog.convert", "app.routes.generate_hdl._load_module"):
+            with self.subTest(target=target), mock.patch(target, side_effect=RuntimeError("no converter")), \
+                    self.assertLogs("app.routes.generate_hdl", "ERROR"):
+                response = internal_client().post("/api/generate-hdl/", json={"module": module})
+                self.assertEqual(response.status_code, 500)
+                self.assertIs(response.json["success"], False)
+                self.assertNotIn("files", response.json)
+                self.assertEqual(response.json["error"], "Verilog conversion failed: no converter")
+                self.assertEqual(response.json["diagnostics"][0]["code"], "E_VERILOG_CONVERSION")
+
+    def test_omitted_input_count_uses_the_catalog_default(self):
+        data = [11, 22, 33, 44]
+        for kind in ("muxN", "multiportSwitch"):
+            for params in ({"numInputs": 4}, None):
+                with self.subTest(kind=kind, params=params):
+                    module = self.one_block(kind, [fmt(2, signed=False), *[fmt(8)] * 4], fmt(8), params=params,
+                                            names=["sel", "din_0", "din_1", "din_2", "din_3"])
+                    inputs = {"x0": [0, 1, 2, 3], **{f"x{i + 1}": [value] * 4 for i, value in enumerate(data)}}
+                    self.check_hardware(module, inputs, {"y0": data})
+
+    def test_omitted_parameters_match_explicit_defaults(self):
+        from app.services.block_contracts import get_block_contract_catalog
+        from app.services.hdl_generator import generate_amaranth
+        cases = json.loads(subprocess.check_output(["node", ROOT / "scripts/primitive_cases.mjs"]))
+        compiled = set()
+
+        def lower(module, params):
+            unit = next(node for node in module["graph"]["nodes"] if node["id"] == "unit")
+            unit["data"]["params"] = [{"id": key, "name": key, "value": value} for key, value in params.items()]
+            try:
+                return generate_amaranth(module)[0]
+            except IRValidationError as error:
+                return [d.as_dict() for d in error.diagnostics]
+
+        for kind, module in cases.items():
+            specs = get_block_contract_catalog()["blocks"][kind]["parameters"]
+            required = {key: spec.get("default") for key, spec in specs.items() if spec["required"]}
+            defaults = {key: spec.get("default") for key, spec in specs.items()}
+            # Without this parameter a FIR uses its original integer coefficient format.
+            defaults.pop("coefficientFractionBits", None)
+            explicit = lower(module, defaults)
+            with self.subTest(kind=kind):
+                self.assertEqual(lower(module, required), explicit)
+            if specs and isinstance(explicit, str):
+                compiled.add(kind)
+        self.assertLessEqual({"muxN", "bitConcat", "bitRotate", "delay", "gain", "ram", "rom"}, compiled)
+
+    def test_undeclared_parameter_lookup_is_an_error(self):
+        from app.services.block_contracts import parameter_value
+        self.assertEqual(parameter_value({"id": "muxN", "params": []}, "numInputs"), 4)
+        with self.assertRaises(KeyError):
+            parameter_value({"id": "muxN", "params": []}, "inputs")
+
+    def test_selector_must_reach_every_input(self):
+        def module(kind, inputs, width):
+            return self.one_block(kind, [fmt(width, signed=False), *[fmt(8)] * inputs], fmt(8),
+                params={"numInputs": inputs}, names=["sel", *[f"din_{i}" for i in range(inputs)]])
+        for kind in ("muxN", "multiportSwitch"):
+            for inputs, width in [(2, 1), (3, 2), (4, 2), (5, 3), (16, 4), (2, 8)]:
+                normalize_and_validate_ir(module(kind, inputs, width))
+            for inputs, width in [(3, 1), (4, 1), (5, 2), (16, 3)]:
+                with self.subTest(kind=kind, inputs=inputs), self.assertRaises(IRValidationError) as error:
+                    normalize_and_validate_ir(module(kind, inputs, width))
+                self.assertEqual([(d.port_id, d.code) for d in error.exception.diagnostics],
+                                 [("sel", "E_BLOCK_SELECTOR_WIDTH")])
+
+    @staticmethod
+    def named_subsystem(block_id):
+        """A two-input, two-output subsystem whose block ID may equal a primitive's."""
+        a, b = fmt(8), fmt(8, 2)
+        child = GraphBuilder("child", "", "")
+        child.output(child.delay("state", child.node("a", "inPort", [], a), 1), "p")
+        child.output(child.node("b", "inPort", [], b), "q")
+        g = GraphBuilder("named_subsystem", "", "")
+        sources = [g.node("x", "inPort", [], a), g.node("y", "inPort", [], b)]
+        g.node("box", block_id, sources, None, outputs=[("dout_0", a), ("dout_1", b)])
+        data = g.nodes[-1]["data"]
+        data["graph"] = child.module()["graph"]
+        for port, name in zip(data["inputPorts"], "ab"):
+            port["boundaryRef"] = {"nodeId": name, "portId": "dout_0"}
+        for port, name in zip(data["outputPorts"], "pq"):
+            port["boundaryRef"] = {"nodeId": name, "portId": "din_0"}
+        g.output(("box", "dout_0", a), "o0")
+        g.output(("box", "dout_1", b), "o1")
+        return g.module()
+
+    def test_subsystem_may_share_a_primitive_block_id(self):
+        from app.services.block_contracts import get_block_contract_catalog
+        inputs, expected = {"x": [1, -2], "y": [3, -4]}, {"o0": [1, -2], "o1": [3, -4]}
+        self.check_hardware(self.named_subsystem("compare"), inputs, expected)
+        for kind in get_block_contract_catalog()["blocks"]:
+            with self.subTest(kind=kind):
+                if kind not in {"inPort", "outPort"}:
+                    response = internal_client().post("/api/generate-hdl/", json={"module": self.named_subsystem(kind)})
+                    self.assertEqual(response.status_code, 200, response.json.get("error"))
+                    continue
+                with self.assertRaises(IRValidationError) as error:
+                    normalize_and_validate_ir(self.named_subsystem(kind))
+                self.assertIn(("box", "E_BLOCK_KIND_RESERVED"),
+                              [(d.node_id, d.code) for d in error.exception.diagnostics])
+
+    def test_incomplete_verilog_export_is_an_error(self):
+        module = self.one_block("negate", [fmt(8)], fmt(9))
+        header = "module one_block(x0);\n  input x0;\n"
+        for name, verilog in {
+            "empty": "",
+            "comment only": "/* Generated by Yosys */\n",
+            "different top": "module other(x0);\nendmodule\n",
+            "similar top": "module one_block_2(x0);\nendmodule\n",
+            "cut off": header,
+            "cut off after a child": "module child(a);\nendmodule\n" + header,
+        }.items():
+            with self.subTest(name), mock.patch("amaranth.back.verilog.convert", return_value=verilog), \
+                    self.assertLogs("app.routes.generate_hdl", "ERROR"):
+                response = internal_client().post("/api/generate-hdl/", json={"module": module})
+                self.assertEqual(response.status_code, 500)
+                self.assertIs(response.json["success"], False)
+                self.assertNotIn("files", response.json)
+                self.assertEqual(response.json["diagnostics"][0]["code"], "E_VERILOG_CONVERSION")
+
+    def test_design_names_that_are_not_python_names_export(self):
+        for name in ("3 GHz", "none", "class", "when?", "phase_\u03b1"):
+            with self.subTest(name=name):
+                module = dict(self.one_block("negate", [fmt(8)], fmt(9)), name=name)
+                response = internal_client().post("/api/generate-hdl/", json={"module": module})
+                self.assertEqual(response.status_code, 200, response.json.get("error"))
+                self.assertIn(name.replace(" ", "_") + ".v", [f["filename"] for f in response.json["files"]])
+
+    def test_generated_python_reports_unsupported_targets(self):
+        response = internal_client().post("/api/generate-hdl/", json={
+            "module": self.one_block("negate", [fmt(8)], fmt(9))})
+        source = next(f["content"] for f in response.json["files"] if f["filename"].endswith(".py"))
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "one_block.py"
+            path.write_text(source, encoding="utf-8")
+
+            def run(target):
+                return subprocess.run([sys.executable, path, target], capture_output=True, text=True)
+
+            for target, text in (("verilog", "endmodule"), ("rtlil", "module")):
+                result = run(target)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(text, result.stdout)
+            result = run("vhdl")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Unsupported target 'vhdl'", result.stderr)
 
     def test_hierarchical_feedback(self):
         samples = [1, 0, 0, 1]

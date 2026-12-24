@@ -12,6 +12,7 @@ from typing import Any
 from app.services.signal_routing import validate_signal_routing
 from app.services.fir_configuration import resolve_fir_coefficients
 from app.services.memory_format import ram_storage_format
+from app.services.output_formats import output_format_errors
 
 
 CATALOG_PATH = Path(os.environ.get('FLOW_SCHEMA_DIR',
@@ -182,7 +183,7 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
     return values, violations
 
 
-def _validate_signals(data: dict, contract: dict, values: dict[str, Any]) -> list[ContractViolation]:
+def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, Any]) -> list[ContractViolation]:
     node_id = str(data["_nodeId"])
     catalog = get_block_contract_catalog()
     profile = catalog["signalProfiles"][contract["signalProfile"]]
@@ -208,7 +209,7 @@ def _validate_signals(data: dict, contract: dict, values: dict[str, Any]) -> lis
     outputs = data.get("outputPorts", [])
     if rule in {"preserve", "integer_gain", "negate", "bitwise_unary", "bitwise_binary",
                 "mux", "demux", "concatenate", "bit_slice", "accumulate", "fir_declared_output",
-                "explicit_quantize"} or data.get("id") == "compare":
+                "explicit_quantize"} or kind == "compare":
         ports = inputs + outputs
         if rule == "explicit_quantize":
             valid = (len(inputs) == 1 and len(outputs) == 2 and
@@ -239,6 +240,16 @@ def _validate_signals(data: dict, contract: dict, values: dict[str, Any]) -> lis
         if not valid:
             violations.append(ContractViolation('E_BLOCK_SIGNAL_RELATION',
                 'Abs requires one unsigned real output with matching fraction and lanes. Width is W+1 for unsigned complex inputs and W otherwise (maximum 512)', node_id))
+    violations.extend(ContractViolation(code, message, node_id, port_id) for code, message, port_id in
+                      output_format_errors(kind, contract, values, inputs, outputs))
+    if rule == "mux" and type(values.get("numInputs")) is int:
+        needed = max(1, (values["numInputs"] - 1).bit_length())
+        selector = next((port for port in data.get("inputPorts", []) if port.get("id") == "sel"), None)
+        if selector and selector["widthValue"] < needed:
+            violations.append(ContractViolation(
+                "E_BLOCK_SELECTOR_WIDTH",
+                f"{contract['displayName']} selector 'sel' has {selector['widthValue']} bit(s), but choosing between "
+                f"{values['numInputs']} inputs needs {needed}", node_id, "sel"))
     for port in all_ports:
         if not isinstance(port, dict):
             continue
@@ -321,6 +332,13 @@ def annotate_and_validate_block_contracts(
             ))
             data.pop("_nodeId", None)
             continue
+        if kind == "module" and data.get("id") in {"inPort", "outPort"}:
+            # Boundary lookups identify ports by block ID, before they look for a graph.
+            violations.append(ContractViolation(
+                "E_BLOCK_KIND_RESERVED",
+                f"A subsystem cannot use the block ID '{data['id']}', which is reserved for ports. Rename the module",
+                node_id, node_path=(*path, node_id),
+            ))
         if contract["status"] == "experimental":
             violations.append(ContractViolation(
                 "E_BLOCK_NOT_IMPLEMENTED",
@@ -350,7 +368,7 @@ def annotate_and_validate_block_contracts(
         ) for item in parameter_violations)
         violations.extend(ContractViolation(
             item.code, item.message, item.node_id, item.port_id, (*path, node_id)
-        ) for item in _validate_signals(data, contract, values))
+        ) for item in _validate_signals(kind, data, contract, values))
         latency = _resolve_timing_value(contract["timing"]["latency"], values)
         if kind == "trueDualRAM":
             from app.services.hdl_generator.memory_primitives import validate_ram_config, resolve_ram_image, validate_ram_address
@@ -410,7 +428,7 @@ def annotate_and_validate_block_contracts(
                     raise ValueError("ROM address width must equal max(1, ceil(log2(word count)))")
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_ROM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
-        routing_error = validate_signal_routing(data)
+        routing_error = validate_signal_routing(data) if kind != "module" else None
         if routing_error:
             violations.append(ContractViolation(
                 "E_SIGNAL_ROUTING_CONTRACT", routing_error, node_id, node_path=(*path, node_id),
@@ -434,7 +452,12 @@ def annotate_and_validate_block_contracts(
     return violations
 
 
-def _parameter_value(data: dict, parameter: str, default: Any = None) -> Any:
+def parameter_value(data: dict, parameter: str) -> Any:
+    """Return a primitive's parameter, or the catalog default when the graph omits it."""
+    kind, contract = _kind_and_contract(data)
+    if contract is None or parameter not in contract["parameters"]:
+        raise KeyError(f"Block {kind!r} does not declare parameter {parameter!r}")
+    default = contract["parameters"][parameter].get("default")
     return next((item.get("value") for item in data.get("params", []) if item.get("id") == parameter), default)
 
 
@@ -446,8 +469,7 @@ def resolved_block_latency(data: dict) -> int | None:
     if spec["kind"] == "fixed":
         return spec["value"]
     if spec["kind"] == "parameter":
-        parameter_spec = contract["parameters"][spec["parameter"]]
-        value = _parameter_value(data, spec["parameter"], parameter_spec.get("default"))
+        value = parameter_value(data, spec["parameter"])
         return value if type(value) is int else None
     return None
 
