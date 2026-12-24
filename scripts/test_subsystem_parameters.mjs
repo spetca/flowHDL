@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Module} from '../flow-hdl/src/containers/Module.ts';
 import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
-import {bindParameters, parameterNameError, releaseParameter, usable} from '../flow-hdl/src/lib/SubsystemParameters.ts';
+import {bindParameters, parameterNameError, passedParameters, releaseParameter, usable} from '../flow-hdl/src/lib/SubsystemParameters.ts';
 import {connectTypes, editBlock} from '../flow-hdl/src/lib/TypePropagation.ts';
 import {rebuildPorts} from '../flow-hdl/src/lib/PortRebuilder.ts';
 import {portFormat} from '../flow-hdl/src/lib/SignalType.ts';
@@ -87,6 +87,25 @@ test('A removed or unknown parameter leaves the last value', () => {
     const param = find({nodes: released}, 'cut').params.find(item => item.id === 'hi');
     assert.deepEqual([param.value, 'parameter' in param], [5, false]);
     assert.equal(releaseParameter(bound.nodes, 'OTHER')[1], bound.nodes[1]);
+});
+
+test('A value that a block cannot use never stops the editor', () => {
+    for (const [kind, Block] of primitiveCatalog) for (const param of new Block().params ?? [])
+        for (const bad of [0, -1, 1.5, 1e9, -1e18, 'text', '', true]) {
+            const graph = draw([block('b', kind, {[param.id]: uses('P')})], []);
+            const bound = bindParameters(graph, declared({P: bad}));
+            assert.equal(value(bound, ['b'], param.id), bad, `${kind}.${param.id}`);
+            assert.equal(bindParameters(bound, declared({P: bad})), bound);
+        }
+});
+
+test('A new subsystem passes on the parameters that its blocks use', () => {
+    const scope = declared({TOP: 7, OTHER: 1});
+    const level = bindParameters(slice(), scope);
+    const params = passedParameters(level.nodes, scope);
+    assert.deepEqual(params, [{...declared({TOP: 7})[0], parameter: 'TOP'}]);
+    const wrapped = bindParameters(outer([instance('a', level, params)]), declared({TOP: 2, OTHER: 1}));
+    assert.equal(output(wrapped, 'a'), 3, 'the wrapped blocks still follow the parameter');
 });
 
 test('A name must be usable, and only equal kinds of value are offered', () => {

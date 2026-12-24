@@ -32,6 +32,7 @@ import type {CompilerDiagnostic} from "../../lib/ApiDiagnostics.ts";
 import {diagnosticsAtLevel, type VisibleDiagnostic} from "../../lib/GraphDiagnostics.ts";
 import {inspectedLibrary} from "../../lib/LibrarySubsystem.ts";
 import {LevelParametersContext} from "../../context/LevelParametersContext.ts";
+import {InstanceParameters} from "./InstanceParameters.tsx";
 import {LevelParameters} from "./LevelParameters.tsx";
 import {GraphReadOnlyContext} from "../../context/GraphReadOnlyContext.ts";
 import BlockSearch from "./BlockSearch.tsx";
@@ -142,6 +143,8 @@ const Graph = ({
     const [toolbarTab,setToolbarTab] = useState<'design'|'view'>('design');
     const library = inspectedLibrary(breadCrumbs);
     const readOnly = !!library;
+    const selected = nodes.filter(node => node.selected);
+    const subsystem = !readOnly && selected.length === 1 && selected[0].data.graph && selected[0].data.params?.length ? selected[0] : undefined;
     const selectedLibrary = nodes.filter(node => node.selected).length === 1
         ? nodes.find(node => node.selected && node.data.libraryLink?.state === "linked") : undefined;
     const [gridSize, setGridSize] = useState(10);
@@ -261,6 +264,7 @@ const Graph = ({
                 </button>
                 <span>Keeps the internal graph; changes only this instance. Undo available here.</span>
             </div>}
+            {subsystem && <InstanceParameters key={subsystem.id} node={subsystem} scope={levelParams}/>}
             <div className="relative min-h-0 flex-1" onDoubleClick={event => {
                 if (readOnly || !(event.target instanceof Element) || !event.target.classList.contains("react-flow__pane")) return;
                 event.preventDefault();

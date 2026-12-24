@@ -1,7 +1,7 @@
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import { NodeToolbar, Position } from "reactflow";
 import {useLevelParameters} from "../../context/LevelParametersContext.ts";
-import {unbound, usable} from "../../lib/SubsystemParameters.ts";
+import {ParameterSource} from "./ParameterSource.tsx";
 import {useGraphReadOnly} from "../../context/GraphReadOnlyContext.ts";
 import type { TDataType, IPort, PortFormat } from "../../interfaces/IPort.ts";
 import { formatPortType } from "../../lib/PortType.ts";
@@ -268,26 +268,6 @@ const ParamRow = ({ param, spec, setParam }: {
     </div>
 );
 
-/** Choose between a value of the block itself and a parameter of the subsystem around it. */
-const ParameterSource = ({param, scope, setParam}: {param: TParam; scope: TParam[]; setParam: (param: TParam) => void}) => {
-    const choices = usable(param, scope);
-    if (!choices.length && !param.parameter) return null;
-    const missing = param.parameter && !choices.some(item => item.id === param.parameter);
-    return <div className="flex items-center gap-2 px-3 pb-1.5 text-[9px] text-gray-500">
-        <span className="flex-1">Value from</span>
-        <select aria-label={`Source of ${param.name || param.id}`} value={param.parameter ?? ""}
-            className="max-w-36 rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-0.5 font-mono text-[9px] text-gray-200"
-            onChange={event => {
-                const source = scope.find(item => item.id === event.target.value);
-                setParam(source ? {...param, parameter: source.id, value: source.value} as TParam : unbound(param));
-            }}>
-            <option value="">this block</option>
-            {missing && <option value={param.parameter}>{param.parameter} (missing)</option>}
-            {choices.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
-        </select>
-    </div>;
-};
-
 const BlockDetail = ({
     blockTypeId, description, name, setName,
     inputPorts, setInputPort,
@@ -432,7 +412,7 @@ const BlockDetail = ({
                             spec={memory && param.id === 'depth' ? {required: false, default: 4, type: 'integer', minimum: 1, maximum: 65536} : contract?.parameters[param.id]}
                             setParam={wrap(setParam)}
                         /></fieldset>
-                        <ParameterSource param={param} scope={scope} setParam={wrap(setParam)}/></Fragment>)}
+                        <div className="px-3 pb-1.5"><ParameterSource param={param} scope={scope} setParam={wrap(setParam)}/></div></Fragment>)}
                         {blockTypeId === "fir" && (() => {
                             const error = firCoefficientError(
                                 String(params.find(p => p.id === "coefficients")?.value ?? ""),

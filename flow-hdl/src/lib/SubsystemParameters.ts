@@ -32,6 +32,15 @@ function resolved(params: TParam[], scope: TParam[]): TParam[] {
     return next.some((param, index) => param !== params[index]) ? next : params;
 }
 
+/** The ports for new parameters. A value that no port can follow changes none, and validation explains it. */
+function portsFor(data: TReactFlowNode["data"], params: TParam[]): ReturnType<typeof rebuildPorts> {
+    try {
+        return rebuildPorts(blockKind(data), params, data.inputPorts, data.outputPorts);
+    } catch {
+        return null;
+    }
+}
+
 /** Rewrite the inside of a subsystem, and state its new output types outside. */
 function withInside(graph: Graph, id: string): Graph {
     const node = graph.nodes.find(item => item.id === id)!;
@@ -61,8 +70,7 @@ export function bindParameters(graph: Graph, scope: TParam[]): Graph {
         const data = current.nodes.find(node => node.id === id)!.data;
         const params = resolved(data.params ?? [], scope);
         if (params !== data.params && data.params) {
-            const ports = rebuildPorts(blockKind(data), params, data.inputPorts, data.outputPorts);
-            const nodes = editBlock(current, id, {params, ...ports});
+            const nodes = editBlock(current, id, {params, ...portsFor(data, params)});
             const edited = nodes.find(node => node.id === id)!.data;
             const inputs = new Set(edited.inputPorts.map(port => port.id)), outputs = new Set(edited.outputPorts.map(port => port.id));
             const edges = current.edges.filter(edge => (edge.target !== id || inputs.has(edge.targetHandle ?? ""))
@@ -80,6 +88,12 @@ export function releaseParameter(nodes: TReactFlowNode[], name: string): TReactF
         data: Object.assign(Object.create(Object.getPrototypeOf(node.data)), node.data,
             {params: node.data.params.map(param => param.parameter === name ? unbound(param) : param)})});
 }
+
+/** What a new subsystem around these blocks has to declare, so that they keep the values of the level they leave. */
+export const passedParameters = (nodes: TReactFlowNode[], scope: TParam[]): TParam[] => {
+    const names = new Set(nodes.flatMap(node => (node.data.params ?? []).map(param => param.parameter)));
+    return scope.filter(param => names.has(param.id)).map(param => ({...param, parameter: param.id}));
+};
 
 /** The parameters that a block's own parameter can use: those that hold the same kind of value. */
 export const usable = (param: TParam, scope: TParam[]): TParam[] =>

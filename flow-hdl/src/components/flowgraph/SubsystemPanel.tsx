@@ -1,3 +1,5 @@
+import {useLevelParameters} from "../../context/LevelParametersContext.ts";
+import {passedParameters} from "../../lib/SubsystemParameters.ts";
 import {signalOf} from "../../lib/SignalType.ts";
 import React from "react";
 import {uniqueBlockName} from '../../lib/BlockNames.ts';
@@ -13,6 +15,7 @@ type Props = {
 
 const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
     const {getEdges, getNodes} = useReactFlow();
+    const scope = useLevelParameters();
 
     // useStore(s => s.nodeInternals) is the reliable way to get selected state in RF11
     const selectedCount = useStore(s => {
@@ -146,7 +149,7 @@ const SubsystemPanel = ({setNodes, setEdges, beforeInsert}: Props) => {
             combinatorial: false,
             parallelization: 1,
             hdl: "",
-            params: [],
+            params: passedParameters(eligible as TReactFlowNode[], scope),
             graph: {
                 nodes: [...eligible, ...inPortNodes, ...outPortNodes],
                 edges: [...internalEdges, ...inBoundaryEdges, ...outBoundaryEdges],

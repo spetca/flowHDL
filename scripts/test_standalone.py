@@ -105,13 +105,21 @@ import {{getFlowGraphJson}} from '{(ROOT / "flow-hdl/src/lib/ModuleGeneration.ts
 import {{parseFlowDocument}} from '{(ROOT / "flow-hdl/src/lib/FlowFormat.ts").as_uri()}';
 import {{hardwareModule}} from '{(ROOT / "flow-hdl/src/lib/HardwareGraph.ts").as_uri()}';
 console.log(JSON.stringify(process.argv.slice(1).map(path => {{
-    const {{name, graph}} = parseFlowDocument(readFileSync(path, 'utf8')).document;
-    return hardwareModule(getFlowGraphJson(name, graph.nodes, graph.edges));
+    const {{name, graph, params}} = parseFlowDocument(readFileSync(path, 'utf8')).document;
+    return hardwareModule(getFlowGraphJson(name, graph.nodes, graph.edges, params));
 }})));"""
+        # A design with parameters of its own, one of which nothing uses.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        document = json.loads(SHIPPED[0].read_text(encoding="utf-8"))
+        document["params"] = [{"id": "UNUSED", "name": "UNUSED", "description": "", "value": 3}]
+        own = Path(directory.name) / "parameters.json"
+        own.write_text(json.dumps(document), encoding="utf-8")
+        paths = [*SHIPPED, own]
         editor = json.loads(subprocess.check_output(
-            ["node", "--input-type=module", "-e", program, *map(str, SHIPPED)], encoding="utf-8"))
+            ["node", "--input-type=module", "-e", program, *map(str, paths)], encoding="utf-8"))
         self.assertGreater(len(SHIPPED), 50)
-        for path, module in zip(SHIPPED, editor, strict=True):
+        for path, module in zip(paths, editor, strict=True):
             with self.subTest(path.name):
                 revisions = [design_revision(flow_compiler.normalize_and_validate_ir(value)[0])
                              for value in (flow_compiler.read_design(path), module)]
@@ -196,6 +204,15 @@ class CommandLine(unittest.TestCase):
         report = json.loads(out)
         self.assertIs(report["success"], False)
         self.assertEqual(report["diagnostics"][0]["code"], "E_INPUT_UNCONNECTED")
+
+    def test_design_parameters(self):
+        self.module["params"] = [{"id": "LATE", "name": "LATE", "description": "", "value": 5}]
+        delay = next(node for node in self.module["graph"]["nodes"] if node["id"] == "d")["data"]["params"][0]
+        delay["parameter"] = "LATE"
+        design = self.save("own.flow", {**self.module, "format": "flow-project"})
+        self.assertEqual(self.run_main("validate", design)[0], 0)
+        read = flow_compiler.normalize_and_validate_ir(flow_compiler.read_design(design))[0]
+        self.assertEqual(next(node for node in read["graph"]["nodes"] if node["id"] == "d")["data"]["params"][0]["value"], 5)
 
     def test_analyze(self):
         design = ROOT / "flow-hdl/public/coreModules/boxcar_moving_sum.json"

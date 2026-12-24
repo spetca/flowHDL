@@ -7,7 +7,7 @@ export const isRAM = (kind: string): boolean => !!getBlockContract(kind)?.memory
 
 export const ramDepth = (params: TParam[]): number => {
     const depth = Number(params.find(p => p.id === 'depth')?.value ?? 0);
-    return depth || String(params.find(p => p.id === 'words')?.value ?? '0,0,0,0').split(',').length;
+    return depth >= 1 ? depth : String(params.find(p => p.id === 'words')?.value ?? '0,0,0,0').split(',').length;
 };
 
 export const ramDepthParameter = (value = 4): TParam => ({

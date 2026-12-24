@@ -126,9 +126,9 @@ Paths are followed one by one, so a subsystem can delay its inputs by different 
 
 ## Subsystem parameters
 
-A subsystem can have parameters, such as `GAIN` or `DEPTH`. Open it, choose **Subsystem parameters** in the Design toolbar, and add a name. In any block inside, set **Value from** to that name. Each instance of the subsystem then has its own value, in the graph around it. Ports and types follow the value, as if you had typed it into the block.
+A subsystem can have parameters, such as `GAIN` or `DEPTH`. Open it, choose **Subsystem parameters** in the Design toolbar, and add a name. In any block inside, set **Value from** to that name. Each instance of the subsystem then has its own value: select the instance to see and change it. Ports and types follow the value, as if you had typed it into the block.
 
-A name reaches the blocks directly inside the subsystem. A subsystem further inside takes the value as a parameter of its own. A design has parameters too: they become subsystem parameters when another design adds it as a module, and you can set them without breaking the library link. A parameter holds one number, text or on/off value. Port widths are not parameters: they follow the wires, and a Quantize block still states its own output format.
+A name reaches the blocks directly inside the subsystem. A subsystem further inside takes the value as a parameter of its own: select that subsystem and use **Value from** there. A design has parameters too: they become subsystem parameters when another design adds it as a module, and you can set them without breaking the library link. A parameter holds one number, text or on/off value. Port widths are not parameters: they follow the wires, and a Quantize block still states its own output format.
 
 In the file, a block's parameter names its source: `{"id": "gain", "parameter": "GAIN", "value": 3}`. The compiler replaces `value`.
 

@@ -42,7 +42,8 @@ def design_from_document(document) -> dict:
         raise DesignFileError(f"Unsupported {kind} format version: {version!r}")
     # The editor compiles an open design under these fields, so both give the hardware the same revision.
     return {
-        "id": "module", "name": document.get("name", "flow_module"), "params": [], "parallelization": 1,
+        "id": "module", "name": document.get("name", "flow_module"), "parallelization": 1,
+        "params": [] if document.get("params") is None else document["params"],
         "combinatorial": False, "clocking": document.get("clocking", CANONICAL_CLOCKING),
         **({"format": "flow-ir", "formatVersion": version} if version else {}),
         "graph": _hardware(graph),

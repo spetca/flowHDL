@@ -112,9 +112,12 @@ def share_identical_modules(files: list[dict]) -> list[dict]:
             kept["trace"] = [*kept["trace"], *(entry for entry in file["trace"])]
         if not replaced:
             break
-        pattern = re.compile(r'(?m)^(\s*)(' + "|".join(map(re.escape, replaced)) + r')(?=\s+(?:\\\S+\s|\w+\s*)\()')
+        pattern = re.compile(r'(?m)^(\s*)(' + "|".join(map(re.escape, replaced)) + r')(?=\s+(?:\\\S+|\w+)\s*\()')
         files = [{**file, "content": pattern.sub(lambda found: found[1] + replaced[found[2]], file["content"])}
                  for file in files if file["filename"].removesuffix(".v") not in replaced]
+        left = re.compile(r'\b(?:' + "|".join(map(re.escape, replaced)) + r')\b')
+        if any(left.search(file["content"]) for file in files):
+            raise VerilogConversionError("a shared module is still used under its old name")
     for file in files:
         file["trace"].sort(key=lambda entry: entry["line"])
     return files

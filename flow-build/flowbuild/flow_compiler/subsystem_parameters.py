@@ -23,6 +23,8 @@ def _number(value) -> bool:
 
 def _declared(params, path, report: Report) -> dict:
     """The values by name. Report a declaration that no block could use."""
+    if params is None:
+        return {}
     if not isinstance(params, list):
         report("E_SUBSYSTEM_PARAMETER_INVALID", "Subsystem parameters must be an array", path)
         return {}
@@ -71,6 +73,6 @@ def bind_parameters(module: dict, report: Report) -> None:
             data, inside = node["data"], (*path, node["id"])
             _bind(data.get("params"), scope, inside, data.get("name", node["id"]), report)
             if isinstance(data.get("graph"), dict):
-                visit(data["graph"], data.get("params", []), inside)
+                visit(data["graph"], data.get("params"), inside)
 
-    visit(module["graph"], module.get("params") or [], ())
+    visit(module["graph"], module.get("params"), ())

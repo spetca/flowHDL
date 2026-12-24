@@ -16,7 +16,7 @@ from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 from flow_compiler.signals import fmt
 from flow_compiler.simulation import simulate_batch
-from flow_compiler.verilog import generate_files, share_identical_modules
+from flow_compiler.verilog import VerilogConversionError, generate_files, share_identical_modules
 
 WORD = fmt(16)
 RTL = "--rtl" in sys.argv
@@ -159,7 +159,8 @@ class SubsystemParameters(unittest.TestCase):
             with self.subTest(extra=extra):
                 module = around(subsystem("a", scale(), [*parameters(SCALE=3, DELAY=1), extra])).module()
                 self.assertEqual(problems(module), [(code, ("a",))])
-        for params in ("SCALE", {"SCALE": 3}, None):
+        self.assertEqual(problems(around(subsystem("a", scale(3, 1), None)).module()), [])
+        for params in ("SCALE", {"SCALE": 3}):
             module = around(subsystem("a", scale(3, 1), params)).module()
             self.assertEqual(problems(module), [("E_SUBSYSTEM_PARAMETER_INVALID", ("a",))])
         module = around(subsystem("a", scale(uses(["SCALE"]), 1), parameters(SCALE=3))).module()
@@ -203,6 +204,27 @@ class SubsystemParameters(unittest.TestCase):
         child = "module NAME (x, y);\n  child c (\n    .\\p$1 (x),\n    .\\p$2 (y)\n  );\nendmodule\n"
         self.assertFalse(share(child, child.replace("(x)", "(z)").replace("(y)", "(x)").replace("(z)", "(y)")))
         self.assertFalse(share(child, child.replace("$1", "$3")))
+
+    def test_a_shared_module_keeps_its_users(self):
+        """An input that takes the name of an instance makes Yosys escape the instance."""
+        graph = GraphBuilder("escaped", "", "")
+        graph.output(graph.node("n_63", "inPort", [], WORD), "same")
+        x = graph.node("x", "inPort", [], WORD)
+        for name in "abc":  # The instance of c is named n_63.
+            graph.nodes.append(subsystem(name, scale(3, 1), []))
+            graph.edges.append({"id": "to_" + name, "source": x[0], "sourceHandle": "dout_0", "target": name, "targetHandle": "x"})
+            graph.output((name, "y", WORD), "y_" + name)
+        files = [file for file in generate_files(normalize_and_validate_ir(graph.module())[0]) if file["filename"].endswith(".v")]
+        self.assertEqual(len(files), 2)
+        top = next(file["content"] for file in files if file["filename"] == "escaped.v")
+        self.assertRegex(top, r"\\n_63\$\d+ ")
+        child = next(file["filename"][:-2] for file in files if file["filename"] != "escaped.v")
+        self.assertEqual(top.count(f" {child} "), 3)
+        # A user in an unknown form fails the export and never leaves a missing module.
+        parent = "module top (x);\n  b #(1) i (x);\nendmodule\n"
+        texts = {"top": parent, "a": "module a (x);\nendmodule\n", "b": "module b (x);\nendmodule\n"}
+        with self.assertRaises(VerilogConversionError):
+            share_identical_modules([{"filename": f"{name}.v", "content": text, "trace": []} for name, text in texts.items()])
 
     @unittest.skipUnless(RTL, "needs Icarus Verilog")
     def test_shared_modules_simulate_like_the_graph(self):
