@@ -6,7 +6,7 @@ import {clockEstimate, parseSynthesisReport, type SynthesisResult} from '../../l
 
 type Target={id:string;name:string;available:boolean;reason?:string};
 import SynthesisDetails from './SynthesisDetails.tsx';
-import {digest} from '../../lib/RtlTrace.ts';
+import {designDigest} from '../../lib/RtlTrace.ts';
 import {API_BASE} from '../../lib/ApiBase.ts';
 
 type Props={module:TModuleConfig;active:boolean;show:(ids:string[],enterModule?:boolean)=>void;highlight:(paths:string[][])=>void};
@@ -85,7 +85,7 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
     const save=async()=>{
         if(!result) return;
         try {
-            const content=JSON.stringify({...result.report,target:result.target,editorSnapshot:'sha256:'+await digest(result.snapshot),stale});
+            const content=JSON.stringify({...result.report,target:result.target,editorSnapshot:'sha256:'+await designDigest(result.snapshot),stale});
             parseSynthesisReport(content); // Save only files this version can reopen.
             if(window.electronAPI) {
                 const path=await window.electronAPI.saveFileDialog(`utilization-${result.target}.json`);
@@ -105,7 +105,7 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
             if(!path) return;
             const separator=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'));
             const loaded=parseSynthesisReport(await electron.readProjectText(path.slice(0,separator+1),path.slice(separator+1)));
-            if(loaded.snapshot==='sha256:'+await digest(snapshot)) loaded.snapshot=snapshot;
+            if(loaded.snapshot==='sha256:'+await designDigest(snapshot)) loaded.snapshot=snapshot;
             highlight([]); if(loaded.report.device && loaded.target==='vivado') setVivadoPart(loaded.report.device);
             if(loaded.report.device && loaded.target==='xc7') setYosysPart(loaded.report.device);
             if(loaded.report.clockMHz)setClock(String(loaded.report.clockMHz));setResult(loaded);setTarget(loaded.target);setReportPath(path);setError('');setFailureLog('');

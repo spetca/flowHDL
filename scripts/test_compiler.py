@@ -16,7 +16,7 @@ from app.services.cosim import cosimulate
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
-from flow_compiler.signals import OLD_FIELDS, descriptor, fmt, from_old_fields, port_format, signal_format, to_old_fields
+from flow_compiler.signals import OLD_FIELDS, descriptor, fmt, from_old_fields, port_format, signal_format, to_old_fields, upgraded_port
 
 RTL = "--rtl" in sys.argv
 
@@ -697,6 +697,15 @@ class CompilerTests(unittest.TestCase):
         for width in (16, 32, 64):
             form = fmt(width)._replace(kind="float")
             self.assertEqual(signal_format(from_old_fields(to_old_fields(form))), form)
+
+    def test_old_fields_replace_any_descriptor_beside_them(self):
+        old = to_old_fields(fmt(12, 4))
+        for signal in ({}, {"type": {}}, descriptor(fmt(8))):
+            self.assertEqual(upgraded_port({**old, "signal": signal}), {"signal": descriptor(fmt(12, 4))})
+        self.assertEqual(upgraded_port({"widthValue": 9, "signal": descriptor(fmt(12, 4))})["signal"], descriptor(fmt(9, 4)))
+        no_lanes = {**descriptor(fmt(8)), "timing": {}}
+        with self.assertRaisesRegex(ValueError, "requires samplesPerCycle"):
+            upgraded_port({"widthValue": 9, "signal": no_lanes})
 
     def test_deep_combinational_path(self):
         from flow_compiler.graph_analysis import combinational_cycles, topological_sort

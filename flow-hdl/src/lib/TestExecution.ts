@@ -1,5 +1,5 @@
 import {captureHash,sameRun} from './Cosimulation.ts';
-import {digest} from './RtlTrace.ts';
+import {designDigest, digest} from './RtlTrace.ts';
 import type {TestMeta} from './TestMeta.ts';
 import {storeTestRun} from './StoreTestRun.ts';
 import type {TTest} from "../types/TTest.ts"
@@ -14,7 +14,7 @@ export async function executeTest(test:TTest, projectPath:string|null, currentDe
     const durationMs=Math.round(performance.now()-start);
     const status=result?.pass ? "pass" : result?.failureKind==="assertion" ? "fail" : "error";
     const meta:TestMeta={startedAt,durationMs,status,clocks:result?.clocks ?? 0,
-        metrics:result?.metadata ?? {},gitHash:await git ?? null,scriptHash:await digest(test.script),designHash:await digest(currentDesignKey)};
+        metrics:result?.metadata ?? {},gitHash:await git ?? null,scriptHash:await digest(test.script),designHash:await designDigest(currentDesignKey)};
     if (result?.runFiles) {
         const files=result.runFiles;
         if(result.captures?.length) meta.captureHash=await captureHash(files['results.json']);

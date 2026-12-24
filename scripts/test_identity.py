@@ -1,6 +1,7 @@
 """Regression checks for the compiler boundary, recordings and exported artifacts."""
 from pathlib import Path
 from io import BytesIO
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -13,11 +14,14 @@ from flow_client import Client
 from flow_compiler.dsp_graphs import GraphBuilder
 from app.services.cosim import replay_capture
 from flow_compiler.ir_schema import normalize_and_validate_ir
-from flow_compiler.design_identity import design_revision
+from flow_compiler.design_identity import design_revision, revision_with_layout
+from flow_compiler.design_file import parse_design
 from flow_compiler.signals import fmt
 
 
 class Identity(unittest.TestCase):
+    captures = json.loads((ROOT / 'scripts/captures_0_4.json').read_text())
+
     def setUp(self):
         graph = GraphBuilder('pass_through', 'Identity test', 'x')
         graph.output(graph.node('x','inPort',[],fmt(8)), 'y')
@@ -31,6 +35,14 @@ class Identity(unittest.TestCase):
         self.assertEqual(design_revision(self.module), design_revision(other))
         other['graph']['edges'][0]['data']['wireName'] = 'new_net'
         self.assertNotEqual(design_revision(self.module), design_revision(other))
+
+    def test_results_from_earlier_versions_still_match(self):
+        saved = parse_design((ROOT / 'site/media/frequency_translator.flow').read_text())
+        self.assertEqual(design_revision(normalize_and_validate_ir(saved)[0]),
+                         'sha256:41ec9f7680ab2e28337a82f768f18102eeb58a1c5742769f6be23275844c5977')  # From 0.7.3
+        for capture in self.captures:
+            module, _ = normalize_and_validate_ir(capture['module'])
+            self.assertEqual(capture['designRevision'], revision_with_layout(module))
 
     def test_authenticated_client(self):
         backend = create_app('test-session').test_client()

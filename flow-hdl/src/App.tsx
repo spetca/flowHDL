@@ -35,7 +35,7 @@ import BackendLogPanel from "./components/layout/BackendLogPanel.tsx";
 import SettingsModal from "./components/layout/SettingsModal.tsx";
 import { TCenterTab } from "./types/TCenterTab.ts";
 import { TTest } from "./types/TTest.ts";
-import {digest} from "./lib/RtlTrace.ts";
+import {designDigest} from "./lib/RtlTrace.ts";
 import { getFlowGraphJson } from "./lib/ModuleGeneration.ts";
 import WelcomeScreen from "./components/layout/WelcomeScreen.tsx";
 import {restoreProjectTests} from "./lib/ProjectTests.ts";
@@ -433,7 +433,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
     useEffect(() => {
         let active = true;
         if (generatedFiles.some(file => file.trace)) {
-            void digest(currentDesignKey).then(hash => {
+            void designDigest(currentDesignKey).then(hash => {
                 if (active) setTraceRevision({key: currentDesignKey, hash});
             });
         }

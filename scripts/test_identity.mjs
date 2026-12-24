@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {parseFlowDocument,createFlowProject} from '../flow-hdl/src/lib/FlowFormat.ts'
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts'
 import {captureDesignKey,parseScriptCaptures} from '../flow-hdl/src/lib/ScriptCapture.ts'
+import {designDigest} from '../flow-hdl/src/lib/RtlTrace.ts'
 import {synthesisSnapshot} from '../flow-hdl/src/lib/SynthesisSnapshot.ts'
 
 const saved07 = readFileSync(new URL('../site/media/frequency_translator.flow',import.meta.url),'utf8') // From before 0.8
@@ -26,6 +27,18 @@ assert.equal(reread(port=>{port.signal=structuredClone(source.graph.nodes[0].dat
 assert.notEqual(reread(port=>{port.widthValue++}),captureDesignKey(baseline))
 const [capture] = parseScriptCaptures([{id:'run-1',clocks:1,sequential:true,designRevision:'',signals:{},module:{...baseline,graph:JSON.parse(saved07).graph}}])
 assert.equal(capture.designKey,captureDesignKey(baseline),'A saved run no longer matches its design')
+// Identities that 0.7.3 wrote into saved results, reports and exported folders.
+assert.equal(await designDigest(captureDesignKey(baseline)),'76bab2910330d792f28d576e8f2d416274975c8c4aa7ab88c97321d40f890eee')
+const shipped = parseFlowDocument(readFileSync(new URL('../flow-hdl/public/coreModules/cic_decimator.json',import.meta.url),'utf8')).document
+assert.equal(await designDigest(captureDesignKey(getFlowGraphJson(shipped.name,shipped.graph.nodes,shipped.graph.edges))),
+    'c8d1f8b6e2abcb971e1a8949c810d9ac4130602cff03f9a95e5cbad87b23c9d5')
+for (const [field,value] of [['widthValue','12'],['widthValue',null],['signed',1],['dataType','bool'],['parallelization',null],['fractionBits','0']]) {
+    assert.throws(()=>reread(port=>{port[field]=value}),new RegExp(`invalid ${field}`))
+}
+assert.equal(reread(port=>{port.signal={}}),captureDesignKey(baseline))
+for (const broken of [{},{type:{scalar:{kind:'integer',width:8},shape:[]},timing:{samplesPerCycle:1}}]) {
+    assert.throws(()=>reread(port=>{for (const key of oldFields) delete port[key]; port.signal=broken; port.widthValue=8}),/signal descriptor requires/)
+}
 const graph = structuredClone(source.graph)
 const inner = graph.nodes.find(n=>n.data.graph).data.graph
 for (const current of [graph,inner]) {

@@ -86,6 +86,8 @@ def checked_descriptor(signal) -> dict:
         raise ValueError("Signal complexity must be real or complex, and shape must be an array")
     if name == "float" and (not isinstance(scalar["format"], str) or scalar["format"] not in FLOAT_WIDTHS):
         raise ValueError("Unsupported floating-point format")
+    if "samplesPerCycle" not in timing:
+        raise ValueError("The timing of a signal descriptor requires samplesPerCycle")
     form = signal_format(signal)
     if (type(form.width) is not int or form.width < 1 or type(form.signed) is not bool or type(form.fraction) is not int
             or type(form.lanes) is not int):
@@ -115,8 +117,9 @@ def upgraded_port(port: dict) -> dict:
     """A port of a saved file with a descriptor only. Fields of its own win, as they did in the editor that wrote them."""
     if not any(key in port for key in OLD_FIELDS):
         return port
-    signal = port.get("signal")
-    stated = to_old_fields(signal_format(checked_descriptor(signal))) if signal is not None else {}
+    signal, stated = port.get("signal"), {}
+    if signal is not None and not all(key in port for key in OLD_FIELDS):
+        stated = to_old_fields(signal_format(checked_descriptor(signal)))
     return {**without_old_fields(port), "signal": from_old_fields({**stated, **port})}
 
 

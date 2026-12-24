@@ -1,6 +1,6 @@
 import {authoredEdge} from "./HardwareGraph.ts";
 import type {TModuleGraph} from "../types/TModuleConfig.ts";
-import type {IPort} from "../interfaces/IPort.ts";
+import type {IPort, PortFormat} from "../interfaces/IPort.ts";
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 import type {SignalDescriptor} from "../interfaces/SignalType.ts";
 import {orderedPorts} from "./PortOrder.ts";
@@ -11,20 +11,25 @@ type JsonRecord = Record<string, unknown>;
 const isObject = (value: unknown): value is JsonRecord =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
+const OLD_FIELDS = {widthValue: "number", signed: "boolean", parallelization: "number", dataType: "string", fractionBits: "number"};
+const DATA_TYPES = ["int", "fixed", "float", "complex"];
+
 /** Files from before 0.8 state a port's format in fields of its own, which win over a descriptor beside them. */
 const upgradedPort = (port: unknown): unknown => {
     if (!isObject(port)) return port;
     const {widthValue, signed, parallelization, dataType, fractionBits, ...rest} = port;
-    const stated = isObject(port.signal) ? signalFormat(port.signal as unknown as SignalDescriptor)
-        : {widthValue: 16, signed: true, parallelization: 1, dataType: "int" as const, fractionBits: 0};
-    return {...rest, signal: signalOf({
-        widthValue: typeof widthValue === "number" ? widthValue : stated.widthValue,
-        signed: typeof signed === "boolean" ? signed : stated.signed,
-        parallelization: typeof parallelization === "number" ? parallelization : stated.parallelization,
-        dataType: dataType === "int" || dataType === "fixed" || dataType === "float" || dataType === "complex"
-            ? dataType : stated.dataType,
-        fractionBits: typeof fractionBits === "number" ? fractionBits : stated.fractionBits,
-    })};
+    const fields = Object.fromEntries(Object.entries({widthValue, signed, parallelization, dataType, fractionBits})
+        .filter(([, value]) => value !== undefined)) as Partial<PortFormat>;
+    for (const [name, type] of Object.entries(OLD_FIELDS)) {
+        const value = port[name];
+        if (value !== undefined && (typeof value !== type || (name === "dataType" && !DATA_TYPES.includes(value as string)))) {
+            throw new Error(`Port ${String(port.name ?? port.id)} has an invalid ${name}: ${JSON.stringify(value)}`);
+        }
+    }
+    const complete = Object.keys(fields).length === Object.keys(OLD_FIELDS).length;
+    const stated = isObject(port.signal) && !complete ? signalFormat(port.signal as unknown as SignalDescriptor)
+        : {widthValue: 16, signed: true};
+    return {...rest, signal: signalOf({...stated, ...fields})};
 };
 
 const upgradedNode = (node: TReactFlowNode): TReactFlowNode => {

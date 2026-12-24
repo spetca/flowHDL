@@ -6,7 +6,7 @@ import type {ElectronAPI} from '../../types/electron';
 import CoverageReport from './CoverageReport.tsx';
 import {mergeCoverage,formatCoverage} from '../../lib/LineCoverage.ts';
 import {duration} from '../../lib/TestMeta.ts';
-import {digest} from '../../lib/RtlTrace.ts';
+import {designDigest, digest} from '../../lib/RtlTrace.ts';
 import {parseSavedRun,type SavedRun} from '../../lib/SavedRun.ts';
 import {emitter} from '../../events/Emitter.ts';
 import {SimulatorSelect,SimulatorOutput,useSimulator} from './CosimCheck.tsx';
@@ -49,7 +49,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     useEffect(()=>{
         let active=true;
         setHashes(undefined);
-        void Promise.all([digest(designKey),Promise.all(tests.map(async t=>[t.id,await digest(t.script)] as const))])
+        void Promise.all([designDigest(designKey),Promise.all(tests.map(async t=>[t.id,await digest(t.script)] as const))])
             .then(([design,scripts])=>{if(active)setHashes({design,scripts:new Map(scripts)});});
         return ()=>{active=false;};
     },[designKey,tests]);

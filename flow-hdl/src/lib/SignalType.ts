@@ -52,6 +52,12 @@ export const signalOf = ({widthValue, signed, parallelization = 1, dataType = "i
 
 /** Read a descriptor. A format that the editor cannot show fails explicitly instead of being flattened silently. */
 export const signalFormat = ({type, timing}: SignalDescriptor): PortFormat => {
+    if (!type?.scalar || !Array.isArray(type.shape) || !timing) {
+        throw new Error("A signal descriptor requires a type with a scalar and shape, and a timing");
+    }
+    if (type.scalar.kind !== "float" && typeof type.scalar.signed !== "boolean") {
+        throw new Error("A signal descriptor requires signed to be true or false");
+    }
     validateSignalType(type);
     if (type.shape.length > 0) throw new Error("Vector and matrix signals are not supported");
     assertPositiveInteger(timing.samplesPerCycle, "samplesPerCycle");

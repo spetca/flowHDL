@@ -11,7 +11,7 @@ import time
 
 from flow_compiler.compiler import compile_design
 from flow_compiler.experiments import describe_channels
-from flow_compiler.design_identity import design_revision
+from flow_compiler.design_identity import design_revision, revision_with_layout
 from app.services.build_identity import compiler_identity, tool_identity
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.verilog import design_name
@@ -118,8 +118,7 @@ def replay_capture(payload, emit=None):
     recorded = payload.get("designRevision")
     if recorded != design_revision(module):
         # Earlier captures included layout. Verify those against the original full document.
-        legacy = hashlib.sha256(json.dumps(module, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        if recorded != "sha256:" + legacy:
+        if recorded != revision_with_layout(module):
             raise ValueError("The recorded design does not match the capture. Run the test again.")
     ports = [c for c in describe_channels(module) if c["role"] != "internal"]
     inputs, expected = {}, {}
