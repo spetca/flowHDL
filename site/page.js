@@ -1,7 +1,9 @@
 const $=selector=>document.querySelector(selector);
 // Keep the original dark assets at their published URLs.
-const captures=document.documentElement.dataset.captures==='light'?'media/light/':'media/';
+const lightCaptures=document.documentElement.dataset.captures==='light';
+const captures=lightCaptures?'media/light/':'media/';
 const replay=$('.pipeline video');
+if(lightCaptures) replay.setAttribute('aria-label','Step through the frequency translator, then click an earlier clock in the waveform to inspect the recorded values on the graph.');
 replay.poster=captures+'translator.png';
 replay.src=replay.parentElement.href=captures+'translator.mp4';
 const synthesisImage=$('#synthesis img');
@@ -12,7 +14,7 @@ const descriptions={
     hierarchy:'Inside the NCO module, with the path from frequency_translator to nco above the circuit',
     vectors:'Vectors · Single-clock stepping with complex inputs',
     signals:'Signals · Captured values at clock 27',
-    waveforms:'Waveforms · VCD timing diagram in Surfer',
+    waveforms:lightCaptures?'Waveforms · Select an earlier clock below the graph and return to live simulation':'Waveforms · VCD timing diagram in Surfer',
     synthesis:'FPGA resource estimates and ECP5 reference timing beside the frequency translator',
     testbench:'Python testbench with the inputs dictionary highlighted on lines 17 to 21',
     results:'Results · Six frequency translator tests and their latest runs',

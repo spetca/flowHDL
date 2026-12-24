@@ -1,0 +1,54 @@
+.vector-wave {
+    container: wave / inline-size; display:flex; flex-direction:column;
+    height:100%; color:var(--text); background:var(--canvas); font-size:12px;
+}
+.wave-tools {
+    display:flex; align-items:center; gap:10px; padding:6px 10px;
+    border-bottom:1px solid var(--border); background:var(--surface);
+}
+.wave-tools button,.wave-tools input,.wave-tools label {
+    display:flex; align-items:center; justify-content:center; height:28px; min-width:28px;
+    padding:0 6px; color:var(--text); border-radius:4px;
+}
+.wave-tools button:enabled:hover,.wave-format:hover {background:var(--raised);color:var(--accent)}
+.wave-tools button:disabled {opacity:.45}
+.wave-tools input {border:1px solid var(--border);background:var(--canvas)}
+.wave-tools input[type=search] {margin-left:auto; width:clamp(100px,18%,220px)}
+.wave-group {display:flex; align-items:center; border:1px solid var(--border); border-radius:4px}
+.wave-group > :not(:first-child) {border-left:1px solid var(--border);border-radius:0}
+.wave-tools label {gap:4px;white-space:nowrap}
+.wave-tools label span {color:var(--muted)}
+.wave-tools input[type=text] {height:22px; text-align:center; width:7ch; padding:0 2px; color:var(--accent)}
+.wave-tools .wave-live {gap:5px;color:var(--accent);white-space:nowrap}
+.wave-tools .wave-live:disabled {opacity:1;color:var(--wave)}
+.wave-scroll {flex:1; min-height:0; overflow:auto; scrollbar-gutter:stable; cursor:crosshair; user-select:none}
+.wave-table {position:relative;overflow:clip}
+.wave-row,.wave-axis {display:flex;border-bottom:1px solid var(--border)}
+.wave-row svg {flex:none;pointer-events:none}
+.wave-axis {position:sticky; top:0; background:var(--surface); z-index:4; height:24px}
+.wave-axis span {position:absolute; top:4px; border-left:1px solid var(--border); padding-left:5px;color:var(--muted)}
+.wave-label {
+    flex:0 0 var(--label); width:var(--label); position:sticky; left:0; z-index:2; background:var(--canvas);
+    display:flex; gap:5px; align-items:center; padding:0 8px; border-right:1px solid var(--border); cursor:default;
+}
+.wave-axis .wave-label {color:var(--muted);background:var(--surface)}
+.wave-label[draggable] {cursor:grab;padding-left:4px}
+.wave-label .wave-visibility {display:grid;place-items:center;width:18px;height:28px}
+.wave-visibility::before {content:"";width:8px;height:8px;border:1px solid var(--muted);border-radius:50%}
+.wave-visibility[aria-pressed=true]::before {background:var(--wave);border-color:var(--wave)}
+.wave-value {color:var(--wave);line-height:15px}
+.wave-format {padding:4px;border-radius:3px;color:var(--muted);text-transform:uppercase}
+.wave-cursor {position:absolute;top:24px;bottom:0;background:color-mix(in srgb,var(--accent) 12%,transparent);
+    border-left:1px solid var(--accent);min-width:1px;pointer-events:none}
+@container wave (max-width:740px) {
+    .wave-tools {gap:6px;padding-inline:6px}
+    .wave-tools strong {display:none}
+}
+@container wave (max-width:600px) {
+    .wave-tools {flex-wrap:wrap}
+    .wave-tools input[type=search] {order:1;flex:1 1 100%}
+    .wave-tools .wave-live {margin-right:auto}
+}
+.wave-hierarchy nav {border:none;background:transparent;padding:0 4px;box-shadow:none}
+.wave-hierarchy nav button,.wave-hierarchy nav input {padding-block:4px}
+.wave-scroll:focus:not(:focus-visible) {outline:none}

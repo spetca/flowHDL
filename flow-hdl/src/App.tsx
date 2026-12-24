@@ -20,6 +20,7 @@ import Toast from "./components/general/Toast.tsx";
 import { simulationHooks, sanitizeIdentifier } from "./hooks/simulation/SimulationHooks.ts";
 import { emitter } from "./events/Emitter.ts";
 import { EdgeDisplayProvider } from "./context/EdgeDisplayContext.tsx";
+import {useVectorWaveform} from "./components/simulation/useVectorWaveform.ts";
 import {workspaceForTab, type Workspace} from './lib/Workspace.ts';
 import {experimentStarter} from './lib/ExperimentScript.ts';
 import {Workflow, FlaskConical, BarChart2, PanelLeft, Cpu, ListOrdered} from 'lucide-react';
@@ -517,8 +518,10 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         return nets;
     }, [traceRevision, currentDesignKey, generatedFiles, hdlState]);
 
+    const viewingVectors = graphMode==='vectors' && activeCenterTab==="diagram";
+    const {playback, show:showWaveform, sample:recorded} = useVectorWaveform(batchResult, viewingVectors, simClock, beforeEdge || !!edgeView?.showCaptured);
     const probes = captureInspection ? captureInspection.capture.probeManifest : probeManifest
-    const wireSignals = captureInspection ? capturedSignals : simSignals
+    const wireSignals = captureInspection ? capturedSignals : recorded?.signals ?? simSignals
     const edgesWithLabels = React.useMemo(() => displayWires({
         nodes: nodes as TReactFlowNode[], edges, probes, signals:wireSignals, rtlNets, subsystemPrefix,
         hierarchy:breadCrumbs.slice(1).map(item => item.subsystemNodeId ?? "")
@@ -534,26 +537,10 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         }));
     }, [generatedFiles]);
 
-    // Keep the open waveform tab live — tick() and runBatch() both update batchResult,
-    // so this effect ensures the waveform viewer always reflects the latest data.
-    useEffect(() => {
-        if (!batchResult) {
-            setCenterTabs(prev=>prev.some(tab=>tab.kind==="waveform") ? prev.filter(tab=>tab.kind!=="waveform") : prev);
-            setActiveCenterTab(current=>current==="waveform" ? "diagram" : current);
-            return;
-        }
-        setCenterTabs(prev => prev.map(tab =>
-            tab.id === "waveform" && tab.kind === "waveform"
-                ? { ...tab, batchResult }
-                : tab
-        ));
-    }, [batchResult]);
-
     const workspace = activeCenterTab === 'results-home' ? 'results' : workspaceForTab(centerTabs.find(tab => tab.id === activeCenterTab));
     const viewingSynthesis = graphMode==='synthesis' && activeCenterTab==='diagram';
     const leftOpen = viewingSynthesis ? synthesisExplorer : explorerOpen;
     const setLeftOpen = viewingSynthesis ? setSynthesisExplorer : setExplorerOpen;
-    const viewingVectors = graphMode==='vectors' && activeCenterTab==="diagram";
     const navigateWorkspace = (next: Workspace | 'vectors' | 'synthesis') => {
         setGraphMode(next==='vectors'||next==='synthesis'?next:'graph');
         if (next==='synthesis') {
@@ -648,15 +635,29 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                         edgeView={edgeView}
                         beforeEdge={beforeEdge}
                         simClock={simClock}
-                        simSignals={simSignals}
-                        simInterpreted={simInterpreted}
+                        playback={playback}
+                        toggleWaveform={() => {
+                            if (playback) {playback.close();return;}
+                            if (!batchResult) return;
+                            navigateWorkspace('vectors');
+                            edgeView?.setShowCaptured(false);
+                            showWaveform(batchResult);
+                        }}
+                        simSignals={recorded?.signals ?? simSignals}
+                        simInterpreted={recorded ? recorded.interpreted : simInterpreted}
                         simInputs={simInputs}
                         inputSignals={inputSignals}
                         isSimulating={isSimulating}
                         tick={(clocks, controls) => {setCaptureInspection(null); return tick(clocks, controls);}}
                         resetSim={() => {setCaptureInspection(null); resetSim();}}
                         setInput={setInput}
-                        runBatch={(inputs, options) => {setCaptureInspection(null); return runBatch(inputs, options);}}
+                        runBatch={async (inputs, options) => {
+                            setCaptureInspection(null);
+                            edgeView?.setShowCaptured(false);
+                            const result = await runBatch(inputs, options);
+                            if (result) showWaveform(result);
+                            return result;
+                        }}
                         batchResult={batchResult}
                         isBatchRunning={isBatchRunning}
                         vectorInputs={vectorInputs}
@@ -670,7 +671,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
 
                     {/* Center: tabbed pane (diagram + editors) */}
                     <ReactFlowProvider>
-                        <CenterPane authorizeTests={authorizeTests}
+                        <CenterPane authorizeTests={authorizeTests} playback={playback} subsystemPrefix={subsystemPrefix}
                             hdlState={hdlState} hdlBeside={hdlBeside} setHdlBeside={setHdlBeside} refreshHdl={exportHDL}
                             synthesisOpen={viewingSynthesis} closeSynthesis={()=>setGraphMode('graph')}
                             synthesisRoot={synthesisRoot} traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}
@@ -733,7 +734,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                 </div>
 
                 <BackendLogPanel key={projectPath??"unsaved"} project={projectPath}
-                    signals={terminalSignals(centerTabs.find(tab=>tab.id===activeCenterTab),captureInspection,batchResult,tests,currentDesignKey)}/>
+                    signals={terminalSignals(centerTabs.find(tab=>tab.id===activeCenterTab),captureInspection,batchResult,tests,currentDesignKey,playback?.index ?? undefined)}/>
 
                 <Toast />
 
@@ -764,7 +765,6 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                         setNodes(next.nodes); setEdges(next.edges);
                         resetSim();
                         setSelectedProbeIds([]);
-                        setCenterTabs(tabs => tabs.filter(tab => tab.kind !== "waveform"));
                         setActiveCenterTab("diagram");
                         emitter.emit("toast", {type: "success", message: "Generated subsystem updated. Simulation cleared; undo is available."});
                     }} />}

@@ -60,3 +60,8 @@ export class StepHistory {
         };
     }
 }
+
+/** Project a single recorded clock without copying or resampling the trace. */
+export function traceRow<T>(columns: Record<string, T[]>, index: number): Record<string, T> {
+    return Object.fromEntries(Object.entries(columns).map(([name, values]) => [name, values[index]]));
+}

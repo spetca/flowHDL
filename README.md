@@ -7,7 +7,7 @@ for the design and verification of signal processing algorithms targeting FPGAs 
 
 Flow translates model-based designs into synthesizable Verilog you can verify with Python testbenches.
 
-![Flow showing live values on the wires of a frequency translator](site/media/vectors.png)
+![Frequency translator with a recorded clock selected in the waveform below the graph](site/media/light/waveforms.png)
 
 ## Why Flow?
 
@@ -34,7 +34,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.5.2-linux-amd64.deb
+sudo apt install ./FlowHDL-0.6.0-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
@@ -72,7 +72,7 @@ Open **Examples → frequency_translator** and choose **Save copy**.
 
 In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
 
-![Frequency translator flowgraph](site/media/graph.png)
+![Frequency translator flowgraph](site/media/light/graph.png)
 
 [Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
 
@@ -92,7 +92,7 @@ When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](ht
 
 Flow uses [Yosys](https://yosyshq.net/yosys/) or Vivado to synthesize your graph and report timing and utilization.
 
-![Frequency translator and its FPGA synthesis report](site/media/synthesis-path.png)
+![Frequency translator and its FPGA synthesis report](site/media/light/synthesis-path.png)
 
 <details>
 <summary>Synthesis setup</summary>

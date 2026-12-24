@@ -43,25 +43,27 @@ export default function LinkedHdl({status,files, selection, label, show, generat
     </>;
 }
 
-export function PaneDivider({width, resize, label="Resize graph and HDL"}: {label?:string; width:number; resize:(value:number)=>void}) {
-    const drag = useRef<{left:number; width:number}>();
+export function PaneDivider({width, resize, horizontal=false, label="Resize graph and HDL"}: {label?:string; width:number; horizontal?:boolean; resize:(value:number)=>void}) {
+    const drag = useRef<DOMRect>();
     const adjust = (value:number) => resize(Math.min(70,Math.max(30,Math.round(value))));
-    return <div role="separator" aria-label={label} aria-orientation="vertical"
+    return <div role="separator" aria-label={label} aria-orientation={horizontal ? "horizontal" : "vertical"}
         aria-valuemin={30} aria-valuemax={70} aria-valuenow={width} tabIndex={0}
-        className="w-1 shrink-0 cursor-col-resize touch-none bg-[var(--border)] hover:bg-cyan focus:bg-cyan"
+        className={`shrink-0 touch-none bg-[var(--border)] hover:bg-cyan focus:bg-cyan ${horizontal ? "h-1 cursor-row-resize" : "w-1 cursor-col-resize"}`}
         onPointerDown={event => {
             drag.current=event.currentTarget.parentElement!.getBoundingClientRect();
             event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
-            if (drag.current) adjust(100*(event.clientX-drag.current.left)/drag.current.width);
+            const rect=drag.current;
+            if (rect) adjust(100*(horizontal ? (event.clientY-rect.top)/rect.height : (event.clientX-rect.left)/rect.width));
         }}
         onLostPointerCapture={()=>{drag.current=undefined;}}
         onDoubleClick={()=>resize(50)}
         onKeyDown={event=>{
-            if (event.key==="ArrowLeft" || event.key==="ArrowRight") {
+            const [decrease,increase]=horizontal ? ["ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
+            if (event.key===decrease || event.key===increase) {
                 event.preventDefault();
-                adjust(width+(event.key==="ArrowLeft" ? -3 : 3));
+                adjust(width+(event.key===decrease ? -3 : 3));
             }
         }} />;
 }

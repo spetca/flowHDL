@@ -250,6 +250,16 @@ async function run() {
         await button('Synthesis','[aria-label="Workspace"] button');
         const panel='[aria-label="Synthesis utilization"]';
         await until('synthesis tool', `[...document.querySelectorAll('button')].some(b=>b.textContent==='Run Synthesis'&&!b.disabled)`);
+        await until('aligned synthesis controls', `(() => {
+            const actions = [...document.querySelectorAll('.synth-actions button')];
+            if (actions.length !== 3 || !actions[1].disabled) return false;
+            const fields = document.querySelectorAll('.synth-fields select, .synth-fields input[type=number]');
+            return fields.length === 3 && actions.every((button, i) => {
+                const field = fields[i].getBoundingClientRect(), action = button.getBoundingClientRect();
+                return field.height > 0 && field.height === action.height &&
+                    (fields[0].getBoundingClientRect().top !== fields[2].getBoundingClientRect().top || (field.left === action.left && field.width === action.width));
+            });
+        })()`);
         await button('Run Synthesis',panel+' button');
         await until('Kintex estimate', `document.body.innerText.includes('Logic depth')`);
         await until('hierarchy', `document.body.innerText.includes('Resources by module')`);
@@ -495,12 +505,30 @@ async function run() {
     await button('Vectors', '[aria-label="Workspace"] button');
     const position = `document.querySelector('[aria-label="Vector position"] strong')?.textContent`;
     const clockControls = '.vector-panel details:has([aria-label="Number of clocks to step"])';
+    const vectorGrid = `(() => {
+        const buttons = [...document.querySelectorAll('.vector-actions button')].map(b => b.getBoundingClientRect());
+        if (buttons.length !== 4) return false;
+        const [step, run, plot, wave] = buttons;
+        return step.width > 0 && step.right < run.left && step.bottom < plot.top &&
+            step.left === plot.left && run.left === wave.left && step.top === run.top && plot.top === wave.top &&
+            buttons.every(b => b.height === step.height && Math.abs(b.width - step.width) < 1);
+    })()`;
+    await until('aligned vector controls before stepping', vectorGrid);
+    await evaluate(`{
+        const x=document.querySelector('[aria-label="Stimulus vector for x"]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(x,'3+4j, 5+6j, 7+8j');
+        x.dispatchEvent(new Event('input',{bubbles:true}));
+    }`);
+    const wireValues = "[...document.querySelectorAll('.flow-value')].map(e=>e.textContent)";
+    const stepped = [];
     await click(clockControls+' summary');
     for (const edge of [1, 2]) {
         await button('Load inputs');
         await until('settled inputs', position + " === 'Before edge " + edge + "'");
         await button('Step 1 clock');
         await until('one rising edge', position + " === 'Clock " + edge + "'");
+        await until('aligned vector controls with results', vectorGrid);
+        stepped.push(await evaluate(wireValues));
         const inspect = '[aria-label="Inspect registered values"]';
         await until('sample shown by default', `document.querySelector('${inspect}')?.checked===false`);
         await click(inspect);
@@ -509,6 +537,31 @@ async function run() {
     }
     await click(clockControls+' summary');
     await until('restore sample on collapse', `document.querySelector('[aria-label="Inspect registered values"]')?.checked===false`);
+    const wave = '[aria-label="Hardware waveform viewer"]';
+    const checkClock = n => waitFor('recorded clock '+n, async () => {
+        const clock=await evaluate(`document.querySelector('[aria-label="Recorded clock"]')?.value`);
+        return Number(clock)===n && await evaluate(position)==='Clock '+n &&
+            JSON.stringify(await evaluate(wireValues))===JSON.stringify(stepped[n-1]);
+    });
+    if (!stepped[0].length || stepped[0].join()===stepped[1].join()) throw Error('Expected different vector samples');
+    await button('Waveform', '.vector-panel button');
+    await until('waveform below graph', `(() => {
+        const graph=document.querySelector('.react-flow')?.getBoundingClientRect();
+        const viewer=document.querySelector('${wave}')?.getBoundingClientRect();
+        return graph?.height>0 && viewer?.height>0 && viewer.top>=graph.bottom;
+    })()`);
+    await click('[aria-label="Previous recorded clock"]');
+    await checkClock(1);
+    await click('[aria-label="Return to live simulation"]');
+    await checkClock(2);
+    await button('Run vector', '.vector-panel button');
+    await checkClock(1);
+    await click('[aria-label="Next recorded clock"]');
+    await checkClock(2);
+    await click('[aria-label="Close waveform"]');
+    await until('return to live clock', position + " === 'Clock 2' && !document.querySelector('.vector-wave')");
+    await button('Step 1 clock');
+    await until('live step after replay', position + " === 'Clock 3'");
     await button('Restart', '.vector-panel button');
     await until('clock reset', position + " === 'Clock 0'");
     await button('Testbench', '[aria-label="Workspace"] button');

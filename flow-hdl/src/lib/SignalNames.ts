@@ -13,3 +13,19 @@ export function preferReadableSignals<T>(signals: Record<string, T>, probes: rea
         Object.prototype.hasOwnProperty.call(signals, p.aliasName)).map(p => p.runtimeName));
     return Object.fromEntries(Object.entries(signals).filter(([name]) => !hidden.has(name)));
 }
+
+/** Signal Watch and vector waveforms share the same hierarchy and alias rules. */
+export function visibleSignalsAt<T>(signals: Record<string,T>, probes: readonly {runtimeName: string; aliasName?: string}[], prefix: string | null) {
+    const readable = preferReadableSignals(signals, probes);
+    const scope = prefix ?? "";
+    const visible: Record<string, T> = Object.create(null);
+    const add = (name:string) => {
+        if (name.startsWith(scope) && Object.hasOwn(readable,name)) visible[name.slice(scope.length)] = readable[name];
+    };
+    // Put boundary signals ahead of registers and other implementation details.
+    for (const probe of probes) {
+        if (!probe.aliasName && !probe.runtimeName.slice(scope.length).includes(".")) add(probe.runtimeName);
+    }
+    for (const name of Object.keys(readable)) add(name);
+    return visible;
+}

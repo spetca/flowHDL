@@ -114,27 +114,38 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
     return <div className="synth-pane shrink-0 border-b border-border bg-[var(--surface)] text-xs text-[var(--text)]">
         <section aria-label="Synthesis utilization">
             <div className="synth-controls">
-                <label>Target <select aria-label="Synthesis target" value={target} onChange={event=>setTarget(event.target.value)} disabled={busy}
-                    className="synth-target">
-                    {targets.map(item=><option key={item.id} value={item.id}>{item.id==='xc7'?'Yosys · 7-series':item.id==='vivado'?'Vivado · OOC':item.name}</option>)}
-                </select></label>
-                {target==='vivado'?<label>Part <input type="text" list="vivado-parts" aria-label="FPGA part"
-                    placeholder="Vivado part number" value={vivadoPart??yosysPart} disabled={busy}
-                    onFocus={e=>e.target.select()} onChange={e=>setVivadoPart(e.target.value)}/>
-                    <datalist id="vivado-parts">{parts.map(p=><option key={p} value={p}/>)}</datalist>
-                </label>:target==='xc7'?<label>Part <select className="bg-[var(--surface)] border border-border p-1" disabled={busy} value={part} aria-label="FPGA part" onChange={e=>setYosysPart(e.target.value)}>
-                    {parts.map(p=><option key={p}>{p}</option>)}</select></label>:<span>{ecp}</span>}
-                {target==='xc7' && route && <label className="flex items-center gap-1">
-                    <input type="checkbox" checked={autoTime} disabled={busy} onChange={e=>setAutoTime(e.target.checked)}/>
-                    {route==='vivado'?'Vivado timing':'ECP5 timing'}
-                </label>}
-                {(target!=='xc7'||auto) && <label>Clock <input aria-label="Clock MHz" type="number" min="1" max="1000" step="any"
-                    className="w-16" disabled={busy} value={clock} onChange={e=>setClock(e.target.value)}/> MHz</label>}
+                <div className="synth-fields">
+                    <label>Target <select aria-label="Synthesis target" value={target} onChange={event=>setTarget(event.target.value)} disabled={busy}
+                        className="synth-target">
+                        {targets.map(item=><option key={item.id} value={item.id}>{item.id==='xc7'?'Yosys · 7-series':item.id==='vivado'?'Vivado · OOC':item.name}</option>)}
+                    </select></label>
+                    {target==='vivado'?<label>Part <input type="text" list="vivado-parts" aria-label="FPGA part"
+                        placeholder="Vivado part number" value={vivadoPart??yosysPart} disabled={busy}
+                        onFocus={e=>e.target.select()} onChange={e=>setVivadoPart(e.target.value)}/>
+                        <datalist id="vivado-parts">{parts.map(p=><option key={p} value={p}/>)}</datalist>
+                    </label>:target==='xc7'?<label>Part <select disabled={busy} value={part} aria-label="FPGA part" onChange={e=>setYosysPart(e.target.value)}>
+                        {parts.map(p=><option key={p}>{p}</option>)}</select></label>:
+                        <div>Part <span className="synth-fixed-part">{ecp}</span></div>}
+                    <div className="synth-clock">
+                        <div className="synth-clock-label">
+                            <label htmlFor="synthesis-clock">Clock</label>
+                            {target==='xc7' && route && <label className="flex items-center gap-1.5">
+                                <input type="checkbox" checked={autoTime} disabled={busy} onChange={e=>setAutoTime(e.target.checked)}/>
+                                {route==='vivado'?'Vivado timing':'ECP5 timing'}
+                            </label>}
+                        </div>
+                        <div className="synth-frequency">
+                            <input id="synthesis-clock" aria-label="Clock MHz" type="number" min="1" max="1000" step="any"
+                                disabled={busy || (target==='xc7' && !auto)} value={clock} onChange={e=>setClock(e.target.value)}/>
+                            <span>MHz</span>
+                        </div>
+                    </div>
+                </div>
                 <div className="synth-actions">
-                    {target==='vivado' && <button disabled={busy} className="text-cyan" onClick={()=>run(true)}>Download Vivado run</button>}
                     <button className="synth-run" onClick={()=>run()} disabled={busy || !selected?.available}>{routing ? 'Routing…' : busy ? 'Synthesizing…' : 'Run Synthesis'}</button>
-                    {result && !busy && <button className="rounded border border-border px-3 py-1.5" onClick={save}>Save report…</button>}
-                    {window.electronAPI && <button disabled={busy} className="rounded border border-border px-3 py-1.5 disabled:opacity-50" onClick={openReport}>Open report…</button>}
+                    <button disabled={busy || !result} onClick={save}>Save report…</button>
+                    {window.electronAPI && <button disabled={busy} onClick={openReport}>Open report…</button>}
+                    {target==='vivado' && <button disabled={busy} className="synth-kit" onClick={()=>run(true)}>Download Vivado run</button>}
                 </div>
             </div>
             {reportPath && <p className="break-all text-[var(--muted)]">Report file: {reportPath}</p>}

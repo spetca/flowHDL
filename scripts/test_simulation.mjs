@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {plotCapturedProbes} from '../flow-hdl/src/lib/NativePlots.ts';
 import {parseStimulusVector} from '../flow-hdl/src/lib/StimulusVector.ts';
 import {compileStimulus, deriveSimulationInputs} from '../flow-hdl/src/lib/SimulationInputs.ts';
-import {StepHistory, formatSample, sampleRange} from '../flow-hdl/src/lib/SimulationTrace.ts';
+import {visibleSignalsAt} from '../flow-hdl/src/lib/SignalNames.ts';
+import {terminalSignals} from '../flow-hdl/src/lib/TerminalSignals.ts';
+import {StepHistory, formatSample, sampleRange, traceRow} from '../flow-hdl/src/lib/SimulationTrace.ts';
 
 assert.deepEqual(parseStimulusVector('0.25,0.75,-0.25,-0.75', 2, true).values, [0,2,0,-2]);
 const inputs = [{label:'x', signalName:'x', width:8, signed:false}];
@@ -26,3 +28,14 @@ assert.throws(() => plotCapturedProbes({...third, signals:{y:['1']}}, ['x'], 'ra
 assert.equal(formatSample('9007199254740993','hex'), '20000000000001');
 assert.equal(formatSample('-9007199254740993','bin'), '-'+(9007199254740993n).toString(2));
 assert.deepEqual(sampleRange(['9007199254740993','9007199254740992']), ['9007199254740992','9007199254740993']);
+
+// Replaying an exact sample must retain its physical identity and leave the trace intact.
+const recording = {'child.hidden':['1','2'], 'child.out':['1','2'], x:['9007199254740993','-1']};
+const probes = [{runtimeName:'child.hidden',aliasName:'child.out'}, {runtimeName:'x'}];
+const row = traceRow(recording,0);
+assert.equal(row.x,'9007199254740993');
+assert.deepEqual(Object.keys(visibleSignalsAt(row,probes,null)),['x','child.out']);
+assert.deepEqual(Object.keys(visibleSignalsAt(row,probes,'child.')),['out']);
+assert.equal(visibleSignalsAt(recording,probes,'child.').out[1],'2');
+const recent = terminalSignals({kind:'diagram'},null,{...third,firstSample:10000},[],'',1);
+assert.equal(JSON.parse(recent.serialize()).captures[0].cursor,10001);

@@ -20,7 +20,6 @@ import InputNode from "./node/styled/InputNode.tsx";
 import OutputNode from "./node/styled/OutputNode.tsx";
 import { TGraphProps } from "../../types/TGraphProps.ts";
 import { edgePresentation } from "../../lib/EdgePresentation.ts";
-import { BreadCrumbs } from "../controls/BreadCrumbs.tsx";
 import { emitter } from "../../events/Emitter.ts";
 import {Module} from "../../containers/Module.ts";
 import {customModuleConfig} from "../../lib/CustomModule.ts";
@@ -123,14 +122,13 @@ const Graph = ({
     generateHDL,
     hdlState,
     moduleName,
-    setModuleName,
+    hierarchyNav,
     isGenerating,
     onNodeDragStart,
     onNodeDragStop,
     hierarchyPath, paths,
     breadCrumbs,
-    removeBreadCrumb,
-}: TGraphProps & {paths:string[][]}) => {
+}: Omit<TGraphProps,"setModuleName"|"removeBreadCrumb"> & {paths:string[][]; hierarchyNav:React.ReactNode}) => {
     const focusIds=useMemo(()=>new Set(paths.filter(p=>p.length>hierarchyPath.length &&
         hierarchyPath.every((id,i)=>id===p[i])).map(p=>p[hierarchyPath.length])),[paths,hierarchyPath]);
     const [toolbarTab,setToolbarTab] = useState<'design'|'view'>('design');
@@ -302,7 +300,7 @@ const Graph = ({
                 size={Math.min(1, gridSize / 5)}
                 color="var(--grid)"
             />
-            <Panel position="top-left" className="m-3 max-w-[calc(100%-24px)]"><BreadCrumbs key={scope} name={moduleName} rename={readOnly ? undefined : setModuleName} breadCrumbs={breadCrumbs} removeBreadCrumb={removeBreadCrumb} /></Panel>
+            {hierarchyNav && <Panel position="top-left" className="m-3 max-w-[calc(100%-24px)]">{hierarchyNav}</Panel>}
             {visibleDiagnostics.length > 0 && (
                 <Panel position="top-right" className="m-2 w-[min(420px,36vw)]" aria-live="polite">
                     {dismissedDiagnostics===diagnosticKey ? <button

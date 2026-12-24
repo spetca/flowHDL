@@ -4,7 +4,7 @@ import type {TBatchResult} from '../hooks/simulation/SimulationHooks.ts';
 import type {CaptureInspection,ScriptCapture} from './ScriptCapture.ts';
 
 export function terminalSignals(tab:TCenterTab|undefined,inspection:CaptureInspection|null,
-    batch:TBatchResult|null,tests:TTest[],design:string) {
+    batch:TBatchResult|null,tests:TTest[],design:string,vectorIndex?:number) {
     if (!tab) return;
     const capture=(item:ScriptCapture,index?:number)=>({
         id:item.id,designRevision:item.designRevision,matchesCurrentGraph:item.designKey===design,
@@ -17,12 +17,13 @@ export function terminalSignals(tab:TCenterTab|undefined,inspection:CaptureInspe
     })});
     if (tab.kind==='diagram' && inspection) return snapshot(inspection.source ?? inspection.capture.id,
         {captures:[capture(inspection.capture,inspection.index)]},inspection.capture,inspection.index);
-    if (tab.kind==='waveform' || tab.kind==='diagram') {
-        const data=tab.kind==='waveform'?tab.batchResult:batch;
+    if (tab.kind==='diagram') {
+        const data=batch;
         if (!data?.clocks) return;
+        const cursor=vectorIndex===undefined ? undefined : (data.firstSample ?? 0)+vectorIndex;
         return snapshot('Vector signals · '+data.clocks+(data.clocks===1?' sample':' samples'),{captures:[{samples:data.clocks,first:data.firstSample ?? (data.sequential && data.samplePhase!=='pre_edge'?1:0),
             sampling:data.sequential?(data.samplePhase==='pre_edge'?'pre-edge':'post-edge'):'settled',encoding:'raw decimal integer strings',get signals(){return data.signals;},
-            probes:data.probeManifest,probeValues:data.probeValues}]},data);
+            cursor,probes:data.probeManifest,probeValues:data.probeValues}]},data,cursor);
     }
     if (tab.kind==='vcd') return snapshot(tab.label,{vcd:tab.content});
     if (tab.kind==='plot') return snapshot(tab.label,{plots:tab.plots});

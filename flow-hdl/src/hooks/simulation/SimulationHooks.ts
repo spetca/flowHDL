@@ -53,6 +53,7 @@ export type TBatchResult = {
     clocks: number;
     signals: Record<string, Sample[]>;
     firstSample?: number;
+    fromVector?: boolean;
     interpreted?: Record<string, number[]>;
     sequential?: boolean;
     traceFormatVersion?: number;
@@ -313,6 +314,7 @@ export const simulationHooks = (
             if (result.integerEncoding !== "decimal-string") throw Error("Restart Flow to enable exact simulation traces.");
             const batchRes: TBatchResult = {
                 clocks: result.clocks,
+                fromVector: true,
                 signals: result.signals,
                 interpreted: result.interpreted,
                 sequential: result.sequential ?? false,

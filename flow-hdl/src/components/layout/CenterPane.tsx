@@ -1,4 +1,5 @@
-import {formatSample as fmtValue, sampleRange, type Sample} from "../../lib/SimulationTrace.ts";
+import VectorWaveform from "../simulation/VectorWaveform.tsx";
+import type {VectorPlayback} from "../simulation/useVectorWaveform.ts";
 import {executeTest} from "../../lib/TestExecution.ts";
 import SynthesisPanel from '../flowgraph/SynthesisPanel.tsx';
 import OpenDocs from "./OpenDocs.tsx";
@@ -18,432 +19,19 @@ import RtlEditor from "./RtlEditor.tsx";
 import LinkedHdl, {PaneDivider} from "./LinkedHdl.tsx";
 import {useReactFlow} from "reactflow";
 import type {TFileMeta} from "../../hooks/controls/FileManagerHooks.ts";
+import {BreadCrumbs} from "../controls/BreadCrumbs.tsx";
+import {inspectedLibrary} from "../../lib/LibrarySubsystem.ts";
 import Graph from "../flowgraph/Graph.tsx";
 import { TGraphProps } from "../../types/TGraphProps.ts";
 import { TCenterTab } from "../../types/TCenterTab.ts";
 import { TTest } from "../../types/TTest.ts";
-import { TBatchResult, TTestResult } from "../../hooks/simulation/SimulationHooks.ts";
+import { TTestResult } from "../../hooks/simulation/SimulationHooks.ts";
 import {emitter} from "../../events/Emitter.ts";
 import {scriptOutcome} from "../../lib/ScriptOutcome.ts";
 import ScriptCaptureViewer from "../simulation/ScriptCaptureViewer.tsx";
 import VcdViewer from "../simulation/VcdViewer.tsx";
 import SavedRunViewer from "../simulation/SavedRunViewer.tsx";
 import type {CaptureInspection} from "../../lib/ScriptCapture.ts";
-
-// ─── Waveform viewer ──────────────────────────────────────────────────────────
-
-const WAVE_COLOR = "var(--wave)"
-const CURSOR_W = 96            // width of cursor value column;
-const ROW_H = 44;
-const TICK_H = 22;
-const LABEL_W = 128;
-const BUS_BAND = 11;
-const BUS_XING = 5;
-const FMTS = ["dec", "hex", "bin"] as const;
-type WaveFmt = (typeof FMTS)[number];
-
-function binaryPath(values: Sample[], ppt: number): string {
-    if (!values.length) return "";
-    const HI = ROW_H * 0.18;
-    const LO = ROW_H * 0.82;
-    let d = `M 0 ${(values[0] === "1" ? HI : LO).toFixed(1)}`;
-    for (let i = 1; i < values.length; i++) {
-        const x = (i * ppt).toFixed(1);
-        if (values[i] !== values[i - 1]) d += ` H ${x} V ${(values[i] === "1" ? HI : LO).toFixed(1)}`;
-    }
-    d += ` H ${(values.length * ppt).toFixed(1)}`;
-    return d;
-}
-
-function sequentialClockPath(clocks: number, ppt: number, preEdge: boolean): string {
-    // Each batch sample = one full clock period (ctx.tick() advances one full period).
-    // Sample intervals start low. Post-edge captures start on a rising edge.
-    const HI = ROW_H * 0.18;
-    const LO = ROW_H * 0.82;
-    let d = `M 0 ${LO}`;
-    for (let i = 0; i < clocks; i++) {
-        const xMid = ((i + 0.5) * ppt).toFixed(1);
-        const xEnd = ((i + 1) * ppt).toFixed(1);
-        d += preEdge
-            ? ` H ${xMid} V ${HI} H ${xEnd} V ${LO}`
-            : ` V ${HI} H ${xMid} V ${LO} H ${xEnd}`;
-    }
-    return d;
-}
-
-function renderBusSegments(values: Sample[], ppt: number, color: string, fmt: WaveFmt): React.ReactElement[] {
-    const MID = ROW_H / 2;
-    const top = MID - BUS_BAND;
-    const bot = MID + BUS_BAND;
-    const out: React.ReactElement[] = [];
-    let start = 0;
-    for (let i = 1; i <= values.length; i++) {
-        if (i === values.length || values[i] !== values[start]) {
-            const x0 = start * ppt;
-            const x1 = i * ppt;
-            const w = x1 - x0;
-            const xing = Math.min(BUS_XING, w / 2);
-            const d = [
-                `M ${x0.toFixed(1)},${MID}`,
-                `L ${(x0 + xing).toFixed(1)},${top}`,
-                `H ${(x1 - xing).toFixed(1)}`,
-                `L ${x1.toFixed(1)},${MID}`,
-                `L ${(x1 - xing).toFixed(1)},${bot}`,
-                `H ${(x0 + xing).toFixed(1)} Z`,
-            ].join(" ");
-            out.push(<path key={`s${start}`} d={d} fill={color} fillOpacity={0.09} stroke={color} strokeWidth={1} strokeLinejoin="round" />);
-            if (w > 14) {
-                out.push(
-                    <text key={`l${start}`} x={((x0 + x1) / 2).toFixed(1)} y={(MID + 3.5).toFixed(1)}
-                        textAnchor="middle" fill={color} fontSize={9} fontFamily="monospace" style={{ userSelect: "none" }}>
-                        {fmtValue(values[start], fmt)}
-                    </text>
-                );
-            }
-            start = i;
-        }
-    }
-    return out;
-}
-
-// Returns the smallest "nice" step number (1, 2, 5, 10, 20, 50, …) >= minStep
-function niceStep(minStep: number): number {
-    if (minStep <= 1) return 1;
-    const exp = Math.floor(Math.log10(minStep));
-    const base = Math.pow(10, exp);
-    for (const m of [1, 2, 5, 10]) {
-        if (base * m >= minStep) return base * m;
-    }
-    return base * 10;
-}
-
-const WaveformViewer = ({ batchResult }: { batchResult: TBatchResult }) => {
-    const outerRef = useRef<HTMLDivElement>(null);
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const [containerW, setContainerW] = useState(900);
-    const [hidden, setHidden] = useState<Record<string, boolean>>({});
-    const [formats, setFormats] = useState<Record<string, WaveFmt>>({});
-    const [cursorTick, setCursorTick] = useState<number | null>(null);
-    const [cursorPinned, setCursorPinned] = useState(false);
-    const [search, setSearch] = useState("");
-    const [pptOverride, setPptOverride] = useState<number | null>(null);
-    const [signalOrder, setSignalOrder] = useState<string[]>(() => Object.keys(batchResult.signals));
-    const dragItem = useRef<string | null>(null);
-    const [dragOver, setDragOver] = useState<string | null>(null);
-
-    useEffect(() => {
-        const el = outerRef.current;
-        if (!el) return;
-        const ro = new ResizeObserver(entries => setContainerW(entries[0].contentRect.width));
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
-
-    // Non-passive wheel listener so we can preventDefault() during Ctrl+scroll zoom
-    useEffect(() => {
-        const el = scrollRef.current;
-        if (!el) return;
-        const onWheel = (e: WheelEvent) => {
-            if (!e.ctrlKey && !e.metaKey) return;
-            e.preventDefault();
-        };
-        el.addEventListener("wheel", onWheel, { passive: false });
-        return () => el.removeEventListener("wheel", onWheel);
-    }, []);
-
-    // Preserve signal order across ticks — add new signals, remove stale ones, keep existing order
-    useEffect(() => {
-        setSignalOrder(prev => {
-            const newKeys = Object.keys(batchResult.signals);
-            const kept = prev.filter(k => k in batchResult.signals);
-            const existing = new Set(prev);
-            const added = newKeys.filter(k => !existing.has(k));
-            return [...kept, ...added];
-        });
-    }, [batchResult]);
-
-    const clocks = batchResult.clocks;
-    const availW = Math.max(1, containerW - LABEL_W - (cursorTick !== null ? CURSOR_W : 0));
-    const fitPpt = Math.max(1, availW / Math.max(1, clocks));
-    const ppt = pptOverride ?? fitPpt;
-    const contentW = Math.ceil(ppt * clocks);
-    const totalW = Math.max(contentW, availW);
-
-    const stats = React.useMemo(() => Object.fromEntries(Object.entries(batchResult.signals).map(([name, values]) => {
-        const [low, high] = sampleRange(values);
-        return [name, {low, high, binary: (low === "0" || low === "1") && (high === "0" || high === "1")}];
-    })), [batchResult.signals]);
-    const firstSample = batchResult.firstSample ?? (batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? 1 : 0);
-    const getFmt = (name: string): WaveFmt => formats[name] ?? "dec";
-    const cycleFmt = (name: string) => setFormats(p => {
-        const cur = p[name] ?? "dec";
-        const next = FMTS[(FMTS.indexOf(cur) + 1) % FMTS.length];
-        return { ...p, [name]: next };
-    });
-
-    // Nice tick marks targeting ~60px spacing
-    const tickStep = niceStep(Math.max(1, 60 / ppt));
-    const ticks: number[] = [];
-    for (let t = 0; t < clocks; t += tickStep) ticks.push(t);
-
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (cursorPinned || clocks < 1) return;
-        if (!scrollRef.current) return;
-        const rect = scrollRef.current.getBoundingClientRect();
-        const visibleX = e.clientX - rect.left;
-        if (visibleX < LABEL_W) { setCursorTick(null); return; }
-        const chartX = visibleX - LABEL_W + scrollRef.current.scrollLeft;
-        setCursorTick(Math.max(0, Math.min(clocks - 1, Math.floor(chartX / ppt))));
-    };
-
-    // Ctrl/Cmd+scroll → zoom toward cursor; plain scroll → native pan
-    const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-        if (!e.ctrlKey && !e.metaKey) return;
-        e.preventDefault();
-        if (!scrollRef.current) return;
-
-        const rect = scrollRef.current.getBoundingClientRect();
-        const visibleX = e.clientX - rect.left;
-        const currentPpt = pptOverride ?? fitPpt;
-        const chartX = Math.max(0, visibleX - LABEL_W) + scrollRef.current.scrollLeft;
-        const tickAtCursor = chartX / currentPpt;
-
-        const factor = e.deltaY < 0 ? 1.35 : (1 / 1.35);
-        const newPpt = Math.max(0.5, Math.min(4096, currentPpt * factor));
-        setPptOverride(newPpt);
-
-        // Scroll so the tick under the cursor stays in place
-        const newScrollLeft = tickAtCursor * newPpt - Math.max(0, visibleX - LABEL_W);
-        requestAnimationFrame(() => {
-            if (scrollRef.current) scrollRef.current.scrollLeft = Math.max(0, newScrollLeft);
-        });
-    };
-
-    const zoomBy = (factor: number) => {
-        const currentPpt = pptOverride ?? fitPpt;
-        const newPpt = Math.max(0.5, Math.min(4096, currentPpt * factor));
-        setPptOverride(newPpt);
-        // Zoom toward horizontal center of visible chart area
-        if (scrollRef.current) {
-            const visCenter = scrollRef.current.clientWidth / 2 - LABEL_W;
-            const tickAtCenter = (visCenter + scrollRef.current.scrollLeft) / currentPpt;
-            const newScrollLeft = tickAtCenter * newPpt - visCenter;
-            requestAnimationFrame(() => {
-                if (scrollRef.current) scrollRef.current.scrollLeft = Math.max(0, newScrollLeft);
-            });
-        }
-    };
-
-    const curX = cursorTick !== null ? cursorTick * ppt : null;
-    const zoomPct = Math.round((pptOverride ?? fitPpt) / fitPpt * 100);
-
-    // signalOrder may lag batchResult on first render — filter to valid keys
-    const orderedSignals = signalOrder.filter(k => k in batchResult.signals && k.toLowerCase().includes(search.toLowerCase()));
-    const visibleSignals = orderedSignals.filter(k => !hidden[k]);
-
-    const reorderSignals = (from: string, to: string) => {
-        if (from === to) return;
-        setSignalOrder(prev => {
-            const next = [...prev];
-            const fi = next.indexOf(from);
-            const ti = next.indexOf(to);
-            next.splice(fi, 1);
-            next.splice(ti, 0, from);
-            return next;
-        });
-    };
-
-    return (
-        <div ref={outerRef} className="dsp-waveforms flex flex-col h-full min-h-0 bg-[var(--canvas)]" tabIndex={0} aria-label="Hardware waveform viewer"
-            onKeyDown={event => {
-                if ((event.target as HTMLElement).matches("input, textarea, select")) return;
-                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) && clocks > 0) {
-                    event.preventDefault(); event.stopPropagation();
-                    setCursorPinned(true);
-                    setCursorTick(current => event.key === "Home" ? 0 : event.key === "End" ? clocks - 1
-                        : Math.max(0, Math.min(clocks - 1, (current ?? 0) + (event.key === "ArrowRight" ? 1 : -1))));
-                }
-                if (event.key === "Escape") { setCursorPinned(false); setCursorTick(null); }
-            }}>
-            {/* Toolbar */}
-            <div className="flex-shrink-0 flex flex-wrap items-center justify-end gap-2 px-3 py-2 border-b border-border">
-                <input type="search" aria-label="Filter waveform signals" placeholder="Find signal…" value={search}
-                    onChange={event => setSearch(event.target.value)}
-                    className="mr-auto rounded border border-border bg-black/30 px-2 py-1 text-xs text-gray-200" />
-                <span className="text-xs text-gray-400">{!batchResult.sequential ? "Settled samples" : batchResult.samplePhase === "pre_edge" ? "Samples before rising edges" : "Post-edge samples"}</span>
-                {!!batchResult.firstSample && <span>Showing recent history from sample {batchResult.firstSample}</span>}
-                <button aria-pressed={cursorPinned} onClick={() => { setCursorPinned(!cursorPinned); if (cursorTick === null && clocks > 0) setCursorTick(0); }}
-                    title="Pin the cursor, then use Left/Right or Home/End. Escape releases it."
-                    className="rounded border border-border px-2 py-1 text-xs text-cyan">{cursorPinned ? "Unpin cursor" : "Pin cursor"}</button>
-                <span className="text-[8px] font-mono text-gray-700 mr-1" title="Ctrl+scroll to zoom">ctrl+scroll</span>
-                <div className="flex items-center gap-1 text-[8px] font-mono">
-                    <button onClick={() => zoomBy(1 / 1.5)}
-                        className="px-2 py-0.5 border border-border rounded-sm text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-colors">−</button>
-                    <button onClick={() => setPptOverride(null)}
-                        className="px-2 py-0.5 border border-border rounded-sm text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-colors">fit</button>
-                    <button onClick={() => zoomBy(1.5)}
-                        className="px-2 py-0.5 border border-border rounded-sm text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-colors">+</button>
-                </div>
-                <div className="text-[8px] font-mono text-gray-600 text-right tabular-nums" style={{ minWidth: 80 }}>
-                    {cursorTick !== null ? `t = ${cursorTick}` : `${clocks} ticks`}
-                    <span className="text-gray-700 ml-1">{zoomPct}%</span>
-                </div>
-            </div>
-
-            {/* Body: scrollable waveforms + cursor value column */}
-            <div className="flex flex-1 min-h-0">
-
-                {/* Scrollable waveform area */}
-                <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto custom-scrollbar"
-                    onMouseMove={handleMouseMove}
-                    onMouseLeave={() => { if (!cursorPinned) setCursorTick(null); }}
-                    onWheel={handleWheel}>
-                    <div style={{ minWidth: LABEL_W + contentW }}>
-
-                        {/* Tick axis — sticky top */}
-                        <div className="flex sticky top-0 z-10 bg-[var(--canvas)] border-b border-border/50">
-                            <div style={{ width: LABEL_W, minWidth: LABEL_W, height: TICK_H }}
-                                className="sticky left-0 z-20 bg-[var(--canvas)] border-r border-border/30 flex-shrink-0 flex items-end px-2 pb-1">
-                                <span className="text-[7px] font-mono text-gray-700">{batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clock" : "Sample"}</span>
-                            </div>
-                            <svg width={totalW} height={TICK_H} className="flex-shrink-0 block">
-                                {ticks.map(t => (
-                                    <g key={t} transform={`translate(${(t * ppt).toFixed(1)}, 0)`}>
-                                        <line x1={0} y1={TICK_H - 6} x2={0} y2={TICK_H} stroke="var(--border)" strokeWidth={1} />
-                                        <text x={3} y={TICK_H - 8} fill="var(--muted)" fontSize={8} fontFamily="monospace">{t + firstSample}</text>
-                                    </g>
-                                ))}
-                                {curX !== null && (
-                                    <line x1={curX} y1={0} x2={curX} y2={TICK_H} stroke="rgba(0,229,255,0.7)" strokeWidth={1} />
-                                )}
-                            </svg>
-                        </div>
-
-                        {/* Clock row */}
-                        <div className="flex border-b border-border/25">
-                            <div style={{ width: LABEL_W, minWidth: LABEL_W, height: ROW_H }}
-                                className="sticky left-0 z-20 bg-[var(--canvas)] border-r border-border/30 flex-shrink-0 flex items-center px-3">
-                                <span className="text-[9px] font-mono text-cyan/70">clk</span>
-                            </div>
-                            <svg width={totalW} height={ROW_H} className="flex-shrink-0 block">
-                                {batchResult.sequential && (
-                                    <path d={sequentialClockPath(clocks, ppt, batchResult.samplePhase === "pre_edge")} fill="none" stroke="rgba(0,229,255,0.4)" strokeWidth={1.5} />
-                                )}
-                                {curX !== null && <line x1={curX} y1={0} x2={curX} y2={ROW_H} stroke="rgba(0,229,255,0.4)" strokeWidth={1} />}
-                            </svg>
-                        </div>
-
-                        {/* Signal rows — all signals rendered; hidden ones show no waveform */}
-                        {orderedSignals.map((name) => {
-                            const values = batchResult.signals[name];
-                            const isHidden = !!hidden[name];
-                            const {low, high, binary} = stats[name];
-                            const fmt = getFmt(name);
-                            const isDragTarget = dragOver === name;
-                            return (
-                                <div
-                                    key={name}
-                                    className={`flex border-b border-border/20 last:border-0 transition-colors ${isDragTarget ? "bg-[#39FF6E]/5 border-t border-t-[#39FF6E]/30" : ""}`}
-                                    style={{ opacity: isHidden ? 0.35 : 1 }}
-                                    draggable
-                                    onDragStart={() => { dragItem.current = name; }}
-                                    onDragEnd={() => { setDragOver(null); dragItem.current = null; }}
-                                    onDragOver={e => { e.preventDefault(); setDragOver(name); }}
-                                    onDrop={e => { e.preventDefault(); if (dragItem.current) reorderSignals(dragItem.current, name); setDragOver(null); }}
-                                >
-                                    {/* Sticky label */}
-                                    <div style={{ width: LABEL_W, minWidth: LABEL_W, height: ROW_H }}
-                                        className="sticky left-0 z-20 bg-[var(--canvas)] border-r border-border/30 flex-shrink-0 flex items-center gap-1 px-1">
-                                        {/* Drag handle */}
-                                        <span className="text-[8px] text-gray-700 hover:text-gray-500 cursor-grab active:cursor-grabbing select-none flex-shrink-0 px-0.5">⋮⋮</span>
-                                        {/* Visibility dot */}
-                                        <button
-                                            onClick={() => setHidden(p => ({ ...p, [name]: !p[name] }))}
-                                            className="flex-shrink-0 w-2 h-2 rounded-full border transition-colors"
-                                            style={{
-                                                background: isHidden ? "transparent" : WAVE_COLOR,
-                                                borderColor: isHidden ? "var(--muted)" : WAVE_COLOR,
-                                            }}
-                                            title={isHidden ? "Show signal" : "Hide signal"}
-                                        />
-                                        {/* Name + range */}
-                                        <div className="flex flex-col min-w-0 flex-1">
-                                            <span className="text-[9px] font-mono truncate leading-tight" style={{ color: isHidden ? "var(--muted)" : WAVE_COLOR }}>{name}</span>
-                                            {!isHidden && (
-                                                <span className="text-[7px] font-mono text-gray-700 leading-tight">
-                                                    {fmtValue(low, fmt)}…{fmtValue(high, fmt)}
-                                                </span>
-                                            )}
-                                        </div>
-                                        {/* Format toggle */}
-                                        {!isHidden && (
-                                            <button onClick={() => cycleFmt(name)}
-                                                className="text-[7px] font-mono uppercase text-gray-700 hover:text-gray-300 border border-transparent hover:border-border/50 rounded px-1 py-0.5 transition-colors flex-shrink-0">
-                                                {fmt}
-                                            </button>
-                                        )}
-                                    </div>
-                                    {/* Chart */}
-                                    <svg width={totalW} height={ROW_H} className="flex-shrink-0 block">
-                                        {!isHidden && (binary
-                                            ? <path d={binaryPath(values, ppt)} fill="none" stroke={WAVE_COLOR} strokeWidth={1.5} />
-                                            : renderBusSegments(values, ppt, WAVE_COLOR, fmt)
-                                        )}
-                                        {curX !== null && <line x1={curX} y1={0} x2={curX} y2={ROW_H} stroke="rgba(0,229,255,0.35)" strokeWidth={1} />}
-                                    </svg>
-                                </div>
-                            );
-                        })}
-
-                    </div>
-                </div>
-
-                {/* Cursor value column — appears on hover, aligned to waveform rows */}
-                {cursorTick !== null && (
-                    <div className="flex-shrink-0 flex flex-col border-l border-border bg-panel overflow-hidden" style={{ width: CURSOR_W }}>
-                        {/* Tick header */}
-                        <div className="flex-shrink-0 flex items-center justify-center border-b border-border/50" style={{ height: TICK_H }}>
-                            <span className="text-[8px] font-mono text-cyan/70">{(batchResult.sequential && batchResult.samplePhase !== "pre_edge" ? "Clk " : "S ") + (cursorTick + firstSample)}</span>
-                        </div>
-                        {/* Clock value */}
-                        <div className="flex-shrink-0 flex items-center px-3 border-b border-border/25" style={{ height: ROW_H }}>
-                            <span className="text-[9px] font-mono text-cyan/50">
-                                {batchResult.sequential ? (batchResult.samplePhase === "pre_edge" ? "0" : "↑") : "—"}
-                            </span>
-                        </div>
-                        {/* Per-signal values — match orderedSignals for row alignment */}
-                        {orderedSignals.map((name) => {
-                            const isHidden = !!hidden[name];
-                            const values = batchResult.signals[name];
-                            const fmt = getFmt(name);
-                            const val = cursorTick < values.length ? values[cursorTick] : null;
-                            const interp = batchResult.interpreted?.[name];
-                            const interpVal = interp && cursorTick < interp.length ? interp[cursorTick] : null;
-                            return (
-                                <div key={name} className="flex-shrink-0 flex flex-col justify-center px-3 border-b border-border/20 last:border-0"
-                                    style={{ height: ROW_H, opacity: isHidden ? 0.35 : 1 }}>
-                                    {!isHidden && (
-                                        <>
-                                            <span className="text-[9px] font-mono leading-tight" style={{ color: WAVE_COLOR }}>
-                                                {val !== null ? fmtValue(val, fmt) : "—"}
-                                            </span>
-                                            {interpVal !== null && (
-                                                <span className="text-[7px] font-mono text-amber-400/70 leading-tight">
-                                                    {interpVal.toFixed(4)}
-                                                </span>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-
-            </div>
-        </div>
-    );
-};
 
 const monacoLang = (name: string) =>
     name.endsWith(".py") ? "python"
@@ -458,6 +46,8 @@ type Props = TGraphProps & {
     traceFiles: TFileMeta[]
     traceRoot: TGraphProps["nodes"]
     synthesisRoot: import('../../types/TModuleConfig.ts').TModuleConfig
+    playback:VectorPlayback | null
+    subsystemPrefix:string | null
     synthesisOpen:boolean
     closeSynthesis:()=>void
     showOrigin: (path: string[],enterModule?:boolean) => void
@@ -484,7 +74,7 @@ type Props = TGraphProps & {
 }
 
 const CenterPane = ({
-    hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot, synthesisOpen, closeSynthesis,
+    playback, subsystemPrefix, hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot, synthesisOpen, closeSynthesis,
     selectedResult, selectResult, clearInspection, currentDesignKey, showCaptureGraph, captureInspection, inspectCapture,
     searchEntries, beforeInsert,
     tabs, setTabs, activeTab, setActiveTab, closeTab, openTab,
@@ -506,6 +96,7 @@ const CenterPane = ({
     const origin = [...hierarchyPath, selected[0]?.id];
     const [graphWidth, resizeGraph] = useState(50);
     const split = activeTab === "diagram" && hdlBeside && !synthesisOpen;
+    const [graphHeight,resizeHeight]=useState(60);
     const [synthesisWidth,resizeSynthesis]=useState(55);
     const [expanded,setExpanded]=useState(false);
     const [timingPaths,setTimingPaths]=useState<string[][]>([]);
@@ -515,36 +106,41 @@ const CenterPane = ({
     },[]);
     const fullReport=synthesisOpen && expanded;
     const sideBySide=split || (synthesisOpen && !expanded);
+    const waveOpen = !!playback;
+    // Keep the module path off the canvas when the waveform reduces graph height.
+    const hierarchyNav = <BreadCrumbs key={hierarchyPath.join("/")} name={moduleName}
+        rename={inspectedLibrary(breadCrumbs) ? undefined : setModuleName} breadCrumbs={breadCrumbs} removeBreadCrumb={removeBreadCrumb}/>;
+    const hasSplit = synthesisOpen || waveOpen;
     const wasOpen=useRef(false);
     useEffect(()=>{
-        if (!synthesisOpen && !wasOpen.current) return;
-        wasOpen.current=synthesisOpen;
+        if (!hasSplit && !wasOpen.current) return;
+        wasOpen.current=hasSplit;
         if (!synthesisOpen) setExpanded(false);
         if (fullReport || activeTab!=='diagram') return;
         let frame=requestAnimationFrame(()=>{
             frame=requestAnimationFrame(()=>void fitView({padding:0.12,minZoom:0.01,maxZoom:1.3}));
         });
         return ()=>cancelAnimationFrame(frame);
-    },[synthesisOpen,fullReport,activeTab,fitView]);
+    },[hasSplit,synthesisOpen,fullReport,activeTab,fitView]);
     const canvas = useRef<HTMLDivElement>(null);
     // Keep the inspected block visible across window and divider resizes.
     const selectedId = selected.length===1 ? selected[0].id : undefined;
     useEffect(() => {
         const graph = canvas.current?.querySelector(".react-flow");
-        if (!sideBySide || !graph) return;
+        if ((!sideBySide && !waveOpen) || !graph) return;
         let frame = 0;
         let initial = true;
         const observer = new ResizeObserver(() => {
             if (initial) {initial=false; return;}
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() => {
-                void fitView({nodes:selectedId ? [{id:selectedId}] : undefined, padding:selectedId ? 0.85 : 0.12,
+                void fitView({nodes:sideBySide && selectedId ? [{id:selectedId}] : undefined, padding:sideBySide && selectedId ? 0.85 : 0.12,
                     minZoom:0.01,maxZoom:1.4});
             });
         });
         observer.observe(graph);
         return () => {observer.disconnect(); cancelAnimationFrame(frame);};
-    }, [sideBySide,selectedId,fitView]);
+    }, [sideBySide,waveOpen,selectedId,fitView]);
     const toggleHdl = () => {
         if (synthesisOpen) closeSynthesis();
         setHdlBeside(!hdlBeside);
@@ -693,6 +289,7 @@ const CenterPane = ({
                         )}
                     </div>
                 ))}
+                {waveOpen && <div className="wave-hierarchy min-w-0 flex-1 self-center">{hierarchyNav}</div>}
                 {workspace==="graph" && <div className="sticky right-0 ml-auto flex shrink-0 items-center gap-3 bg-panel px-3 py-1.5 text-xs">
                     <span role="status" aria-label="HDL status"
                         title={hdlState==="HDL up to date" ? "The loaded Verilog matches this graph. Simulation uses the current graph independently." : "Simulation uses the current graph. Export HDL to get matching Verilog files."}
@@ -714,9 +311,10 @@ const CenterPane = ({
                     openTab={openTab} suite={suite} selected={selectedResult} select={selectResult}/>}
                 {/* Graph — always mounted, shown only on diagram tab */}
                 <div
-                    className="absolute inset-0"
+                    className="absolute inset-0 flex-col"
                     style={{ display: activeTab === "diagram" ? "flex" : "none" }}
                 >
+                    <div className="flex min-h-0 flex-1">
                     <div ref={canvas} className="min-w-0 h-full overflow-hidden" style={{display:fullReport?"none":undefined,width:synthesisOpen?synthesisWidth+"%":split ? graphWidth+"%" : "100%"}}>
                     <Graph paths={timingPaths}
                         searchEntries={searchEntries} beforeInsert={beforeInsert}
@@ -733,11 +331,10 @@ const CenterPane = ({
                         onNodeDragStop={onNodeDragStop}
                         hdlState={hdlState} generateHDL={split ? refreshHdl : generateHDL}
                         moduleName={moduleName}
-                        setModuleName={setModuleName}
+                        hierarchyNav={waveOpen ? null : hierarchyNav}
                         isGenerating={isGenerating}
                         hierarchyPath={hierarchyPath}
                         breadCrumbs={breadCrumbs}
-                        removeBreadCrumb={removeBreadCrumb}
                     />
                     </div>
                     {synthesisOpen && !expanded && <PaneDivider label="Resize graph and synthesis" width={synthesisWidth} resize={resizeSynthesis}/>}
@@ -763,6 +360,13 @@ const CenterPane = ({
                             <LinkedHdl status={hdlState} files={traceFiles} selection={selected.length===1 ? origin : undefined}
                                 show={show} label={label} generating={isGenerating} refresh={refreshHdl}/>
                         </section>
+                    </>}
+                    </div>
+                    {playback && <>
+                        <PaneDivider horizontal label="Resize graph and waveform" width={graphHeight} resize={resizeHeight}/>
+                        <div className="min-h-0 shrink-0" style={{height:(100-graphHeight)+"%"}}>
+                            <VectorWaveform playback={playback} prefix={subsystemPrefix}/>
+                        </div>
                     </>}
                 </div>
 
@@ -827,18 +431,6 @@ const CenterPane = ({
                                     }}
                                     options={{ readOnly: !writable, minimap: { enabled: false }, fontSize: 13, padding: {top: 16}, scrollBeyondLastLine: false, fontFamily: "'JetBrains Mono', monospace", lineNumbers: "on" }}
                                 />
-                            </div>
-                        );
-                    }
-
-                    if (tab.kind === "waveform") {
-                        return (
-                            <div
-                                key={tab.id}
-                                className="absolute inset-0"
-                                style={{ display: activeTab === tab.id ? "flex" : "none", flexDirection: "column" }}
-                            >
-                                <WaveformViewer batchResult={tab.batchResult} />
                             </div>
                         );
                     }

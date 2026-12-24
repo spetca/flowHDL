@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import {preferReadableSignals} from '../../lib/SignalNames.ts';
+import type {VectorPlayback} from "../simulation/useVectorWaveform.ts";
+import {visibleSignalsAt} from '../../lib/SignalNames.ts';
 import ProjectFiles from './ProjectFiles.tsx';
 import VectorSets from '../simulation/VectorSets.tsx';
 import type {VectorSet} from '../../lib/VectorSets.ts';
 import {compileStimulus, sampleAt, sampleText, vectorLength, physicalInputNames, type SimulationInput} from "../../lib/SimulationInputs.ts";
-import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Play, Save, Trash2, X, FlaskConical } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Play, RotateCcw, Save, Trash2, X, FlaskConical } from "lucide-react";
 import { TFileMeta } from "../../hooks/controls/FileManagerHooks.ts";
 import { TSimSignals, StepControls, TBatchResult, TTestResult, TProbeManifestEntry } from "../../hooks/simulation/SimulationHooks.ts";
 import { TTest } from "../../types/TTest.ts";
@@ -29,6 +30,8 @@ type Props = {
     vectorSets:VectorSet[]
     setVectorSets:(sets:VectorSet[])=>void
     vectorsOpen:boolean
+    playback:VectorPlayback | null
+    toggleWaveform:()=>void
     signalUnits:boolean
     setSignalUnits:(next:boolean)=>void
     workspace: import("../../lib/Workspace.ts").Workspace
@@ -149,7 +152,7 @@ const ExplorerTab = ({
 // ─── Sim tab ──────────────────────────────────────────────────────────────────
 
 const SimTab = (props: Pick<Props,
-    "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
+    "playback" | "toggleWaveform" | "vectorSets" | "setVectorSets" | "vectorsOpen" | "signalUnits" | "setSignalUnits" | "projectPath" | "activeTab" | "onRemoveTest" |
     "workspace" | "edgeView" | "beforeEdge" | "simClock" | "simSignals" | "simInterpreted" | "inputSignals" |
     "isSimulating" | "tick" | "resetSim" | "setInput" |
     "runBatch" | "batchResult" | "isBatchRunning" | "onOpenTab" |
@@ -164,26 +167,11 @@ const SimTab = (props: Pick<Props,
     const [isStepping, setIsStepping] = useState(false);
     const busy = isSimulating || isBatchRunning || isStepping;
 
-    // When drilled into a subsystem, filter signals to just the inner ones (prefix stripped).
-    // Signal watch and waveform show inner signals; input fields still drive root inputs.
-    const filterSignals = <T,>(obj: Record<string, T> | null): Record<string, T> | null => {
-        if (!obj) return null;
-        obj = preferReadableSignals(obj, probeManifest);
-        if (!subsystemPrefix) return obj;
-        const filtered: Record<string, T> = {};
-        for (const [k, v] of Object.entries(obj)) {
-            if (k.startsWith(subsystemPrefix)) filtered[k.slice(subsystemPrefix.length)] = v;
-        }
-        return filtered;
-    };
-
-    const visibleSignals = filterSignals(simSignals);
-    const visibleInterpreted = filterSignals(simInterpreted);
-    const openWaveform = () => {
-        if (!batchResult) return;
-        onOpenTab({id: "waveform", kind: "waveform", label: "Waveform",
-            batchResult: {...batchResult, signals: filterSignals(batchResult.signals)!}});
-    };
+    const visibleSignals = simSignals && visibleSignalsAt(simSignals, probeManifest, subsystemPrefix);
+    const visibleInterpreted = simInterpreted && visibleSignalsAt(simInterpreted, probeManifest, subsystemPrefix);
+    const {playback} = props;
+    const recordedIndex = playback?.index ?? null;
+    const recorded = playback !== null && recordedIndex !== null;
 
     const {signalUnits,setSignalUnits,vectorsOpen,edgeView}=props;
     React.useEffect(()=>{
@@ -256,21 +244,7 @@ const SimTab = (props: Pick<Props,
         } catch (error) {emitter.emit("toast",{type:"error",message:String(error)});}
     };
 
-    const runVector = async () => {
-        const inputs = compiled.vectors;
-        const result = await runBatch(inputs, {vcd: captureVcd});
-        if (result) {
-            // Open waveform showing the subsystem-filtered view if drilled in
-            const waveResult = subsystemPrefix ? (() => {
-                const filtered: TBatchResult["signals"] = {};
-                for (const [k, v] of Object.entries(result.signals)) {
-                    if (k.startsWith(subsystemPrefix)) filtered[k.slice(subsystemPrefix.length)] = v;
-                }
-                return { ...result, signals: filtered };
-            })() : result;
-            onOpenTab({ id: "waveform", kind: "waveform", label: "Waveform", batchResult: waveResult });
-        }
-    };
+    const runVector = () => runBatch(compiled.vectors, {vcd: captureVcd});
 
     // Stop Ctrl+C / Ctrl+V / Ctrl+Z etc. from reaching ReactFlow's document-level
     // keyboard handlers while the user is typing in any SIM pane input field.
@@ -314,26 +288,44 @@ const SimTab = (props: Pick<Props,
 
             </>}
             <section data-testid="manual-simulation" hidden={!vectorsOpen} className="vector-panel text-xs">
-                <div className="sticky top-0 z-10 border-b border-border bg-[var(--sidebar)] p-3">
-                    <div role="status" aria-label="Vector position" className="flex items-center justify-between gap-1 mb-2">
-                        <strong>{props.beforeEdge ? "Before edge " + (simClock + 1) : "Clock " + simClock}</strong>
-                        <span className="text-[var(--muted)]">{edgeView?.showCaptured ? "Captured values" : vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
-                            simClock>=vectorLen ? "Holding last values" : (props.beforeEdge ? "Loaded " : "Next ")+(simClock+1)+" of "+vectorLen}</span>
+                <div className="vector-toolbar sticky top-0 z-10 border-b border-border bg-[var(--sidebar)]">
+                    <div className="vector-clock">
+                        <div role="status" aria-label="Vector position">
+                            {recorded ? <>
+                                <strong>Clock {(playback.batch.firstSample ?? 0) + recordedIndex + 1}</strong>
+                                <span>Recorded</span>
+                            </> : <>
+                            <strong>{props.beforeEdge ? "Before edge " + (simClock + 1) : "Clock " + simClock}</strong>
+                            <span>{edgeView?.showCaptured ? "Captured values" : vectorErrors ? "Check inputs" : !hasVector ? "Zero inputs" :
+                                simClock>=vectorLen ? "Holding last values" : (props.beforeEdge ? "Loaded " : "Next ")+(simClock+1)+" of "+vectorLen}</span>
+                            </>}
+                        </div>
+                        <button onClick={handleReset} disabled={busy} className="vector-restart"
+                            aria-label="Restart" title="Clear hardware state and restart at sample 1">
+                            <RotateCcw size={14} aria-hidden="true"/><span className="vector-detail">Restart</span>
+                        </button>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <button className="primary" title="Show the next sample before the rising edge and advance one clock" onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step 1 clock</button>
-                        <button onClick={handleReset} disabled={busy} title="Clear hardware state and restart at sample 1">Restart</button>
-                        <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms">
-                            {isBatchRunning ? "Running…" : "Run vector"}</button>
-                        {!!plotIds.length && batchResult && <button onClick={plotSignals}>{selectedProbeIds.length ? "Plot probes" : "Plot outputs"}</button>}
-                        {batchResult && <button onClick={openWaveform}>Waveform</button>}
+                    <div className="vector-grid vector-actions">
+                        {recorded ?
+                            <button className="primary" disabled={busy || recordedIndex + 1 >= playback.batch.clocks}
+                                title="Show the next recorded clock" onClick={()=>playback.seek(recordedIndex + 1)}>
+                                Next<span className="vector-detail"> clock</span>
+                            </button> :
+                        <button className="primary" aria-label="Step 1 clock" title="Show the next sample before the rising edge and advance one clock"
+                            onClick={()=>handleTick(1)} disabled={busy || vectorErrors}>Step<span className="vector-detail"> 1 clock</span></button>}
+                        <button onClick={runVector} disabled={busy || !hasVector || vectorErrors} title="Run all samples from the initial state and open waveforms"
+                            aria-label={isBatchRunning ? 'Running…' : 'Run vector'}>
+                            {isBatchRunning ? "Running…" : <>Run<span className="vector-detail"> vector</span></>}</button>
+                        <button onClick={plotSignals} disabled={!batchResult || !plotIds.length} aria-label={selectedProbeIds.length ? "Plot probes" : "Plot outputs"}>
+                            Plot<span className="vector-detail">{selectedProbeIds.length ? " probes" : " outputs"}</span></button>
+                        <button onClick={props.toggleWaveform} aria-pressed={!!playback} disabled={!batchResult}>Waveform</button>
                     </div>
                 </div>
                 <div className="p-3 flex flex-col gap-3">
                     <VectorSets sets={props.vectorSets} setSets={props.setVectorSets} busy={busy} valid={hasVector && !vectorErrors}
                         inputs={Object.fromEntries(inputSignals.map(s=>[s.signalName,vectorInputs[s.signalName] ?? ""]))}
                         signalUnits={signalUnits} load={set=>{handleReset();setVectorInputs({...set.inputs});setSignalUnits(set.signalUnits);}}/>
-                    <label className="flex flex-wrap justify-between gap-2 items-center">Units
+                    <label className="vector-grid vector-units items-center">Units
                         <select aria-label="Stimulus units" value={signalUnits ? "signal" : "raw"} disabled={busy}
                             onChange={event=>{setSignalUnits(event.target.value==="signal");handleReset();}}
                             className="rounded border border-border bg-[var(--surface)] p-1">
@@ -368,13 +360,15 @@ const SimTab = (props: Pick<Props,
                                 className="w-full text-xs font-mono border rounded px-2 py-1.5 focus:outline-none placeholder:text-gray-700 bg-black/40 border-border text-gray-200 focus:border-cyan/50"
                                 spellCheck={false}
                             />
-                            {!error && <span className="text-xs text-[var(--muted)] break-all">Next raw value <strong className="text-[var(--text)]">{sampleText(sig,compiled.vectors,simClock)}</strong>
-                                {count && simClock>=count ? " · holding last" : ""}</span>}
+                            {!error && !recorded && <span className="text-xs text-[var(--muted)]">
+                                {count && simClock>=count ? "Held raw value " : "Next raw value "}
+                                <strong className="text-[var(--text)] break-all">{sampleText(sig,compiled.vectors,simClock)}</strong>
+                            </span>}
                             {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
                         </div>
                     );
                 })}
-                    <button disabled={!hasVector || vectorErrors || busy} onClick={()=>addTest(true)}>Create Python testbench</button>
+                    <button disabled={!hasVector || vectorErrors || busy} aria-label="Create Python testbench" onClick={()=>addTest(true)}>Create<span className="vector-detail"> Python</span> testbench</button>
                     <details>
                         <summary className="cursor-pointer text-cyan">Input examples and units</summary>
                         <p className="text-[var(--muted)]" data-testid="simulation-sampling-order">Load inputs previews the next sample before the rising edge. Step shows the new input with the previous register values, then advances the hardware once. After edge shows what the registers captured. Run vector starts from clock 0. Blank inputs use zero. Short vectors hold their last value.</p>
@@ -385,6 +379,7 @@ const SimTab = (props: Pick<Props,
                         if (!event.currentTarget.open) edgeView?.setShowCaptured(false);
                     }}>
                         <summary className="cursor-pointer text-cyan">Clock controls and VCD</summary>
+                        <fieldset disabled={!!recorded} className="min-w-0">
                         {edgeView && <label className="mt-2 flex items-start gap-2">
                             <input type="checkbox" className="mt-0.5" checked={edgeView.showCaptured} disabled={busy}
                                 aria-label="Inspect registered values" onChange={e=>edgeView.setShowCaptured(e.target.checked)}/>
@@ -392,14 +387,17 @@ const SimTab = (props: Pick<Props,
                                 <span className="block text-[var(--muted)]">Show what the registers captured on this clock. The next step returns to normal.</span>
                             </span>
                         </label>}
-                        <div className="flex gap-2 flex-wrap items-center mt-2">
+                        <div className="vector-grid vector-advanced mt-2">
                             <button disabled={busy || vectorErrors} onClick={loadInputs} title="Apply the next sample without advancing the clock">Load inputs</button>
-                        <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
+                            <button onClick={handleResetEdge} disabled={busy || vectorErrors} title="Assert synchronous reset for one clock edge">Reset edge</button>
                             <input type="number" min="1" max="1000" aria-label="Number of clocks to step" value={tickN} disabled={busy}
-                                onChange={e=>setTickN(e.target.value)} className="w-20 p-1 rounded bg-[var(--surface)] border border-border"/>
+                                onChange={e=>setTickN(e.target.value)} className="min-w-0 p-1 rounded bg-[var(--surface)] border border-border"/>
                             <button disabled={busy || vectorErrors || !Number.isInteger(+tickN) || +tickN<1 || +tickN>1000} onClick={()=>handleTick(+tickN)}>Step clocks</button>
-                            <label><input type="checkbox" checked={captureVcd} onChange={e=>setCaptureVcd(e.target.checked)}/> Record VCD on Run vector</label>
-                            {batchResult?.vcd && <button onClick={()=>downloadFile("flow-simulation.vcd",batchResult.vcd!.content)}>Download VCD</button>}
+                        </div>
+                        </fieldset>
+                        <div className="vector-grid mt-2">
+                            <label className="col-span-full"><input type="checkbox" checked={captureVcd} onChange={e=>setCaptureVcd(e.target.checked)}/> Record VCD on Run vector</label>
+                            {batchResult?.vcd && <button className="col-span-full" onClick={()=>downloadFile("flow-simulation.vcd",batchResult.vcd!.content)}>Download VCD</button>}
                         </div>
                     </details>
                 </div>
@@ -499,7 +497,7 @@ const LeftPanel = (props: Props) => {
             <div className="flex-1 min-h-0 overflow-y-auto">
                 {props.workspace === 'results' && <>
                     <button className="sidebar-row w-full px-3 text-left text-cyan" onClick={()=>props.showResult('')}>Test summary</button>
-                    {props.batchResult && <button className="sidebar-row w-full px-3 text-left" onClick={()=>props.onOpenTab({id:"waveform",kind:"waveform",label:"Waveform",batchResult:props.batchResult!})}>
+                    {props.batchResult && <button className="sidebar-row w-full px-3 text-left" onClick={props.toggleWaveform}>
                         Vector waveform · {props.batchResult.clocks} samples</button>}
                     <div className="sidebar-section-heading">Tests ({props.tests.length})</div>
                     {props.tests.map(test=><button key={test.id} className="sidebar-row flex w-full items-center gap-2 px-3 text-left" onClick={()=>props.showResult(test.id)}>
@@ -519,7 +517,7 @@ const LeftPanel = (props: Props) => {
                     />
                 )}
                 <div className="h-full" style={{display: (props.vectorsOpen || props.workspace === "testbench") ? "block" : "none"}}>
-                    <SimTab workspace={props.workspace}
+                    <SimTab workspace={props.workspace} playback={props.playback} toggleWaveform={props.toggleWaveform}
                         onRemoveTest={props.onRemoveTest}
                         activeTab={props.activeTab}
                         projectPath={props.projectPath}
