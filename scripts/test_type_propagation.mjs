@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
+import {connectTypes, editBlock, propagateTypes} from '../flow-hdl/src/lib/TypePropagation.ts';
+import {commitHierarchy} from '../flow-hdl/src/lib/HierarchyEditing.ts';
+import {rebuildPorts} from '../flow-hdl/src/lib/PortRebuilder.ts';
+import {withCanonicalSignalsFromLegacy} from '../flow-hdl/src/lib/SignalMigration.ts';
+
+const connect = (data, source) => connectTypes(
+    {nodes: [{id: 'x', data: {id: 'inPort', params: [], inputPorts: [], outputPorts: [{id: 'dout_0', ...source}]}}, {id: 'unit', data}], edges: []},
+    {source: 'x', sourceHandle: 'dout_0', target: 'unit', targetHandle: 'din_0'})[1].data;
+
+/** Draw blocks and wires in the given order, as on the canvas. Wires are "source[.port]>target[.port]". */
+function draw(blocks, wires) {
+    let nodes = Object.entries(blocks).map(([id, [kind, params = {}]]) => {
+        const data = new (primitiveCatalog.get(kind))();
+        data.name = id;
+        data.params = data.params.map(param => param.id in params ? {...param, value: params[param.id]} : param);
+        return {id, type: 'defaultNode', position: {x: 0, y: 0},
+            data: Object.assign(data, rebuildPorts(kind, data.params, data.inputPorts, data.outputPorts))};
+    });
+    const edges = [];
+    for (const wire of wires) {
+        const [[source, sourceHandle = 'dout_0'], [target, targetHandle = 'din_0']] = wire.split('>').map(end => end.split('.'));
+        const edge = {id: wire, source, sourceHandle, target, targetHandle};
+        nodes = connectTypes({nodes, edges}, edge);
+        edges.push(edge);
+    }
+    return {nodes, edges};
+}
+const find = (graph, id) => (graph.nodes ?? graph).find(node => node.id === id).data;
+const type = port => [port.widthValue, port.signed, port.fractionBits ?? 0];
+const out = (graph, id, index = 0) => type(find(graph, id).outputPorts[index]);
+const setOutput = (graph, id, fields) => ({...graph, nodes: editBlock(graph, id,
+    {outputPorts: find(graph, id).outputPorts.map((port, i) => i ? port : {...port, ...fields})})});
+const setParam = (graph, id, name, value) => ({...graph, nodes: editBlock(graph, id,
+    {params: find(graph, id).params.map(param => param.id === name ? {...param, value} : param)})});
+const wiresAgree = graph => graph.edges.every(edge => JSON.stringify(type(find(graph, edge.source).outputPorts.find(p => p.id === edge.sourceHandle)))
+    === JSON.stringify(type(find(graph, edge.target).inputPorts.find(p => p.id === edge.targetHandle))));
+
+test('An edited input type reaches every block after it', () => {
+    let graph = draw({x: ['inPort'], b: ['inPort'], add: ['adder'], z: ['delay'], neg: ['negate'], y: ['outPort']},
+        ['x>add', 'b>add.din_1', 'add>z', 'z>neg', 'neg>y']);
+    assert.deepEqual(out(graph, 'neg'), [18, true, 0]);
+    graph = setOutput(graph, 'x', {widthValue: 20, dataType: 'fixed', fractionBits: 6});
+    assert.deepEqual(['add', 'z', 'neg'].map(id => out(graph, id)), [[23, true, 6], [23, true, 6], [24, true, 6]]);
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [24, true, 6]);
+    assert.ok(wiresAgree(graph));
+    const {scalar} = find(graph, 'y').inputPorts[0].signal.type;
+    assert.deepEqual(scalar, {kind: 'fixed', signed: true, width: 24, fractionWidth: 6});
+});
+
+test('An upstream wire added last updates the graph after it', () => {
+    let graph = draw({x: ['inPort'], z: ['delay'], abs: ['abs'], y: ['outPort']}, ['z>abs', 'abs>y']);
+    graph = setOutput(graph, 'x', {widthValue: 9});
+    graph = {...graph, nodes: connectTypes(graph, {source: 'x', sourceHandle: 'dout_0', target: 'z', targetHandle: 'din_0'})};
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [9, false, 0]);
+});
+
+test('A changed parameter updates the output and what follows', () => {
+    let graph = draw({x: ['inPort'], gain: ['gain'], cut: ['bitSlice'], osc: ['nco'], y: ['outPort'], s: ['outPort']},
+        ['x>gain', 'gain>y', 'osc.sin>s']);
+    graph = setOutput(graph, 'x', {signed: false});
+    assert.deepEqual(out(graph, 'gain'), [16, true, 0], 'the designer may keep a signed output');
+    graph = setOutput(graph, 'gain', {signed: false});
+    graph = setParam(graph, 'gain', 'gain', -3);
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [16, true, 0]);
+    graph = setParam(graph, 'osc', 'output_width', 20);
+    assert.deepEqual(type(find(graph, 's').inputPorts[0]), [20, true, 0]);
+    graph = setParam(setParam(graph, 'cut', 'hi', 11), 'cut', 'lo', 2);
+    assert.deepEqual(out(graph, 'cut'), [10, false, 0]);
+});
+
+test('A chosen output format stays while the block can use it', () => {
+    let graph = draw({x: ['inPort'], neg: ['negate'], y: ['outPort']}, ['x>neg', 'neg>y']);
+    graph = setOutput(graph, 'neg', {widthValue: 24});
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [24, true, 0]);
+    graph = setOutput(graph, 'x', {widthValue: 12});
+    assert.deepEqual(out(graph, 'neg'), [24, true, 0], 'still wide enough');
+    graph = setOutput(graph, 'x', {widthValue: 30});
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [31, true, 0], 'no longer wide enough');
+    graph = setOutput(graph, 'x', {widthValue: 12});
+    assert.deepEqual(out(graph, 'neg'), [13, true, 0], 'follows again');
+});
+
+test('A Quantize block keeps its declared format and stops the change', () => {
+    let graph = draw({x: ['inPort'], q: ['quantize'], z: ['delay']}, ['x>q', 'q>z']);
+    const before = out(graph, 'z');
+    graph = setOutput(graph, 'x', {widthValue: 30, parallelization: 2});
+    assert.deepEqual(out(graph, 'z'), before);
+    assert.deepEqual(find(graph, 'q').outputPorts.map(p => p.parallelization), [2, 2]);
+    assert.equal(find(graph, 'z').outputPorts[0].parallelization, 2);
+});
+
+test('A selector output holds every wired input and ignores open ones', () => {
+    let graph = draw({a: ['inPort'], b: ['inPort'], mux: ['mux2']}, []);
+    graph = setOutput(setOutput(graph, 'a', {widthValue: 8, signed: false}), 'b', {widthValue: 8});
+    const wire = (source, targetHandle) => {
+        const edge = {id: targetHandle, source, sourceHandle: 'dout_0', target: 'mux', targetHandle};
+        graph = {nodes: connectTypes(graph, edge), edges: [...graph.edges, edge]};
+    };
+    wire('a', 'din_0');
+    assert.deepEqual(out(graph, 'mux'), [8, false, 0]);
+    wire('b', 'din_1');
+    assert.deepEqual(out(graph, 'mux'), [9, true, 0]);
+});
+
+test('A feedback loop settles, and a loop that grows is left open', () => {
+    const blocks = {x: ['inPort'], add: ['adder'], q: ['quantize'], z: ['delay'], y: ['outPort']};
+    let graph = draw(blocks, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y']);
+    assert.ok(wiresAgree(graph));
+    graph = setOutput(graph, 'q', {widthValue: 21});
+    assert.ok(wiresAgree(graph));
+    assert.deepEqual([out(graph, 'add'), out(graph, 'z')], [[24, true, 7], [21, true, 7]]);
+    let growing = draw({x: ['inPort'], add: ['adder'], z: ['delay'], y: ['outPort']}, ['x>add', 'add>z', 'z>add.din_1', 'z>y']);
+    growing = setOutput(growing, 'x', {widthValue: 24});
+    const open = growing.edges.filter(edge => !wiresAgree({...growing, edges: [edge]}));
+    assert.deepEqual(open.map(edge => edge.id), ['z>add.din_1'], 'only the closing wire disagrees');
+    assert.deepEqual(out(growing, 'z'), [25, true, 0]);
+});
+
+const subsystem = (inner, link) => ({id: 'sub', position: {x: 0, y: 0}, data: Object.assign(new (primitiveCatalog.get('delay'))(), {
+    id: 'delay', name: 'sub', params: [], graph: inner, ...(link ? {libraryLink: {state: link}} : {}),
+    inputPorts: [{...find(inner, 'i').outputPorts[0], id: 'in', boundaryRef: {nodeId: 'i', portId: 'dout_0'}}],
+    outputPorts: [{...find(inner, 'o').inputPorts[0], id: 'out', boundaryRef: {nodeId: 'o', portId: 'din_0'}}]})});
+
+test('Types pass through a subsystem, but a linked library keeps its interface', () => {
+    const inner = draw({i: ['inPort'], neg: ['negate'], o: ['outPort']}, ['i>neg', 'neg>o']);
+    for (const link of [undefined, 'detached', 'linked']) {
+        let graph = draw({x: ['inPort'], y: ['outPort']}, []);
+        graph.nodes.push(subsystem(inner, link));
+        for (const [source, sourceHandle, target, targetHandle] of [['x', 'dout_0', 'sub', 'in'], ['sub', 'out', 'y', 'din_0']]) {
+            const edge = {id: target, source, sourceHandle, target, targetHandle};
+            graph = {nodes: connectTypes(graph, edge), edges: [...graph.edges, edge]};
+        }
+        const before = JSON.stringify(find(graph, 'sub').graph);
+        graph = setOutput(graph, 'x', {widthValue: 10});
+        const sub = find(graph, 'sub');
+        if (link === 'linked') {
+            assert.equal(JSON.stringify(sub.graph), before);
+            assert.deepEqual(type(sub.inputPorts[0]), [16, true, 0]);
+        } else {
+            assert.deepEqual(type(find(sub.graph, 'neg').outputPorts[0]), [11, true, 0]);
+            assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [11, true, 0]);
+        }
+    }
+});
+
+test('An edit inside a subsystem updates the graph around it', () => {
+    const inner = draw({i: ['inPort'], neg: ['negate'], o: ['outPort']}, ['i>neg', 'neg>o']);
+    const parent = draw({z: ['delay'], y: ['outPort']}, ['z>y']);
+    parent.nodes.push(subsystem(inner));
+    parent.edges.push({id: 'e', source: 'sub', sourceHandle: 'out', target: 'z', targetHandle: 'din_0'});
+    parent.nodes = propagateTypes(parent, ['sub']);
+    assert.deepEqual(type(find(parent, 'y').inputPorts[0]), [17, true, 0]);
+    const edited = setOutput(inner, 'neg', {widthValue: 40});
+    const crumbs = [{moduleName: 'root', level: 0, savedNodes: parent.nodes, savedEdges: parent.edges},
+        {moduleName: 'sub', level: 1, savedNodes: [], savedEdges: [], subsystemNodeId: 'sub'}];
+    const [root] = commitHierarchy(crumbs, edited);
+    assert.deepEqual(type(find({nodes: root.savedNodes}, 'y').inputPorts[0]), [40, true, 0]);
+});
+
+test('Editing keeps block classes, identities and unrelated blocks', () => {
+    const graph = draw({x: ['inPort'], z: ['delay'], other: ['delay']}, ['x>z']);
+    const next = setOutput(graph, 'x', {widthValue: 5});
+    assert.equal(next.nodes[2], graph.nodes[2]);
+    assert.equal(Object.getPrototypeOf(find(next, 'z')), Object.getPrototypeOf(find(graph, 'z')));
+    const same = editBlock(graph, 'x', {name: 'renamed'});
+    assert.equal(same[1], graph.nodes[1]);
+    // A half-typed value must not throw inside the editor's state update.
+    for (const widthValue of [0, NaN, -1, 1.5]) assert.equal(find(setOutput(graph, 'x', {widthValue}), 'z'), find(graph, 'z'));
+    const gain = setParam(draw({x: ['inPort'], g: ['gain']}, ['x>g']), 'g', 'gain', '');
+    assert.deepEqual(out(gain, 'g'), [16, true, 0]);
+});
+
+test('An accumulator keeps its width and follows the rest of its input format', () => {
+    const block = new (primitiveCatalog.get('accumulator'))();
+    const {widthValue} = block.outputPorts[0];
+    const [output] = connect(block, {widthValue: 12, signed: true, fractionBits: 4, dataType: 'fixed', parallelization: 2}).outputPorts;
+    assert.deepEqual([output.widthValue, output.signed, output.fractionBits, output.dataType, output.parallelization],
+        [widthValue, true, 4, 'fixed', 2]);
+    assert.equal(output.signal.type.scalar.fractionWidth, 4);
+});
+
+test('A subsystem named like a primitive keeps its declared outputs', () => {
+    for (const id of ['negate', 'ram', 'abs', 'mux2']) {
+        const port = name => ({id: name, name, widthValue: 8, signed: false, dataType: 'int', fractionBits: 0, parallelization: 1});
+        const data = {id, name: id, params: [], graph: {nodes: [], edges: []}, inputPorts: [port('din_0')], outputPorts: [port('dout_0')]};
+        const [output] = connect(data, {widthValue: 12, signed: true, fractionBits: 0, dataType: 'int', parallelization: 1}).outputPorts;
+        assert.deepEqual([output.widthValue, output.signed], [8, false], id);
+    }
+});
+
+test('Loading puts reordered primitive ports in role order, also inside a subsystem', () => {
+    const ids = [['delay', 'enable', 'din_0'], ['ram', 'din_1', 'we', 'din_0'], ['muxN', 'din_10', 'din_2', 'sel'], ['blackbox', 'z', 'a']];
+    const nodes = ids.map(([id, ...ports]) => ({id, data: {id, inputPorts: ports.map(port => ({id: port})), outputPorts: []}}));
+    const graph = {nodes: [...nodes, {id: 'sub', data: {id: 'delay', graph: {nodes, edges: []}, inputPorts: [], outputPorts: []}}], edges: []};
+    const loaded = withCanonicalSignalsFromLegacy(graph);
+    const order = g => g.nodes.slice(0, 4).map(n => n.data.inputPorts.map(p => p.id));
+    const expected = [['din_0', 'enable'], ['din_0', 'din_1', 'we'], ['sel', 'din_2', 'din_10'], ['z', 'a']];
+    assert.deepEqual(order(loaded), expected);
+    assert.deepEqual(order(loaded.nodes[4].data.graph), expected);
+});

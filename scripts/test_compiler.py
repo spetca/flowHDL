@@ -218,7 +218,6 @@ class CompilerTests(unittest.TestCase):
             "gain moves the binary point": ("gain", [fmt(8, 4)], fmt(8), {"params": {"gain": 1}}),
             "accumulator moves the binary point": ("accumulator", [fmt(8, 4)], fmt(16), {}),
             "mux narrows": ("mux2", [bit, s, s], fmt(4), mux),
-            "mux moves one binary point": ("mux2", [bit, fmt(8, 4), s], fmt(8, 4), mux),
             "mux reads unsigned as signed": ("mux2", [bit, s, u], s, mux),
             "mux drops the sign": ("mux2", [bit, u, s], u, mux),
             "indexed mux narrows": ("muxN", [bit, s, fmt(9)], s, {"params": {"numInputs": 2}, **mux}),
@@ -236,6 +235,8 @@ class CompilerTests(unittest.TestCase):
                 normalize_and_validate_ir(self.one_block(kind, sources, output, **options))
             self.assertEqual({(d.node_id, d.code) for d in error.exception.diagnostics},
                              {("unit", "E_BLOCK_OUTPUT_FORMAT")}, name)
+        with self.assertRaisesRegex(IRValidationError, "different fraction bits. Add a Quantize"):
+            normalize_and_validate_ir(self.one_block("mux2", [bit, fmt(8, 4), s], fmt(8, 4), **mux))
 
     def test_nco_output_width_matches_its_parameter(self):
         def module(width):

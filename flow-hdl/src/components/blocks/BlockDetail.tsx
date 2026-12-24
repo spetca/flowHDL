@@ -395,7 +395,7 @@ const BlockDetail = ({
                             </tbody>
                         </table>
                         <p className="text-[8px] text-gray-700 mt-3 border-t border-[var(--border)] pt-2">
-                            Width propagation runs automatically when you connect wires. Only inPort / outPort types need to be set manually.
+                            Types follow your wires. Set them on inPort blocks, and every block after an edit updates. An output format that you choose stays while the block can use it.
                         </p>
                     </div>
                 )}

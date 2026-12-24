@@ -112,23 +112,6 @@ export const rebuildPorts = (
             };
         }
 
-        case "bitSlice": {
-            const hi = clamp((params.find(p => p.id === "hi")?.value as number) ?? 7, 0, 511);
-            const lo = clamp((params.find(p => p.id === "lo")?.value as number) ?? 0, 0, 511);
-            const w = Math.max(1, hi - lo + 1);
-            return {
-                outputPorts: [{ ...currentOutputPorts[0], widthValue: w, signed: false }],
-            };
-        }
-
-        case "nco": {
-            const width = clamp(Number(params.find(p => p.id === "output_width")?.value ?? 16), 4, 32);
-            return {outputPorts: currentOutputPorts.map(port => {
-                const next = {...port, widthValue: width};
-                return {...next, signal: signalDescriptorFromLegacyPort(next)};
-            })};
-        }
-
         default:
             return null;
     }

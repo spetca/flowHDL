@@ -4,6 +4,7 @@ import type {TBreadCrumb} from "../types/TBreadCrumb.ts";
 import {subsystemIdentifier} from "./HierarchyIdentity.ts";
 import {withCanonicalSignalsFromLegacy} from "./SignalMigration.ts";
 import {Block} from "../containers/Block.ts";
+import {propagateTypes} from "./TypePropagation.ts";
 
 const refKey = (ref: NonNullable<IPort["boundaryRef"]>) => JSON.stringify([ref.nodeId, ref.portId]);
 const ordered = <T extends {id: string}>(items: T[], ids: string[]): T[] => {
@@ -79,6 +80,9 @@ function unchangedCanvas(previous: TModuleGraph, next: TModuleGraph) {
     return snapshot(previous) === snapshot(next);
 }
 
+const outputTypes = (data: Block): string => JSON.stringify(data.outputPorts.map(port =>
+    [port.id, port.widthValue, port.signed, port.dataType, port.fractionBits, port.parallelization]));
+
 /** Pure leaf-to-root breadcrumb commit, shared by navigation and autosave. */
 export function commitHierarchy(crumbs: TBreadCrumb[], child: TModuleGraph): TBreadCrumb[] {
     if (crumbs.length < 2) return crumbs;
@@ -116,6 +120,8 @@ export function commitHierarchy(crumbs: TBreadCrumb[], child: TModuleGraph): TBr
         const candidateNode = candidate.nodes.find(node => node.id === id);
         const currentNode = graph.nodes.find(node => node.id === id);
         if (candidateNode && currentNode) {
+            if (outputTypes(candidateNode.data) !== outputTypes(currentNode.data))
+                graph = {...graph, nodes: propagateTypes(graph, [id])};
             const inputPorts = candidateNode.data.inputPorts.filter(port =>
                 !currentNode.data.inputPorts.some(current => current.id === port.id));
             const outputPorts = candidateNode.data.outputPorts.filter(port =>

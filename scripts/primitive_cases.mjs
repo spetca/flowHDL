@@ -5,7 +5,7 @@ import {sanitizeIdentifier} from '../flow-hdl/src/lib/SignalNames.ts';
 import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
 import {isDiscoverableBlock} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts';
-import {deriveOutputs,propagateWidth} from '../flow-hdl/src/lib/WidthPropagation.ts';
+import {connectTypes} from '../flow-hdl/src/lib/TypePropagation.ts';
 import {InPort} from '../flow-hdl/src/containers/InPort.ts';
 import {OutPort} from '../flow-hdl/src/containers/OutPort.ts';
 
@@ -36,22 +36,11 @@ for (const Constructor of primitiveCatalog.values()) {
         add(new OutPort(),'y'+i,720,i*150);
         wire(sink?'x0':'unit',sink?'dout_0':port.id,'y'+i,'din_0');
     });
-    const propagated = edges.reduce((current,e)=>propagateWidth(e,current),nodes);
+    const propagated = edges.reduce((current, e) => connectTypes({nodes: current, edges}, e),nodes);
     cases[block.id] = getFlowGraphJson('check_'+block.id,propagated,edges);
 }
 assert.deepEqual(registered,new Set(Object.keys(blockContractCatalog.blocks).filter(k=>k!=='module')));
 if (process.argv.includes('--contracts')) {
-    const arithmetic = [];
-    for (const id of ['adder','subtractor','multiplier']) {
-        for (const dataType of ['int','fixed','complex']) {
-            for (const lanes of [1,4]) {
-                const inputs = [0,1].map(i=>({id:'din_'+i, widthValue:9+3*i, signed:i===1,
-                    fractionBits:dataType==='int'?0:2+i, dataType, parallelization:lanes}));
-                const output = deriveOutputs(id,inputs)[0].signal;
-                arithmetic.push({id,inputs,output});
-            }
-        }
-    }
     const names = ['','3 GHz','when?','class','async','0x','phase_α','x📡'];
-    process.stdout.write(JSON.stringify({arithmetic,names:names.map(n=>[n,sanitizeIdentifier(n)])}));
+    process.stdout.write(JSON.stringify({names:names.map(n=>[n,sanitizeIdentifier(n)])}));
 } else process.stdout.write(JSON.stringify(cases));

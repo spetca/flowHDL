@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "flow-compiler"
-version = "0.7.0"
+version = "0.7.1"
 description = "Compile FlowHDL designs to Amaranth and Verilog without the editor"
 license = "MPL-2.0"
 requires-python = ">=3.11"

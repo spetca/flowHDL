@@ -1,53 +1,6 @@
-"""Lossless complex-component and ordered parallel-lane wiring contracts."""
-
-from copy import deepcopy
+"""Wiring of the lossless complex-component and parallel-lane blocks."""
 
 ROUTING_KINDS = {"realImagToComplex", "complexToRealImag", "lanePack", "laneUnpack"}
-
-
-def validate_signal_routing(data):
-    kind = data.get("id")
-    if kind not in ROUTING_KINDS:
-        return None
-    inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
-    params = data.get("params", [])
-    if not isinstance(params, list):
-        return "Routing parameters must be an array"
-    count = next((p.get("value") for p in params if isinstance(p, dict) and p.get("id") == "count"), 2)
-    if type(count) is not int or not 2 <= count <= 32:
-        return "Lane group count must be an integer between 2 and 32"
-    expected_counts = {
-        "realImagToComplex": (2, 1), "complexToRealImag": (1, 2),
-        "lanePack": (count, 1), "laneUnpack": (1, count),
-    }
-    if (len(inputs), len(outputs)) != expected_counts[kind]:
-        return f"{kind} requires input/output counts {expected_counts[kind]}"
-    signals = [p["signal"] for p in inputs + outputs]
-    base = deepcopy(signals[0])
-    if kind in {"realImagToComplex", "complexToRealImag"}:
-        expected_in = "real" if kind == "realImagToComplex" else "complex"
-        expected_out = "complex" if kind == "realImagToComplex" else "real"
-        for collection, expected in ((inputs, expected_in), (outputs, expected_out)):
-            for port in collection:
-                signal = deepcopy(port["signal"])
-                if signal["type"]["complexity"] != expected:
-                    return f"{kind} requires {expected} signals on this side"
-                signal["type"]["complexity"] = base["type"]["complexity"]
-                if signal != base:
-                    return "Complex pack/split requires identical component formats and lane counts"
-    else:
-        for signal in signals:
-            normalized = deepcopy(signal)
-            normalized["timing"]["samplesPerCycle"] = base["timing"]["samplesPerCycle"]
-            if normalized != base:
-                return "Lane pack/split requires identical component formats, complexity, and timing"
-        in_lanes = [p["signal"]["timing"]["samplesPerCycle"] for p in inputs]
-        out_lanes = [p["signal"]["timing"]["samplesPerCycle"] for p in outputs]
-        if sum(in_lanes) != sum(out_lanes):
-            return "Lane pack/split must preserve the total lane count"
-        if kind == "laneUnpack" and len(set(out_lanes)) != 1:
-            return "Lane unpack requires equal output group sizes"
-    return None
 
 
 def routing_assignments(node):

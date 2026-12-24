@@ -1,3 +1,4 @@
+import {editBlock} from "./lib/TypePropagation.ts";
 import {displayWires} from "./lib/WireDisplay.ts";
 import {isStandardModule, starterExamples} from './lib/LibraryOrganization.ts';
 import {readVectorSets,type VectorSet} from "./lib/VectorSets.ts";
@@ -213,8 +214,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
             const current = nodesRef.current.find(node => node.id === id);
             if (!current || libraryReadOnlyRef.current) return;
             snapshot();
-            setNodes(nodes => nodes.map(node => node.id !== id ? node : {...node,
-                data: Object.assign(Object.create(Object.getPrototypeOf(node.data)), node.data, patch)}));
+            setNodes(nodes => editBlock({nodes: nodes as TReactFlowNode[], edges: edgesRef.current}, id, patch) as typeof nodes);
             const removedInputs = current.data.inputPorts.filter(p => patch.inputPorts && !patch.inputPorts.some(port => port.id === p.id));
             const removedOutputs = current.data.outputPorts.filter(p => patch.outputPorts && !patch.outputPorts.some(port => port.id === p.id));
             if (removedInputs.length || removedOutputs.length) {

@@ -9,11 +9,10 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-from flow_compiler.signal_routing import validate_signal_routing
 from flow_compiler.fir_configuration import resolve_fir_coefficients
 from flow_compiler.memory_format import (ram_storage_format, resolve_ram_image, validate_ram_address,
                                          validate_ram_config, validate_rom_image)
-from flow_compiler.output_formats import output_format_errors
+from flow_compiler.type_checks import type_errors
 
 
 def _catalog_path() -> Path:
@@ -193,6 +192,18 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
     return values, violations
 
 
+def _input_factors(data: dict, rule: str, values: dict[str, Any]) -> tuple[int, ...]:
+    """The constants that a block multiplies its input by. Invalid parameters are reported elsewhere."""
+    if rule == "integer_gain":
+        return (values["gain"],) if type(values.get("gain")) is int else ()
+    if rule == "fir_declared_output":
+        try:
+            return tuple(resolve_fir_coefficients(data.get("params", []))[0])
+        except ValueError:
+            return ()
+    return (1,) if rule == "accumulate" else ()
+
+
 def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, Any]) -> list[ContractViolation]:
     node_id = str(data["_nodeId"])
     catalog = get_block_contract_catalog()
@@ -212,52 +223,11 @@ def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, A
                 node_id, port_id,
             ))
     all_ports = data.get("inputPorts", []) + data.get("outputPorts", [])
-    # Component lowerings require a bijection between data inputs and outputs.
-    # Arithmetic handles real/complex promotion separately. Controls are scalar.
     rule = contract["inferenceRule"]
     inputs = [p for p in data.get("inputPorts", []) if p["id"] not in controls]
-    outputs = data.get("outputPorts", [])
-    if rule in {"preserve", "integer_gain", "negate", "bitwise_unary", "bitwise_binary",
-                "mux", "demux", "concatenate", "bit_slice", "accumulate", "fir_declared_output",
-                "explicit_quantize"} or kind == "compare":
-        ports = inputs + outputs
-        if rule == "explicit_quantize":
-            valid = (len(inputs) == 1 and len(outputs) == 2 and
-                     outputs[1]["signal"]["type"]["complexity"] == "real" and
-                     outputs[1]["signal"]["timing"] == inputs[0]["signal"]["timing"])
-            if not valid:
-                violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
-                    "Quantize requires a real overflow flag per lane", node_id))
-            ports = inputs + outputs[:1]
-        if ports and any(p["signal"]["timing"] != ports[0]["signal"]["timing"] or
-                         p["signal"]["type"]["complexity"] != ports[0]["signal"]["type"]["complexity"]
-                         for p in ports[1:]):
-            violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
-                f"{contract['displayName']} requires matching lane counts and complexity", node_id))
-        elif rule == "preserve" and inputs and outputs and inputs[0]["signal"] != outputs[0]["signal"]:
-            violations.append(ContractViolation("E_BLOCK_SIGNAL_RELATION",
-                f"{contract['displayName']} must preserve the input format", node_id))
-    if rule == "absolute":
-        inputs, outputs = data.get('inputPorts', []), data.get('outputPorts', [])
-        valid = len(inputs) == len(outputs) == 1
-        if valid:
-            source, target = inputs[0], outputs[0]
-            width = source.get("widthValue", 0) + int(source.get("dataType") == "complex" and not source.get("signed"))
-            valid = (target.get('dataType') != 'complex'
-                     and not target.get('signed') and target.get('widthValue') == width and width <= 512
-                     and target.get('fractionBits', 0) == source.get('fractionBits', 0)
-                     and target.get('parallelization', 1) == source.get('parallelization', 1))
-        if not valid:
-            violations.append(ContractViolation('E_BLOCK_SIGNAL_RELATION',
-                'Abs requires one unsigned real output with matching fraction and lanes. Width is W+1 for unsigned complex inputs and W otherwise (maximum 512)', node_id))
-    coefficients = ()
-    if kind == "fir":
-        try:
-            coefficients = tuple(resolve_fir_coefficients(data.get("params", []))[0])
-        except ValueError:
-            pass  # _validate_parameters reports it.
     violations.extend(ContractViolation(code, message, node_id, port_id) for code, message, port_id in
-                      output_format_errors(kind, contract, values, inputs, outputs, coefficients))
+                      type_errors(kind, contract, values, inputs, data.get("outputPorts", []),
+                                  _input_factors(data, rule, values)))
     if rule == "mux" and type(values.get("numInputs")) is int:
         needed = max(1, (values["numInputs"] - 1).bit_length())
         selector = next((port for port in data.get("inputPorts", []) if port.get("id") == "sel"), None)
@@ -301,14 +271,6 @@ def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, A
                 "E_BLOCK_SIGNAL_UNSUPPORTED",
                 f"{contract['displayName']} currently supports {profile['description']}",
                 node_id, port_id,
-            ))
-    if "sameFractionWidth" in contract.get("signalRelations", []):
-        fractions = {port.get("fractionBits", 0) for port in all_ports if str(port.get("id", "")) not in controls}
-        if len(fractions) > 1:
-            violations.append(ContractViolation(
-                "E_BLOCK_SIGNAL_RELATION",
-                f"{contract['displayName']} input/output fractionBits must match; use an explicit Quantize block",
-                node_id,
             ))
     return violations
 
@@ -441,11 +403,6 @@ def annotate_and_validate_block_contracts(
                     raise ValueError("ROM address width must equal max(1, ceil(log2(word count)))")
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_ROM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
-        routing_error = validate_signal_routing(data) if kind != "module" else None
-        if routing_error:
-            violations.append(ContractViolation(
-                "E_SIGNAL_ROUTING_CONTRACT", routing_error, node_id, node_path=(*path, node_id),
-            ))
         initiation_interval = _resolve_timing_value(contract["timing"]["initiationInterval"], values)
         data["blockContract"] = {"formatVersion": 1, "kind": kind, "status": contract["status"]}
         data["timing"] = {

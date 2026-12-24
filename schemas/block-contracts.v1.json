@@ -748,7 +748,7 @@
       "interface": {
         "controlInputs": {}
       },
-      "inferenceRule": "declared_output",
+      "inferenceRule": "compare",
       "timing": {
         "latency": {
           "kind": "fixed",
@@ -1211,9 +1211,6 @@
           }
         }
       },
-      "signalRelations": [
-        "sameFractionWidth"
-      ],
       "inferenceRule": "fir_declared_output",
       "timing": {
         "latency": {

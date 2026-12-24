@@ -88,16 +88,10 @@ class Contracts(unittest.TestCase):
 
     def test_editor_parity(self):
         import subprocess
-        from flow_compiler.ir_schema import signal_from_fields
-        from flow_compiler.type_inference import infer_binary_arithmetic
         from flow_compiler.graph_utils import sanitize_identifier
         fixtures = json.loads(subprocess.check_output(['node', str(ROOT/'scripts/primitive_cases.mjs'), '--contracts']))
         for name, expected in fixtures['names']:
             self.assertEqual(sanitize_identifier(name), expected)
-        for fixture in fixtures['arithmetic']:
-            op = 'multiply' if fixture['id'] == 'multiplier' else 'add'
-            expected = infer_binary_arithmetic(op, *map(signal_from_fields,fixture['inputs']))
-            self.assertEqual(expected, fixture['output'], fixture['id'])
 
 
 class PipelineTiming(unittest.TestCase):

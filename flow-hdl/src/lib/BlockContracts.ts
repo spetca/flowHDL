@@ -50,6 +50,10 @@ function parameterValue(params: TParam[], id: string, fallback: unknown): unknow
     return params.find(param => param.id === id)?.value ?? fallback;
 }
 
+/** Every declared parameter, with the catalog default for each one that the block omits. */
+export const parameterValues = (params: TParam[], contract: BlockContract): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(contract.parameters).map(([id, spec]) => [id, parameterValue(params, id, spec.default)]));
+
 export function describeTiming(value: TimingValue, params: TParam[], contract: BlockContract): string {
     if (value.kind === "fixed") return String(value.value);
     if (value.kind === "parameter") {

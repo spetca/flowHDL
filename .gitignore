@@ -145,6 +145,8 @@ __pycache__/
 !/scripts/reference_models.py
 !/scripts/test_references.py
 !/scripts/test_malformed.py
+!/scripts/test_type_rules.py
+!/scripts/type_cases.mjs
 !/scripts/test_standalone.py
 !/scripts/test_compiler.mjs
 !/scripts/test_simulation.py
@@ -154,4 +156,4 @@ __pycache__/
 !/scripts/test_identity.mjs
 !/scripts/test_identity.py
 !/scripts/test_library.mjs
-!/scripts/test_width_propagation.mjs
+!/scripts/test_type_propagation.mjs

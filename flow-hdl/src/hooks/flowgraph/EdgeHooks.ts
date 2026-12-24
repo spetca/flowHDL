@@ -3,7 +3,7 @@ import {addEdge, useEdgesState, type Edge} from "reactflow";
 import {TReactFlowNode} from "../../types/TReactFlowNode.ts";
 import {Connection} from "@reactflow/core/dist/esm/types/general";
 import {isPortAvailable} from "../../lib/Validation.ts";
-import {propagateWidth} from "../../lib/WidthPropagation.ts";
+import {connectTypes} from "../../lib/TypePropagation.ts";
 
 type TEdgeHooksProps = {
     initialEdges: Edge[]
@@ -20,8 +20,8 @@ export const edgeHooks = ({nodes, setNodes, initialEdges}: TEdgeHooksProps) => {
                 return false;
             }
 
-            // Propagate source port's width/sign to target, then re-derive target outputs.
-            setNodes(prev => propagateWidth(connection, prev as TReactFlowNode[]) as TReactFlowNode[]);
+            // The target takes the source's type, and every block after it follows.
+            setNodes(prev => connectTypes({nodes: prev as TReactFlowNode[], edges}, connection));
 
             setEdges((eds) => addEdge({...connection, type: "default"}, eds));
         },

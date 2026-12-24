@@ -7,9 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from flow_compiler.port_order import has_declared_port_order, ordered_ports
-from flow_compiler.type_inference import infer_binary_arithmetic
 from flow_compiler.graph_analysis import combinational_cycles
-from flow_compiler.block_contracts import annotate_and_validate_block_contracts, get_block_contract_catalog
+from flow_compiler.block_contracts import annotate_and_validate_block_contracts
 from flow_compiler.graph_utils import (expand_port, inport_signal_name, physical_output_signal_name,
                                        sanitize_identifier)
 
@@ -455,47 +454,6 @@ def _validate_graph_edges(graph: dict, diagnostics: list[IRDiagnostic],
                 ))
 
 
-def _validate_arithmetic_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:
-    operations = {"binary_add": "add", "binary_subtract": "add", "binary_multiply": "multiply"}
-    catalog = get_block_contract_catalog()["blocks"]
-    for node in nodes:
-        if not isinstance(node, dict) or not isinstance(node.get("data"), dict):
-            continue
-        data = node["data"]
-        kind = "module" if "graph" in data and isinstance(data["graph"], dict) else data.get("id")
-        operation = operations.get(catalog.get(kind, {}).get("inferenceRule"))
-        inputs = data.get("inputPorts", [])
-        outputs = data.get("outputPorts", [])
-        if operation:
-            node_id = str(node.get("id", "")) or None
-            if len(inputs) != 2 or len(outputs) != 1:
-                diagnostics.append(IRDiagnostic(
-                    "E_ARITHMETIC_PORT_COUNT", "error",
-                    f"{kind} requires two inputs and one output", node_id,
-                ))
-                continue
-            output = outputs[0]
-            try:
-                expected = infer_binary_arithmetic(operation, inputs[0]["signal"], inputs[1]["signal"])
-            except (KeyError, TypeError, ValueError) as error:
-                diagnostics.append(IRDiagnostic(
-                    "E_ARITHMETIC_INPUT_INCOMPATIBLE", "error", str(error), node_id
-                ))
-            else:
-                if output.get("signal") != expected:
-                    diagnostics.append(IRDiagnostic(
-                        "E_ARITHMETIC_OUTPUT_TYPE",
-                        "error",
-                        "Arithmetic output signal does not match canonical full-precision inference",
-                        node_id,
-                        str(output.get("id", output.get("name", ""))) or None,
-                    ))
-
-        nested = data.get("graph")
-        if isinstance(nested, dict) and isinstance(nested.get("nodes"), list):
-            _validate_arithmetic_nodes(nested["nodes"], diagnostics)
-
-
 def _validate_combinational_cycles(graph: dict, diagnostics: list[IRDiagnostic],
                                    path: tuple[str, ...] = ()) -> None:
     nodes, edges = graph.get("nodes"), graph.get("edges")
@@ -632,7 +590,6 @@ def normalize_and_validate_ir(
     if not any(item.severity == "error" for item in diagnostics):
         # Every migrated document is valid v2 before any consumer sees it.
         _validate_graph_edges(graph, diagnostics)
-        _validate_arithmetic_nodes(graph["nodes"], diagnostics)
         if not any(item.severity == "error" for item in diagnostics):
             _validate_signal_names(graph, diagnostics)
             _validate_combinational_cycles(graph, diagnostics)

@@ -5,7 +5,7 @@ import { TParam } from "../../types/TBlockProps.ts";
 import { IPort } from "../../interfaces/IPort.ts";
 import { emitter } from "../../events/Emitter.ts";
 import { rebuildPorts } from "../../lib/PortRebuilder.ts";
-import {deriveOutputs} from "../../lib/WidthPropagation.ts";
+import {blockKind} from "../../lib/BlockContracts.ts";
 import {useGraphReadOnly} from "../../context/GraphReadOnlyContext.ts";
 import {useReactFlow} from 'reactflow';
 import {blockNameError} from '../../lib/BlockNames.ts';
@@ -46,13 +46,7 @@ export const BlockHooks = (nodeId: string, block: Block) => {
         inputPorts,
         setInputPort: (port: IPort) => {
             const next = inputPorts.map(p => p.id === port.id ? port : p);
-            if (["realImagToComplex", "complexToRealImag", "lanePack", "laneUnpack"].includes(block.id)) {
-                const shapes = deriveOutputs(block.id, next, outputPorts.length);
-                const outputs = outputPorts.map((p, i) => shapes[i] ? {...p, ...shapes[i]} : p);
-                emit({inputPorts: next, outputPorts: outputs});
-            } else {
-                emit({ inputPorts: next });
-            }
+            emit({inputPorts: next});
         },
 
         outputPorts,
@@ -65,17 +59,8 @@ export const BlockHooks = (nodeId: string, block: Block) => {
         setParam: (param: TParam) => {
             const next = params.some(p => p.id === param.id)
                 ? params.map(p => p.id === param.id ? param : p) : [...params, param];
-            const rebuilt = rebuildPorts(block.id, next, inputPorts, outputPorts);
-            if (rebuilt) {
-                if (block.id === "lanePack" || block.id === "laneUnpack") {
-                    const outputs = rebuilt.outputPorts ?? outputPorts;
-                    const shapes = deriveOutputs(block.id, rebuilt.inputPorts ?? inputPorts, outputs.length);
-                    rebuilt.outputPorts = outputs.map((p, i) => shapes[i] ? {...p, ...shapes[i]} : p);
-                }
-                emit({ params: next, ...rebuilt });
-            } else {
-                emit({ params: next });
-            }
+            const rebuilt = rebuildPorts(blockKind(block), next, inputPorts, outputPorts);
+            emit({params: next, ...rebuilt});
         },
     };
 };

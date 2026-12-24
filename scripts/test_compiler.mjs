@@ -4,7 +4,7 @@ import { Adder } from '../flow-hdl/src/containers/Adder.ts';
 import { Delay } from '../flow-hdl/src/containers/Delay.ts';
 import { OutPort } from '../flow-hdl/src/containers/OutPort.ts';
 import { getFlowGraphJson } from '../flow-hdl/src/lib/ModuleGeneration.ts';
-import { propagateWidth } from '../flow-hdl/src/lib/WidthPropagation.ts';
+import {connectTypes} from '../flow-hdl/src/lib/TypePropagation.ts';
 
 const mixed = process.argv.includes('--mixed');
 const blocks = mixed ? [new InPort(), new Adder(), new OutPort(), new InPort()]
@@ -27,5 +27,5 @@ if (mixed) {
     connect('b', 'unit', 'din_1');
 }
 connect('unit', 'y');
-const wired = edges.reduce((current, edge) => propagateWidth(edge, current), nodes);
+const wired = edges.reduce((current, edge) => connectTypes({nodes: current, edges}, edge), nodes);
 process.stdout.write(JSON.stringify(getFlowGraphJson(mixed ? 'mixed_add' : 'parallel_delay', wired, edges)));
