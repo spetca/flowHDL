@@ -25,8 +25,10 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
         return synthesisTargets[id].anyPart?(typedParts[id]??listed).trim():listed;
     };
     const part=partOf(target);
-    const choosePart=(id:string,value:string)=>synthesisTargets[id].anyPart
-        ?setTypedParts(current=>({...current,[id]:value})):setListedParts(current=>({...current,[partFamily(id)]:value}));
+    const choosePart=(id:string,value:string)=>{
+        if(synthesisTargets[id].anyPart) setTypedParts(current=>({...current,[id]:value}));
+        else if(targetParts(id).includes(value)) setListedParts(current=>({...current,[partFamily(id)]:value}));
+    };
     const [busy,setBusy]=useState(false);
     const [error,setError]=useState('');
     const [failureLog,setFailureLog]=useState('');
@@ -155,7 +157,7 @@ export default function SynthesisPanel({module,active,show,highlight}:Props) {
                 </div>
             </div>
             {reportPath && <p className="break-all text-[var(--muted)]">Report file: {reportPath}</p>}
-            {facts.timedBy && selected?.available && !route && <p>Clock estimate unavailable. Install Vivado for this part or nextpnr-ecp5 for an ECP5 reference.</p>}
+            {facts.timedBy && selected?.available && !route && <p>Clock estimate unavailable. It needs one of these targets: {facts.timedBy.map(id=>synthesisTargets[id].label).join(', ')}.</p>}
             {selected && !selected.available && facts.setupScript && <p>On macOS or Linux, run <code>npm run setup:synthesis</code> in the project folder and restart Flow.</p>}
             {!selected?.available && <p role="status">{selected?.reason ?? 'Checking backend synthesis tools…'}</p>}
             {facts.anyPart && <p>{facts.anyPart}</p>}

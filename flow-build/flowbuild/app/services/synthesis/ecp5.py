@@ -1,6 +1,7 @@
 """ECP5 parts, mapped by Yosys and routed by nextpnr."""
 import math
 from pathlib import Path
+import re
 
 from app.services.synthesis.adapter import TOP, Adapter
 
@@ -10,9 +11,10 @@ class Ecp5(Adapter):
     tools = ('yosys', 'nextpnr-ecp5')
 
     def run(self, job):
+        size, speed, package = re.fullmatch(r'LFE5U-(\d+)F-(\d)(\w+)', job.part).groups()
         job.map(f'synth_ecp5 -top {TOP} -noiopad')
-        job.invoke('nextpnr-ecp5', '--85k', '--package', 'CABGA381', '--speed', '6', '--out-of-context', '--json', 'mapped.json',
-                   '--freq', str(job.mhz), '--report', 'route.json', '--timing-allow-fail')
+        job.invoke('nextpnr-ecp5', f'--{size}k', '--package', package, '--speed', speed, '--out-of-context',
+                   '--json', 'mapped.json', '--freq', str(job.mhz), '--report', 'route.json', '--timing-allow-fail')
         report = nextpnr_result(job.read_json('route.json'), job.mhz, job.origins)
         return {**report, 'toolVersion': job.yosys_version() + ' / ' + Path(job.tools['nextpnr-ecp5']).name}
 

@@ -52,6 +52,12 @@ def get_block_contract_catalog() -> dict[str, Any]:
     return catalog
 
 
+def is_submodule(data: dict) -> bool:
+    """Whether a block becomes a module of its own in the exported Verilog, although it holds no graph."""
+    contract = get_block_contract_catalog()["blocks"].get(data.get("id"))
+    return bool(contract and contract["implementation"].get("submodule"))
+
+
 def public_block_contract_catalog() -> dict[str, Any]:
     return deepcopy(get_block_contract_catalog())
 
@@ -334,11 +340,11 @@ def annotate_and_validate_block_contracts(
                 check_memory(contract, values, data.get("inputPorts", []), data.get("outputPorts", []))
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
-        if kind == "rom":
+        if kind == "rom" and (len(data.get("inputPorts", [])), len(data.get("outputPorts", []))) in ((1, 1), (2, 1)):
             try:
                 inputs = [p for p in data.get("inputPorts", []) if p.get("id") != "enable"]  # optional clock enable
                 outputs = data.get("outputPorts", [])
-                if len(inputs) != 1 or len(outputs) != 1:
+                if len(inputs) != 1:
                     raise ValueError("ROM requires exactly one address input and one data output")
                 address, output = inputs[0], outputs[0]
                 address_width, form = port_format(address).width, port_format(output)

@@ -1,7 +1,7 @@
 """How each block becomes Amaranth statements.
 
 ``@lowers`` registers a function under the name that the block's catalog entry gives as ``implementation.lowering``.
-Nothing else in the compiler has to know that a block exists. A function gets the graph node, the expression that
+With an existing type rule, the compiler needs nothing else to support a block. A function gets the graph node, the expression that
 drives each input, and the name of each output wire. It returns the lines to place in ``elaborate``, without
 indentation.
 """
@@ -706,9 +706,9 @@ def gen_nco(node, signal_map, nets, simulation_mode):
     phase_msb_hi  = accum_w - trunc          # exclusive upper bit index
     phase_msb_lo  = accum_w - trunc - lut_size  # inclusive lower bit index
 
-    phase_inc = _in(nid, "phase_inc", signal_map)
-    out_sin   = _out(nid, "sin", nets)
-    out_cos   = _out(nid, "cos", nets)
+    phase_inc = _in(nid, _ip(node, 0), signal_map)
+    out_sin   = _out(nid, _op(node, 0), nets)
+    out_cos   = _out(nid, _op(node, 1), nets)
     inst = sanitize_identifier(nid)
 
     lines = [
@@ -798,9 +798,9 @@ def gen_blackbox(node, signal_map, nets):
 def gen_memory(node, signal_map, nets, simulation_mode):
     """Lower a complete memory once, including its physical ports and simulation state."""
     L = []
-    block_id = node["data"]["id"]
-    if block_id == "trueDualRAM":
-        instance = "_trueDualRAM_" + sanitize_identifier(node["id"])
+    kind = get_block_contract_catalog()["blocks"][node["data"]["id"]]["implementation"]["lowering"]
+    instance = f"_{node['data']['id']}_{sanitize_identifier(node['id'])}"
+    if kind == "trueDualRAM":
         port = node["data"]["outputPorts"][0]
         storage_width, storage_signed = ram_storage_format(port)
         words = [int(word.strip()) for word in str(get_param_value(node, "words")).split(",")]
@@ -825,47 +825,43 @@ def gen_memory(node, signal_map, nets, simulation_mode):
                 L.extend([f"self._sigs[{key!r}] = {signal}", f"self._state_sigs[{key!r}] = {signal}"])
         return L
 
-    if block_id in {"rom", "ram", "simpleDualRAM", "dualRAM"}:
-        writable = block_id != "rom"
-        address = _in(node["id"], _ip(node, 0), signal_map)
-        port = node["data"]["outputPorts"][0]
-        storage_width, storage_signed = ram_storage_format(port)
-        words = [int(word.strip()) for word in str(get_param_value(node, "words")).split(",")]
-        if writable:
-            words = resolve_ram_image(words, get_param_value(node, "depth"))
-        instance = "_" + block_id + "_" + sanitize_identifier(node["id"])
-        # A ROM read can be held by a clock enable (like a vendor block RAM's CE pin).
-        enable_port = next((p for p in node["data"].get("inputPorts", []) if p.get("id") == "enable"), None)
-        use_enable = block_id == "rom" and bool(get_param_value(node, "useClockEnable")) and enable_port is not None
-        enable_expression = _in(node["id"], "enable", signal_map) if use_enable else "1"
-        kernel = {"ram":"_FlowRAMKernel", "rom":"_FlowROMKernel", "simpleDualRAM":"_FlowSimpleDualRAMKernel", "dualRAM":"_FlowDualRAMKernel"}[block_id]
-        options = f", mode={get_param_value(node, 'mode')!r}" if writable else ""
-        if block_id == "dualRAM":
-            options += f", writer_mode={get_param_value(node, 'writerMode')!r}"
-        L.extend([
-            f"{instance} = {kernel}(width={storage_width}, words={words!r}, signed_data={storage_signed!r}{options})",
-            f"m.submodules.{instance} = {instance}",
-            f"m.d.comb += [{instance}.addr.eq({address}), {instance}.enable.eq({enable_expression}), {instance}.reset.eq(self.rst)]",
-        ])
-        L.extend(_memory_output(node, 0, f'{instance}.data', nets))
-        if block_id in {"simpleDualRAM", "dualRAM"}:
-            L.append(f"m.d.comb += {instance}.read_addr.eq({_in(node['id'], _ip(node, 2), signal_map)})")
-        if block_id == "dualRAM":
-            L.extend(_memory_output(node, 1, f'{instance}.writer_data', nets))
-        if writable:
-            L.append(f"m.d.comb += [{instance}.write_data.eq({_memory_input(node, 1, signal_map)}), {instance}.write_enable.eq({_in(node['id'], 'we', signal_map)})]")
-            if simulation_mode:
-                L.append(f"self._memories[{instance!r}] = {instance}.memory.data")
+    writable = kind != "rom"
+    address = _in(node["id"], _ip(node, 0), signal_map)
+    port = node["data"]["outputPorts"][0]
+    storage_width, storage_signed = ram_storage_format(port)
+    words = [int(word.strip()) for word in str(get_param_value(node, "words")).split(",")]
+    if writable:
+        words = resolve_ram_image(words, get_param_value(node, "depth"))
+    # A ROM read can be held by a clock enable (like a vendor block RAM's CE pin).
+    enable_port = next((p for p in node["data"].get("inputPorts", []) if p.get("id") == "enable"), None)
+    use_enable = kind == "rom" and bool(get_param_value(node, "useClockEnable")) and enable_port is not None
+    enable_expression = _in(node["id"], "enable", signal_map) if use_enable else "1"
+    kernel = {"ram":"_FlowRAMKernel", "rom":"_FlowROMKernel", "simpleDualRAM":"_FlowSimpleDualRAMKernel", "dualRAM":"_FlowDualRAMKernel"}[kind]
+    options = f", mode={get_param_value(node, 'mode')!r}" if writable else ""
+    if kind == "dualRAM":
+        options += f", writer_mode={get_param_value(node, 'writerMode')!r}"
+    L.extend([
+        f"{instance} = {kernel}(width={storage_width}, words={words!r}, signed_data={storage_signed!r}{options})",
+        f"m.submodules.{instance} = {instance}",
+        f"m.d.comb += [{instance}.addr.eq({address}), {instance}.enable.eq({enable_expression}), {instance}.reset.eq(self.rst)]",
+    ])
+    L.extend(_memory_output(node, 0, f'{instance}.data', nets))
+    if kind in {"simpleDualRAM", "dualRAM"}:
+        L.append(f"m.d.comb += {instance}.read_addr.eq({_in(node['id'], _ip(node, 2), signal_map)})")
+    if kind == "dualRAM":
+        L.extend(_memory_output(node, 1, f'{instance}.writer_data', nets))
+    if writable:
+        L.append(f"m.d.comb += [{instance}.write_data.eq({_memory_input(node, 1, signal_map)}), {instance}.write_enable.eq({_in(node['id'], 'we', signal_map)})]")
         if simulation_mode:
-            registers = [("read", f"{instance}.read.data"), ("valid", f"{instance}.valid")]
-            if block_id == "dualRAM":
-                registers += [("writer_read", f"{instance}.writer_read.data"), ("writer_valid", f"{instance}.writer_valid")]
-            for suffix, signal in registers:
-                key = instance + "_" + suffix
-                L.extend([f"self._sigs[{key!r}] = {signal}", f"self._state_sigs[{key!r}] = {signal}"])
-        return L
-
-    raise ValueError(f"Unsupported memory {block_id!r}")
+            L.append(f"self._memories[{instance!r}] = {instance}.memory.data")
+    if simulation_mode:
+        registers = [("read", f"{instance}.read.data"), ("valid", f"{instance}.valid")]
+        if kind == "dualRAM":
+            registers += [("writer_read", f"{instance}.writer_read.data"), ("writer_valid", f"{instance}.writer_valid")]
+        for suffix, signal in registers:
+            key = instance + "_" + suffix
+            L.extend([f"self._sigs[{key!r}] = {signal}", f"self._state_sigs[{key!r}] = {signal}"])
+    return L
 
 
 @lowers(*ROUTING_KINDS, whole=True)

@@ -4,7 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from contextlib import chdir
 from pathlib import Path
 from zipfile import ZipFile
@@ -37,6 +37,36 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(find('nextpnr-ecp5'), str(router))
                 with patch.dict('os.environ', {'FLOW_NEXTPNR_ECP5':str(router)+'-missing'}):
                     self.assertIsNone(find('nextpnr-ecp5'))
+
+    def test_tool_order(self):
+        from app.services.synthesis.tools import find
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ('yosys','yowasp-yosys'):
+                (Path(tmp)/name).touch(mode=0o700)
+                with patch.dict('os.environ',{'PATH':tmp},clear=True):
+                    self.assertEqual(Path(find('yosys')).name,name)
+
+    def test_ecp5_routes_the_requested_part(self):
+        calls=[]
+        job=Mock(part='LFE5U-25F-7CABGA256',mhz=100,tools={'nextpnr-ecp5':'nextpnr'},origins=self.origins)
+        job.invoke.side_effect=lambda *arguments:calls.append(arguments)
+        job.read_json.return_value={'utilization':{key:dict(used=0,available=1) for key in CATALOG['ecp5']['resources']}}
+        job.yosys_version.return_value='yosys'
+        ADAPTERS['ecp5'].run(job)
+        for option in ('--25k','CABGA256','7'):
+            self.assertIn(option,calls[0])
+
+    def test_kits(self):
+        for target in ('xc7','ecp5'):
+            response=self.client.post('/api/synthesis/run',json=dict(target=target,module={},kit=True))
+            self.assertEqual(response.status_code,400)
+            self.assertIn('another machine',response.json['error'])
+
+    def test_vivado_without_paths(self):
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path('paths.tsv').write_text('')
+            with self.assertRaisesRegex(ValueError,'no constrained'):
+                vivado_result(8,self.origins,PART,PARTS)
 
     def test_request_is_bounded(self):
         for extra in [dict(part='unknown'), dict(part='xc7;exit'), dict(part='xc7[exit]'),

@@ -1,6 +1,7 @@
 """Readable export-only module identities; never change probe or state keys."""
 import hashlib
 
+from flow_compiler.block_contracts import is_submodule
 from ..graph_utils import sanitize_identifier, subsystem_identifier
 
 
@@ -15,7 +16,7 @@ def instance_display_paths(module):
                 child = (*physical, subsystem_identifier(node['id']))
                 result['.'.join(child)] = human
                 visit(data['graph'].get('nodes', []), child, human)
-            elif data.get('id') in {'rom', 'ram', 'simpleDualRAM', 'dualRAM', 'trueDualRAM'}:
+            elif is_submodule(data):
                 child = (*physical, '_' + data['id'] + '_' + sanitize_identifier(node['id']))
                 result['.'.join(child)] = human
 

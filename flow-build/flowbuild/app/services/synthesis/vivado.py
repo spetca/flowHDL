@@ -70,6 +70,8 @@ def vivado_result(period, origins, part, capacities):
         start,end,slack,delay,levels = line.split('\t')
         rows.append(dict(start=start,end=end,slackNs=float(slack),delayNs=float(delay),
                          levels=int(levels),trace=origins.trace([start.rsplit('/',1)[0],end.rsplit('/',1)[0]])))
+    if not rows:
+        raise ValueError('Vivado reported no constrained register paths')
     worst = min(p['slackNs'] for p in rows)
     if not math.isfinite(worst) or worst>=period:
         raise ValueError('Invalid Vivado slack')

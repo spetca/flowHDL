@@ -104,7 +104,7 @@
         "collisionOutput": 2
       },
       "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
-      "implementation": {"lowering": "trueDualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+      "implementation": {"lowering": "trueDualRAM", "submodule": true, "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
     },
     "dualRAM": {
       "displayName": "Dual-port RAM",
@@ -139,7 +139,7 @@
         "reads": [{"address": 2, "mode": "mode"}, {"address": 0, "mode": "writerMode"}]
       },
       "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
-      "implementation": {"lowering": "dualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+      "implementation": {"lowering": "dualRAM", "submodule": true, "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
     },
     "simpleDualRAM": {
       "displayName": "Simple dual-port RAM",
@@ -165,7 +165,7 @@
       "inferenceRule": "ram",
       "memory": {"writes": [{"address": 0, "data": 1, "enable": 3}], "reads": [{"address": 2, "mode": "mode"}]},
       "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
-      "implementation": {"lowering": "simpleDualRAM", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+      "implementation": {"lowering": "simpleDualRAM", "submodule": true, "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
     },
     "ram": {
       "displayName": "Single-port RAM",
@@ -191,7 +191,7 @@
       "inferenceRule": "ram",
       "memory": {"writes": [{"address": 0, "data": 1, "enable": 2}], "reads": [{"address": 0, "mode": "mode"}]},
       "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
-      "implementation": {"lowering": "ram", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+      "implementation": {"lowering": "ram", "submodule": true, "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
     },
     "rom": {
       "displayName": "ROM",
@@ -210,7 +210,7 @@
       },
       "inferenceRule": "rom",
       "timing": {"latency": {"kind": "fixed", "value": 1}, "initiationInterval": {"kind": "fixed", "value": 1}},
-      "implementation": {"lowering": "rom", "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
+      "implementation": {"lowering": "rom", "submodule": true, "hardwareSimulation": true, "verilog": true, "synthesis": "implemented"}
     },
     "inPort": {
       "displayName": "Input Port",
@@ -688,7 +688,7 @@
       "inLibrary": false,
       "category": "custom",
       "status": "external",
-      "signalProfile": "numeric",
+      "signalProfile": "realScalar",
       "parameters": {
         "module_name": {"type": "string", "required": true, "default": "my_module"},
         "hdl_language": {

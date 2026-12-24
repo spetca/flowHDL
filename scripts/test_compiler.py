@@ -435,6 +435,46 @@ class CompilerTests(unittest.TestCase):
                 normalize_and_validate_ir(module)
             self.assertIn("E_BLOCK_PORT_COUNT", {d.code for d in error.exception.diagnostics})
 
+    def test_every_ram_port_is_checked(self):
+        address, data, bit = fmt(2, signed=False), fmt(8), fmt(1, signed=False)
+        wrong_addresses = [fmt(3, signed=False), fmt(1, signed=False), fmt(2), fmt(2, 1, False), fmt(2, signed=False, complex=True),
+                           fmt(2, signed=False, lanes=2)]
+        for kind, inputs, outputs in (
+                ("ram", "adw", [data]), ("simpleDualRAM", "adaw", [data]), ("dualRAM", "adaw", [data, data]),
+                ("trueDualRAM", "adadww", [data, data, bit])):
+            forms = [{"a": address, "d": data, "w": bit}[port] for port in inputs]
+            controls = [f"we{suffix}" for suffix in (("_a", "_b") if kind == "trueDualRAM" else ("",))]
+            names = [f"din_{i}" for i in range(len(inputs) - len(controls))] + controls
+
+            def check(inputs, outputs):
+                module = self.one_block(kind, inputs, None, names=names,
+                                        outputs=[(f"dout_{i}", form) for i, form in enumerate(outputs)])
+                normalize_and_validate_ir(module)
+
+            check(forms, outputs)
+            for position, port in enumerate(inputs):
+                for wrong in {"a": wrong_addresses, "d": [fmt(7), fmt(8, 1)], "w": []}[port]:
+                    with self.subTest(kind, position=position, wrong=wrong), \
+                            self.assertRaisesRegex(IRValidationError, "RAM (address|depth|write/read)"):
+                        check([*forms[:position], wrong, *forms[position + 1:]], outputs)
+            if kind == "trueDualRAM":
+                with self.assertRaisesRegex(IRValidationError, "collision output"):
+                    check(forms, [data, data, fmt(2, signed=False)])
+
+    def test_output_names_do_not_matter_to_an_oscillator(self):
+        from flow_compiler.hdl_generator import generate_amaranth
+        step, wave = fmt(32, signed=False), fmt(16)
+        source = [generate_amaranth(self.one_block(
+            "nco", [step], None, names=[phase], outputs=[(sine, wave), (cosine, wave)]))[0]
+            for phase, sine, cosine in (("phase_inc", "sin", "cos"), ("din_0", "dout_0", "dout_1"))]
+        self.assertIn("_qwave_", source[1])
+
+    def test_black_box_ports_are_scalar(self):
+        for form in (fmt(8, complex=True), fmt(8, lanes=2)):
+            with self.assertRaisesRegex(IRValidationError, "Black Box currently supports real scalar"):
+                normalize_and_validate_ir(self.one_block("blackbox", [form], None, names=["a"], outputs=[("y", fmt(8))],
+                                                         params={"module_name": "box", "hdl_language": "verilog"}))
+
     def test_black_box_exports_with_its_instance(self):
         s = fmt(8)
         source = ("module twice(input clk, input rst_n, input signed [7:0] a, output reg signed [7:0] y);\n"

@@ -2,6 +2,7 @@
 import json
 import re
 
+from flow_compiler.block_contracts import is_submodule
 from ..graph_utils import GraphIndex, expand_port, sanitize_identifier, subsystem_identifier
 
 
@@ -52,7 +53,7 @@ def instance_paths(module):
             if isinstance(data.get("graph"), dict):
                 key = scope + subsystem_identifier(node["id"])
                 visit(data["graph"], key + ".", path)
-            elif data["id"] in {"rom", "ram", "simpleDualRAM", "dualRAM", "trueDualRAM"}:
+            elif is_submodule(data):
                 key = scope + "_" + data["id"] + "_" + sanitize_identifier(node["id"])
             else:
                 continue

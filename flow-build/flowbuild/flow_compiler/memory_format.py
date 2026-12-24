@@ -35,10 +35,12 @@ def resolve_ram_image(words, depth=0):
 
 
 def validate_ram_address(address, depth):
-    width = max(1, (depth - 1).bit_length())
-    if port_format(address) != fmt(width, signed=False):
+    width, form = max(1, (depth - 1).bit_length()), port_format(address)
+    if form != fmt(form.width, signed=False):
+        raise ValueError(f"RAM address '{address['id']}' must be a real unsigned integer at one sample per cycle")
+    if form.width != width:
         raise ValueError(f"RAM depth {depth} requires an unsigned {width}-bit address; "
-                         f"received width {port_format(address).width}. Change Depth or the address source type")
+                         f"received width {form.width}. Change Depth or the address source type")
 
 
 def validate_rom_image(*, width, words, signed_data=False):
@@ -65,13 +67,13 @@ def check_memory(contract, values, inputs, outputs):
     memory, interface = contract["memory"], contract["interface"]
     if (len(inputs), len(outputs)) != (interface["dataInputs"] + len(interface["controlInputs"]), interface["dataOutputs"]):
         return  # Reported with the other port counts.
+    data = [inputs[write["data"]] for write in memory["writes"]] + outputs[:len(memory["reads"])]
+    if any(port["signal"] != outputs[0]["signal"] for port in data):
+        raise ValueError("RAM write/read data formats must match exactly")
     words = resolve_ram_image(integer_list(values.get("words")), values.get("depth", 0))
     width, signed_data = ram_storage_format(outputs[0])
     for read in memory["reads"]:
         validate_ram_config(width=width, words=words, signed_data=signed_data, mode=values.get(read["mode"]))
-    data = [inputs[write["data"]] for write in memory["writes"]] + outputs[:len(memory["reads"])]
-    if any(port["signal"] != outputs[0]["signal"] for port in data):
-        raise ValueError("RAM write/read data formats must match exactly")
     for position in sorted({access["address"] for access in memory["writes"] + memory["reads"]}):
         validate_ram_address(inputs[position], len(words))
     if "collisionOutput" in memory:

@@ -13,8 +13,8 @@ export function backendLaunch(options: {
         ? path.join(root,'python',...(platform==='win32'?['python.exe']:['bin','python3']))
         : path.join(root,'.venv',...(platform==='win32'?['Scripts','python.exe']:['bin','python']));
     const entry=path.join(backend,'manage.py');
-    const schema=path.join(root,'schemas','block-contracts.v1.json');
-    for(const file of [python,entry,...(packaged?[schema]:[])]) {
+    const schemas=['block-contracts.v1.json','synthesis-targets.v1.json'].map(name=>path.join(root,'schemas',name));
+    for(const file of [python,entry,...(packaged?schemas:[])]) {
         if(!fs.existsSync(file) || !fs.statSync(file).isFile()) {
             throw new Error(`Flow ${packaged?'bundled':'development'} runtime is incomplete: missing ${file}. ${packaged?'Reinstall a complete application bundle.':'Install the backend environment before starting Flow.'}`);
         }

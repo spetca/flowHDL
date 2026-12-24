@@ -242,7 +242,7 @@ try {
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
         await evaluate("document.querySelector('#delay a').click()");
         await until("document.querySelector('article:target')?.id==='delay'");
-        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),69);
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),70);
         await evaluate("location.hash='subtractor'");
         await until("document.querySelector('article:target')?.id==='subtractor'");
         assert.ok(await evaluate(`(() => {
