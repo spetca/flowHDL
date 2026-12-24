@@ -1,26 +1,23 @@
+import {synthesisTargets} from '../../lib/SynthesisTargets.ts';
 import type {SynthesisResult,TimingPath} from '../../lib/SynthesisReport.ts';
 
-const kintex=[['logicLUTs','LUTs'],['flipFlops','Registers'],['blockRAM18Equivalents','RAM (18 Kb)'],['DSP48','DSP48']];
-const lattice=[['TRELLIS_COMB','Logic cells'],['TRELLIS_FF','Registers'],['DP16KD','RAM (18 Kb)'],['MULT18X18D','Multipliers']];
 type Props={result:SynthesisResult;stale:boolean;show:(path:string[],enterModule?:boolean)=>void;highlight:(ids:string[][])=>void};
 const readable=(name:string)=>name.replace(/n_([0-9a-f]+)\./g,(_,hex:string)=>
     new TextDecoder().decode(Uint8Array.from(hex.match(/../g)??[],s=>parseInt(s,16)))+' / ');
 
 export default function SynthesisDetails({result,stale,show,highlight}:Props) {
-    const {target,report:r}=result;
-    const rows=target==='ecp5'?lattice:target==='vivado'
-        ? [...kintex.map(([key,label])=>[key,key==='DSP48'?'DSPs':label]),['URAM','UltraRAM']]
-            .filter(([key])=>r.resources[key]!=null)
-        : kintex;
-    const complete=target!=='vivado'||(rows.length>=4 && kintex.every(([k])=>r.resources[k]!=null && r.capacity?.[k]!=null)
-        && rows.every(([k])=>r.capacity?.[k]!=null));
+    const {report:r}=result, target=synthesisTargets[result.target];
+    const rows=Object.entries(target.resources).filter(([key])=>!target.anyPart||r.resources[key]!=null);
+    const needed=Object.keys(target.resources).filter(key=>!target.optionalResources?.includes(key));
+    const complete=!target.anyPart||(needed.every(key=>r.resources[key]!=null) && rows.every(([key])=>r.capacity?.[key]!=null));
     const estimate=r.clockEstimate;
     const t=estimate??r.timing;
     const used=(key:string)=>r.resources[key]??(key==='blockRAM18Equivalents'?r.resources.blockRAM18+2*r.resources.blockRAM36:0);
     const exceeds=rows.some(([k])=>r.capacity && used(k)>r.capacity[k]);
-    const reference=estimate?.target==='ecp5';
+    const reference=estimate && synthesisTargets[estimate.target].referenceFamily;
+    const mapped=target.timing==='depth';
     const timingDevice=estimate?.device??r.device;
-    const title=target==='xc7'?'Logic depth':'Routed setup paths';
+    const title=mapped?'Logic depth':'Routed setup paths';
     function pathRow(path:TimingPath,i:number) {
         return <details key={i} className="synth-path">
             <summary><span className="synth-length">{path.levels!=null && path.levels+' levels '} {path.delayNs!=null && path.delayNs.toFixed(3)+' ns '}
@@ -37,7 +34,7 @@ export default function SynthesisDetails({result,stale,show,highlight}:Props) {
         <div className="synth-summary">
             <section className="synth-card" aria-label="Clock estimate">
                 <div className="synth-heading">
-                    <h3>{reference?'ECP5 reference timing':'Timing'}</h3>
+                    <h3>{reference?`${reference} reference timing`:'Timing'}</h3>
                     {t && <span className={t.slackNs<0?'synth-fail':'synth-pass'}>{t.slackNs<0?'Setup failed':'Setup met'}</span>}
                 </div>
                 <div className="synth-device" title={estimate?.toolVersion??r.toolVersion}>{timingDevice}</div>
@@ -47,16 +44,16 @@ export default function SynthesisDetails({result,stale,show,highlight}:Props) {
                         <div><dt>Target</dt><dd>{r.clockMHz} <small>MHz</small></dd></div>
                         <div><dt>Worst slack</dt><dd className={t.slackNs<0?'synth-fail':'synth-pass'}>{t.slackNs.toFixed(3)} <small>ns</small></dd></div>
                     </dl>
-                    <p>{reference?'This estimate applies only to the ECP5.':'Setup for clk only. Check hold and board I/O separately.'}</p>
-                </> : <p>{target==='xc7'?'Clock speed requires a routed design.':'No constrained register-to-register path was reported.'}</p>}
+                    <p>{reference?`This estimate applies only to the ${reference}.`:'Setup for clk only. Check hold and board I/O separately.'}</p>
+                </> : <p>{mapped?'Clock speed requires a routed design.':'No constrained register-to-register path was reported.'}</p>}
             </section>
             <section className="synth-card">
                 <div className="synth-heading">
                     <h3>Resources</h3>
                     {r.capacity && (complete||exceeds) && <span className={exceeds||r.unmappedMemoryCells?'synth-fail':''}>{exceeds?'Over budget':r.unmappedMemoryCells?'Incomplete mapping':'Within budget'}</span>}
                 </div>
-                <div className="synth-device">{r.device??'7-series'}{target==='xc7'?' · Yosys estimate':''}</div>
-        {!rows.length && <p>See Vivado utilization below for this device.</p>}
+                <div className="synth-device">{r.device??'7-series'}{mapped?' · Yosys estimate':''}</div>
+        {!rows.length && <p>See the utilization report below for this device.</p>}
         <table hidden={!rows.length} aria-label="FPGA resource utilization" className="w-full text-left">
             <thead><tr><th>Resource</th><th className="text-right">Used</th><th className="text-right">Capacity</th><th className="text-right">Usage</th></tr></thead>
             <tbody>{rows.map(([key,label])=>{
@@ -69,8 +66,8 @@ export default function SynthesisDetails({result,stale,show,highlight}:Props) {
             </section>
         </div>
         {!!r.paths?.length && <details className="synth-paths">
-            <summary>{title} ({r.paths.length}) <span className="synth-length">{target==='xc7' ? 'Longest chain · '+r.paths[0].levels+' levels' : ''}</span></summary>
-            {target==='xc7' && <p className="text-[var(--muted)]">Mapped cells between registers. Excludes hard macros.</p>}
+            <summary>{title} ({r.paths.length}) <span className="synth-length">{mapped ? 'Longest chain · '+r.paths[0].levels+' levels' : ''}</span></summary>
+            {mapped && <p className="text-[var(--muted)]">Mapped cells between registers. Excludes hard macros.</p>}
             {r.paths.map(pathRow)}
             <button className="text-cyan" onClick={()=>highlight([])}>Clear highlights</button>
         </details>}
@@ -81,8 +78,8 @@ export default function SynthesisDetails({result,stale,show,highlight}:Props) {
                     <button disabled={stale} className="text-cyan" onClick={()=>show(h.ids,true)}>{h.label}</button>:h.label}</td>
                     {rows.map(([k])=><td key={k} className="text-right">{h.resources[k]}</td>)}</tr>)}</tbody></table>
         </details>}
-        {r.utilizationText && <details><summary>Vivado utilization</summary><pre>{r.utilizationText}</pre></details>}
-        {r.hierarchyText && <details><summary>Vivado hierarchy</summary><pre>{r.hierarchyText}</pre></details>}
-        {r.timingText && <details><summary>Vivado timing summary</summary><pre>{r.timingText}</pre></details>}
+        {r.utilizationText && <details><summary>Utilization report</summary><pre>{r.utilizationText}</pre></details>}
+        {r.hierarchyText && <details><summary>Hierarchy report</summary><pre>{r.hierarchyText}</pre></details>}
+        {r.timingText && <details><summary>Timing report</summary><pre>{r.timingText}</pre></details>}
     </>;
 }

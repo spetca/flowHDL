@@ -12,7 +12,14 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import internal_client
-from app.services.timing import KIN, PARTS, TOP, Origins, nextpnr_result, structural, vivado_result
+from app.services.synthesis import ADAPTERS
+from app.services.synthesis.adapter import CATALOG, TOP, Origins
+from app.services.synthesis.ecp5 import nextpnr_result
+from app.services.synthesis.vivado import vivado_result
+from app.services.synthesis.xc7 import structural
+
+PARTS = CATALOG['xc7']['parts']
+PART = next(iter(PARTS))
 
 
 class ReportTests(unittest.TestCase):
@@ -21,15 +28,15 @@ class ReportTests(unittest.TestCase):
         self.origins = Origins({'graph':{'nodes':[], 'edges':[]}})
 
     def test_router_beside_configured_yosys(self):
-        from app.routes.synthesis import tools
+        from app.services.synthesis.tools import find
         with tempfile.TemporaryDirectory() as tmp:
             yosys, router = [Path(tmp).resolve()/name for name in ('yowasp-yosys','yowasp-nextpnr-ecp5')]
             for tool in (yosys, router):
                 tool.touch(mode=0o700)
             with patch.dict('os.environ', {'PATH':'', 'FLOW_SYNTH_YOSYS':str(yosys)},clear=True):
-                self.assertEqual(tools()[2], str(router))
+                self.assertEqual(find('nextpnr-ecp5'), str(router))
                 with patch.dict('os.environ', {'FLOW_NEXTPNR_ECP5':str(router)+'-missing'}):
-                    self.assertIsNone(tools()[2])
+                    self.assertIsNone(find('nextpnr-ecp5'))
 
     def test_request_is_bounded(self):
         for extra in [dict(part='unknown'), dict(part='xc7;exit'), dict(part='xc7[exit]'),
@@ -60,11 +67,11 @@ class ReportTests(unittest.TestCase):
                                                '| Block RAM Tile | 1.5 |\n| DSPs | 2 |\n')
             for name in ['timing.rpt','hierarchy.rpt']:
                 Path(name).write_text('fixture')
-            result=vivado_result(8,self.origins)
+            result=vivado_result(8,self.origins,PART,PARTS)
             self.assertEqual(result['resources']['blockRAM18Equivalents'],3)
             self.assertEqual(result['timing']['fmaxMHz'],100)
-            self.assertEqual(result['capacity'],KIN)
-            artix=vivado_result(8,self.origins,'xc7a200tfbg484-2')
+            self.assertEqual(result['capacity'],PARTS[PART])
+            artix=vivado_result(8,self.origins,'xc7a200tfbg484-2',PARTS)
             self.assertEqual(artix['capacity']['logicLUTs'],134600)
             self.assertEqual(artix['capacity']['blockRAM18Equivalents'],730)
 
@@ -88,13 +95,13 @@ class ReportTests(unittest.TestCase):
                 '| URAM | 0 | 0 | 0 | 96 | 0 |\n')
             for name in ['timing.rpt','hierarchy.rpt']:
                 Path(name).write_text('fixture')
-            report = vivado_result(8,self.origins,part)
+            report = vivado_result(8,self.origins,part,PARTS)
             self.assertEqual(report['resources'],dict(logicLUTs=97,flipFlops=45,blockRAM18Equivalents=5,URAM=0))
             self.assertEqual(report['capacity'],dict(logicLUTs=230400,flipFlops=460800,blockRAM18Equivalents=624,URAM=96))
 
     def test_artix_kit(self):
         part='xc7a200tfbg484-2'
-        self.assertIn(part,self.client.get('/api/synthesis/targets').json['parts'])
+        self.assertIn(part,ADAPTERS['vivado'].parts)
         module=json.loads((ROOT/'flow-hdl/public/ip/difi_core.json').read_text(encoding='utf8'))
         response=self.client.post('/api/synthesis/run',json=dict(module=module,kit=True,target='vivado',part=part,clockMHz=240))
         self.assertEqual(response.status_code,200,response.status)
@@ -110,7 +117,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(response.status_code,200,response.status)
         with ZipFile(io.BytesIO(response.data)) as kit:
             script=kit.read('run.tcl').decode()
-            for command in ['set period 5.000000',PARTS[0],'-mode out_of_context','route_design','get_timing_paths']:
+            for command in ['set period 5.000000',PART,'-mode out_of_context','route_design','get_timing_paths']:
                 self.assertIn(command,script)
             self.assertTrue(any(name.endswith('.v') for name in kit.namelist()))
 

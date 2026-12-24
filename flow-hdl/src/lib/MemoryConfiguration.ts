@@ -1,9 +1,9 @@
 import type {IPort} from '../interfaces/IPort.ts';
 import type {TParam} from '../types/TBlockProps.ts';
+import {getBlockContract} from './BlockContracts.ts';
 import {signalOf} from './SignalType.ts';
 
-export const isRAM = (kind: string): boolean =>
-    ['ram', 'simpleDualRAM', 'dualRAM', 'trueDualRAM'].includes(kind);
+export const isRAM = (kind: string): boolean => !!getBlockContract(kind)?.memory;
 
 export const ramDepth = (params: TParam[]): number => {
     const depth = Number(params.find(p => p.id === 'depth')?.value ?? 0);
@@ -17,9 +17,9 @@ export const ramDepthParameter = (value = 4): TParam => ({
 
 /** Addresses and controls are constraints, never inherited from a connected wire. */
 export const ramInputRole = (kind: string, index: number): 'address' | 'data' | 'enable' => {
-    if (index === 0 || (kind !== 'ram' && index === 2)) return 'address';
-    if (index === 1 || (kind === 'trueDualRAM' && index === 3)) return 'data';
-    return 'enable';
+    const {writes, reads} = getBlockContract(kind)!.memory!;
+    if ([...writes, ...reads].some(access => access.address === index)) return 'address';
+    return writes.some(write => write.data === index) ? 'data' : 'enable';
 };
 
 export const ramInputPorts = (kind: string, params: TParam[], ports: IPort[]): IPort[] =>

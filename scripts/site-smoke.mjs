@@ -222,8 +222,8 @@ try {
         }
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
-        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='69 entries'");
-        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),34);
+        await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='70 entries'");
+        assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),35);
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),35);
         assert.ok(await evaluate("!document.querySelector('#ground,#mux2,#multiportSwitch,#bcd_converter,#booth_multiplier,#csd_multiplier,#carry_save_adder,#reciprocal_newton')"));
         assert.equal(await evaluate("document.querySelector('#multiplier summary span').textContent"),'Multiplies two real or complex signals.');

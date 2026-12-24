@@ -1,8 +1,10 @@
 """Check sample order against the generated hardware, including register feedback."""
+from copy import deepcopy
 import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
@@ -55,15 +57,40 @@ class FrequencyTranslator(unittest.TestCase):
 class Contracts(unittest.TestCase):
     def test_lowerings(self):
         from flow_compiler.block_contracts import get_block_contract_catalog
-        from flow_compiler.hdl_generator.amaranth_generator import resolve_lowering, COMPONENTS, WHOLE_BLOCKS
+        from flow_compiler.hdl_generator.lowerings import LOWERINGS, lowering_of
         used = set()
         for kind, contract in get_block_contract_catalog()['blocks'].items():
             if contract['status'] in ('boundary','hierarchy','experimental'):
                 continue
-            lower, _ = resolve_lowering(kind)
-            self.assertTrue(callable(lower), kind)
+            self.assertTrue(callable(lowering_of(kind).generate), kind)
             used.add(contract['implementation']['lowering'])
-        self.assertEqual(used, set(COMPONENTS) | set(WHOLE_BLOCKS))
+        self.assertEqual(used, set(LOWERINGS))
+
+    def test_new_block(self):
+        """A catalog entry and one function are all that the compiler needs to support another block."""
+        from flow_compiler.block_contracts import get_block_contract_catalog
+        from flow_compiler.dsp_graphs import GraphBuilder
+        from flow_compiler.hdl_generator import lowerings
+        from flow_compiler.signals import fmt
+        from flow_compiler.simulation import simulate_batch
+
+        blocks = get_block_contract_catalog()['blocks']
+        entry = deepcopy(blocks['logicalXor'])
+        entry.update(displayName='XNOR', implementation={**entry['implementation'], 'lowering': 'test_xnor'})
+        with patch.dict(blocks, testXnor=entry), patch.dict(lowerings.LOWERINGS):
+            @lowerings.lowers('test_xnor')
+            def xnor(node, signal_map, nets):
+                left, right = (signal_map[node['id'], port['id']] for port in node['data']['inputPorts'])
+                return [f"m.d.comb += {nets[node['id'], 'dout_0']}.eq(~({left} ^ {right}))"]
+
+            byte = fmt(8, signed=False)
+            graph = GraphBuilder('xnor', 'XNOR', 'test')
+            a, b = graph.node('a', 'inPort', [], byte), graph.node('b', 'inPort', [], byte)
+            graph.output(graph.node('same', 'testXnor', [a, b], byte), 'y')
+            result = simulate_batch({'module': graph.module(), 'clocks': 2, 'inputs': {'a': [0b1100, 255], 'b': [0b1010, 0]}})
+            self.assertEqual([int(value) for value in result['signals']['y']], [249, 0])
+            with self.assertRaisesRegex(ValueError, 'Two lowerings'):
+                lowerings.lowers('test_xnor')(xnor)
 
     def test_complex_interfaces(self):
         from flow_compiler.library_generators import expand_library

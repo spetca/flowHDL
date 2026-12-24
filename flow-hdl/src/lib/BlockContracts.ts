@@ -16,13 +16,24 @@ export type ParameterContract = {
     allowed?: unknown[];
 };
 
+/** A number of ports, or the parameter that holds it. */
+export type PortCount = number | {parameter: string};
+
 export type BlockContract = {
     displayName: string;
+    summary?: string;
+    inLibrary?: boolean;
     category: string;
     status: BlockStatus;
     signalProfile: string;
     parameters: Record<string, ParameterContract>;
-    interface: {controlInputs: Record<string, {minimumWidth: number; maximumWidth: number; signed: boolean; presentWhen: string | null}>};
+    interface: {
+        dataInputs?: PortCount;
+        dataOutputs?: PortCount;
+        optionalInputs?: Record<string, {maximumWidth: number}>;
+        controlInputs: Record<string, {minimumWidth: number; maximumWidth: number; signed: boolean; presentWhen: string | null}>;
+    };
+    memory?: {writes: {address: number; data: number; enable: number}[]; reads: {address: number; mode: string}[]};
     inferenceRule: string;
     timing: {latency: TimingValue; initiationInterval: TimingValue};
     implementation: {lowering: string; hardwareSimulation: boolean; verilog: boolean; synthesis: "verified" | "implemented" | "external" | "unsupported"};

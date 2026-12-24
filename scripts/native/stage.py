@@ -60,7 +60,8 @@ for path in subprocess.check_output(["git", "ls-files", "-co", "--exclude-standa
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(path, dest)
 (runtime / "schemas").mkdir()
-shutil.copyfile("schemas/block-contracts.v1.json", runtime / "schemas/block-contracts.v1.json")
+for name in ("block-contracts.v1.json", "synthesis-targets.v1.json"):
+    shutil.copyfile(Path("schemas") / name, runtime / "schemas" / name)
 for name in ("LICENSE", "NOTICE"):
     shutil.copyfile(name, runtime / name)
 shutil.copytree("third_party/notices", runtime / "third_party/notices")

@@ -1,6 +1,7 @@
-/** Discovery policy is separate from registration/import compatibility. */
-export const isDiscoverableBlock = (id: string): boolean =>
-    !['fft', 'cordic', 'nco', 'blackbox', 'fir', 'ground', 'mux2', 'multiportSwitch'].includes(id);
+import {blockContractCatalog} from './BlockContracts.ts';
+
+/** Whether the library offers a block. Designs that already use it still open. */
+export const isDiscoverableBlock = (id: string): boolean => blockContractCatalog.blocks[id]?.inLibrary !== false;
 
 export const moduleFolders = ['coreModules', 'ip'] as const;
 
@@ -16,43 +17,9 @@ export const isStandardModule = (id: string): boolean =>
 
 /** One-line definitions shared by the picker, Home and the web catalog. */
 export const libraryDescriptions: Readonly<Record<string, string>> = {
-    "inPort": "Brings a signal into the design.",
-    "outPort": "Exposes a signal outside the design.",
-    "constant": "Outputs a fixed value.",
-    "terminate": "Ends a signal path without adding an output.",
-    "assertion": "Stops the simulation when a condition is false.",
-    "adder": "Adds two signals.",
-    "subtractor": "Subtracts the second input from the first.",
-    "multiplier": "Multiplies two real or complex signals.",
-    "gain": "Multiplies a signal by a fixed integer.",
-    "negate": "Changes the sign of a value.",
-    "abs": "Returns absolute value or complex magnitude.",
-    "quantize": "Converts a signal to a chosen fixed-point format.",
-    "delay": "Stores samples for a chosen number of clocks.",
-    "accumulator": "Adds each new sample to a running sum.",
-    "bitShiftLeft": "Moves bits toward the most significant end.",
-    "bitShiftRight": "Moves bits toward the least significant end.",
-    "bitConcat": "Joins several bit fields into one word.",
-    "bitSlice": "Extracts an inclusive range of bits.",
-    "bitRotate": "Wraps bits from one end of a word to the other.",
-    "logicalAnd": "Keeps bits set in both inputs.",
-    "logicalOr": "Sets a bit if either input has it set.",
-    "logicalXor": "Marks bits that differ between inputs.",
-    "logicalNot": "Inverts every bit of a word.",
-    "compare": "Tests a numeric relation and returns one bit.",
-    "realImagToComplex": "Combines real and imaginary components into one complex wire.",
-    "complexToRealImag": "Splits a complex wire into two real signals.",
-    "lanePack": "Groups parallel samples on one wire.",
-    "laneUnpack": "Separates parallel samples into lane groups.",
-    "muxN": "Selects one of 2 to 16 inputs by index.",
-    "demux2": "Routes one input to one of two outputs.",
+    ...Object.fromEntries(Object.entries(blockContractCatalog.blocks).flatMap(([id, {summary}]) => summary ? [[id, summary]] : [])),
     "stop_counter": "Counts up to a limit and holds it until reset.",
     "rollover_counter": "Counts up to a limit and starts again at zero.",
-    "rom": "Reads a constant table on a clock edge.",
-    "ram": "Reads and writes through one address port.",
-    "simpleDualRAM": "Writes one address while reading another.",
-    "dualRAM": "Adds readback at the write address to an independent read port.",
-    "trueDualRAM": "Provides two read/write ports on a shared clock.",
     "difi_core": "Sends and receives DIFI packets on independent 32-bit interfaces.",
     "difi_rx": "Extracts signed I/Q samples and metadata from a DIFI stream.",
     "difi_framer": "Adds a seven-word header to a DIFI packet.",

@@ -33,9 +33,8 @@ function inputFactors(rule: string, values: Record<string, unknown>, params: Dat
 
 /** The inputs that take part in the type rule, in port order. */
 function dataInputs(data: Data): IPort[] {
-    const kind = blockKind(data), controls = Object.keys(getBlockContract(kind)?.interface.controlInputs ?? {});
-    const shift = kind === "bitShiftLeft" || kind === "bitShiftRight";
-    return data.inputPorts.filter(port => !controls.includes(port.id) && !(shift && port.id === "amount"));
+    const {controlInputs = {}, optionalInputs = {}} = getBlockContract(blockKind(data))?.interface ?? {};
+    return data.inputPorts.filter(port => !(port.id in controlInputs) && !(port.id in optionalInputs));
 }
 
 /**

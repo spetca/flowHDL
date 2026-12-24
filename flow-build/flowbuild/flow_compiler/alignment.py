@@ -31,15 +31,6 @@ MAXIMUM_ALTERNATIVES = 8
 
 Net = tuple[tuple[str, ...], str]  # A block's path and its output port.
 
-# Input positions that a memory uses together, and the read address of each output.
-MEMORY_ACCESSES = {"ram": [(0, 1, 2)], "simpleDualRAM": [(0, 1, 3)], "dualRAM": [(0, 1, 3)],
-                   "trueDualRAM": [(0, 1, 4), (2, 3, 5)]}
-MEMORY_READS = {"ram": [(0,)], "simpleDualRAM": [(2,)], "dualRAM": [(2,), (0,)],
-                "trueDualRAM": [(0,), (2,), (0, 2, 4, 5)]}
-# The parameter that decides whether an output shows a word while it is written.
-MEMORY_MODES = {"ram": ["mode"], "simpleDualRAM": ["mode"], "dualRAM": ["mode", "writerMode"],
-                "trueDualRAM": ["modeA", "modeB", None]}
-
 
 @dataclass
 class _Block:
@@ -107,6 +98,14 @@ def _parameters(data: dict) -> dict:
             **{item["id"]: item["value"] for item in data.get("params", [])}}
 
 
+def _memory_read(memory: dict, output: int, ids: list[str], parameters: dict) -> tuple[set[str], bool]:
+    """The inputs that act on a memory's output without passing its storage, and whether it shows a word being written."""
+    if output == memory.get("collisionOutput"):
+        return {ids[write[part]] for write in memory["writes"] for part in ("address", "enable")}, False
+    read = memory["reads"][output]
+    return {ids[read["address"]]}, parameters.get(read["mode"]) == "write_first"
+
+
 def _flatten(graph: dict) -> tuple[list[_Block], set[Net], dict]:
     """List the primitives of every subsystem instance, each input with the primitive output that drives it."""
     levels = {}  # Graph path -> (nodes by id, source of each wired input)
@@ -168,8 +167,9 @@ class _Analysis:
         self._propagate()
 
     def _add_paths(self, block: _Block) -> None:
-        kind, ids = block.data["id"], [port["id"] for port in block.data.get("inputPorts", [])]
-        latency = get_block_contract_catalog()["blocks"][kind]["timing"]["latency"]
+        ids = [port["id"] for port in block.data.get("inputPorts", [])]
+        contract = get_block_contract_catalog()["blocks"][block.data["id"]]
+        latency, memory = contract["timing"]["latency"], contract.get("memory")
         parameters = _parameters(block.data)
         count = latency["value"] if latency["kind"] == "fixed" else \
             parameters[latency["parameter"]] if latency["kind"] == "parameter" else None
@@ -182,12 +182,12 @@ class _Analysis:
                 delay = ((enable, count),)
         data = [port for port in _data_inputs(block.data) if port in block.drivers]
         for index, output in enumerate(block.data.get("outputPorts", [])):
-            if kind in MEMORY_READS:
-                direct = {ids[position] for position in MEMORY_READS[kind][index]}
-            else:
-                direct = set() if kind in ("accumulator", "nco") or count is None else set(data)
-            stored = delay
-            if kind in MEMORY_MODES and parameters.get(MEMORY_MODES[kind][index]) != "write_first":
+            direct, stored = set(data), delay
+            if memory:
+                direct, sees_writes = _memory_read(memory, index, ids, parameters)
+            elif contract["timing"].get("outputs") == "state" or count is None:
+                direct = set()
+            if memory and not sees_writes:
                 stored = _then(((CLOCKS, 1),), delay)  # The word can be read one clock after it is written.
             self.paths[block.path, output["id"]] = [
                 (block.drivers[port], delay if port in direct else stored, port not in direct) for port in data]
@@ -311,8 +311,8 @@ def _data_inputs(data: dict) -> list[str]:
 def _meetings(data: dict) -> list[list[str]]:
     """The inputs that a block combines."""
     ids = _data_inputs(data)
-    if data["id"] in MEMORY_ACCESSES:
-        return [[ids[position] for position in group] for group in MEMORY_ACCESSES[data["id"]]]
+    if memory := get_block_contract_catalog()["blocks"][data["id"]].get("memory"):
+        return [[ids[write[part]] for part in ("address", "data", "enable")] for write in memory["writes"]]
     return [ids]
 
 

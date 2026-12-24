@@ -11,14 +11,12 @@ from pathlib import Path
 from typing import Any
 from flow_compiler.fir_configuration import resolve_fir_coefficients
 from flow_compiler.signals import fmt, port_format
-from flow_compiler.memory_format import (ram_storage_format, resolve_ram_image, validate_ram_address,
-                                         validate_ram_config, validate_rom_image)
+from flow_compiler.memory_format import check_memory, integer_list, validate_rom_image
 from flow_compiler.type_checks import type_errors
 
 
-def _catalog_path() -> Path:
+def schema_path(name: str) -> Path:
     """An installed package carries its own copy. A checkout and the desktop app share one with the editor."""
-    name = "block-contracts.v1.json"
     here = Path(__file__).resolve()
     if os.environ.get("FLOW_SCHEMA_DIR"):
         return Path(os.environ["FLOW_SCHEMA_DIR"]) / name
@@ -26,7 +24,7 @@ def _catalog_path() -> Path:
     return packaged if packaged.exists() else here.parents[3] / "schemas" / name
 
 
-CATALOG_PATH = _catalog_path()
+CATALOG_PATH = schema_path("block-contracts.v1.json")
 
 
 @dataclass(frozen=True)
@@ -52,12 +50,6 @@ def get_block_contract_catalog() -> dict[str, Any]:
         if profile not in profiles:
             raise RuntimeError(f"Block contract {kind!r} references missing profile {profile!r}")
     return catalog
-
-
-EXPERIMENTAL_ALTERNATIVES = {
-    'fft': ' (or use the flow.fft library generator: radix-2 streaming FFT, 4 to 4096 points)',
-    'cordic': ' (or use the flow.cordic_rotator library generator)',
-}
 
 
 def public_block_contract_catalog() -> dict[str, Any]:
@@ -106,26 +98,9 @@ def _parameter_values(data: dict, contract: dict) -> tuple[dict[str, Any], list[
     return values, violations
 
 
-def _integer_list(value: Any) -> list[int] | None:
-    if not isinstance(value, str):
-        return None
-    pieces = value.split(",")
-    if not pieces or any(not piece.strip() for piece in pieces):
-        return None
-    try:
-        return [int(piece.strip()) for piece in pieces]
-    except ValueError:
-        return None
-
-
 def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], list[ContractViolation]]:
     node_id = str(data["_nodeId"])
     values, violations = _parameter_values(data, contract)
-    if data.get('id') == 'fir':
-        try:
-            resolve_fir_coefficients(data.get('params', []))
-        except ValueError as error:
-            violations.append(ContractViolation('E_BLOCK_PARAMETER_RELATION', str(error), node_id))
     specs = contract["parameters"]
     for param_id, spec in specs.items():
         value = values.get(param_id)
@@ -136,7 +111,7 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
             "number": type(value) in {int, float},
             "string": isinstance(value, str),
             "enum": value in spec.get("allowed", []),
-            "integerList": _integer_list(value) is not None,
+            "integerList": integer_list(value) is not None,
         }[param_type]
         if not valid_type:
             if param_type == "integer" and spec.get("minimum") is not None and spec.get("maximum") is not None:
@@ -160,7 +135,7 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
                     "E_BLOCK_PARAMETER_RANGE", f"Parameter '{param_id}' must be {requirement}", node_id
                 ))
         if param_type == "integerList":
-            parsed = _integer_list(value) or []
+            parsed = integer_list(value) or []
             minimum, maximum = spec.get("minimumItems"), spec.get("maximumItems")
             if (minimum is not None and len(parsed) < minimum) or (maximum is not None and len(parsed) > maximum):
                 violations.append(ContractViolation(
@@ -174,6 +149,11 @@ def _validate_parameters(data: dict, contract: dict) -> tuple[dict[str, Any], li
                     node_id,
                 ))
     for relation in contract.get("parameterRelations", []):
+        if relation == "firCoefficients":
+            try:
+                resolve_fir_coefficients(data.get("params", []))
+            except ValueError as error:
+                violations.append(ContractViolation("E_BLOCK_PARAMETER_RELATION", str(error), node_id))
         if relation == "bitSliceBounds" and all(type(values.get(k)) is int for k in ("lo", "hi")):
             input_ports = data.get("inputPorts", [])
             input_width = port_format(input_ports[0]).width if input_ports else None
@@ -205,7 +185,7 @@ def _input_factors(data: dict, rule: str, values: dict[str, Any]) -> tuple[int, 
     return (1,) if rule == "accumulate" else ()
 
 
-def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, Any]) -> list[ContractViolation]:
+def _validate_signals(data: dict, contract: dict, values: dict[str, Any]) -> list[ContractViolation]:
     node_id = str(data["_nodeId"])
     catalog = get_block_contract_catalog()
     profile = catalog["signalProfiles"][contract["signalProfile"]]
@@ -227,7 +207,7 @@ def _validate_signals(kind: str, data: dict, contract: dict, values: dict[str, A
     rule = contract["inferenceRule"]
     inputs = [p for p in data.get("inputPorts", []) if p["id"] not in controls]
     violations.extend(ContractViolation(code, message, node_id, port_id) for code, message, port_id in
-                      type_errors(kind, contract, values, inputs, data.get("outputPorts", []),
+                      type_errors(contract, values, inputs, data.get("outputPorts", []),
                                   _input_factors(data, rule, values)))
     if rule == "mux" and type(values.get("numInputs")) is int:
         needed = max(1, (values["numInputs"] - 1).bit_length())
@@ -323,7 +303,7 @@ def annotate_and_validate_block_contracts(
                 "E_BLOCK_NOT_IMPLEMENTED",
                 f"{contract['displayName']} block '{data.get('name', node_id)}' is experimental: "
                 "no verified hardware implementation is available. Build from supported primitives instead"
-                + EXPERIMENTAL_ALTERNATIVES.get(kind, "") + ".",
+                + (f" (or use the {contract['alternative']})" if "alternative" in contract else "") + ".",
                 node_id, node_path=(*path, node_id),
             ))
         elif required_capability and not contract["implementation"].get(required_capability, False):
@@ -347,46 +327,11 @@ def annotate_and_validate_block_contracts(
         ) for item in parameter_violations)
         violations.extend(ContractViolation(
             item.code, item.message, item.node_id, item.port_id, (*path, node_id)
-        ) for item in _validate_signals(kind, data, contract, values))
+        ) for item in _validate_signals(data, contract, values))
         latency = _resolve_timing_value(contract["timing"]["latency"], values)
-        if kind == "trueDualRAM":
+        if "memory" in contract:
             try:
-                inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
-                if len(inputs) != 6 or len(outputs) != 3 or [p.get("id") for p in inputs[4:]] != ["we_a", "we_b"]:
-                    raise ValueError("True-dual RAM requires address/data A, address/data B, we_a/we_b and data A/data B/collision outputs")
-                words = resolve_ram_image(_integer_list(values.get("words")), values.get("depth", 0))
-                for parameter in ("modeA", "modeB"):
-                    width, signed_data = ram_storage_format(outputs[0])
-                    validate_ram_config(width=width, words=words,
-                        signed_data=signed_data, mode=values.get(parameter))
-                if any(p.get("signal") != outputs[0].get("signal") for p in [inputs[1], inputs[3], outputs[1]]):
-                    raise ValueError("Both RAM write/read data formats must match exactly")
-                for address in [inputs[0], inputs[2]]:
-                    validate_ram_address(address, len(words))
-                flag = outputs[2]
-                if port_format(flag)._replace(lanes=1) != fmt(1, signed=False):
-                    raise ValueError("RAM collision output must be an unsigned one-bit integer")
-            except (ValueError, TypeError) as error:
-                violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
-        if kind in {"ram", "simpleDualRAM", "dualRAM"}:
-            try:
-                inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
-                dual = kind != "ram"
-                if len(inputs) != (4 if dual else 3) or len(outputs) != (2 if kind == "dualRAM" else 1) or inputs[-1].get("id") != "we":
-                    raise ValueError("RAM requires write address/data, optional read address, we, read output and (dualRAM only) writer readback")
-                address, write = inputs[:2]
-                addresses = [address, inputs[2]] if dual else [address]
-                output = outputs[0]
-                if any(port_format(p) != fmt(port_format(p).width, signed=False) for p in addresses):
-                    raise ValueError("RAM address must be an unsigned integer")
-                if any(write.get("signal") != port.get("signal") for port in outputs):
-                    raise ValueError("RAM write/read data formats must match exactly")
-                words = resolve_ram_image(_integer_list(values.get("words")), values.get("depth", 0))
-                width, signed_data = ram_storage_format(output)
-                validate_ram_config(width=width, words=words,
-                                    signed_data=signed_data, mode=values.get("mode"))
-                for address in addresses:
-                    validate_ram_address(address, len(words))
+                check_memory(contract, values, data.get("inputPorts", []), data.get("outputPorts", []))
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_RAM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
         if kind == "rom":
@@ -399,7 +344,7 @@ def annotate_and_validate_block_contracts(
                 address_width, form = port_format(address).width, port_format(output)
                 if port_format(address) != fmt(address_width, signed=False):
                     raise ValueError("ROM address must be an unsigned integer")
-                words = _integer_list(values.get("words"))
+                words = integer_list(values.get("words"))
                 validate_rom_image(width=form.width, words=words, signed_data=form.signed)
                 if address_width != max(1, (len(words)-1).bit_length()):
                     raise ValueError("ROM address width must equal max(1, ceil(log2(word count)))")

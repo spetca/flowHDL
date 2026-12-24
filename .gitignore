@@ -9,6 +9,7 @@
 !/EXAMPLES.md
 !/schemas/
 !/schemas/block-contracts.v1.json
+!/schemas/synthesis-targets.v1.json
 !/scripts/
 !/scripts/requirements-*.txt
 !/scripts/requirements-runtime.in

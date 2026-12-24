@@ -1,0 +1,48 @@
+{
+  "format": "flow-synthesis-targets",
+  "formatVersion": 1,
+  "targets": {
+    "xc7": {
+      "name": "Artix-7 / Kintex-7 · Yosys estimate",
+      "label": "Yosys · 7-series",
+      "parts": {
+        "xc7k480tffg1156-2": {"logicLUTs": 298600, "flipFlops": 597200, "DSP48": 1920, "blockRAM18Equivalents": 1910},
+        "xc7k480tffg1156-1": {"logicLUTs": 298600, "flipFlops": 597200, "DSP48": 1920, "blockRAM18Equivalents": 1910},
+        "xc7a200tfbg484-2": {"logicLUTs": 134600, "flipFlops": 269200, "DSP48": 740, "blockRAM18Equivalents": 730},
+        "xc7a200tfbg484-1": {"logicLUTs": 134600, "flipFlops": 269200, "DSP48": 740, "blockRAM18Equivalents": 730}
+      },
+      "resources": {"logicLUTs": "LUTs", "flipFlops": "Registers", "blockRAM18Equivalents": "RAM (18 Kb)", "DSP48": "DSP48"},
+      "timing": "depth",
+      "timedBy": ["vivado", "ecp5"],
+      "install": "Select Yosys in Settings → FPGA synthesis and restart Flow.",
+      "setupScript": true
+    },
+    "vivado": {
+      "name": "Vivado · Out of context",
+      "label": "Vivado · OOC",
+      "parts": {},
+      "partsOf": "xc7",
+      "anyPart": "Enter the full part name from Vivado, including package and speed grade.",
+      "resources": {"logicLUTs": "LUTs", "flipFlops": "Registers", "blockRAM18Equivalents": "RAM (18 Kb)", "DSP48": "DSPs", "URAM": "UltraRAM"},
+      "optionalResources": ["URAM"],
+      "timing": "routed",
+      "timingLabel": "Vivado timing",
+      "kit": {
+        "label": "Download Vivado run",
+        "help": "Extract the ZIP and run `vivado -mode batch -source run.tcl` in that folder. Open timing.rpt for routed setup and hold."
+      },
+      "install": "Select Vivado in Settings → FPGA synthesis and restart Flow, or download the run for another machine."
+    },
+    "ecp5": {
+      "name": "ECP5 · nextpnr OOC",
+      "label": "ECP5 · nextpnr OOC",
+      "parts": {"LFE5U-85F-6CABGA381": {}},
+      "resources": {"TRELLIS_COMB": "Logic cells", "TRELLIS_FF": "Registers", "DP16KD": "RAM (18 Kb)", "MULT18X18D": "Multipliers"},
+      "timing": "routed",
+      "timingLabel": "ECP5 timing",
+      "referenceFamily": "ECP5",
+      "install": "Install Yosys and nextpnr-ecp5 on PATH or set FLOW_NEXTPNR_ECP5.",
+      "setupScript": true
+    }
+  }
+}

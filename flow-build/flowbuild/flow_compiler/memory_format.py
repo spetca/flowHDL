@@ -2,6 +2,18 @@
 from flow_compiler.signals import fmt, port_format
 
 
+def integer_list(value) -> list[int] | None:
+    if not isinstance(value, str):
+        return None
+    pieces = value.split(",")
+    if not pieces or any(not piece.strip() for piece in pieces):
+        return None
+    try:
+        return [int(piece.strip()) for piece in pieces]
+    except ValueError:
+        return None
+
+
 def ram_storage_format(port):
     form = port_format(port)
     width, complex_data = form.width, form.complex
@@ -46,3 +58,23 @@ def validate_ram_config(*, width, words, signed_data=False, mode="read_first"):
     validate_rom_image(width=width, words=words, signed_data=signed_data)
     if mode not in ("read_first", "write_first", "no_change"):
         raise ValueError("RAM mode must be read_first, write_first, or no_change")
+
+
+def check_memory(contract, values, inputs, outputs):
+    """Raise ValueError if the ports of a RAM do not fit its storage, or each other."""
+    memory, interface = contract["memory"], contract["interface"]
+    if (len(inputs), len(outputs)) != (interface["dataInputs"] + len(interface["controlInputs"]), interface["dataOutputs"]):
+        return  # Reported with the other port counts.
+    words = resolve_ram_image(integer_list(values.get("words")), values.get("depth", 0))
+    width, signed_data = ram_storage_format(outputs[0])
+    for read in memory["reads"]:
+        validate_ram_config(width=width, words=words, signed_data=signed_data, mode=values.get(read["mode"]))
+    data = [inputs[write["data"]] for write in memory["writes"]] + outputs[:len(memory["reads"])]
+    if any(port["signal"] != outputs[0]["signal"] for port in data):
+        raise ValueError("RAM write/read data formats must match exactly")
+    for position in sorted({access["address"] for access in memory["writes"] + memory["reads"]}):
+        validate_ram_address(inputs[position], len(words))
+    if "collisionOutput" in memory:
+        flag = outputs[memory["collisionOutput"]]
+        if port_format(flag)._replace(lanes=1) != fmt(1, signed=False):
+            raise ValueError("RAM collision output must be an unsigned one-bit integer")

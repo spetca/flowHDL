@@ -14,17 +14,8 @@ from __future__ import annotations
 from flow_compiler.signals import fmt, port_format, signal_format
 from flow_compiler.type_inference import (BITS, EXACT, HOLDS, TypeInferenceError, accepts, infer_outputs, same_flow)
 
-PORT_COUNTS = {
-    "binary_add": (2, 1), "binary_subtract": (2, 1), "binary_multiply": (2, 1), "negate": (1, 1), "absolute": (1, 1),
-    "integer_gain": (1, 1), "accumulate": (1, 1), "preserve": (1, 1), "fir_declared_output": (1, 1),
-    "bitwise_unary": (1, 1), "bitwise_binary": (2, 1), "bit_slice": (1, 1), "compare": (2, 1), "demux": (1, 2),
-    "explicit_quantize": (1, 2), "nco": (1, 2), "sink": (1, 0), "realImagToComplex": (2, 1), "complexToRealImag": (1, 2),
-}
 ARITHMETIC = {"binary_add", "binary_subtract", "binary_multiply"}
 ROUTING = {"realImagToComplex", "complexToRealImag", "lanePack", "laneUnpack"}
-MEMORY = {"ram", "trueDualRAM"}  # The memory contract checks these with their addresses and controls.
-SHIFT_KINDS = {"bitShiftLeft", "bitShiftRight"}
-MAXIMUM_SHIFT_BITS = 16
 
 
 def describe(signal: dict) -> str:
@@ -33,72 +24,66 @@ def describe(signal: dict) -> str:
     return text + (f" with {form.fraction} fraction bits" if form.fraction else "")
 
 
-def _expected_port_counts(kind: str, rule: str, values: dict) -> tuple[int, int] | None:
-    count = values.get("count" if rule in ROUTING else "numInputs")
-    if kind == "mux2":
-        return 2, 1
-    if kind in {"constant", "ground"}:
-        return 0, 1
-    if rule in {"mux", "concatenate", "lanePack"}:
-        return (count, 1) if type(count) is int else None
-    if rule == "laneUnpack":
-        return (1, count) if type(count) is int else None
-    return PORT_COUNTS.get(rule)
+def _expected_count(stated: int | dict, values: dict) -> int | None:
+    """The catalog states a number of ports, or the parameter that holds it."""
+    count = values.get(stated["parameter"]) if isinstance(stated, dict) else stated
+    return count if type(count) is int else None
 
 
-def _shift_amount_error(name: str, port: dict) -> tuple | None:
+def _optional_input_error(name: str, port: dict, maximum: int) -> tuple | None:
     form = port_format(port)
-    if form != fmt(form.width, signed=False)._replace(kind=form.kind) or form.kind == "float" \
-            or form.width > MAXIMUM_SHIFT_BITS:
-        return ("E_BLOCK_CONTROL_SIGNAL", f"{name} input 'amount' must be a real unsigned integer of at most "
-                f"{MAXIMUM_SHIFT_BITS} bits at one sample per cycle", "amount")
+    if form != fmt(form.width, signed=False)._replace(kind=form.kind) or form.kind == "float" or form.width > maximum:
+        return ("E_BLOCK_CONTROL_SIGNAL", f"{name} input '{port['id']}' must be a real unsigned integer of at most "
+                f"{maximum} bits at one sample per cycle", port["id"])
     return None
 
 
-def type_errors(kind: str, contract: dict, values: dict, inputs: list, outputs: list,
+def type_errors(contract: dict, values: dict, inputs: list, outputs: list,
                 factors: tuple[int, ...] = ()) -> list[tuple]:
     """Return ``(code, message, port_id)`` for each error.
 
     ``inputs`` excludes control ports. ``factors`` are the constants that multiply the input.
     """
-    rule, name = contract["inferenceRule"], contract["displayName"]
-    if kind in SHIFT_KINDS:
-        amount = next((port for port in inputs if port["id"] == "amount"), None)
-        inputs = [port for port in inputs if port is not amount]
-        error = amount and _shift_amount_error(name, amount)
+    rule, name, interface = contract["inferenceRule"], contract["displayName"], contract["interface"]
+    optional = interface.get("optionalInputs", {})
+    for port in inputs:
+        error = port["id"] in optional and _optional_input_error(name, port, optional[port["id"]]["maximumWidth"])
         if error:
             return [error]
-    counts = _expected_port_counts(kind, rule, values)
-    if counts and counts != (len(inputs), len(outputs)):
-        code = "E_ARITHMETIC_PORT_COUNT" if rule in ARITHMETIC else \
-            "E_SIGNAL_ROUTING_CONTRACT" if rule in ROUTING else "E_BLOCK_PORT_COUNT"
-        return [(code, f"{name} requires {counts[0]} data input(s) and {counts[1]} output(s); "
-                 f"received {len(inputs)} and {len(outputs)}", None)]
+    inputs = [port for port in inputs if port["id"] not in optional]
+    if "dataInputs" in interface:
+        counts = [_expected_count(interface[side], values) for side in ("dataInputs", "dataOutputs")]
+        if None not in counts and counts != [len(inputs), len(outputs)]:
+            code = "E_ARITHMETIC_PORT_COUNT" if rule in ARITHMETIC else \
+                "E_SIGNAL_ROUTING_CONTRACT" if rule in ROUTING else "E_BLOCK_PORT_COUNT"
+            return [(code, f"{name} requires {counts[0]} data input(s) and {counts[1]} output(s); "
+                     f"received {len(inputs)} and {len(outputs)}", None)]
     if any(port_format(port).kind == "float" for port in inputs + outputs):
         return []  # The signal profile reports unsupported scalar kinds.
-    if rule in MEMORY or rule == "nco" and type(values.get("output_width")) is not int \
+    if "memory" in contract or rule == "nco" and type(values.get("output_width")) is not int \
             or rule == "bit_slice" and not all(type(values.get(key)) is int for key in ("lo", "hi")):
-        return []  # The parameter check reports the wrong type.
-    return [*_stored_value_errors(kind, rule, name, values, inputs, outputs),
+        return []  # The memory check compares these with their addresses. The parameter check reports a wrong type.
+    return [*_stored_value_errors(contract, values, inputs, outputs),
             *_format_errors(rule, name, values, inputs, outputs, factors)]
 
 
-def _stored_value_errors(kind: str, rule: str, name: str, values: dict, inputs: list, outputs: list) -> list[tuple]:
-    if kind == "constant":
-        parameter, port, target = "value", outputs[0], "its output"
-    elif kind == "delay" and values.get("delay") != 0 or rule == "accumulate":
-        parameter, port, target = "initialValue", outputs[0], "its output"
-    elif rule == "fir_declared_output":
-        parameter, port, target = "initialValue", inputs[0], "its input"
-    else:
-        return []
-    value, form = values.get(parameter), port_format(port)
-    low, high = (-(1 << form.width - 1), (1 << form.width - 1) - 1) if form.signed else (0, (1 << form.width) - 1)
-    if type(value) is not int or low <= value <= high:
-        return []
-    return [("E_BLOCK_PARAMETER_RANGE",
-             f"{name} parameter '{parameter}' is {value}, but {target} is {describe(port['signal'])} and holds "
-             f"{low} to {high}. Change the value or the format", None)]
+def _stored_value_errors(contract: dict, values: dict, inputs: list, outputs: list) -> list[tuple]:
+    """The catalog says which port's format has to hold the value of a parameter."""
+    latency = contract["timing"]["latency"]
+    if latency["kind"] == "parameter" and values.get(latency["parameter"]) == 0:
+        return []  # Without a register, nothing stores the initial value.
+    errors = []
+    for parameter, spec in contract["parameters"].items():
+        if "fits" not in spec:
+            continue
+        port = (outputs if spec["fits"] == "output" else inputs)[0]
+        value, form = values.get(parameter), port_format(port)
+        low, high = (-(1 << form.width - 1), (1 << form.width - 1) - 1) if form.signed else (0, (1 << form.width) - 1)
+        if type(value) is int and not low <= value <= high:
+            errors.append(("E_BLOCK_PARAMETER_RANGE",
+                f"{contract['displayName']} parameter '{parameter}' is {value}, but its {spec['fits']} is "
+                f"{describe(port['signal'])} and holds {low} to {high}. Change the value or the format", None))
+    return errors
 
 
 def _format_errors(rule: str, name: str, values: dict, inputs: list, outputs: list, factors: tuple) -> list[tuple]:
