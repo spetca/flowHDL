@@ -27,6 +27,7 @@ from .graph_utils import (
     has_sequential_blocks,
 )
 from app.services.ir_schema import normalize_and_validate_ir
+from app.services.port_order import with_ordered_ports
 from app.services.signal_routing import ROUTING_KINDS, routing_assignments
 from .memory_primitives import resolve_ram_image
 from app.services.fir_configuration import resolve_fir_coefficients
@@ -1448,6 +1449,8 @@ def _scoped_nodes(nodes, instances, path=(), ids=()):
             graph = node["data"]["graph"]
             children = _scoped_nodes(graph["nodes"], instances, child_path, node["_flow_path"])
             node["data"] = {**node["data"], "graph": {**graph, "nodes": children}}
+        else:
+            node["data"] = with_ordered_ports(node["data"])
         scoped.append(node)
     return scoped
 

@@ -333,6 +333,36 @@ class CompilerTests(unittest.TestCase):
                 compiled.add(kind)
         self.assertLessEqual({"muxN", "bitConcat", "bitRotate", "delay", "gain", "ram", "rom"}, compiled)
 
+    def test_port_list_order_does_not_change_hardware(self):
+        from app.services.hdl_generator import generate_amaranth
+        cases = json.loads(subprocess.check_output(["node", ROOT / "scripts/primitive_cases.mjs"]))
+        cases.pop("blackbox", None)  # External modules connect by name and keep their declared order.
+        reordered = set()
+        for kind, module in cases.items():
+            expected = generate_amaranth(module)[0]
+            data = next(node for node in module["graph"]["nodes"] if node["id"] == "unit")["data"]
+            if len(data["inputPorts"]) < 2 and len(data["outputPorts"]) < 2:
+                continue
+            for shift in range(1, max(len(data["inputPorts"]), len(data["outputPorts"]))):
+                changed = json.loads(json.dumps(module))
+                unit = next(node for node in changed["graph"]["nodes"] if node["id"] == "unit")["data"]
+                for key in ("inputPorts", "outputPorts"):
+                    unit[key] = unit[key][shift:] + unit[key][:shift]
+                with self.subTest(kind=kind, shift=shift):
+                    self.assertEqual(generate_amaranth(changed)[0], expected)
+            reordered.add(kind)
+        self.assertLessEqual({"subtractor", "muxN", "compare", "quantize", "complexToRealImag", "trueDualRAM"}, reordered)
+
+    def test_reordered_ports_keep_exact_values(self):
+        s, bit = fmt(8), fmt(1, signed=False)
+        inputs = {"x0": [0, 1], "x1": [11, 11], "x2": [22, 22]}
+        module = self.one_block("muxN", [bit, s, s], s, params={"numInputs": 2}, names=["sel", "din_0", "din_1"])
+        module["graph"]["nodes"][3]["data"]["inputPorts"].reverse()
+        self.check_hardware(module, inputs, {"y0": [11, 22]})
+        delay = self.one_block("delay", [s, bit], s, params={"useClockEnable": True}, names=["din_0", "enable"])
+        delay["graph"]["nodes"][2]["data"]["inputPorts"].reverse()
+        self.check_hardware(delay, {"x0": [5, 6, 7], "x1": [1, 0, 1]}, {"y0": [5, 5, 7]})
+
     def test_undeclared_parameter_lookup_is_an_error(self):
         from app.services.block_contracts import parameter_value
         self.assertEqual(parameter_value({"id": "muxN", "params": []}, "numInputs"), 4)

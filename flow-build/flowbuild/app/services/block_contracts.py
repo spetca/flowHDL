@@ -13,6 +13,7 @@ from app.services.signal_routing import validate_signal_routing
 from app.services.fir_configuration import resolve_fir_coefficients
 from app.services.memory_format import ram_storage_format
 from app.services.output_formats import output_format_errors
+from app.services.port_order import with_ordered_ports
 
 
 CATALOG_PATH = Path(os.environ.get('FLOW_SCHEMA_DIR',
@@ -358,22 +359,23 @@ def annotate_and_validate_block_contracts(
                 f"{capability_name}; add a verified hardware model or remove it from this run",
                 node_id, node_path=(*path, node_id),
             ))
+        view = data if kind == "module" else with_ordered_ports(data)
         # Subsystems may carry tool/user parameters; their behavior is the inner graph.
         if kind == "module":
             values, parameter_violations = {}, []
         else:
-            values, parameter_violations = _validate_parameters(data, contract)
+            values, parameter_violations = _validate_parameters(view, contract)
         violations.extend(ContractViolation(
             item.code, item.message, item.node_id, item.port_id, (*path, node_id)
         ) for item in parameter_violations)
         violations.extend(ContractViolation(
             item.code, item.message, item.node_id, item.port_id, (*path, node_id)
-        ) for item in _validate_signals(kind, data, contract, values))
+        ) for item in _validate_signals(kind, view, contract, values))
         latency = _resolve_timing_value(contract["timing"]["latency"], values)
         if kind == "trueDualRAM":
             from app.services.hdl_generator.memory_primitives import validate_ram_config, resolve_ram_image, validate_ram_address
             try:
-                inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
+                inputs, outputs = view.get("inputPorts", []), view.get("outputPorts", [])
                 if len(inputs) != 6 or len(outputs) != 3 or [p.get("id") for p in inputs[4:]] != ["we_a", "we_b"]:
                     raise ValueError("True-dual RAM requires address/data A, address/data B, we_a/we_b and data A/data B/collision outputs")
                 words = resolve_ram_image(_integer_list(values.get("words")), values.get("depth", 0))
@@ -393,7 +395,7 @@ def annotate_and_validate_block_contracts(
         if kind in {"ram", "simpleDualRAM", "dualRAM"}:
             from app.services.hdl_generator.memory_primitives import validate_ram_config, resolve_ram_image, validate_ram_address
             try:
-                inputs, outputs = data.get("inputPorts", []), data.get("outputPorts", [])
+                inputs, outputs = view.get("inputPorts", []), view.get("outputPorts", [])
                 dual = kind != "ram"
                 if len(inputs) != (4 if dual else 3) or len(outputs) != (2 if kind == "dualRAM" else 1) or inputs[-1].get("id") != "we":
                     raise ValueError("RAM requires write address/data, optional read address, we, read output and (dualRAM only) writer readback")
@@ -415,8 +417,8 @@ def annotate_and_validate_block_contracts(
         if kind == "rom":
             from app.services.hdl_generator.memory_primitives import validate_rom_image
             try:
-                inputs = [p for p in data.get("inputPorts", []) if p.get("id") != "enable"]  # optional clock enable
-                outputs = data.get("outputPorts", [])
+                inputs = [p for p in view.get("inputPorts", []) if p.get("id") != "enable"]  # optional clock enable
+                outputs = view.get("outputPorts", [])
                 if len(inputs) != 1 or len(outputs) != 1:
                     raise ValueError("ROM requires exactly one address input and one data output")
                 address, output = inputs[0], outputs[0]
@@ -428,7 +430,7 @@ def annotate_and_validate_block_contracts(
                     raise ValueError("ROM address width must equal max(1, ceil(log2(word count)))")
             except (ValueError, TypeError) as error:
                 violations.append(ContractViolation("E_ROM_CONTRACT", str(error), node_id, node_path=(*path, node_id)))
-        routing_error = validate_signal_routing(data) if kind != "module" else None
+        routing_error = validate_signal_routing(view) if kind != "module" else None
         if routing_error:
             violations.append(ContractViolation(
                 "E_SIGNAL_ROUTING_CONTRACT", routing_error, node_id, node_path=(*path, node_id),
