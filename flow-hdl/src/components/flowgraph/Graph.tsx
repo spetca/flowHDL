@@ -1,3 +1,6 @@
+import {AlignmentPanel} from "./AlignmentPanel.tsx";
+import {useAlignment} from "../../hooks/flowgraph/AlignmentHooks.ts";
+import {alignmentAtLevel, type AlignedBlock} from "../../lib/Alignment.ts";
 import {WireEditContext} from "../../context/WireEditContext.ts";
 import ExampleNavigator from './ExampleNavigator.tsx';
 import React, { useEffect, useMemo, useState } from "react";
@@ -90,7 +93,7 @@ const DesignControls = ({hdlState, moduleName, generateHDL, isGenerating}: {
 );
 
 const EdgeDisplayControls = ({ gridSize, setGridSize }: { gridSize: number; setGridSize: (n: number) => void }) => {
-    const { showParams, setShowParams, showNames, setShowNames, showTypes, setShowTypes, showPara, setShowPara, showSimValues, setShowSimValues } = useEdgeDisplay();
+    const { showParams, setShowParams, showNames, setShowNames, showTypes, setShowTypes, showPara, setShowPara, showSimValues, setShowSimValues, showAlignment, setShowAlignment } = useEdgeDisplay();
     return (
         <div aria-label="Display & grid" className="flex flex-wrap items-center gap-2">
             <span className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mr-1">Signal Display</span>
@@ -98,6 +101,7 @@ const EdgeDisplayControls = ({ gridSize, setGridSize }: { gridSize: number; setG
             <ToggleBtn active={showTypes} onClick={() => setShowTypes(!showTypes)}>Types</ToggleBtn>
             <ToggleBtn active={showPara} onClick={() => setShowPara(!showPara)}>Lanes</ToggleBtn>
             <ToggleBtn active={showSimValues} onClick={() => setShowSimValues(!showSimValues)}>Sim</ToggleBtn>
+            <ToggleBtn active={showAlignment} onClick={() => setShowAlignment(!showAlignment)}>Alignment</ToggleBtn>
             <ToggleBtn active={showParams} onClick={() => setShowParams(!showParams)}>Parameters</ToggleBtn>
             <div className="w-px h-4 bg-border/50 mx-1" />
             <span className="text-[9px] text-gray-500 font-bold uppercase tracking-widest">Grid</span>
@@ -128,6 +132,7 @@ const Graph = ({
     onNodeDragStop,
     hierarchyPath, paths,
     breadCrumbs,
+    alignmentRequest,
 }: Omit<TGraphProps,"setModuleName"|"removeBreadCrumb"> & {paths:string[][]; hierarchyNav:React.ReactNode}) => {
     const focusIds=useMemo(()=>new Set(paths.filter(p=>p.length>hierarchyPath.length &&
         hierarchyPath.every((id,i)=>id===p[i])).map(p=>p[hierarchyPath.length])),[paths,hierarchyPath]);
@@ -184,16 +189,26 @@ const Graph = ({
     const edgeDiagnostics = useMemo(() => groupDiagnostics(
         visibleDiagnostics.filter(item => !item.descendant), item => item.focusEdgeId,
     ), [visibleDiagnostics]);
+    const {showAlignment} = useEdgeDisplay();
+    const alignment = useAlignment(alignmentRequest, showAlignment);
+    const aligned = useMemo(() => alignmentAtLevel(alignment ?? [], hierarchyPath), [alignment, hierarchyPath]);
+    const acceptOffsets = (items: AlignedBlock[], accept: boolean) => {
+        const signatures = new Map(items.map(item => [item.nodeId, accept ? item.signature : undefined]));
+        beforeInsert();
+        setNodes(current => current.map(node => signatures.has(node.id)
+            ? {...node, data: new Block({...node.data, intentionalOffset: signatures.get(node.id)})} : node));
+    };
     const displayNodes = useMemo(() => nodes.map(node => {
         const items = nodeDiagnostics.get(node.id);
         return {...node, style:focusIds.has(node.id)?{...node.style,outline:'3px solid var(--signal)',outlineOffset:5}:node.style, draggable: readOnly ? false : node.draggable, connectable: readOnly ? false : node.connectable,
-            data: {...node.data, _compilerDiagnostics: items ?? []}};
-    }), [nodes, nodeDiagnostics, readOnly, focusIds]);
+            data: {...node.data, _compilerDiagnostics: items ?? [], _alignment: aligned.nodes.get(node.id)}};
+    }), [nodes, nodeDiagnostics, readOnly, focusIds, aligned]);
     const displayEdges = useMemo(() => edges.map(edge => {
         const items = edgeDiagnostics.get(edge.id);
         return {...edge, data: {...edge.data, ...edgePresentation(edge, nodes),
-            timingHighlight:focusIds.has(edge.source)&&focusIds.has(edge.target), compilerDiagnostics: items ?? []}};
-    }), [edges, nodes, edgeDiagnostics, focusIds]);
+            timingHighlight:focusIds.has(edge.source)&&focusIds.has(edge.target), compilerDiagnostics: items ?? [],
+            lateBy: aligned.wires.get(JSON.stringify([edge.target, edge.targetHandle]))}};
+    }), [edges, nodes, edgeDiagnostics, focusIds, aligned]);
 
     const focusDiagnostic = (diagnostic: VisibleDiagnostic) => {
         const node = nodes.find(item => item.id === diagnostic.focusNodeId);
@@ -332,6 +347,13 @@ const Graph = ({
                     </div>}
                 </Panel>
             )}
+            {showAlignment && <Panel position="bottom-right"><AlignmentPanel pending={!alignment} blocks={aligned.blocks}
+                names={new Map(nodes.map(node => [node.id, node.data.name]))} readOnly={readOnly} onAccept={acceptOffsets}
+                onFocus={id => {
+                    setNodes(current => current.map(item => ({...item, selected: item.id === id})));
+                    const node = nodes.find(item => item.id === id);
+                    if (node) fitView({nodes: [node], padding: 0.8, duration: 250});
+                }} /></Panel>}
             {!readOnly && <SubsystemPanel beforeInsert={beforeInsert} setNodes={setNodes as any} setEdges={setEdges as any} />}
             <ExampleNavigator key={scope} />
             <Controls

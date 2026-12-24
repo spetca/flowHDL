@@ -179,6 +179,13 @@ const Edge = (props: EdgeProps) => {
                         title={compilerDiagnostics.map(item => item.message).join("\n")}>!</div>
                 </EdgeLabelRenderer>
             )}
+            {data?.lateBy && (
+                <EdgeLabelRenderer>
+                    <span data-late={data.lateBy} style={{position: "absolute", pointerEvents: "none",
+                        transform: `translate(-100%, -100%) translate(${targetX - 10}px,${targetY - 2}px)`}}
+                        className="alignment-badge rounded px-1 font-mono text-xs" data-alignment="offset">{data.lateBy}</span>
+                </EdgeLabelRenderer>
+            )}
             {/* Invisible wider path for easier double-clicking */}
             <path
                 d={edgePath}

@@ -6,6 +6,7 @@ import sys
 
 from flow_compiler import (DesignFileError, HardwareFault, IRValidationError, VerilogConversionError, compile_design,
                            normalize_and_validate_ir, parse_design, simulate_experiment)
+from flow_compiler.alignment import accepted_offsets, amount, analyze_alignment
 from flow_compiler.simulation import ModelLoadError
 
 DESIGN_ERROR = 1  # The input was read, but it does not describe usable hardware or stimulus.
@@ -37,6 +38,22 @@ def _validate(args) -> None:
     _report(diagnostics, args.json, success=True)
     if not args.json:
         print("The design is valid")
+
+
+def _analyze(args) -> None:
+    content = _read(args.design)
+    module, _ = normalize_and_validate_ir(parse_design(content))
+    result = analyze_alignment(module, accepted_offsets(json.loads(content)["graph"]))
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return
+    for path in result["paths"]:
+        latency = " or ".join(" + ".join(amount(part["count"], part["unit"]) + (f" of {part['enable']}" if "enable" in part else "")
+                                         for part in arrival) or "0 clocks" for arrival in path["latency"]) or "unknown"
+        print(f"{path['input']} -> {path['output']}: {latency}{', through a stored state' if path['through_state'] else ''}")
+    for block in result["blocks"]:
+        if block["state"] != "aligned" and not block["in_library"]:
+            print(f"{block['state']}: {'/'.join(block['node_path'])}: {block['message']}")
 
 
 def _build(args) -> None:
@@ -108,6 +125,10 @@ def _parser() -> argparse.ArgumentParser:
 
     validate = command("validate", _validate, "Check a design without generating hardware.")
     validate.add_argument("--json", action="store_true", help="print the diagnostics as JSON")
+
+    analyze = command("analyze", _analyze, "List the latency of every path, and blocks whose inputs arrive on different "
+                      "clocks. This is advice, so offsets are not errors.")
+    analyze.add_argument("--json", action="store_true", help="print the findings as JSON")
 
     build = command("build", _build, "Write the Amaranth source and Verilog. Other files in the folder stay.")
     build.add_argument("-o", "--output", type=Path, required=True, help="folder for the generated files")

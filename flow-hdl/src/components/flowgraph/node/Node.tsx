@@ -14,6 +14,7 @@ import {LibraryBadge} from "./LibraryBadge.tsx";
 import {blockLatencyLabel, moduleLatencyLabel, portDisplayName} from "../../../lib/BlockPresentation.ts";
 import {blockKind, getBlockContract} from "../../../lib/BlockContracts.ts";
 import {formatPortType} from "../../../lib/PortType.ts";
+import type {NodeAlignment} from "../../../lib/Alignment.ts";
 import {useEdgeDisplay} from "../../../context/EdgeDisplayContext.tsx";
 import {NodeResizer, useStore} from "reactflow";
 import {useGraphReadOnly} from "../../../context/GraphReadOnlyContext.ts";
@@ -52,6 +53,8 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
 
     const isPort = options.data.id === "inPort" || options.data.id === "outPort";
     const compilerDiagnostics = ((options.data as any)._compilerDiagnostics ?? []) as Array<{message: string; descendant?: boolean}>;
+
+    const alignment = (options.data as {_alignment?: NodeAlignment})._alignment;
 
     const kind = blockKind(options.data);
     const contract = getBlockContract(kind);
@@ -120,6 +123,10 @@ const Node = ({ options, styles }: { options: TNodeRenderProps; styles: TNodeSty
                         {compilerDiagnostics.length}
                     </span>
                 )}
+                {alignment && <span data-alignment={alignment.state} title={alignment.message}
+                    className="alignment-badge absolute -top-2 -left-2 z-20 h-5 min-w-5 rounded-full px-1 text-xs font-bold flex items-center justify-center">
+                    {alignment.label}
+                </span>}
                 {!isPort && <NodeTitle name={name} latency={moduleLatencyLabel(options.data) ?? blockLatencyLabel(contract, params)} />}
                 {hasGraph && <LibraryBadge link={options.data.libraryLink} name={name}
                     onDetach={readOnly ? undefined : () => emitter.emit("detach_library", options.id)} />}

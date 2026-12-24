@@ -106,6 +106,8 @@ button { letter-spacing: normal; }
 .flow-block:hover { outline-color: var(--accent); }
 .flow-block[data-selected=true] { outline-color: var(--accent); box-shadow: 0 3px var(--accent); }
 .flow-block[data-error=true] { outline-color: var(--danger); box-shadow: 0 3px var(--danger); }
+.alignment-badge { color: white; background: var(--zero-fill); }
+.alignment-badge[data-alignment=offset] { background: var(--signal-fill); }
 .flow-block .font-mono { font-family: inherit; }
 .flow-symbol { font-size: 15px; max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow-value {

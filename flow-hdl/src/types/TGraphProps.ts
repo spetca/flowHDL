@@ -23,6 +23,7 @@ export type TGraphProps = TBreadCrumbsProps & {
     onDragOver: (event: any) => void
     generateHDL: () => void
     hierarchyPath: string[]
+    alignmentRequest: string
     onNodeDragStart?: (event: any, node: any) => void
     onNodeDragStop?: (event: any, node: any) => void
 }

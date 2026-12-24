@@ -8,6 +8,7 @@ import type {TCustomNodeTypes} from "../types/TCustomNodeTypes.ts";
 export class Block implements IBlock {
     graph?: TBlockProps["graph"]
     libraryLink?: TBlockProps["libraryLink"]
+    intentionalOffset?: string
     id: TBlockId
     name: string
     type: TCustomNodeTypes
@@ -29,7 +30,8 @@ export class Block implements IBlock {
                     outputPorts,
                     params,
                     graph,
-                    libraryLink
+                    libraryLink,
+                    intentionalOffset
                 }: TBlockProps) {
         if (id == null) {
             throw new Error('Block id property cannot be null.');
@@ -57,6 +59,7 @@ export class Block implements IBlock {
         // Never turn an inspectable subsystem into a leaf block on these paths.
         if (graph) this.graph = structuredClone(graph);
         if (libraryLink) this.libraryLink = {...libraryLink};
+        if (intentionalOffset) this.intentionalOffset = intentionalOffset;
     }
 
     // Accepts an update block object, whose entries if non-empty should

@@ -83,7 +83,7 @@ const CenterPane = ({
     nodes, edges, setNodes, setEdges,
     onNodesChange, onEdgesChange, onConnect,
     onDrop, onDragOver, generateHDL, moduleName, setModuleName, isGenerating,
-    hierarchyPath, breadCrumbs, removeBreadCrumb, onNodeDragStart, onNodeDragStop,
+    hierarchyPath, alignmentRequest, breadCrumbs, removeBreadCrumb, onNodeDragStart, onNodeDragStop,
 }: Props) => {
     const {theme} = useTheme();
     const {fitView} = useReactFlow();
@@ -334,6 +334,7 @@ const CenterPane = ({
                         hierarchyNav={waveOpen ? null : hierarchyNav}
                         isGenerating={isGenerating}
                         hierarchyPath={hierarchyPath}
+                        alignmentRequest={alignmentRequest}
                         breadCrumbs={breadCrumbs}
                     />
                     </div>

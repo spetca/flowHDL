@@ -196,6 +196,14 @@ class CommandLine(unittest.TestCase):
         self.assertIs(report["success"], False)
         self.assertEqual(report["diagnostics"][0]["code"], "E_INPUT_UNCONNECTED")
 
+    def test_analyze(self):
+        design = ROOT / "flow-hdl/public/coreModules/boxcar_moving_sum.json"
+        status, out, _ = self.run_main("analyze", design)
+        self.assertEqual((status, out.splitlines()), (0, ["x -> y: 1 clock, through a stored state",
+            "offset: difference: din_1 arrives 8 clocks after din_0, measured from x."]))
+        status, out, _ = self.run_main("analyze", design, "--json")
+        self.assertEqual((status, json.loads(out)["blocks"][0]["state"]), (0, "offset"))
+
     def test_build_matches_the_library(self):
         status, out, _ = self.run_main("build", self.design, "-o", self.work / "new/rtl")
         self.assertEqual(status, 0)

@@ -34,7 +34,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.7.1-linux-amd64.deb
+sudo apt install ./FlowHDL-0.7.2-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
@@ -108,6 +108,21 @@ from flow_compiler import compile_design, read_design
 
 design = compile_design(read_design("filter.flow"))
 ```
+
+`flow-compiler analyze filter.flow` lists the latency of every path and the blocks whose inputs arrive on different clocks.
+
+## Pipeline alignment
+
+Turn on **View → Alignment** to see where a block combines signals that took a different number of clocks to arrive. It is advice: it never changes the design or blocks an export.
+
+| State | Meaning |
+| --- | --- |
+| Aligned | All inputs took the same number of clocks. |
+| Offset | One input is later, by the amount shown at its wire. |
+| Intentional | You accepted that offset, as in a moving sum. It returns to Offset if the amount changes. |
+| Unknown | There is no fixed answer, for example inside a feedback loop. |
+
+Paths are followed one by one, so a subsystem can delay its inputs by different amounts. A delay with an enable counts enabled samples, not clocks.
 
 ## FPGA synthesis
 

@@ -25,6 +25,8 @@ export type TParam = TBooleanParam | TNumberParam | TStringParam
 export type TBlockProps = {
     graph?: TModuleGraph
     libraryLink?: LibraryLink
+    /** The difference in arrival that the designer accepted at this block. It is advice, not hardware. */
+    intentionalOffset?: string
     id: TBlockId
     name: string
     type: TCustomNodeTypes

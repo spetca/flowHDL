@@ -88,13 +88,12 @@ def topological_sort(nodes: list, edges: list) -> list[str]:
     return list(dict.fromkeys(order))
 
 
-def combinational_cycles(nodes: list, edges: list) -> list[list[str]]:
-    """Return strongly connected components in node order without a recursion limit on chains."""
-    adjacency = _dependency_graph(nodes, edges)
-    reverse: Adjacency = {vertex: [] for vertex in adjacency}
-    for src, neighbors in adjacency.items():
-        for dst in neighbors:
-            reverse[dst].append(src)
+def strong_components(adjacency: dict) -> list[tuple[list, bool]]:
+    """Strongly connected vertices, drivers first, each with whether it forms a loop. Chains can be any length."""
+    reverse = {vertex: [] for vertex in adjacency}
+    for source, neighbors in adjacency.items():
+        for target in neighbors:
+            reverse[target].append(source)
 
     # Iterative Kosaraju pass. Mark on descent to preserve DFS finishing order.
     seen, finished = set(), []
@@ -113,22 +112,25 @@ def combinational_cycles(nodes: list, edges: list) -> list[list[str]]:
                 seen.add(child)
                 stack.append((child, iter(adjacency[child])))
 
-    order = {node["id"]: i for i, node in enumerate(nodes)}
     components = []
     while finished:
         root = finished.pop()
         if root not in seen:
             continue
         seen.remove(root)
-        pending, members = [root], {root[0]}
-        cyclic = root in adjacency[root]
-        while pending:
-            for child in reverse[pending.pop()]:
-                if child in seen:
-                    cyclic = True
-                    seen.remove(child)
-                    members.add(child[0])
-                    pending.append(child)
-        if cyclic:
-            components.append(sorted(members, key=order.get))
-    return sorted(components, key=lambda group: order[group[0]])
+        members = [root]
+        for vertex in members:
+            for source in reverse[vertex]:
+                if source in seen:
+                    seen.remove(source)
+                    members.append(source)
+        components.append((members, len(members) > 1 or root in adjacency[root]))
+    return components
+
+
+def combinational_cycles(nodes: list, edges: list) -> list[list[str]]:
+    """Return the blocks of each combinational loop in node order."""
+    order = {node["id"]: i for i, node in enumerate(nodes)}
+    loops = [sorted({vertex[0] for vertex in members}, key=order.get)
+             for members, cyclic in strong_components(_dependency_graph(nodes, edges)) if cyclic]
+    return sorted(loops, key=lambda group: order[group[0]])

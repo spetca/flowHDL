@@ -1,3 +1,4 @@
+import {acceptedOffsets} from "./lib/Alignment.ts";
 import {editBlock} from "./lib/TypePropagation.ts";
 import {displayWires} from "./lib/WireDisplay.ts";
 import {isStandardModule, starterExamples} from './lib/LibraryOrganization.ts';
@@ -276,6 +277,8 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
     const rootModuleName = isDrilledIn ? breadCrumbs[0].moduleName : moduleName;
     const synthesisRoot = React.useMemo(() => getFlowGraphJson(rootModuleName, rootNodes as TReactFlowNode[], rootEdges), [rootModuleName, rootNodes, rootEdges]);
     const currentDesignKey = React.useMemo(() => captureDesignKey(synthesisRoot), [synthesisRoot]);
+    const alignmentRequest = React.useMemo(() => JSON.stringify({module: JSON.parse(currentDesignKey),
+        accepted: acceptedOffsets(rootNodes as TReactFlowNode[])}), [currentDesignKey, rootNodes]);
     const snapshot = React.useMemo(() => {
         const scripts = tests.map(t => ({
             id: t.id, name: t.name, script: t.script,
@@ -286,7 +289,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         // alone must not trigger a discard prompt.
         const testRevision = projectPath ? scripts : scripts.map(t => [t.id, t.name, t.script]);
         return {
-            revision: JSON.stringify([currentDesignKey, layoutKey(rootNodes as TReactFlowNode[], rootEdges),
+            revision: JSON.stringify([currentDesignKey, layoutKey(rootNodes as TReactFlowNode[], rootEdges), acceptedOffsets(rootNodes as TReactFlowNode[]),
                 testRevision, vectorInputs, vectorSets, signalUnits, selectedProbeIds]),
             serialize: () => JSON.stringify(createFlowProject(rootModuleName, rootNodes as TReactFlowNode[], rootEdges, {
                 tests: scripts, vectorInputs, vectorSets, signalUnits, selectedProbeIds,
@@ -709,6 +712,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                             setModuleName={renameCurrent}
                             isGenerating={isGenerating}
                             hierarchyPath={breadCrumbs.slice(1).flatMap(crumb => crumb.subsystemNodeId ? [crumb.subsystemNodeId] : [])}
+                            alignmentRequest={alignmentRequest}
                             breadCrumbs={breadCrumbs}
                             removeBreadCrumb={removeBreadCrumb}
                         />
