@@ -149,12 +149,32 @@ test('A loop takes the format that enters it, in any drawing order and after any
     }
 });
 
+test('A chosen format in a loop survives edits before it', () => {
+    const blocks = {x: ['inPort'], s: ['inPort'], m: ['mux2'], z: ['delay'], y: ['outPort']};
+    const wires = ['x>m', 's>m.sel', 'm>z', 'z>m.din_1', 'z>y'];
+    const start = setOutput(setOutput(draw(blocks, wires), 's', {widthValue: 1, signed: false}), 'x', {widthValue: 12});
+    assert.deepEqual(out(start, 'm'), [12, true, 0]);
+    const chosen = setOutput(start, 'm', {widthValue: 20});
+    assert.ok(wiresAgree(chosen));
+    const wire = {source: 'x', sourceHandle: 'dout_0', target: 'm', targetHandle: 'din_0'};
+    for (const [graph, width] of [[setOutput(chosen, 'x', {widthValue: 10}), 20], [setOutput(chosen, 'x', {widthValue: 14}), 20],
+        [setOutput(chosen, 's', {}), 20], [{...chosen, nodes: connectTypes(chosen, wire)}, 20],
+        [setOutput(chosen, 'x', {widthValue: 24}), 24], [setOutput(chosen, 'm', {widthValue: 12}), 12],
+        [setOutput(setOutput(chosen, 'm', {widthValue: 12}), 'x', {widthValue: 9}), 9], [setOutput(start, 'x', {widthValue: 9}), 9]]) {
+        assert.deepEqual(out(graph, 'm'), [width, true, 0]);
+        assert.ok(wiresAgree(graph));
+    }
+});
+
 test('Nested loops settle, and a loop that grows does not hold up another', () => {
     const blocks = {x: ['inPort'], m1: ['mux2'], z1: ['delay'], m2: ['mux2'], z2: ['delay'], m3: ['mux2'], w: ['delay'], neg: ['negate'], y: ['outPort']};
     let graph = draw(blocks, ['x>m1', 'm1>z1', 'z1>m2', 'm2>z2', 'z2>m3', 'm3>w', 'w>m2.din_1', 'z2>m1.din_1', 'x>neg', 'neg>m3.din_1', 'w>y']);
     graph = setOutput(graph, 'x', {widthValue: 20});
     assert.ok(wiresAgree(graph));
     assert.deepEqual(out(graph, 'w'), [21, true, 0]);
+    graph = setOutput(graph, 'x', {widthValue: 9});
+    assert.ok(wiresAgree(graph));
+    assert.deepEqual(out(graph, 'm1'), [10, true, 0], 'nothing was chosen, so the loop narrows again');
     graph = draw({x: ['inPort'], m: ['mux2'], z: ['delay'], add: ['adder'], d: ['delay']},
         ['x>add', 'add>d', 'd>add.din_1', 'x>m', 'm>z', 'z>m.din_1']);
     graph = setOutput(graph, 'x', {widthValue: 20});

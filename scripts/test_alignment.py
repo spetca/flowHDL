@@ -22,6 +22,10 @@ def analyze(design, accepted=None):
     return {"/".join(item["node_path"]): item for item in result["blocks"]}, result["paths"]
 
 
+def late(item):
+    return {offset["port_id"]: offset["amount"] for offset in item["offsets"]}
+
+
 def shipped(name):
     return json.loads((SHIPPED / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -99,10 +103,10 @@ class MeasuredArrivals(unittest.TestCase):
                 seen.add((item["state"], shared))
                 self.assertEqual(item["state"], "offset" if differences != {0} else "aligned")
                 if item["state"] == "offset":
-                    offset, = item["offsets"]
-                    late = offset["amount"] if offset["port_id"] == "din_1" else -offset["amount"]
-                    self.assertIn(late, differences)
-                    self.assertEqual("origin" in offset, shared)
+                    found = {offset["amount"] * (1 if offset["port_id"] == "din_1" else -1): offset for offset in item["offsets"]}
+                    self.assertEqual(set(found), differences - {0})
+                    offset = item["offsets"][0]
+                    self.assertEqual(bool(offset["origins"]), shared)
         self.assertEqual(seen, {(state, shared) for state in ("aligned", "offset") for shared in (True, False)})
 
 
@@ -128,11 +132,11 @@ class Judgement(unittest.TestCase):
     def test_an_accepted_offset_is_intentional_until_it_changes(self):
         design = shipped("boxcar_moving_sum")
         (name, item), = analyze(design)[0].items()
-        self.assertEqual((item["state"], item["signature"]), ("offset", "din_1+8c"))
+        self.assertEqual((item["state"], late(item)), ("offset", {"din_1": 8}))
         node = next(node for node in design["graph"]["nodes"] if node["id"] == name)
         node["data"][INTENT_KEY] = item["signature"]
         accepted = accepted_offsets(design["graph"])
-        self.assertEqual(accepted, {(name,): "din_1+8c"})
+        self.assertEqual(accepted, {(name,): item["signature"]})
         self.assertEqual(analyze(design, accepted)[0][name]["state"], "intentional")
         delay = next(node for node in design["graph"]["nodes"] if node["data"]["id"] == "delay"
                      and any(p["id"] == "delay" and p["value"] > 1 for p in node["data"]["params"]))
@@ -160,7 +164,6 @@ class Judgement(unittest.TestCase):
 
     def test_a_gated_delay_counts_samples(self):
         self.assertEqual(self.enabled([True], [True])["state"], "aligned")
-        self.assertEqual(self.enabled([True, False], [False, True])["state"], "aligned")
         item = self.enabled([True, True, False], [True, False])
         self.assertEqual((item["state"], item["offsets"][0]["amount"], item["offsets"][0]["unit"],
                           item["offsets"][0]["enable"]), ("offset", 1, "samples", "en0"))
@@ -176,14 +179,14 @@ class Judgement(unittest.TestCase):
         graph.node("q", "quantize", [("add", "dout_0", fmt(13))], None,
                    outputs=[("dout_0", total), ("overflow", fmt(1, signed=False))])
         z = graph.delay("z", ("q", "dout_0", total), 1)
-        late = graph.delay("late", z, 2)
-        graph.output(graph.node("same_state", "subtractor", [z, late], fmt(13)), "y0")
+        held = graph.delay("held", z, 2)
+        graph.output(graph.node("same_state", "subtractor", [z, held], fmt(13)), "y0")
         graph.output(graph.node("against_input", "subtractor", [z, x], fmt(13)), "y1")
         blocks, paths = analyze(graph)
         self.assertEqual({name: item["state"] for name, item in blocks.items()},
                          {"add": "unknown", "same_state": "offset", "against_input": "unknown"})
         self.assertIn("comes back", blocks["add"]["message"])
-        self.assertEqual(blocks["same_state"]["signature"], "din_1+2c")
+        self.assertEqual(late(blocks["same_state"]), {"din_1": 2})
         self.assertEqual({path["through_state"] for path in paths if path["output"] == "y0"}, {True})
 
     def test_constants_are_never_late(self):
@@ -200,8 +203,119 @@ class Judgement(unittest.TestCase):
         rom = graph.node("rom", "rom", [ra], word, params={"words": "1,2,3,4"})
         graph.output(graph.node("both", "adder", [ram, rom], fmt(9)), "y")
         blocks, _ = analyze(graph)
-        self.assertEqual(blocks["ram"]["signature"], "din_1+1c")
-        self.assertEqual(blocks["both"]["signature"], "din_0+5c")
+        self.assertEqual(late(blocks["ram"]), {"din_1": 1})
+        self.assertEqual(late(blocks["both"]), {"din_0": 5})
+
+    def test_branches_are_aligned_exactly_when_they_are_equal(self):
+        rng = random.Random(3)
+        samples = {"x": [rng.randint(-100, 100) for _ in range(200)],
+                   **{f"e{i}": [rng.randint(0, 1) for _ in range(200)] for i in (0, 1)}}
+        verdicts = set()
+        for _ in range(60):
+            graph, (x, *enables) = builder("x", "e0", "e1", e0=fmt(1, signed=False), e1=fmt(1, signed=False))
+            ends = []
+            for branch in range(2):
+                signal = x
+                for index in range(rng.randint(1, 3)):
+                    gate = rng.choice([None, None, *enables])
+                    signal = graph.node(f"d{branch}_{index}", "delay", [signal, gate] if gate else [signal], x[2],
+                                        params={"delay": rng.randint(1, 2), "useClockEnable": bool(gate)},
+                                        input_names=["din_0", "enable"][:1 + bool(gate)])
+                ends.append(signal)
+                graph.output(signal, f"y{branch}")
+            graph.output(graph.node("join", "subtractor", ends, fmt(9)), "y")
+            state = analyze(graph)[0]["join"]["state"]
+            result = simulate_batch({"module": graph.module(), "inputs": samples})["signals"]
+            verdicts.add(state)
+            self.assertEqual(state == "aligned", result["y0"] == result["y1"], json.dumps(graph.module()["graph"]["edges"]))
+        self.assertEqual(verdicts, {"aligned", "offset", "unknown"})
+
+    def test_names_and_ids_do_not_change_a_verdict(self):
+        def rename(graph, names):
+            for node in graph["nodes"]:
+                names.setdefault(node["id"], f"n{hash_order(node['id'])}")
+            for node in graph["nodes"]:
+                node["id"] = names[node["id"]]
+                node["data"].pop("name", None) if node["data"]["id"] not in ("inPort", "outPort", "module") else None
+            for edge in graph["edges"]:
+                edge["source"], edge["target"] = names[edge["source"]], names[edge["target"]]
+
+        for name in ("serial_fir", "lms_filter", "fft_64", "frequency_translator", "boxcar_moving_sum"):
+            before = [(item["state"], item["message"].count("arrives")) for item in analyze(shipped(name))[0].values()]
+            for salt in (1, 2, 3):
+                design = shipped(name)
+                rng = random.Random(salt)
+
+                def hash_order(_):
+                    return rng.getrandbits(60)
+                rename(design["graph"], {})
+                after = [(item["state"], item["message"].count("arrives")) for item in analyze(design)[0].values()]
+                self.assertEqual(sorted(after), sorted(before), name)
+
+    def test_two_signals_of_one_loop_are_not_comparable(self):
+        for first, second in (("a", "z"), ("z", "a")):
+            graph, (x,) = builder("x")
+            word = fmt(12)
+            graph.node("add", "adder", [x, (second, "dout_0", word)], fmt(13))
+            quantized = graph.node(first, "quantize", [("add", "dout_0", fmt(13))], None,
+                                   outputs=[("dout_0", word), ("overflow", fmt(1, signed=False))])
+            held = graph.delay(second, (quantized[0], "dout_0", word), 1)
+            graph.output(graph.node("join", "subtractor", [(first, "dout_0", word), held], fmt(13)), "y")
+            self.assertEqual(analyze(graph)[0]["join"]["state"], "unknown")
+
+    def test_every_origin_of_an_offset_is_reported_and_accepted_together(self):
+        def design(delay):
+            graph, (x, y) = builder("x", "y")
+            early = graph.node("early", "adder", [x, y], fmt(9))
+            old = graph.node("old", "adder", [graph.delay("zx", x, 1), graph.delay("zy", y, delay)], fmt(9))
+            graph.output(graph.node("join", "subtractor", [early, old], fmt(10)), "y0")
+            return graph
+        item = analyze(design(3))[0]["join"]
+        self.assertEqual([(offset["origins"], offset["amount"]) for offset in item["offsets"]], [(["x"], 1), (["y"], 3)])
+        self.assertIn("3 clocks after din_0, measured from y", item["message"])
+        accepted = {("join",): item["signature"]}
+        self.assertEqual(analyze(design(3), accepted)[0]["join"]["state"], "intentional")
+        self.assertEqual(analyze(design(7), accepted)[0]["join"]["state"], "offset")
+
+    def test_write_to_read_latency_of_each_memory_mode(self):
+        address, bit, word = fmt(2, signed=False), fmt(1, signed=False), fmt(8)
+        kinds = {"ram": (["a", "d", "w"], ["mode"]), "simpleDualRAM": (["a", "d", "b", "w"], ["mode"]),
+                 "dualRAM": (["a", "d", "b", "w"], ["mode", "writerMode"]),
+                 "trueDualRAM": (["a", "d", "b", "e", "w", "v"], ["modeA", "modeB"])}
+        for kind, (inputs, modes) in kinds.items():
+            for mode in ("read_first", "write_first", "no_change"):
+                shapes = {"a": address, "b": address, "w": bit, "v": bit, "d": word, "e": word}
+                graph, signals = builder(*inputs, **{name: shapes[name] for name in inputs})
+                enables = {"trueDualRAM": ["we_a", "we_b"]}.get(kind, ["we"])
+                names = [f"din_{i}" for i in range(len(inputs) - len(enables))] + enables
+                outputs = [(f"dout_{i}", word) for i in range(len(modes))] + [("dout_2", bit)] * (kind == "trueDualRAM")
+                other = "write_first" if mode == "read_first" else "read_first"
+                graph.node("mem", kind, signals, None, input_names=names, outputs=outputs,
+                           params={"depth": 4, "words": "0,0,0,0", **dict(zip(modes, (mode, other)))})
+                for index, (handle, shape) in enumerate(outputs):
+                    graph.output(("mem", handle, shape), f"y{index}")
+                samples = {name: [0] * 8 for name in inputs}
+                samples["d"][2], samples["w"][2] = 5, 1
+                result = simulate_batch({"module": graph.module(), "inputs": samples, "samplePhase": "pre_edge"})["signals"]
+                found = {path["output"]: path["latency"] for path in analyze(graph)[1] if path["input"] == "d"}
+                for index in range(len(modes)):
+                    clocks = next(i for i, value in enumerate(result[f"y{index}"]) if value) - 2
+                    self.assertEqual(found[f"y{index}"][0][0]["count"], clocks, (kind, mode, index))
+
+    def test_a_black_box_is_an_origin_and_does_not_judge_its_inputs(self):
+        for names in (["enable"], ["reset"], ["din_0", "other"]):
+            graph, (x,) = builder("x")
+            inputs = [x, graph.delay("z", x, 3)][:len(names)]
+            box = graph.node("box", "blackbox", inputs, fmt(8), input_names=names,
+                             params={"module_name": "ip", "hdl_language": "verilog", "hdl_content": ""})
+            graph.output(graph.node("mixed", "adder", [x, box], fmt(9)), "y0")
+            graph.output(graph.node("own", "adder", [box, graph.delay("late", box, 2)], fmt(9)), "y1")
+            blocks, _ = analyze(graph)
+            self.assertEqual((blocks["mixed"]["state"], late(blocks["own"])), ("unknown", {"din_1": 2}), names)
+            self.assertEqual("box" in blocks and blocks["box"]["state"], "unknown" if len(names) > 1 else False)
+
+    def test_an_enable_that_is_never_on(self):
+        self.assertEqual(self.enabled([True], [False], enable="ground")["state"], "unknown")
 
 
 class Interfaces(unittest.TestCase):

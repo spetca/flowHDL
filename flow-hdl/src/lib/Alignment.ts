@@ -1,7 +1,7 @@
 import type {TReactFlowNode} from "../types/TReactFlowNode.ts";
 
 export type AlignmentState = "aligned" | "offset" | "intentional" | "unknown";
-type Offset = {port_id: string; reference_port_id: string; amount: number; unit: "clocks" | "samples"; enable?: string; origin?: string};
+type Offset = {port_id: string; reference_port_id: string; amount: number; unit: "clocks" | "samples"; enable?: string; origins: string[]};
 export type AlignedBlock = {
     nodeId: string;
     nodePath: string[];
@@ -33,7 +33,7 @@ const MARKS = {aligned: "=", offset: "≠", intentional: "✓", unknown: "?"};
 /** Findings for the graph on screen. A subsystem shows how many offsets are left to judge inside it. */
 export function alignmentAtLevel(all: AlignedBlock[], level: string[]) {
     const nodes = new Map<string, NodeAlignment>(), wires = new Map<string, string>(), inside = new Map<string, number>();
-    const blocks: AlignedBlock[] = [];
+    const blocks: AlignedBlock[] = [], largest = new Map<string, Offset>();
     for (const item of all) {
         if (!level.every((id, index) => item.nodePath[index] === id)) continue;
         const child = item.nodePath[level.length];
@@ -43,8 +43,13 @@ export function alignmentAtLevel(all: AlignedBlock[], level: string[]) {
         }
         blocks.push(item);
         nodes.set(child, {state: item.state, label: MARKS[item.state], message: item.message});
-        if (item.state === "offset") for (const offset of item.offsets)
-            wires.set(JSON.stringify([child, offset.port_id]), offsetLabel(offset));
+        if (item.state === "offset") for (const offset of item.offsets) {
+            const wire = JSON.stringify([child, offset.port_id]), label = offsetLabel(offset);
+            const shown = largest.get(wire);
+            if (shown && shown.amount > offset.amount) continue;
+            largest.set(wire, offset);
+            wires.set(wire, label);
+        }
     }
     for (const [id, count] of inside) nodes.set(id, {state: "offset", label: String(count),
         message: `${count} block${count === 1 ? "" : "s"} inside combine signals of different age. Open the subsystem to see them.`});

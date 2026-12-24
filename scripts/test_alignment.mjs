@@ -7,7 +7,7 @@ import {hardwareSnapshot} from '../flow-hdl/src/lib/HardwareGraph.ts';
 import {getFlowGraphJson} from '../flow-hdl/src/lib/ModuleGeneration.ts';
 import {primitiveCatalog} from '../flow-hdl/src/lib/PrimitiveCatalog.ts';
 
-const offset = {port_id: 'din_1', reference_port_id: 'din_0', amount: 8, unit: 'clocks', origin: 'x'};
+const offset = {port_id: 'din_1', reference_port_id: 'din_0', amount: 8, unit: 'clocks', origins: ['x']};
 const finding = (path, state, extra = {}) => ({node_id: path.at(-1), node_path: path, state, message: state,
     offsets: state === 'offset' ? [offset] : [], signature: state === 'offset' ? 'din_1+8c' : '', in_library: false, ...extra});
 const all = alignedBlocks({blocks: [finding(['a'], 'offset'), finding(['b'], 'aligned'), finding(['s', 'a'], 'offset'),

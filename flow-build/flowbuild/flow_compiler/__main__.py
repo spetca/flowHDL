@@ -53,7 +53,7 @@ def _analyze(args) -> None:
         print(f"{path['input']} -> {path['output']}: {latency}{', through a stored state' if path['through_state'] else ''}")
     for block in result["blocks"]:
         if block["state"] != "aligned" and not block["in_library"]:
-            print(f"{block['state']}: {'/'.join(block['node_path'])}: {block['message']}")
+            print(f"{block['state']}: {block['name']}: {block['message']}")
 
 
 def _build(args) -> None:

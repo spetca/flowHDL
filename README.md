@@ -119,8 +119,8 @@ Turn on **View → Alignment** to see where a block combines signals that took a
 | --- | --- |
 | Aligned | All inputs took the same number of clocks. |
 | Offset | One input is later, by the amount shown at its wire. |
-| Intentional | You accepted that offset, as in a moving sum. It returns to Offset if the amount changes. |
-| Unknown | There is no fixed answer, for example inside a feedback loop. |
+| Intentional | You accepted that offset, as in a moving sum. It returns to Offset if the difference changes. |
+| Unknown | There is no fixed answer, for example inside a feedback loop or at a black box. |
 
 Paths are followed one by one, so a subsystem can delay its inputs by different amounts. A delay with an enable counts enabled samples, not clocks.
 
