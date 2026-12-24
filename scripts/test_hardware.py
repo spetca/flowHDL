@@ -24,7 +24,7 @@ BLOCKS = get_block_contract_catalog()["blocks"]
 
 
 def load():
-    cases = dict(json.loads(subprocess.check_output(["node", str(ROOT / "scripts/primitive_cases.mjs")], text=True)))
+    cases = dict(json.loads(subprocess.check_output(["node", str(ROOT / "scripts/primitive_cases.mjs")], encoding="utf-8")))
     for path in sorted((ROOT / "flow-hdl/public").glob("*/*.json")):
         if path.parent.name in ("coreModules", "ip"):
             cases[path.stem] = json.loads(path.read_text(encoding="utf-8"))
