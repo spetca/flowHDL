@@ -120,6 +120,19 @@ class Simulation(unittest.TestCase):
         self.assertEqual(held["signals"]["y"], [2, 4, 6])
         self.assertEqual(self.simulate("batch", module, inputs={}, clocks=2)["signals"]["y"], [0, 0])
 
+    def test_legacy_metadata_and_user_tracebacks(self):
+        module = circuit(16, sequential=False)
+        result = execute({"module": module, "legacy": True, "script":
+            "import decimal, datetime\ninputs={'x':[1]}\n"
+            "def verify(s): return {'gain': decimal.Decimal('0.5'), 'day': datetime.date(2026, 1, 2)}"})
+        self.assertTrue(result["pass"], result["error"])
+        self.assertEqual(result["metadata"]["gain"], "0.5")
+        self.assertEqual(result["interpreted"], {})
+        self.assertEqual(len(result["captures"]), 1)
+        result = execute({"module": module, "script": "sim.simulate({'x':[99999]})"})
+        self.assertRegex(result["error"], "Sample 99999 outside")
+        self.assertNotIn("direct cause", result["error"])
+
     def test_legacy_worker_validates_and_captures_without_float_conversion(self):
         module = circuit()
         def legacy(script):

@@ -6,6 +6,7 @@ import sys
 
 from flow_compiler import (DesignFileError, HardwareFault, IRValidationError, VerilogConversionError, compile_design,
                            normalize_and_validate_ir, parse_design, simulate_experiment)
+from flow_compiler.simulation import ModelLoadError
 
 DESIGN_ERROR = 1  # The input was read, but it does not describe usable hardware or stimulus.
 USAGE_ERROR = 2   # Wrong arguments, or a file that cannot be read or written.
@@ -13,6 +14,13 @@ USAGE_ERROR = 2   # Wrong arguments, or a file that cannot be read or written.
 
 def _read(path: str) -> bytes:
     return sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
+
+
+def _design(args) -> dict:
+    try:
+        return parse_design(_read(args.design))
+    except DesignFileError as error:
+        raise DesignFileError(f"{args.design}: {error}") from error
 
 
 def _report(diagnostics: list[dict], as_json: bool, *, success: bool) -> None:
@@ -25,39 +33,51 @@ def _report(diagnostics: list[dict], as_json: bool, *, success: bool) -> None:
 
 
 def _validate(args) -> None:
-    _, diagnostics = normalize_and_validate_ir(parse_design(_read(args.design)))
+    _, diagnostics = normalize_and_validate_ir(_design(args))
     _report(diagnostics, args.json, success=True)
     if not args.json:
         print("The design is valid")
 
 
 def _build(args) -> None:
-    design = compile_design(parse_design(_read(args.design)))
+    design = compile_design(_design(args))
+    output = args.output.resolve()
+    paths = [args.output / file["filename"] for file in design.files]
+    for path in paths:
+        # A black box names its own source file, so never leave the output folder.
+        if path.resolve().parent != output:
+            raise ValueError(f"Invalid output file name {path.name!r}")
     args.output.mkdir(parents=True, exist_ok=True)
-    for file in design.files:
-        path = args.output / file["filename"]
-        # A black box can name its own source files, so never leave the output folder.
-        if path.resolve().parent != args.output.resolve():
-            raise ValueError(f"Invalid output file name {file['filename']!r}")
+    stale = sorted({path.name for path in args.output.glob("*.v")} - {path.name for path in paths})
+    for path, file in zip(paths, design.files):
         path.write_text(file["content"], encoding="utf-8")
-    _report(design.diagnostics, args.json, success=True)
+    warnings = [{"code": "W_OTHER_VERILOG", "severity": "warning", "message":
+                 f"The folder also holds Verilog that this build did not write: {', '.join(stale)}"}] if stale else []
+    _report([*design.diagnostics, *warnings], args.json, success=True)
     if not args.json:
-        for file in design.files:
-            print(args.output / file["filename"])
+        for path in paths:
+            print(path)
 
 
 def _simulate(args) -> None:
-    request = {"module": parse_design(_read(args.design)), "units": args.units, "vcd": args.vcd is not None,
+    if args.output and args.vcd and args.output.resolve() == args.vcd.resolve():
+        raise DesignFileError("The samples and the waveform need different files")
+    for path in (args.output, args.vcd):
+        if path and not path.parent.is_dir():
+            raise DesignFileError(f"The folder {path.parent} does not exist")
+    module = _design(args)
+    request = {"module": module, "units": args.units, "vcd": args.vcd is not None,
                "capture": "all" if args.internal else "ports"}
     if args.inputs:
         try:
             request["inputs"] = json.loads(_read(args.inputs))
         except (ValueError, RecursionError) as error:
-            raise DesignFileError(f"{args.inputs} is not a JSON document: {error}") from error
+            raise DesignFileError(f"{args.inputs}: Not a JSON document: {error}") from error
     if args.clocks is not None:
         request["clocks"] = args.clocks
     if args.reset:
         request["controls"] = {"reset": [True] * args.reset}
+    _report(normalize_and_validate_ir(module)[1], False, success=True)
     result = simulate_experiment(request)
     if args.vcd:
         args.vcd.write_text(result.pop("vcd")["content"], encoding="utf-8")
@@ -66,6 +86,13 @@ def _simulate(args) -> None:
         args.output.write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
+
+
+def _count(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("must not be negative")
+    return value
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -82,7 +109,7 @@ def _parser() -> argparse.ArgumentParser:
     validate = command("validate", _validate, "Check a design without generating hardware.")
     validate.add_argument("--json", action="store_true", help="print the diagnostics as JSON")
 
-    build = command("build", _build, "Write the Amaranth source and Verilog.")
+    build = command("build", _build, "Write the Amaranth source and Verilog. Other files in the folder stay.")
     build.add_argument("-o", "--output", type=Path, required=True, help="folder for the generated files")
     build.add_argument("--json", action="store_true", help="print the diagnostics as JSON")
 
@@ -91,7 +118,7 @@ def _parser() -> argparse.ArgumentParser:
     simulate.add_argument("--units", choices=("raw", "signal"), default="raw",
                           help="raw integers (default), or real values rounded to each input's format")
     simulate.add_argument("--clocks", type=int, help="number of clocks, for a design without inputs")
-    simulate.add_argument("--reset", type=int, default=0, metavar="N", help="hold reset for the first N clocks")
+    simulate.add_argument("--reset", type=_count, default=0, metavar="N", help="hold reset for the first N clocks")
     simulate.add_argument("--internal", action="store_true", help="record every signal, not only the ports")
     simulate.add_argument("--vcd", type=Path, help="also write a waveform file")
     simulate.add_argument("-o", "--output", type=Path, help="write the samples to a file")
@@ -103,20 +130,31 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "simulate" and args.design == args.inputs == "-":
         parser.error("only one of the design and the inputs can come from standard input")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")  # A console may not be able to print a path or name.
+    as_json = getattr(args, "json", False)
+
+    def failed(code, error, status):
+        if as_json:
+            _report([{"code": code, "severity": "error", "message": str(error)}], True, success=False)
+        else:
+            print(f"error: {error}", file=sys.stderr)
+        return status
+
     try:
         args.run(args)
         return 0
-    except (IRValidationError, HardwareFault, VerilogConversionError) as error:
-        diagnostics = [item.as_dict() for item in error.diagnostics] if isinstance(error, IRValidationError) \
-            else error.diagnostics
-        _report(diagnostics, getattr(args, "json", False), success=False)
+    except IRValidationError as error:
+        _report([item.as_dict() for item in error.diagnostics], as_json, success=False)
+        return DESIGN_ERROR
+    except (HardwareFault, VerilogConversionError) as error:
+        _report(error.diagnostics, as_json, success=False)
         return DESIGN_ERROR
     except (DesignFileError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return USAGE_ERROR
-    except ValueError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return DESIGN_ERROR
+        return failed("E_FILE", error, USAGE_ERROR)
+    except (ValueError, ModelLoadError) as error:
+        return failed("E_DESIGN", error, DESIGN_ERROR)
 
 
 if __name__ == "__main__":

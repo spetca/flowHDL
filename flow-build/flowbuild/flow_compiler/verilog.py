@@ -85,5 +85,11 @@ def generate_files(module: dict) -> list[dict]:
         if user_files.setdefault(file["filename"], file)["content"] != file["content"]:
             raise ValueError(f"Two black boxes supply different HDL for '{file['filename']}'")
     reserved = tuple(os.path.splitext(name)[0] for name in user_files)
-    return [{"filename": f"{design_name(module)}.py", "content": source},
-            *verilog_files(source, module, reserved_names=reserved), *user_files.values()]
+    files = [{"filename": f"{design_name(module)}.py", "content": source},
+             *verilog_files(source, module, reserved_names=reserved), *user_files.values()]
+    # Windows and macOS treat names that differ only by case as one file.
+    names = [file["filename"].casefold() for file in files]
+    for file, name in zip(files, names):
+        if names.count(name) > 1:
+            raise ValueError(f"Two exported modules need the file '{file['filename']}'. Rename the design or a black box")
+    return files

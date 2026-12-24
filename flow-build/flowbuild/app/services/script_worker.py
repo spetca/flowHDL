@@ -14,6 +14,8 @@ from flow_compiler.experiments import describe_channels
 from flow_compiler.hardware_faults import HardwareFault
 from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 from flow_compiler.simulation import interpret_signals, simulate_batch, simulate_experiment
+from flask.json.provider import DefaultJSONProvider
+
 from flow_client import Client, FlowError, plot as make_plot
 
 
@@ -26,7 +28,7 @@ class Console(io.StringIO):
 
 def _json(value):
     """What a client of the HTTP interface would receive. Scripts never share objects with the simulator."""
-    return json.loads(json.dumps(value))
+    return json.loads(json.dumps(value, default=DefaultJSONProvider.default))
 
 
 def _run_legacy_test(data):
@@ -120,7 +122,7 @@ def execute(payload):
             try:
                 result = _json(simulate_experiment(body))
             except Exception as error:
-                raise FlowError({"success": False, "error": str(error), **_diagnostics(error)}) from error
+                raise FlowError({"success": False, "error": str(error), **_diagnostics(error)}) from None
             runs.append({"clocks": result["clocks"], "designRevision": result["designRevision"]})
             # Persist physical identities so replay never needs a live vector session.
             probes = [{key: entry[key] for key in ("nodePath", "direction", "portId", "physicalHandle", "runtimeName")}

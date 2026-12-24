@@ -133,6 +133,21 @@ console.log(JSON.stringify(process.argv.slice(1).map(path => {{
             with self.subTest(document[:40]), self.assertRaises(flow_compiler.DesignFileError):
                 flow_compiler.parse_design(document)
 
+    def test_edited_width_wins_over_the_stored_descriptor(self):
+        def widen(value):
+            if isinstance(value, dict):
+                return {key: 18 if key == "widthValue" and value[key] == 16 and "signal" in value
+                        and value.get("dataType") == "int" else widen(item) for key, item in value.items()}
+            return [widen(item) for item in value] if isinstance(value, list) else value
+
+        graph = GraphBuilder("edited", "Edited by hand", "x")
+        graph.output(graph.node("x", "inPort", [], fmt(16)), "y")
+        document = flow_compiler.normalize_and_validate_ir(graph.module())[0]
+        module, _ = flow_compiler.normalize_and_validate_ir(flow_compiler.parse_design(json.dumps(widen(document))))
+        ports = [port for node in module["graph"]["nodes"]
+                 for port in node["data"]["inputPorts"] + node["data"]["outputPorts"]]
+        self.assertEqual([port["signal"]["type"]["scalar"]["width"] for port in ports], [18, 18])
+
     def test_malformed_entries_reach_validation(self):
         graph = json.loads(PROJECT.read_text())["graph"]
         for nodes, edges in ([None], []), ([{"id": "a"}], []), ([{"id": "a", "data": 3}], []), (graph["nodes"], [7]), \
@@ -148,7 +163,7 @@ class CommandLine(unittest.TestCase):
         self.work = Path(directory.name)
         graph = GraphBuilder("scale", "Fixed point delay", "x")
         x = graph.node("x", "inPort", [], fmt(8, 4))
-        graph.output(graph.node("d", "delay", [x], fmt(8, 4), {"n": 1}), "y")
+        graph.output(graph.node("d", "delay", [x], fmt(8, 4), params={"delay": 1}), "y")
         self.module = flow_compiler.normalize_and_validate_ir(graph.module())[0]
         self.design = self.save("scale.json", self.module)
 
@@ -202,6 +217,38 @@ class CommandLine(unittest.TestCase):
         self.assertIn("escape.v", err)
         self.assertFalse((self.work / "escape.v").exists())
 
+    def black_box(self, name, hdl, design="scale"):
+        graph = GraphBuilder(design, "Black box", "x")
+        x = graph.node("x", "inPort", [], fmt(8))
+        for index, (module, content) in enumerate(zip(name, hdl)):
+            graph.output(graph.node(f"b{index}", "blackbox", [x], fmt(8), params={
+                "module_name": module, "hdl_language": "verilog", "hdl_content": content}), f"y{index}")
+        return self.save("box.json", graph.module())
+
+    def test_one_file_per_module(self):
+        """No exported module may replace another, also where file names ignore case."""
+        source = "module {}(input [7:0] din_0, output [7:0] dout_0); assign dout_0 = din_0; endmodule\n"
+        for names, status in ((["scale"], 1), (["SCALE"], 1), (["box", "Box"], 1), (["box", "box"], 0), (["a", "b"], 0)):
+            with self.subTest(names):
+                output = self.work / "-".join(names)
+                got, out, err = self.run_main("build", self.black_box(names, map(source.format, names)), "-o", output)
+                self.assertEqual(got, status, err)
+                if status:
+                    self.assertIn("Rename the design or a black box", err)
+                    self.assertFalse(output.exists())
+        conflict = self.black_box(["box", "box"], ["module box(); endmodule", "module box(); wire a; endmodule"])
+        status, out, err = self.run_main("build", conflict, "-o", self.work / "conflict", "--json")
+        self.assertEqual((status, err), (1, ""))
+        self.assertIn("different HDL", json.loads(out)["diagnostics"][0]["message"])
+
+    def test_other_verilog_in_the_folder(self):
+        self.run_main("build", self.design, "-o", self.work / "rtl")
+        self.assertEqual(self.run_main("build", self.design, "-o", self.work / "rtl")[2], "")
+        (self.work / "rtl/old.v").write_text("")
+        status, _, err = self.run_main("build", self.design, "-o", self.work / "rtl")
+        self.assertEqual(status, 0)
+        self.assertRegex(err, "^warning: W_OTHER_VERILOG: .* old.v\n$")
+
     def test_failed_conversion(self):
         with mock.patch("flow_compiler.verilog.convert", side_effect=RuntimeError("no converter")):
             status, out, err = self.run_main("build", self.design, "-o", self.work / "rtl")
@@ -231,7 +278,7 @@ class CommandLine(unittest.TestCase):
 
     def test_simulate_errors(self):
         for inputs, status, message in (({"x": [999]}, 1, "outside"), ({"z": [1]}, 1, "Missing input"),
-                                        ({"x": []}, 1, "nonempty"), ([1], 1, "must be an object"), ("{", 2, "not a JSON")):
+                                        ({"x": []}, 1, "nonempty"), ([1], 1, "must be an object"), ("{", 2, "Not a JSON")):
             with self.subTest(str(inputs)):
                 got, out, err = self.run_main("simulate", self.design, "--inputs", self.save("in.json", inputs))
                 self.assertEqual((got, out), (status, ""))
@@ -245,11 +292,21 @@ class CommandLine(unittest.TestCase):
         for arguments in ([], ["compile", self.design], ["build", self.design], ["validate", self.work / "none.flow"],
                           ["validate", self.work], ["validate", self.save("text.flow", "hello")],
                           ["simulate", "-", "--inputs", "-"], ["simulate", self.design, "--units", "volts"],
-                          ["build", self.design, "-o", self.design]):
+                          ["build", self.design, "-o", self.design], ["simulate", self.design, "--reset", "-2"],
+                          ["simulate", self.design, "--clocks", 1, "-o", self.work / "none/a.json"],
+                          ["simulate", self.design, "--vcd", self.work / "a", "-o", self.work / "a"]):
             with self.subTest(arguments):
                 status, out, err = self.run_main(*arguments)
                 self.assertEqual((status, out), (2, ""))
                 self.assertIn("error:", err)
+
+    def test_usage_errors_as_json(self):
+        for path in (self.work / "none.flow", self.save("text.flow", "hello")):
+            status, out, err = self.run_main("validate", path, "--json")
+            self.assertEqual((status, err), (2, ""))
+            report = json.loads(out)
+            self.assertIs(report["success"], False)
+            self.assertIn(path if isinstance(path, str) else path.name, report["diagnostics"][0]["message"])
 
 
 if __name__ == "__main__":

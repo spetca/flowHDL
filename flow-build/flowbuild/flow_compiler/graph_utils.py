@@ -208,8 +208,3 @@ def has_sequential_blocks(nodes: list) -> bool:
         if block_requires_clock(n["data"]):
             return True
     return False
-
-
-def natural_port_key(port):
-    """Sort ``din_2`` before ``din_10``: a plain string sort reverses them past ten ports."""
-    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", str(port["id"]))]

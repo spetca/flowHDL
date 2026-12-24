@@ -20,3 +20,4 @@ packages = ["flow_compiler"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "../../schemas/block-contracts.v1.json" = "flow_compiler/block-contracts.v1.json"
+"../../LICENSE" = "flow_compiler/LICENSE"

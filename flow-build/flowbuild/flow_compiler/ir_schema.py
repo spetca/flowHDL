@@ -88,7 +88,7 @@ def _name_error(name) -> str | None:
     return None
 
 
-def _canonical_from_legacy(port: dict) -> dict:
+def signal_from_fields(port: dict) -> dict:
     width = port.get("widthValue", 16)
     signed = port.get("signed", True)
     parallelization = port.get("parallelization", 1)
@@ -122,7 +122,7 @@ def _normalize_port(port: dict) -> dict:
     """Materialize transitional fields once, including for descriptor-only ports."""
     descriptor = port.get("signal")
     if descriptor is None:
-        descriptor = _canonical_from_legacy(port)
+        descriptor = signal_from_fields(port)
     if not isinstance(descriptor, dict):
         raise ValueError("Expected a signal descriptor object")
     signal_type, timing = descriptor.get("type"), descriptor.get("timing")
@@ -150,7 +150,7 @@ def _normalize_port(port: dict) -> dict:
         raise ValueError("Invalid port width, signedness, fraction width, lane count or data type")
     if max(port["widthValue"], abs(port.get("fractionBits", 0))) > MAXIMUM_COMPONENT_BITS:
         raise ValueError(f"Port width and fraction bits are limited to {MAXIMUM_COMPONENT_BITS}")
-    return _canonical_from_legacy(port)
+    return signal_from_fields(port)
 
 
 def _walk_nodes(nodes: list, diagnostics: list[IRDiagnostic]) -> None:

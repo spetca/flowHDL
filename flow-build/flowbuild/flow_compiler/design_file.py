@@ -2,10 +2,12 @@
 import json
 from pathlib import Path
 
-from flow_compiler.ir_schema import CANONICAL_CLOCKING, CURRENT_IR_VERSION, SUPPORTED_LEGACY_VERSIONS
+from flow_compiler.ir_schema import (CANONICAL_CLOCKING, CURRENT_IR_VERSION, SUPPORTED_LEGACY_VERSIONS,
+                                     signal_from_fields)
 
 PROJECT_VERSIONS = (1, 2)
 BLOCK_KEYS = ("id", "name", "combinatorial", "inputPorts", "outputPorts", "params", "libraryLink")
+PORT_FIELDS = ("widthValue", "signed", "parallelization", "dataType", "fractionBits")
 EDGE_KEYS = ("id", "source", "target", "sourceHandle", "targetHandle")
 
 
@@ -48,12 +50,23 @@ def design_from_document(document) -> dict:
     }
 
 
+def _port(port):
+    """Rebuild a stored descriptor from the port's own fields, which win in the editor after a manual change."""
+    if isinstance(port, dict) and "signal" in port and all(key in port for key in PORT_FIELDS) \
+            and type(port["widthValue"]) is int:
+        return {**port, "signal": signal_from_fields(port)}
+    return port
+
+
 def _hardware(graph: dict) -> dict:
     """Keep what the compiler reads. Entries of the wrong shape stay, so that validation can name them."""
     def node(item):
         if not isinstance(item, dict) or not isinstance(item.get("data"), dict):
             return item
         data = {key: item["data"][key] for key in BLOCK_KEYS if key in item["data"]}
+        for ports in ("inputPorts", "outputPorts"):
+            if isinstance(data.get(ports), list):
+                data[ports] = [_port(port) for port in data[ports]]
         nested = item["data"].get("graph")
         if nested is not None:
             readable = isinstance(nested, dict) and isinstance(nested.get("nodes"), list) \
