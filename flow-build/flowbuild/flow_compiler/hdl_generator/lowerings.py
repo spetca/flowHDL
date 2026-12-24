@@ -11,7 +11,7 @@ from typing import Callable
 
 from flow_compiler.block_contracts import get_block_contract_catalog
 from flow_compiler.fir_configuration import resolve_fir_coefficients
-from flow_compiler.graph_utils import WireNames, expand_port, get_param_value, sanitize_identifier
+from flow_compiler.graph_utils import GENERATED_NAMES, GraphIndex, WireNames, expand_port, get_param_value, sanitize_identifier
 from flow_compiler.hardware import (BIT, COMPARISONS, Assign, BlockHardware, Check, External, Lookup, Memory, Net, Register,
                                     Shape, Value, cat, compare, constant, mux, select)
 from flow_compiler.memory_format import ram_storage_format, resolve_ram_image
@@ -20,9 +20,6 @@ from flow_compiler.signals import port_format, with_format
 from .magnitude import magnitude
 
 RESET = Net(BIT, "self.rst")
-# Names that the generated `elaborate` uses itself.
-RESERVED = {"m", "self", "platform", "Cat", "ClockDomain", "ClockSignal", "Const", "Instance", "Memory", "Module", "Mux",
-            "ResetInserter", "Signal", "range", "round", "signed", "unsigned"}
 
 
 @dataclass(frozen=True)
@@ -59,9 +56,10 @@ def lowering_of(kind: str) -> Lowering:
 class Scope:
     """The names in one module: which signal drives each input, and which one each output is."""
 
-    def __init__(self, drivers: WireNames, outputs: WireNames):
-        self.drivers, self.outputs = drivers, outputs
-        self.taken = {*RESERVED, *outputs.values()}
+    def __init__(self, graph: GraphIndex, drivers: WireNames):
+        self.drivers, self.outputs = drivers, graph.output_names
+        # A simulation finds signals by name, so the names of ports and the readable aliases count too.
+        self.taken = {*GENERATED_NAMES, *graph.output_names.values(), *graph.output_port_names, *graph.aliases.values()}
 
     def unused(self, name: str) -> str:
         candidate, serial = name, 2
@@ -134,13 +132,14 @@ def lower_block(node: dict, scope: Scope) -> BlockHardware:
     elif has_complex and lowering.complex_form:
         operations = lowering.complex_form(block)
     else:
-        controls = get_block_contract_catalog()["blocks"][node["data"]["id"]]["interface"]["controlInputs"]
+        interface = get_block_contract_catalog()["blocks"][node["data"]["id"]]["interface"]
+        optional = interface.get("optionalInputs", {})
 
         def component(port, index):
-            # Only a declared scalar control reaches every component.
-            if port["id"] in controls:
-                return port
             expanded = expand_port(port)
+            # Only a declared control, or one scalar optional input such as a shift amount, reaches every component.
+            if port["id"] in interface["controlInputs"] or port["id"] in optional and len(expanded) == 1:
+                return port
             if len(expanded) != count:
                 raise ValueError(f"{node['data'].get('name', node['id'])}: incompatible lane count or complexity")
             return {**with_format(port, complex=False, lanes=1), "id": expanded[index]["handleId"]}
@@ -521,7 +520,8 @@ def lower_memory(block):
         words = resolve_ram_image(words, block.parameter("depth"))
     options = {"width": width, "words": words, "signed_data": signed,
                **{option: block.parameter(name) for name, option in MEMORY_OPTIONS.items() if name in contract["parameters"]}}
-    name = f"_{block.data['id']}_{sanitize_identifier(block.id)}"
+    name = block.scope.unused(f"_{block.data['id']}_{sanitize_identifier(block.id)}")
+    saved = tuple((block.scope.unused(f"{name}_{suffix}"), attribute) for suffix, attribute in registers.items())
 
     def driver(index):
         if port_format(block.input_ports[index]).complex:
@@ -545,7 +545,7 @@ def lower_memory(block):
     if collision:
         outputs.append(Net(BIT, f"{name}.{collision}"))
         operations.append(Assign(block.output(2), outputs[-1]))
-    return [Memory(name, kernel, options, tuple(inputs), tuple(outputs), tuple(registers.items()), kind != "rom", collision),
+    return [Memory(name, kernel, options, tuple(inputs), tuple(outputs), saved, kind != "rom", collision),
             *operations]
 
 

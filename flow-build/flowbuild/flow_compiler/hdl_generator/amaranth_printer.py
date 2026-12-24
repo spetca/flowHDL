@@ -86,8 +86,8 @@ def _(item: Memory, simulation, block):
             lines.append(f"self._memories[{name!r}] = {name}.memory.data")
         if item.collision:
             lines.append(f"self._fault_sigs[{block['id']!r}] = ({name}.{item.collision}, {block['name']!r})")
-        for suffix, attribute in item.registers:
-            lines += [f"self.{table}[{name + '_' + suffix!r}] = {name}.{attribute}" for table in ("_sigs", "_state_sigs")]
+        for label, attribute in item.registers:
+            lines += [f"self.{table}[{label!r}] = {name}.{attribute}" for table in ("_sigs", "_state_sigs")]
     return lines
 
 

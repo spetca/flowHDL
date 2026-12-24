@@ -35,6 +35,11 @@ def output_signal_name(node_id: str, port_id: str) -> str:
     return sanitize_identifier(f"{node_id}_{port_id}")
 
 
+# Names that a generated module uses itself. A wire or an internal signal cannot take them.
+GENERATED_NAMES = set("""m self platform Signal Module Mux Cat Const signed unsigned ClockDomain ClockSignal ResetSignal
+    ResetInserter Array Memory Instance ports elaborate clk rst _sigs _state_sigs _memories _create_domain _submodules
+    range round len int bool max min""".split())
+
 PortKey = tuple[str, str]
 WireNames = dict[PortKey, str]
 
@@ -83,6 +88,13 @@ class GraphIndex:
         return names
 
     @cached_property
+    def output_port_names(self) -> set[str]:
+        """The signals of the module's own outputs."""
+        return {sanitize_identifier(node["data"].get("name", node["id"])) + physical["handleId"][len(port["id"]):]
+                for node in self.nodes.values() if node["data"].get("id") == "outPort"
+                for port in node["data"].get("inputPorts", []) for physical in expand_port(port)}
+
+    @cached_property
     def aliases(self) -> dict:
         return _readable_port_names(self)
 
@@ -104,13 +116,7 @@ class GraphIndex:
 def _readable_port_names(scope: GraphIndex) -> dict:
     """Allocate readable aliases without replacing stable IDs or existing signals."""
     nodes = scope.nodes.values()
-    reserved = {"clk", "rst", *scope.output_names.values()}
-    for node in nodes:
-        data = node["data"]
-        if data.get("id") == "outPort":
-            for port in data.get("inputPorts", []):
-                for physical in expand_port(port):
-                    reserved.add(sanitize_identifier(data.get("name", node["id"])) + physical["handleId"][len(port["id"]):])
+    reserved = {"clk", "rst", *scope.output_names.values(), *scope.output_port_names}
     names = {}
     for node in nodes:
         data = node["data"]

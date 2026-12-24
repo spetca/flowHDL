@@ -1,12 +1,14 @@
 """
 Typed hardware operations: what each block of a validated design does, before any HDL is written.
 
-A block lowers to a list of operations. They are data, so a pass can read and change them, and only the printer
-knows Amaranth. The first pass they have to serve is automatic pipelining. This is what it needs from the compiler,
+A block lowers to a list of operations. They are data that a pass can read, and only the printer writes Amaranth.
+Three things still name what the printer finds elsewhere: the class of a ``Memory``, the contents of a ``Lookup`` and
+the net ``self.rst``, which is the design's reset. The first pass they have to serve is automatic pipelining. This is what it needs from the compiler,
 and where it finds it:
 
 1. Every combinational operation on its own, with the shape of its operands and its result. They decide how slow the
-   operation is, and how many bits a register at that place stores. -> ``Operation``, ``Shape``
+   operation is, and the most bits that a register at that place stores. A long sum states more bits than it can
+   use, because each addition adds one. -> ``Operation``, ``Shape``
 2. Every register, with its next value, clock enable, reset and initial value. A register may only be added to a path
    together with the same enable, and its initial value decides what the design shows in its first clocks.
    -> ``Register``
@@ -17,8 +19,17 @@ and where it finds it:
 5. The block that an operation comes from, because the designer sees a preview on the graph and can undo it.
    -> ``BlockHardware.path``
 
-The rest exists elsewhere. The graph connects blocks and subsystems, and ``alignment`` already says how much later
-one input of a block arrives than another, also after a delay was added. There is one clock, so no operation names it.
+The graph connects blocks and subsystems. There is one clock, so no operation names it.
+
+Nothing changes operations yet. A pass can add a Delay block between two blocks of the graph today: ``alignment`` then
+reports what else has to be delayed, and the module gets its clock. To add a register to an operation inside a block,
+the compiler has to do three more things:
+
+- accept changed operations. ``design_hardware`` only reports them, and the generator lowers the design itself.
+- give a module a clock because of its operations. Today the block catalog decides it (``has_sequential_blocks``), so
+  a register in a combinational module would never change.
+- count the latency of a block from its operations. ``alignment`` reads it from the catalog, so it would miss the
+  register and call its paths aligned.
 """
 from __future__ import annotations
 
@@ -136,7 +147,10 @@ class Slice(Value):
 
 @dataclass(frozen=True)
 class Select(Value):
-    """`cases[selector]`, or zero if there is no such case. Wide enough for each of them."""
+    """
+    `cases[selector]`, or zero if there is no such case. Wide enough for each of them. It has to be the whole value of
+    an ``Assign``: to use it elsewhere, assign it to a net first.
+    """
     selector: Value
     cases: tuple[Value, ...]
 
@@ -220,7 +234,7 @@ class Memory:
     options: dict
     inputs: tuple[tuple[str, Value], ...]
     outputs: tuple[Net, ...]
-    registers: tuple[tuple[str, str], ...]  # Names and attributes of the state that a simulation saves.
+    registers: tuple[tuple[str, str], ...]  # Name and attribute of each register that a simulation saves.
     writable: bool
     collision: str | None = None  # The attribute that reports two writes to one word.
     latency: int = 1
@@ -231,7 +245,10 @@ class Memory:
 
 @dataclass(frozen=True)
 class External:
-    """An instance of a module that the designer supplies. Nothing is known about its inside."""
+    """
+    An instance of a module that the designer supplies. Nothing is known about its inside. It also gets the clock and
+    the design's reset, whether it uses them or not.
+    """
     name: str
     module: str
     inputs: tuple[tuple[str, Value], ...]

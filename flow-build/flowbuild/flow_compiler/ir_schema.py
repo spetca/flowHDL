@@ -12,7 +12,7 @@ from flow_compiler.signals import (OLD_FIELDS, checked_descriptor, descriptor, f
                                    to_old_fields)
 from flow_compiler.block_contracts import annotate_and_validate_block_contracts
 from flow_compiler.subsystem_parameters import bind_parameters
-from flow_compiler.graph_utils import (expand_port, inport_signal_name, physical_output_signal_name,
+from flow_compiler.graph_utils import (GENERATED_NAMES, expand_port, inport_signal_name, physical_output_signal_name,
                                        sanitize_identifier)
 
 
@@ -275,9 +275,6 @@ def _order_primitive_ports(nodes: list, diagnostics: list[IRDiagnostic], path: t
 
 def _validate_signal_names(graph, diagnostics, path=()):
     """Check the namespace actually used by the generator and the simulator."""
-    reserved = set("m self platform Signal Module Mux Cat Const signed unsigned ClockDomain "
-                   "ClockSignal ResetSignal Array Memory ports elaborate clk rst _sigs _state_sigs "
-                   "_memories _create_domain _submodules range len int bool max min".split())
     labels, owners, sinks = {}, {}, set()
     edges = graph["edges"]
     drivers = {(e["target"], e["targetHandle"]): (e["source"], e["sourceHandle"]) for e in edges}
@@ -293,7 +290,7 @@ def _validate_signal_names(graph, diagnostics, path=()):
         key = (edge["source"], edge["sourceHandle"])
         name = sanitize_identifier(str(label))
         reason = None
-        if name in reserved or name.startswith("__"):
+        if name in GENERATED_NAMES or name.startswith(("__", "_Flow")):
             reason = f"Wire name {name!r} is reserved"
         elif labels.setdefault(key, name) != name:
             reason = "Branches of one signal must use the same wire name"

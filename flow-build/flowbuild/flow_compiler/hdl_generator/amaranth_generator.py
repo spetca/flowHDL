@@ -185,10 +185,12 @@ def _collect_submodule_classes(
         extra_files_out.extend(sub_extra)
 
 
-def _module_hardware(nodes: list, signal_map: WireNames, nets: WireNames):
-    """Each block of one module that is not a subsystem, and its operations."""
-    names = Scope(signal_map, nets)
-    return [(node, lower_block(node, names)) for node in nodes if not _is_submodule_node(node)]
+def _module_hardware(graph: GraphIndex, signal_map: WireNames) -> tuple[list[dict], dict[str, BlockHardware]]:
+    """The blocks and subsystems of one module in topological order, and the operations of each block."""
+    names = Scope(graph, signal_map)
+    order = topological_sort(list(graph.nodes.values()), graph.edges)
+    inside = [graph.nodes[nid] for nid in order if graph.nodes[nid]["data"]["id"] not in _PORT_IDS]
+    return inside, {node["id"]: lower_block(node, names) for node in inside if not _is_submodule_node(node)}
 
 
 def design_hardware(module: dict) -> list[BlockHardware]:
@@ -197,8 +199,8 @@ def design_hardware(module: dict) -> list[BlockHardware]:
 
     def visit(nodes, edges):
         scope = GraphIndex(nodes, edges)
-        inside = [node for node in nodes if node["data"]["id"] not in _PORT_IDS]
-        result.extend(block for _, block in _module_hardware(inside, scope.signal_map(_child_outputs(nodes)), scope.output_names))
+        inside, hardware = _module_hardware(scope, scope.signal_map(_child_outputs(nodes)))
+        result.extend(hardware.values())
         for node in filter(_is_submodule_node, inside):
             visit(node["data"]["graph"]["nodes"], node["data"]["graph"]["edges"])
 
@@ -237,11 +239,8 @@ def _generate_single_class(
     in_port_nodes = [n for n in nodes if n["data"]["id"] == "inPort"]
     out_port_nodes = [n for n in nodes if n["data"]["id"] == "outPort"]
 
-    sorted_ids = topological_sort(nodes, edges)
-    boundary_ids = {n["id"] for n in in_port_nodes + out_port_nodes}
-    internal_sorted = [scope.nodes[nid] for nid in sorted_ids if nid not in boundary_ids]
-
-    hardware = {node["id"]: block for node, block in _module_hardware(internal_sorted, signal_map, nets)}
+    internal_sorted, hardware = _module_hardware(scope, signal_map)
+    declared = set(nets.values())
     initial = {item.target.name: item.initial for block in hardware.values() for item in block.operations if isinstance(item, Register)}
 
     extra_files: list[dict] = []
@@ -386,7 +385,7 @@ def _generate_single_class(
 
         lowering = lowering_of(block_id)
         extra_files.extend(lowering.files(node) if lowering.files else [])
-        lines = amaranth_lines(hardware[node["id"]].operations, set(nets.values()), simulation_mode,
+        lines = amaranth_lines(hardware[node["id"]].operations, declared, simulation_mode,
                                {"id": node["id"], "name": node["data"].get("name", node["id"])})
         L.append(f"        # {block_name} ({block_id})")
         L.extend(f"        {line}" for line in lines)

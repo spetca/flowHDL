@@ -9,15 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from amaranth import Cat, Const, Mux, Signal, signed, unsigned  # noqa: F401  Names that the printed expressions use.
 from app import internal_client  # noqa: F401  The application loads first, as in production.
-from flow_compiler.block_contracts import get_block_contract_catalog
+from flow_compiler.block_contracts import block_requires_clock, get_block_contract_catalog
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.hardware import (Assign, Check, Constant, External, Lookup, Memory, Net, Operation, Register, Select, Shape,
                                     compare, constant, mux, select, walk)
-from flow_compiler.hdl_generator import design_hardware
+from flow_compiler.hdl_generator import design_hardware, generate_amaranth
 from flow_compiler.hdl_generator.amaranth_printer import text
-from flow_compiler.ir_schema import normalize_and_validate_ir
+from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 from flow_compiler.signals import fmt
-from flow_compiler.simulation import simulate_batch
+from flow_compiler.simulation import simulate_batch, simulate_steps
 from flow_compiler.verilog import generate_files
 
 BLOCKS = get_block_contract_catalog()["blocks"]
@@ -123,12 +123,30 @@ class EveryDesign(unittest.TestCase):
             params = {param["id"]: param["value"] for param in data.get("params", [])}
             stated = latency["value"] if latency["kind"] == "fixed" else \
                 params.get(latency["parameter"], BLOCKS[data["id"]]["parameters"][latency["parameter"]].get("default"))
-            controls = BLOCKS[data["id"]]["interface"]["controlInputs"].keys() & {"enable", "reset"} if stated else ()
-            ids = [pin for pin in block.inputs if pin.name not in controls]
-            for distance in distances(block, ids).values():
+            for distance in distances(block).values():
                 self.assertEqual(distance, stated, name)
                 counted += 1
         self.assertGreater(counted, 1000)
+
+    def test_state_needs_a_clock_in_the_catalog(self):
+        """The catalog decides which modules get a clock and a reset. Without them a register never changes."""
+        for name, data, block in self.blocks():
+            if any(isinstance(item, (Register, Memory, External)) for item in block.operations):
+                self.assertTrue(block_requires_clock(data), name)
+
+    def test_names_are_those_of_the_generated_code(self):
+        """Names are given in the order of the signals, not of the file: here the black box comes first and takes the name."""
+        graph = GraphBuilder("order", "", "")
+        x = graph.node("x", "inPort", [], fmt(8))
+        inside = graph.node("f_fir_sr_0", "blackbox", [x], fmt(8), params={"module_name": "vendor", "hdl_language": "verilog"})
+        graph.output(graph.node("f", "fir", [inside], fmt(16), params={"coefficients": "1,2,1", "tapCount": 3}), "y")
+        graph.nodes.reverse()
+        module = normalize_and_validate_ir(graph.module())[0]
+        source = generate_amaranth(module)[0]
+        registers = [item for block in design_hardware(module) for item in block.operations if isinstance(item, Register)]
+        self.assertIn("f_fir_sr_0__2", [item.target.name for item in registers])
+        for item in registers:
+            self.assertIn(f"m.d.sync += {item.target.name}.eq({text(item.value)})", source)
 
     def test_registers_state_their_controls(self):
         for name, data, block in self.blocks():
@@ -150,9 +168,9 @@ def rename(value, names):
     return type(value)(value.shape, rename(value.source, names), value.start, value.stop)
 
 
-def distances(block, starts):
-    """The fewest registers from the inputs to each output that depends on them. The initial state does not count."""
-    known = {net.name: 0 for net in starts}
+def distances(block):
+    """The fewest registers from the inputs to each output that depends on them. A control has no latency of its own."""
+    known = {net.name: 0 for net in block.inputs}
     changed = True
     while changed:
         changed = False
@@ -185,11 +203,81 @@ class Names(unittest.TestCase):
             self.assertEqual([int(value) for value in signals["y"]], [0, 1, 2, 3], label)
             self.assertEqual([int(value) for value in signals["z"]], [-1, -2, -3, -4], label)
 
+    def test_an_output_can_have_the_name_of_an_internal_signal(self):
+        """Before 0.9, a simulation showed the register instead of the output."""
+        word, bit2 = fmt(8), fmt(2, signed=False)
+        cases = {"late_dout_0_sr_0": ("delay", word, word, {"delay": 3}),
+                 "late_fir_sr_0": ("fir", word, fmt(16), {"coefficients": "1,2,1", "tapCount": 3}),
+                 "_rom_late_read": ("rom", bit2, word, {"words": "5,6,7,8"}), "_rom_late": ("rom", bit2, word, {"words": "5,6,7,8"})}
+        for label, (kind, form, output, params) in cases.items():
+            graph = GraphBuilder("names", "", "")
+            x, address = graph.node("x", "inPort", [], word), graph.node("address", "inPort", [], bit2)
+            graph.output(graph.node("late", kind, [x if form == word else address], output, params=params), "y")
+            graph.output(graph.node("other", "negate", [x], fmt(9)), label)
+            batch = simulate_batch({"module": graph.module(), "clocks": 4, "inputs": {"x": [1, 2, 3, 4], "address": [1] * 4}})["signals"]
+            self.assertEqual([int(value) for value in batch[label]], [-1, -2, -3, -4], label)
+
+    def test_names_that_the_generated_code_uses(self):
+        graph = GraphBuilder("names", "", "")
+        x = graph.node("x", "inPort", [], fmt(8))
+        graph.output(graph.node("other", "negate", [x], fmt(9)), "z")
+        module = graph.module()
+        wire = next(edge for edge in module["graph"]["edges"] if edge["source"] == "other")
+        for label in ("ResetInserter", "round", "Instance", "_FlowROMKernel"):
+            wire["data"] = {"wireName": label}
+            with self.assertRaisesRegex(IRValidationError, "is reserved"):
+                normalize_and_validate_ir(module)
+
 
     def test_an_external_module_can_have_any_id(self):
         """The ID of the black box is "m", like the variable of the module that holds it."""
         files = generate_files(DESIGNS["fir_plain"])
         self.assertRegex(files[1]["content"], r"(?m)^  vendor m__2 \(")
+
+
+class Sessions(unittest.TestCase):
+    def test_memories_continue_from_a_saved_step(self):
+        """One clock per request has to give the same values as one batch: words and output registers are saved."""
+        bit, word = fmt(1, signed=False), fmt(8)
+        steps = [(0, 42, 1), (1, 17, 1), (0, 9, 0), (0, 9, 0), (1, 5, 1), (0, 8, 0), (1, 3, 0)]
+        kinds = {"ram": (("a", "d", "we"), 1), "simpleDualRAM": (("a", "d", "b", "we"), 1), "dualRAM": (("a", "d", "b", "we"), 2),
+                 "trueDualRAM": (("a", "d", "b", "e", "we_a", "we_b"), 3)}
+        for kind, (pins, count) in kinds.items():
+            graph = GraphBuilder("saved", "", "")
+            sources = [graph.node(pin, "inPort", [], word if pin in "de" else bit) for pin in pins]
+            outputs = [(f"dout_{index}", form) for index, form in enumerate((word, word, bit)[:count])]
+            graph.node("memory", kind, sources, None, params={"depth": 2, "words": "0,0"}, outputs=outputs,
+                       input_names=[pin if pin.startswith("we") else f"din_{index}" for index, pin in enumerate(pins)])
+            for name, form in outputs:
+                graph.output(("memory", name, form), f"y{name[-1]}")
+            module = graph.module()
+            values = [{pin: {"a": a, "b": a, "d": d, "we": we, "we_a": we}.get(pin, 0) for pin in pins} for a, d, we in steps]
+            whole = simulate_batch({"module": module, "clocks": len(steps),
+                                    "inputs": {pin: [item[pin] for item in values] for pin in pins}})["signals"]
+            state, seen = {}, []
+            for item in values:
+                reply = simulate_steps({"module": module, "clocks": 1, "inputs": item, **state})
+                state = {"sessionState": reply["sessionState"]}
+                if seen:  # Before its first clock, a request shows what the last one ended with.
+                    before = reply["steps"][0]["signals"]
+                    self.assertEqual({y: before[y] for y in seen[-1] if y.startswith("y")},
+                                     {y: value for y, value in seen[-1].items() if y.startswith("y")}, kind)
+                seen.append(reply["steps"][-1]["signals"])
+            for name in whole:
+                if name.startswith("y"):
+                    self.assertEqual([int(step[name]) for step in seen], [int(value) for value in whole[name]], (kind, name))
+            self.assertEqual([int(value) for value in whole["y0"]], [0, 0, 42, 42, 17, 42, 5], kind)
+
+
+class Lanes(unittest.TestCase):
+    def test_one_shift_amount_serves_every_lane(self):
+        graph = GraphBuilder("lanes", "", "")
+        word = fmt(8, lanes=2)
+        x, amount = graph.node("x", "inPort", [], word), graph.node("amount", "inPort", [], fmt(3, signed=False))
+        graph.output(graph.node("shift", "bitShiftLeft", [x, amount], word, input_names=["din_0", "amount"]), "y")
+        signals = simulate_batch({"module": graph.module(), "clocks": 2,
+                                  "inputs": {"x_0": [1, 2], "x_1": [3, -1], "amount": [1, 2]}})["signals"]
+        self.assertEqual([[int(value) for value in signals[name]] for name in ("y_0", "y_1")], [[2, 8], [6, -4]])
 
 
 class Expressions(unittest.TestCase):
@@ -208,6 +296,12 @@ class Expressions(unittest.TestCase):
         self.assertEqual(text((a + b) * 3), "(a + b) * Const(3, unsigned(2))")
         self.assertEqual(text(-(a >> b)[0:2]), "-(a >> b)[0:2]")
         self.assertEqual(text(mux(a, b.as_signed(), ~a)), "Mux(a, b.as_signed(), ~a)")
+
+    def test_a_register_reads_its_controls(self):
+        """A loop can go through an enable or a reset, so `reads` has to name them."""
+        value, enable, reset, target = (Net(Shape(1), name) for name in ("value", "enable", "reset", "target"))
+        self.assertEqual(Register(target, value, enable=enable, reset=reset).reads, (value, enable, reset))
+        self.assertEqual(Register(target, value).reads, (value,))
 
     def test_operations_are_values(self):
         a = Net(Shape(4), "a")
