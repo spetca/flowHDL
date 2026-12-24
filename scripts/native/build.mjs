@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import builder from 'electron-builder';
+import {linuxOptions} from './linux.mjs';
 import {bootstrapUv} from '../bootstrap-uv.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'flow-pack-'));
@@ -13,7 +14,6 @@ execFileSync(process.platform === 'win32' ? 'python' : 'python3',
 const version = JSON.parse(readFileSync('flow-hdl/package.json')).version;
 if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v'+version)
     throw Error('Tag must match v'+version);
-const deb = process.platform === 'linux' && process.env.FLOW_LINUX_TARGET === 'deb';
 const files = await builder.build({
     projectDir: join(work, 'app'), publish:'never',
     config: {
@@ -27,9 +27,7 @@ const files = await builder.build({
         win:{target:'nsis'},
         // Use the ZIP extractor for the bundled Python tree. No differential updates.
         nsis:{oneClick:false,perMachine:false,runAfterFinish:false,useZip:true,differentialPackage:false},
-        deb:{packageName:'flowhdl', maintainer:'FlowHDL <742516+spetca@users.noreply.github.com>',
-            artifactName:'FlowHDL-${version}-linux-amd64.deb'},
-        linux:{target:deb ? 'deb' : 'AppImage',category:'Development',executableName:'flowhdl'},
+        ...(process.platform === 'linux' ? linuxOptions(process.env.FLOW_LINUX_TARGET) : {}),
     },
 });
 const installers = files.filter(file => /\.(exe|dmg|AppImage|deb)$/.test(file));

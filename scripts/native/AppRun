@@ -1,0 +1,34 @@
+#!/bin/sh
+# The AppImage mount cannot use a setuid helper. Check user namespaces before starting Electron.
+set -eu
+
+stop() {
+    printf '%s\n' "$1" >&2
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --error --title=FlowHDL --text="$1" || :
+        elif command -v kdialog >/dev/null 2>&1; then
+            kdialog --title FlowHDL --error "$1" || :
+        fi
+    fi
+    exit 1
+}
+
+if [ "$(id -u)" = 0 ]; then
+    stop 'Open FlowHDL from your regular user account.'
+fi
+for arg in "$@"; do
+    case "$arg" in
+        --no-sandbox|--no-sandbox=*|--disable-namespace-sandbox|--disable-namespace-sandbox=*)
+            stop 'FlowHDL requires the Chromium sandbox. Remove the sandbox override and open FlowHDL again.' ;;
+    esac
+done
+if ! unshare -Ur true 2>/dev/null; then
+    stop 'FlowHDL could not start its sandbox. This AppImage needs unprivileged user namespaces. On Ubuntu or Debian, install the .deb package from https://github.com/spetca/flowHDL/releases/latest.'
+fi
+
+APPDIR=${APPDIR:-$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd)}
+export APPDIR
+export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$APPDIR/flowhdl" "$@"

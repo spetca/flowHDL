@@ -4,11 +4,29 @@ Run **Native installers** in GitHub Actions to test a branch. Pushes to
 `ci/native-*` run it automatically. Download the five installer artifacts
 from the workflow run within seven days.
 
-Each runner opens a fresh copy of Flow, runs the frequency translator for
-258 clocks and checks the linked Verilog. Ubuntu 22.04 tests the extracted AppImage.
-Ubuntu 24.04 installs the Debian package with apt and starts the installed
-launcher as the runner user. Each platform checks the renderer sandbox. Windows runs the NSIS installer silently.
-Both Mac runners copy the app from the mounted DMG.
+Each runner starts Flow with a fresh profile. It checks the renderer sandbox.
+It runs the frequency translator for 258 clocks and checks the linked Verilog.
+Windows runs the NSIS installer silently. Both Mac runners copy the app from the mounted DMG.
+
+## Linux installers
+
+Linux builds default to the Debian package. The Ubuntu 24.04 runner installs it
+with apt and starts Flow as a regular user. A second install in a minimal
+Ubuntu container checks the libraries and bundled Python. To repeat this
+check, put one locally built amd64 package in `release/` and run the following
+command from the repository root.
+
+```sh
+docker run --rm -i --platform linux/amd64 -v "$PWD/release:/installers:ro" ubuntu:24.04 sh -s < scripts/native/test-deb.sh
+```
+
+For the AppImage, set `FLOW_LINUX_TARGET=AppImage`. The Ubuntu 22.04 runner
+checks the packaged desktop entry and launcher. It opens the AppImage through
+FUSE. If the system blocks unprivileged user namespaces, Flow stops before
+starting Electron. On Ubuntu, install the Debian package instead.
+
+Run `node --test scripts/native/test-linux.mjs` to check the launcher decisions.
+The full desktop test needs a Linux host with FUSE and working user namespaces.
 
 ## Create a draft
 

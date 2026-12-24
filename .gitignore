@@ -138,6 +138,8 @@ __pycache__/
 !/scripts/native/package*.json
 !/scripts/native/runtime.txt
 !/scripts/native/*.mjs
+!/scripts/native/AppRun
+!/scripts/native/test-deb.sh
 !/scripts/native/stage.py
 !/scripts/native/README.md
 !/scripts/test_synthesis_report.mjs
@@ -165,3 +167,11 @@ __pycache__/
 !/scripts/test_identity.py
 !/scripts/test_library.mjs
 !/scripts/test_type_propagation.mjs
+
+!/scripts/apt/
+!/scripts/apt/README.md
+!/scripts/apt/build.sh
+!/scripts/apt/index.sh
+!/scripts/apt/publish.sh
+!/scripts/apt/test.sh
+!/scripts/apt/wrangler.jsonc

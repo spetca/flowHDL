@@ -26,6 +26,12 @@ jobs:
           python-version: '3.11'
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth
+      - name: Check AppImage sandbox and mount support
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get install -y libfuse2
+          test -c /dev/fuse
+          unshare -Ur true
       - run: npm ci --prefix flow-hdl
       - run: npm ci --prefix scripts/native
       - run: npm run typecheck --prefix flow-hdl
@@ -33,7 +39,19 @@ jobs:
       - run: node scripts/native/build.mjs
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          FLOW_LINUX_TARGET: ${{ matrix.os == 'ubuntu-24.04' && 'deb' || 'AppImage' }}
+          FLOW_LINUX_TARGET: ${{ matrix.os == 'ubuntu-22.04' && 'AppImage' || 'deb' }}
+      - name: Check dependencies on minimal Ubuntu
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          docker run --rm -i -v "$PWD/release:/installers:ro" ubuntu:24.04 sh -s < scripts/native/test-deb.sh
+      - name: Verify APT signatures and upgrades
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          docker run --rm -v "$PWD/scripts/apt:/apt-test:ro" -v "$PWD/release:/installers:ro" ubuntu:24.04 bash -ec '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -qqy --no-install-recommends apt-utils gnupg
+            bash /apt-test/test.sh /installers/*.deb
+          '
       - name: Install Debian package
         if: matrix.os == 'ubuntu-24.04'
         run: |
