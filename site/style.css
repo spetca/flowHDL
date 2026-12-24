@@ -64,7 +64,11 @@ h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-hei
 .step-nav button{display:flex;align-items:center;justify-content:center;gap:5px;height:46px;min-width:46px;border:1px solid var(--accent)}
 #previous-view,#next-view [aria-hidden]{font:24px system-ui}
 #next-view{padding:0 10px;background:var(--accent);color:white}
-@container (max-width:330px){.next-label{display:none}}
+@container (max-width:340px){
+  .next-label{display:none}
+  #next-view{padding:0}
+  #step-picker{font-size:12px}
+}
 .step-nav button:hover:not(:disabled){text-decoration:none;box-shadow:0 0 0 2px var(--accent)}
 .lesson-copy{font-size:clamp(16px,1.18vw,19px);margin-top:1.2em}
 .tests p+p{margin-top:1em}
