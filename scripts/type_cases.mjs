@@ -34,8 +34,12 @@ const graphs = input.graphs.map(({blocks, wires, edits}) => {
         nodes = connectTypes({nodes, edges}, edge);
         edges.push(edge);
     }
-    for (const [id, fields] of edits)
-        nodes = editBlock({nodes, edges}, id, {outputPorts: nodes.find(node => node.id === id).data.outputPorts.map(port => ({...port, ...fields}))});
+    for (const [id, fields, kind] of edits) {
+        const {data} = nodes.find(node => node.id === id);
+        const patch = kind === 'params' ? {params: data.params.map(param => param.id in fields ? {...param, value: fields[param.id]} : param)}
+            : {outputPorts: data.outputPorts.map(port => ({...port, ...fields}))};
+        nodes = editBlock({nodes, edges}, id, patch);
+    }
     return hardwareModule(getFlowGraphJson('random', nodes, edges));
 });
 process.stdout.write(JSON.stringify({rules, graphs}));

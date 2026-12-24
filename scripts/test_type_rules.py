@@ -60,13 +60,27 @@ def random_graph(rng):
     """Blocks in a chain with random taps. Formats stay compatible, so every failure is a propagation error."""
     kinds = ["adder", "subtractor", "multiplier", "gain", "negate", "abs", "delay", "accumulator", "bitShiftLeft", "bitRotate",
              "logicalNot", "logicalAnd", "logicalXor", "mux2", "muxN", "demux2", "compare", "bitConcat", "quantize", "fir",
-             "terminate"]
+             "terminate", "bitSlice", "hold", "integrate"]
     blocks = [{"id": f"x{i}", "kind": "inPort", "params": {}} for i in range(3)]
     blocks.append({"id": "sel", "kind": "inPort", "params": {}})
     sources = [("x0", 0), ("x1", 0), ("x2", 0)]
     wires = []
     for index in range(rng.randint(2, 9)):
         kind, name = rng.choice(kinds), f"b{index}"
+        if kind in ("hold", "integrate"):  # A register that keeps its value, or adds to it.
+            source = rng.choice(sources)
+            path = [name] + ([f"q{index}"] if kind == "integrate" else []) + [f"d{index}"]
+            blocks += [{"id": block, "kind": block_kind, "params": {}} for block, block_kind in
+                       zip(path, ["adder", "quantize", "delay"] if kind == "integrate" else ["mux2", "delay"], strict=True)]
+            wires += [[*source, name, "din_0"], [path[-1], 0, name, "din_1"]]
+            wires += [[a, 0, b, "din_0"] for a, b in zip(path, path[1:])]
+            if kind == "hold":
+                blocks.append({"id": f"s{index}", "kind": "constant", "params": {"value": 0}})
+                wires.append([f"s{index}", 0, name, "sel"])
+            else:
+                sources.append((path[1], 1))
+            sources.append((path[-1], 0))
+            continue
         contract = BLOCKS[kind]
         params = {"gain": {"gain": rng.choice([-3, 2])}, "bitConcat": {"numInputs": 3}, "muxN": {"numInputs": 4}}.get(kind, {})
         blocks.append({"id": name, "kind": kind, "params": params})
@@ -93,6 +107,13 @@ def random_graph(rng):
     rng.shuffle(wires)  # A designer wires in any order.
     edits = [[f"x{rng.randint(0, 2)}", {"widthValue": rng.randint(2, 14), "signed": rng.random() < 0.5,
                                        "dataType": "fixed", "fractionBits": rng.randint(1, 6)}] for _ in range(rng.randint(1, 4))]
+    lanes = 1 if any(block["kind"] == "fir" for block in blocks) else rng.choice([1, 2, 4])  # A FIR takes one lane.
+    edits += [[f"x{i}", {"parallelization": lanes}] for i in range(3)]
+    rng.shuffle(edits)
+    for block in blocks:  # The low bit passes the high bit for a moment.
+        if block["kind"] == "bitSlice":
+            at = rng.randint(0, len(edits))
+            edits[at:at] = [[block["id"], {name: value}, "params"] for name, value in (("lo", 9), ("hi", 0), ("lo", 0))]
     return {"blocks": blocks, "wires": wires, "edits": selectors + edits}
 
 

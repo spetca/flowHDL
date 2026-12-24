@@ -41,7 +41,7 @@ export class Adder extends Block {
                     // user editable
                     minWidth: 1,
                     maxWidth: 64,
-                    widthValue: 16,
+                    widthValue: 17,
                     signed: true,
                     parallelization: 1
                 }

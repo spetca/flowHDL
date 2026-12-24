@@ -667,6 +667,14 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(combinational_cycles(g.nodes, g.edges), [])
         self.assertEqual(topological_sort(g.nodes, g.edges), [node["id"] for node in g.nodes])
 
+    def test_source_locations_survive_a_windows_path(self):
+        from flow_compiler.hdl_generator.rtl_trace import trace_file
+        path = "C:\\Temp\\flow-model-1\\model.py"
+        block = '(* src = "C:\\\\Temp\\\\flow-model-1\\\\model.py:24" *)\nassign y = x;\n'
+        content, trace = trace_file(block, {24: ("unit",)}, path, "scale.py", None, {})
+        self.assertIn('src = "scale.py:24"', content)
+        self.assertEqual([entry["path"] for entry in trace], [["unit"]])
+
     def test_indexed_graph_passes(self):
         from flow_compiler.hdl_generator import generate_validated_amaranth
         from flow_compiler.hdl_generator.rtl_trace import instance_paths

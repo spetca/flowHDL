@@ -25,53 +25,78 @@ const replaced = (data: Data, patch: Partial<Data>): Data =>
 const pinned = (data: Data): boolean => data.libraryLink?.state === "linked";
 
 /** The constants that a block multiplies its input by. The compiler reports a value that is not a number. */
-function inputFactors(rule: string, values: Record<string, unknown>): number[] {
+function inputFactors(rule: string, values: Record<string, unknown>, params: Data["params"]): number[] {
     if (rule === "integer_gain") return [Number(values.gain)];
-    if (rule === "fir_declared_output") return String(values.coefficients).split(",").map(Number);
-    return rule === "accumulate" ? [1] : [];
+    if (rule !== "fir_declared_output") return rule === "accumulate" ? [1] : [];
+    // Without fraction bits, an older design holds integers.
+    const scale = params.some(param => param.id === "coefficientFractionBits") ? 2 ** Number(values.coefficientFractionBits) : 1;
+    const quantized = String(values.coefficients).split(",").map(text => Number(text) * scale);
+    return quantized.map(value => Math.abs(value) <= 0.5 ? 0 : value); // Half rounds to even, so to zero.
+}
+
+/** The inputs that take part in the type rule, in port order. */
+function dataInputs(data: Data): IPort[] {
+    const kind = blockKind(data), controls = Object.keys(getBlockContract(kind)?.interface.controlInputs ?? {});
+    const shift = kind === "bitShiftLeft" || kind === "bitShiftRight";
+    return data.inputPorts.filter(port => !controls.includes(port.id) && !(shift && port.id === "amount"));
+}
+
+/**
+ * Input ports where each one without a known type takes what the rule needs from one that has it. An open input
+ * still has its library format, and the closing wire of a loop its old one. Neither says anything about the design.
+ */
+function assumeInputs(data: Data, known: (port: IPort) => boolean): IPort[] {
+    const rule = getBlockContract(blockKind(data))?.inferenceRule ?? "";
+    const inputs = dataInputs(data), like = inputs.find(known);
+    if (!like || isRAM(blockKind(data))) return data.inputPorts;
+    const {type, timing} = typeOf(like);
+    const wholeFormat = ["mux", "bitwise_binary", "realImagToComplex", "lanePack"].includes(rule);
+    const anyComplexity = ["binary_add", "binary_subtract", "binary_multiply"].includes(rule);
+    return data.inputPorts.map(port => {
+        if (!inputs.includes(port) || known(port)) return port;
+        const own = typeOf(port);
+        return typed(port, wholeFormat ? {type, timing}
+            : {type: {...own.type, complexity: anyComplexity ? own.type.complexity : type.complexity}, timing});
+    });
 }
 
 /** The types that a primitive's inputs and parameters ask of its outputs. */
-function inferred(data: Data, inputs: IPort[], wired?: Set<string>): OutputType[] | undefined {
-    const kind = blockKind(data), contract = getBlockContract(kind);
+function inferred(data: Data, wired?: Set<string>): OutputType[] | undefined {
+    const contract = getBlockContract(blockKind(data));
     if (!contract) return undefined;
-    const controls = Object.keys(contract.interface.controlInputs);
-    const shift = kind === "bitShiftLeft" || kind === "bitShiftRight";
-    let ports = inputs.filter(port => !controls.includes(port.id) && !(shift && port.id === "amount"));
-    // An open input still has its default format, which says nothing about the design.
-    if (wired && ["mux", "bitwise_binary"].includes(contract.inferenceRule) && ports.some(port => wired.has(port.id)))
-        ports = ports.filter(port => wired.has(port.id));
+    const inputs = dataInputs(wired ? replaced(data, {inputPorts: assumeInputs(data, port => wired.has(port.id))}) : data);
     const values = parameterValues(data.params, contract);
     try {
-        return inferOutputs(contract.inferenceRule, values, ports.map(typeOf), data.outputPorts.map(typeOf),
-            inputFactors(contract.inferenceRule, values));
+        return inferOutputs(contract.inferenceRule, values, inputs.map(typeOf), data.outputPorts.map(typeOf),
+            inputFactors(contract.inferenceRule, values, data.params));
     } catch {
         return undefined; // Inputs that do not fit together change nothing. Validation explains them.
     }
 }
 
 /**
- * Output ports after a change of inputs or parameters. An output that followed the old inputs follows the new
- * ones. A format that the designer chose stays for as long as the block accepts it.
+ * Output ports after a change of inputs or parameters. They follow the new types, except that a format that the
+ * designer chose stays for as long as the block accepts it. A format was chosen if the block accepted it before
+ * the change and did not ask for it.
  */
-function derivedOutputs(before: Data, after: Data, wired: Set<string>, firstWire: boolean): IPort[] {
-    const next = inferred(after, after.inputPorts, wired);
+function derivedOutputs(before: Data, after: Data, wiredBefore: Set<string>, wired: Set<string>): IPort[] {
+    const next = inferred(after, wired);
     if (!next) return after.outputPorts;
-    const earlier = [inferred(before, before.inputPorts), inferred(before, before.inputPorts, wired)];
+    const earlier = [inferred(before), inferred(before, wiredBefore)].filter(types => types !== undefined);
     return after.outputPorts.map((port, index) => {
         const output = next[index];
         if (!output) return port;
         const declared = typeOf(port);
-        // Until the first wire, an output has the format that the library block comes with.
-        const followed = firstWire || earlier.some(types => types?.[index] && sameType(port, typed(port, types[index].signal)));
-        const chosen = {type: {...output.signal.type, scalar: declared.type.scalar}, timing: output.signal.timing};
-        const result = typed(port, !followed && accepts(output, declared) ? chosen : output.signal);
+        const chosen = earlier.length > 0 && earlier.every(types => accepts(types[index], declared)
+            && !sameType(port, typed(port, types[index].signal)));
+        const kept = {type: {...output.signal.type, scalar: declared.type.scalar}, timing: output.signal.timing};
+        const result = typed(port, chosen && accepts(output, declared) ? kept : output.signal);
         return sameType(port, result) ? port : result;
     });
 }
 
 /** Take the new types of some inputs and work out everything else in the block. */
-function withInputs(before: Data, types: Map<string, IPort>, wired: Set<string>, firstWire = false): Data {
+function withInputs(before: Data, types: Map<string, IPort>, wiredBefore: Set<string>, wired: Set<string>): Data {
     if (pinned(before)) return before;
     const kind = blockKind(before), memory = isRAM(kind);
     const current = memory ? ramInputPorts(kind, before.params, before.inputPorts) : before.inputPorts;
@@ -80,14 +105,14 @@ function withInputs(before: Data, types: Map<string, IPort>, wired: Set<string>,
         if (!source || (memory && ramInputRole(kind, index) !== "data")) return port;
         return sameType(port, source) ? port : typed(port, typeOf(source));
     });
-    if (inputPorts.every((port, index) => sameType(port, before.inputPorts[index]))) return withDerived(before, before, wired, firstWire);
-    const after = replaced(before, {inputPorts});
-    return before.graph ? withInterior(after) : withDerived(before, after, wired, firstWire);
+    const same = inputPorts.every((port, index) => sameType(port, before.inputPorts[index]));
+    const after = same ? before : replaced(before, {inputPorts});
+    return before.graph && !same ? withInterior(after) : withDerived(before, after, wiredBefore, wired);
 }
 
-function withDerived(before: Data, after: Data, wired: Set<string>, firstWire = false): Data {
+function withDerived(before: Data, after: Data, wiredBefore: Set<string>, wired: Set<string>): Data {
     if (after.graph) return after;
-    const outputPorts = derivedOutputs(before, after, wired, firstWire);
+    const outputPorts = derivedOutputs(before, after, wiredBefore, wired);
     return outputPorts.every((port, index) => port === after.outputPorts[index]) ? after : replaced(after, {outputPorts});
 }
 
@@ -109,10 +134,15 @@ function withInterior(data: Data): Data {
     })});
 }
 
+type Wire = Pick<Edge, "source" | "target">;
+
 /** The blocks downstream of `starts`, each after its drivers except where a feedback loop closes. */
-function downstream(edges: Edge[], starts: string[]): string[] {
+function downstream(wires: Wire[], starts: string[]): string[] {
     const targets = new Map<string, string[]>();
-    for (const {source, target} of edges) targets.set(source, [...targets.get(source) ?? [], target]);
+    for (const {source, target} of wires) {
+        if (!targets.has(source)) targets.set(source, []);
+        targets.get(source)!.push(target);
+    }
     const visited = new Set<string>(), finished: string[] = [];
     for (const start of starts) {
         if (visited.has(start)) continue;
@@ -130,44 +160,87 @@ function downstream(edges: Edge[], starts: string[]): string[] {
     return finished.reverse();
 }
 
-/**
- * Update every block downstream of `changed` to the new types of its inputs.
- *
- * A feedback loop is followed until its types settle. A loop that adds bits on every round has no solution, so its
- * closing wire keeps its old format there and validation points at it: the loop needs a Quantize block.
- */
-export function propagateTypes({nodes, edges}: Graph, changed: string[]): TReactFlowNode[] {
-    const original = new Map(nodes.map(node => [node.id, node.data]));
-    const order = downstream(edges, changed).filter(id => original.has(id));
-    const position = new Map(order.map((id, index) => [id, index]));
-    const incoming = new Map<string, Edge[]>();
-    for (const edge of edges) incoming.set(edge.target, [...incoming.get(edge.target) ?? [], edge]);
-
-    const round = (current: Map<string, Data>, closeLoops: boolean): Map<string, Data> => {
-        const next = new Map(current);
-        for (const id of order) {
-            const types = new Map<string, IPort>();
-            const wires = incoming.get(id) ?? [];
-            for (const edge of wires) {
-                const from = position.get(edge.source);
-                if (from === undefined || (from >= position.get(id)! && !closeLoops)) continue;
-                const port = next.get(edge.source)!.outputPorts.find(item => item.id === edge.sourceHandle);
-                if (port) types.set(edge.targetHandle ?? "", port);
-            }
-            if (types.size) next.set(id, withInputs(original.get(id)!, types, new Set(wires.map(edge => edge.targetHandle ?? ""))));
+/** Split `order` into groups, drivers first. Blocks share a group if a feedback loop connects them. */
+function loopGroups(wires: Wire[], order: string[]): string[][] {
+    const affected = new Set(order), grouped = new Set<string>();
+    const sources = new Map<string, string[]>(order.map(id => [id, []]));
+    for (const {source, target} of wires) if (affected.has(source)) sources.get(target)?.push(source);
+    return order.flatMap(first => {
+        if (grouped.has(first)) return [];
+        grouped.add(first);
+        const group = [first];
+        for (const id of group) for (const source of sources.get(id)!) if (!grouped.has(source)) {
+            grouped.add(source);
+            group.push(source);
         }
-        return next;
-    };
-    const ports = (state: Map<string, Data>) => JSON.stringify(order.map(id =>
-        [state.get(id)!.inputPorts, state.get(id)!.outputPorts].map(list => list.map(typeOf))));
+        return [group];
+    });
+}
 
-    const open = round(original, false);
-    let result = open;
-    if (edges.some(edge => (position.get(edge.source) ?? -1) >= (position.get(edge.target) ?? Infinity))) {
-        const closed = round(open, true), again = round(closed, true);
-        result = ports(closed) === ports(again) ? again : open;
+/**
+ * Update every block downstream of `changed` to the new types of its inputs. `added` is a wire in `edges` that
+ * was just drawn.
+ *
+ * Types enter a feedback loop from outside it and go round until they settle. A loop that adds bits on every round
+ * has no solution, so its closing wire disagrees and validation points at it: the loop needs a Quantize block.
+ */
+export function propagateTypes({nodes, edges}: Graph, changed: string[], added?: Edge): TReactFlowNode[] {
+    const original = new Map(nodes.map(node => [node.id, node.data]));
+    const wires = edges.filter(edge => original.has(edge.source) && original.has(edge.target));
+    const order = downstream(wires, changed.filter(id => original.has(id)));
+    const affected = new Set(order);
+    const incoming = new Map<string, Edge[]>(order.map(id => [id, []]));
+    for (const edge of wires) incoming.get(edge.target)?.push(edge);
+    const state = new Map(original);
+
+    /** Update one block. A wire that is still open brings no type, so the block assumes one. */
+    const update = (id: string, open: Set<Edge>) => {
+        const before = original.get(id)!, list = incoming.get(id)!;
+        const types = new Map<string, IPort>();
+        for (const edge of list) {
+            if (open.has(edge) || !(affected.has(edge.source) || edge === added)) continue;
+            const port = state.get(edge.source)!.outputPorts.find(item => item.id === edge.sourceHandle);
+            if (port) types.set(edge.targetHandle ?? "", port);
+        }
+        const handles = (skip?: Edge) => new Set(list.filter(edge => edge !== skip).map(edge => edge.targetHandle ?? ""));
+        const waiting = new Set(list.filter(edge => open.has(edge)).map(edge => edge.targetHandle ?? ""));
+        if (waiting.size) {
+            const inputPorts = before.inputPorts.map(port => types.has(port.id) ? typed(port, typeOf(types.get(port.id)!)) : port);
+            const wired = handles();
+            const assumed = assumeInputs(replaced(before, {inputPorts}), port => wired.has(port.id) && !waiting.has(port.id));
+            for (const port of assumed) if (waiting.has(port.id)) types.set(port.id, port);
+        }
+        if (types.size) state.set(id, withInputs(before, types, handles(added), handles()));
+    };
+
+    for (const group of loopGroups(wires, order)) {
+        const members = new Set(group);
+        const inside = wires.filter(edge => members.has(edge.source) && members.has(edge.target));
+        if (!inside.length) {
+            update(group[0], new Set());
+            continue;
+        }
+        const enters = group.filter(id => dataInputs(original.get(id)!).some(port =>
+            incoming.get(id)!.some(edge => edge.targetHandle === port.id && !members.has(edge.source))));
+        const path = downstream(inside, [...enters, ...group]);
+        const position = new Map(path.map((id, index) => [id, index]));
+        const closing = new Set(inside.filter(edge => position.get(edge.source)! >= position.get(edge.target)!));
+        const round = (open: Set<Edge>) => path.forEach(id => update(id, open));
+        const ports = () => JSON.stringify(path.map(id =>
+            [state.get(id)!.inputPorts, state.get(id)!.outputPorts].map(list => list.map(typeOf))));
+        round(closing);
+        const opened = path.map(id => [id, state.get(id)!] as const);
+        // Each round carries a type over at least one more closing wire.
+        let settled = false;
+        for (let left = closing.size + 1, last = ports(); left && !settled; left--) {
+            round(new Set());
+            const now = ports();
+            settled = now === last;
+            last = now;
+        }
+        if (!settled) for (const [id, data] of opened) state.set(id, data);
     }
-    return nodes.map(node => result.get(node.id) === node.data ? node : {...node, data: result.get(node.id)!});
+    return nodes.map(node => state.get(node.id) === node.data ? node : {...node, data: state.get(node.id)!});
 }
 
 /** A field can be empty or out of range while the designer types. Types follow once every port has one. */
@@ -181,17 +254,10 @@ function unlessIncomplete(nodes: TReactFlowNode[], update: () => TReactFlowNode[
 
 /** A new wire gives its target the source's type, and that change continues through the graph. */
 export function connectTypes({nodes, edges}: Graph, connection: Connection): TReactFlowNode[] {
-    const source = nodes.find(node => node.id === connection.source)?.data.outputPorts.find(port => port.id === connection.sourceHandle);
-    const target = nodes.find(node => node.id === connection.target);
+    const {source, target} = connection;
     if (!source || !target) return nodes;
-    const handles = edges.filter(edge => edge.target === target.id).map(edge => edge.targetHandle ?? "");
-    const wired = new Set([...handles, connection.targetHandle ?? ""]);
-    const controls = Object.keys(getBlockContract(blockKind(target.data))?.interface.controlInputs ?? {});
-    const firstWire = handles.every(handle => controls.includes(handle));
-    return unlessIncomplete(nodes, () => {
-        const data = withInputs(target.data, new Map([[connection.targetHandle ?? "", source]]), wired, firstWire);
-        return propagateTypes({nodes: nodes.map(node => node === target ? {...node, data} : node), edges}, [target.id]);
-    });
+    const added: Edge = {...connection, source, target, id: ""};
+    return unlessIncomplete(nodes, () => propagateTypes({nodes, edges: [...edges, added]}, [target], added));
 }
 
 /** Apply an edit from the block panel. Changed parameters or inputs also decide the block's own outputs. */
@@ -203,7 +269,7 @@ export function editBlock({nodes, edges}: Graph, id: string, patch: Patch): TRea
     const withData = (data: Data) => nodes.map(item => item === node ? {...node, data} : item);
     if (!patch.params && !patch.inputPorts && !patch.outputPorts) return withData(edited);
     return unlessIncomplete(withData(edited), () => {
-        const own = patch.params || patch.inputPorts ? withDerived(node.data, edited, wired) : edited;
+        const own = patch.params || patch.inputPorts ? withDerived(node.data, edited, wired, wired) : edited;
         return propagateTypes({nodes: withData(own), edges}, [id]);
     });
 }

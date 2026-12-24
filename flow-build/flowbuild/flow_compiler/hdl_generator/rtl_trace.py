@@ -70,6 +70,7 @@ ASSIGN = re.compile(r'^\s*assign\s+([^\s=]+)\s*=')
 
 def trace_file(block, origins, temp_file, source_name, instance, signals):
     """Use only the current conversion's source locations. Keep ambiguous origins."""
+    temp_file = temp_file.replace("\\", "\\\\")  # Verilog escapes the backslashes of a Windows path.
     locations = re.compile(re.escape(temp_file) + r':(\d+)')
     declarations = {}
     entries = []

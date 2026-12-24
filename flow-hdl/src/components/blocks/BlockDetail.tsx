@@ -143,23 +143,29 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
     </div>
 );
 
+/** The editable text of a port's type. It shows every new type, and leaving it unchanged edits nothing. */
+const useTypeText = (port: IPort, setPort: (p: IPort) => void) => {
+    const current = toFixdt(port);
+    const [raw, setRaw] = useState(current);
+    const [error, setError] = useState(false);
+    useEffect(() => { setRaw(current); setError(false); }, [current]);
+
+    const commit = (text: string) => {
+        if (text === current) return setError(false);
+        const parsed = parseFixdt(text);
+        setError(!parsed);
+        if (!parsed) return;
+        const next = withCanonicalSignal({...port, ...parsed});
+        setPort(next);
+        setRaw(toFixdt(next as IPort));
+    };
+    return {raw, setRaw, error, setError, commit};
+};
+
 // Simplified fixdt-style input used for inPort / outPort blocks
 const PortTypeInput = ({ port, setPort }: { port: IPort; setPort: (p: IPort) => void }) => {
-    const [raw, setRaw] = useState(() => toFixdt(port));
-    const [error, setError] = useState(false);
+    const {raw, setRaw, error, setError, commit} = useTypeText(port, setPort);
     const typeStr = formatPortType({ dataType: port.dataType ?? "int", widthValue: port.widthValue, signed: port.signed, fractionBits: port.fractionBits ?? 0, parallelization: port.parallelization ?? 1 });
-
-    const commit = (s: string) => {
-        const parsed = parseFixdt(s);
-        if (parsed) {
-            const next = withCanonicalSignal({ ...port, ...parsed });
-            setPort(next);
-            setRaw(toFixdt(next as IPort));
-            setError(false);
-        } else {
-            setError(true);
-        }
-    };
 
     return (
         <div className="px-3 py-3">
@@ -194,21 +200,8 @@ const PortTypeInput = ({ port, setPort }: { port: IPort; setPort: (p: IPort) => 
 
 // All port rows now use fixdt-style input — consistent with inPort/outPort
 const PortRow = ({ port, setPort, label, typeSource }: { port: IPort; setPort: (p: IPort) => void; label: string; typeSource?: string }) => {
-    const [raw, setRaw] = useState(() => toFixdt(port));
-    const [error, setError] = useState(false);
+    const {raw, setRaw, error, setError, commit} = useTypeText(port, setPort);
     const typeStr = formatPortType({ dataType: port.dataType ?? "int", widthValue: port.widthValue, signed: port.signed, fractionBits: port.fractionBits ?? 0, parallelization: port.parallelization ?? 1 });
-
-    const commit = (s: string) => {
-        const parsed = parseFixdt(s);
-        if (parsed) {
-            const next = withCanonicalSignal({ ...port, ...parsed });
-            setPort(next);
-            setRaw(toFixdt(next as IPort));
-            setError(false);
-        } else {
-            setError(true);
-        }
-    };
 
     return (
         <div className="px-3 py-2 border-b border-[var(--border)] last:border-0">

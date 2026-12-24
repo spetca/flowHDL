@@ -41,7 +41,7 @@ export class Multiplier extends Block {
                     // user editable, (Note: output is twice the width)
                     minWidth: 2,
                     maxWidth: 64,
-                    widthValue: 16,
+                    widthValue: 32,
                     signed: true,
                     parallelization: 1
                 }

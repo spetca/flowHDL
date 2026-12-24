@@ -119,6 +119,87 @@ test('A feedback loop settles, and a loop that grows is left open', () => {
     assert.deepEqual(out(growing, 'z'), [25, true, 0]);
 });
 
+const permutations = list => list.length < 2 ? [list]
+    : list.flatMap((item, i) => permutations(list.toSpliced(i, 1)).map(rest => [item, ...rest]));
+
+test('A loop takes the format that enters it, in any drawing order and after any edit', () => {
+    const accumulate = {x: ['inPort'], add: ['adder'], q: ['quantize'], z: ['delay'], y: ['outPort']};
+    const hold = {x: ['inPort'], m: ['mux2'], z: ['delay'], y: ['outPort']};
+    for (const [blocks, wires, fields] of [
+        [accumulate, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y'], {parallelization: 2}],
+        [accumulate, ['x>add', 'add>q', 'q>z', 'z>add.din_1', 'z>y'], {signal: undefined, dataType: 'complex'}],
+        [hold, ['x>m', 'm>z', 'z>m.din_1', 'z>y'], {widthValue: 12, dataType: 'fixed', fractionBits: 4}],
+        [hold, ['x>m', 'm>z', 'z>m.din_1', 'z>y'], {parallelization: 4}]]) {
+        for (const order of permutations(wires)) {
+            let early = setOutput(draw(blocks, []), 'x', fields);
+            const edges = [];
+            for (const wire of order) {
+                const [[source, sourceHandle = 'dout_0'], [target, targetHandle = 'din_0']] = wire.split('>').map(end => end.split('.'));
+                const edge = {id: wire, source, sourceHandle, target, targetHandle};
+                early = {nodes: connectTypes({nodes: early.nodes, edges}, edge), edges};
+                edges.push(edge);
+            }
+            const late = setOutput(draw(blocks, order), 'x', fields);
+            for (const graph of [early, late]) {
+                assert.ok(wiresAgree(graph), order.join(' '));
+                assert.equal(find(graph, 'y').inputPorts[0].parallelization, fields.parallelization ?? 1);
+                assert.equal(find(graph, 'z').outputPorts[0].signal.type.complexity, fields.dataType === 'complex' ? 'complex' : 'real');
+            }
+        }
+    }
+});
+
+test('Nested loops settle, and a loop that grows does not hold up another', () => {
+    const blocks = {x: ['inPort'], m1: ['mux2'], z1: ['delay'], m2: ['mux2'], z2: ['delay'], m3: ['mux2'], w: ['delay'], neg: ['negate'], y: ['outPort']};
+    let graph = draw(blocks, ['x>m1', 'm1>z1', 'z1>m2', 'm2>z2', 'z2>m3', 'm3>w', 'w>m2.din_1', 'z2>m1.din_1', 'x>neg', 'neg>m3.din_1', 'w>y']);
+    graph = setOutput(graph, 'x', {widthValue: 20});
+    assert.ok(wiresAgree(graph));
+    assert.deepEqual(out(graph, 'w'), [21, true, 0]);
+    graph = draw({x: ['inPort'], m: ['mux2'], z: ['delay'], add: ['adder'], d: ['delay']},
+        ['x>add', 'add>d', 'd>add.din_1', 'x>m', 'm>z', 'z>m.din_1']);
+    graph = setOutput(graph, 'x', {widthValue: 20});
+    assert.deepEqual(graph.edges.filter(edge => !wiresAgree({...graph, edges: [edge]})).map(edge => edge.id), ['d>add.din_1']);
+});
+
+test('An output follows after an edit that made no sense for a moment', () => {
+    let graph = draw({x: ['inPort'], cut: ['bitSlice'], y: ['outPort']}, ['x>cut', 'cut>y']);
+    graph = setParam(setParam(graph, 'cut', 'lo', 8), 'cut', 'hi', 11);
+    assert.deepEqual(type(find(graph, 'y').inputPorts[0]), [4, false, 0]);
+    graph = draw({a: ['inPort'], b: ['inPort'], m: ['mux2']}, ['a>m', 'b>m.din_1']);
+    for (const id of ['a', 'b']) graph = setOutput(graph, id, {widthValue: 8, parallelization: 2});
+    assert.deepEqual(out(graph, 'm'), [8, true, 0]);
+});
+
+test('A chosen format survives rewiring, and library formats already fit their inputs', () => {
+    let graph = draw({x: ['inPort'], g: ['gain'], neg: ['negate']}, []);
+    for (const id of ['g', 'neg']) {
+        graph = setOutput(graph, id, {widthValue: 32});
+        const wire = {source: 'x', sourceHandle: 'dout_0', target: id, targetHandle: 'din_0'};
+        for (let i = 0; i < 2; i++) graph = {...graph, nodes: connectTypes(graph, wire)};
+        assert.deepEqual(out(graph, id), [32, true, 0]);
+    }
+    graph = draw({a: ['adder'], s: ['subtractor'], m: ['multiplier'], g: ['gain']}, []);
+    assert.deepEqual(['a', 's', 'm', 'g'].map(id => out(graph, id)[0]), [17, 17, 32, 16]);
+});
+
+test('Only data wires decide the format', () => {
+    let graph = draw({x: ['inPort'], s: ['inPort'], m: ['mux2'], r: ['ram'], left: ['bitShiftLeft']}, ['x>r.din_1']);
+    const [address, , enable] = find(graph, 'r').inputPorts.map(type);
+    graph = setOutput(graph, 's', {widthValue: 9, signed: false});
+    for (const [target, targetHandle] of [['m', 'sel'], ['r', 'din_0'], ['r', find(graph, 'r').inputPorts[2].id]])
+        graph = {...graph, nodes: connectTypes(graph, {source: 's', sourceHandle: 'dout_0', target, targetHandle})};
+    assert.deepEqual(out(graph, 'm'), [16, true, 0]);
+    assert.deepEqual([0, 2].map(i => type(find(graph, 'r').inputPorts[i])), [address, enable]);
+    graph = setOutput(draw({x: ['inPort'], f: ['fir'], acc: ['accumulator']}, ['x>f', 'x>acc']), 'x', {signed: false});
+    for (const id of ['f', 'acc']) graph = setOutput(graph, id, {signed: false});
+    graph = setParam(graph, 'f', 'coefficients', '0.5,-0.0000001,1');
+    assert.deepEqual(out(graph, 'f')[1], false, 'a coefficient that rounds to zero has no sign');
+    graph = setParam(graph, 'f', 'coefficients', '0.5,-0.5,1');
+    assert.deepEqual(out(graph, 'f')[1], true);
+    graph = setOutput(graph, 'x', {signed: true});
+    assert.deepEqual(out(graph, 'acc')[1], true);
+});
+
 const subsystem = (inner, link) => ({id: 'sub', position: {x: 0, y: 0}, data: Object.assign(new (primitiveCatalog.get('delay'))(), {
     id: 'delay', name: 'sub', params: [], graph: inner, ...(link ? {libraryLink: {state: link}} : {}),
     inputPorts: [{...find(inner, 'i').outputPorts[0], id: 'in', boundaryRef: {nodeId: 'i', portId: 'dout_0'}}],
