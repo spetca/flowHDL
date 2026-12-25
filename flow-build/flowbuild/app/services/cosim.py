@@ -2,6 +2,7 @@
 import codecs
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -16,6 +17,7 @@ from app.services.build_identity import compiler_identity, tool_identity
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.verilog import design_name
 from app.services.rtl_coverage import line_coverage
+from app.services.processes import ProcessTree
 from simulator_tools import SIMULATORS, inventory
 
 
@@ -71,9 +73,12 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     if coverage and simulator == "verilator":
         command.append("--coverage-line")
     command.extend(files)
+    # What a simulator leaves in the temporary folder goes away with the build, also after a stop.
+    environment = {**os.environ, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(build.resolve()))}
     with log.open("wb") as stream, log.open("rb") as reader:
-        with subprocess.Popen(command, cwd=build, stdout=stream, stderr=subprocess.STDOUT) as result:
-            deadline = time.monotonic() + 300
+        with subprocess.Popen(command, cwd=build, env=environment, stdin=subprocess.DEVNULL, stdout=stream,
+                              stderr=subprocess.STDOUT) as result:
+            tree = ProcessTree(result.pid)
             decoder = codecs.getincrementaldecoder("utf-8")("replace")
             def flush_log():
                 if emit:
@@ -82,13 +87,11 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
             try:
                 while result.poll() is None:
                     flush_log()
-                    if time.monotonic() >= deadline:
-                        raise subprocess.TimeoutExpired(command, 300)
-                    time.sleep(0.1)
+                    time.sleep(0.05)
                 flush_log()
             finally:
                 if result.poll() is None:
-                    result.kill()
+                    tree.kill()
     if result.returncode:
         if temporary:
             tail = log.read_text(errors="replace").splitlines()[-8:]
@@ -100,8 +103,11 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
     return traces
 
 
-def replay_capture(payload, emit=None):
-    """Compare the exact recorded physical samples, without executing any saved Python."""
+def replay_capture(payload, emit=None, directory=None):
+    """Compare the exact recorded physical samples, without executing any saved Python.
+
+    The build goes into ``directory``, or into the temporary folder of the system.
+    """
     simulator = payload.get("simulator")
     if simulator not in SIMULATORS:
         raise ValueError("Choose Icarus Verilog, Verilator or QuestaSim")
@@ -133,7 +139,7 @@ def replay_capture(payload, emit=None):
             target[name] = list(map(int, samples))
     if not expected:
         raise ValueError("The capture has no outputs to compare")
-    with tempfile.TemporaryDirectory(prefix="flow-cosim-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="flow-cosim-", dir=directory) as tmp:
         rtl = cosimulate(module, inputs, ports, reset + [False]*(clocks-len(reset)), Path(tmp),
                          simulator, temporary=True, emit=emit, coverage=collect)
         entries = json.loads((Path(tmp) / "flow.rtlmap").read_text(encoding="utf-8"))["entries"]

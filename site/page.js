@@ -20,7 +20,9 @@ const descriptions={
     testbench:'Python testbench with the inputs dictionary highlighted on lines 17 to 21',
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
-    verilog:'Verilog · Mixer block and generated RTL'
+    verilog:'Verilog · Mixer block and generated RTL',
+    parallel:'Four workers running a 36-case sweep in Results, with more cases queued',
+    agents:'A Claude command in the Flow terminal asks for a register after the mixer and matching Python test changes'
 };
 const features={
     "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
@@ -45,6 +47,11 @@ walkthrough.onerror=()=>{
     walkthrough.hidden=true;
     $('#shot').hidden=false;
 };
+function captureAsset(key){
+    // The original waveforms clip shows vector replay in light mode and Surfer in dark mode.
+    const option=picker.querySelector('option[value="'+key+'"]');
+    return option?.dataset[lightCaptures?'light':'dark'] || key;
+}
 function view(key){
     picker.value=key;
     back.disabled=picker.selectedIndex===0;
@@ -52,8 +59,7 @@ function view(key){
     $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
     const option=picker.selectedOptions[0];
-    // The original waveforms clip shows vector replay in light mode and Surfer in dark mode.
-    const asset=option.dataset[lightCaptures?'light':'dark'] || key;
+    const asset=captureAsset(key);
     const image=$('#shot img');
     image.src=$('#shot').href=captures+asset+'.png';
     image.alt=descriptions[key];
@@ -86,6 +92,63 @@ back.onclick=()=>view(picker.options[picker.selectedIndex-1].value);
 next.onclick=()=>view(picker.options[picker.selectedIndex+1].value);
 view(picker.value);
 $('#show-results').onclick=()=>view('results');
+function initFeatureTour(){
+    const tour=$('.feature-tour');
+    const slides=[...tour.querySelectorAll('[data-feature]')];
+    const link=tour.querySelector('.zoom');
+    const image=link.querySelector('img');
+    const nav=tour.querySelector('.feature-nav');
+    const views=tour.querySelector('.debug-views');
+    let current=0;
+    const dots=slides.map((slide,index)=>{
+        const button=document.createElement('button');
+        button.title=slide.querySelector('h3').textContent;
+        button.setAttribute('aria-label',(index+1)+' of '+slides.length+', '+button.title);
+        button.onclick=()=>show(index);
+        return button;
+    });
+    nav.querySelector('.feature-picker').append(...dots);
+    function showImage(key){
+        image.alt=descriptions[key];
+        image.src=link.href=captures+captureAsset(key)+'.png';
+        for(const button of views.children)button.setAttribute('aria-pressed',button.dataset.view===key);
+    }
+    function show(index){
+        current=(index+slides.length)%slides.length;
+        slides.forEach((slide,i)=>{
+            slide.hidden=i!==current;
+            dots[i].setAttribute('aria-pressed',i===current);
+        });
+        showImage(slides[current].dataset.feature);
+    }
+    nav.firstElementChild.onclick=()=>show(current-1);
+    nav.lastElementChild.onclick=()=>show(current+1);
+    for(const button of views.children)button.onclick=()=>showImage(button.dataset.view);
+    tour.onkeydown=event=>{
+        if(event.altKey || event.ctrlKey || event.metaKey)return;
+        const keys={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:slides.length-1};
+        if(!Object.hasOwn(keys,event.key))return;
+        event.preventDefault();
+        const focusDot=dots.includes(event.target) || views.contains(event.target);
+        show(keys[event.key]);
+        if(focusDot)dots[current].focus({preventScroll:true});
+    };
+    let start;
+    link.ontouchstart=event=>{start=event.touches.length===1 ? event.touches[0] : null};
+    link.addEventListener('touchend',event=>{
+        if(!start)return;
+        const end=event.changedTouches[0];
+        const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY;
+        start=null;
+        if(Math.abs(dx)<40 || Math.abs(dx)<=Math.abs(dy))return;
+        event.preventDefault();
+        show(current+(dx<0?1:-1));
+    },{passive:false});
+    show(0);
+    link.hidden=nav.hidden=views.hidden=false;
+}
+initFeatureTour();
+
 const dialog=$('dialog'),photo=$('dialog img');
 for(const link of document.querySelectorAll('.zoom:has(img)'))link.onclick=e=>{
     e.preventDefault();

@@ -24,8 +24,8 @@ function finish() {
 }
 setTimeout(() => { console.error('Electron smoke test timed out'); finish(); }, process.argv.includes('--wires') ? 900000 : 180000).unref();
 
-async function waitFor(label, check) {
-    const end = Date.now() + (process.argv.includes('--timing') ? 120000 : 60000);
+async function waitFor(label, check, limit) {
+    const end = Date.now() + (limit ?? (process.argv.includes('--timing') ? 120000 : 60000));
     while (Date.now() < end) {
         if (await check()) return;
         await delay(process.argv.includes('--wires') ? 40 : 150);
@@ -48,7 +48,7 @@ async function run() {
     if (!await evaluate("fetch(window.electronAPI.getApiBase()+'/health/').then(r=>r.ok)")) throw Error('Editor authentication failed');
     if (await evaluate("window.electronAPI.readFile("+JSON.stringify(__filename)+").then(()=>true,()=>false)"))
         throw Error('File read outside selection');
-    const until = (label, code) => waitFor(label, () => evaluate(code));
+    const until = (label, code, limit) => waitFor(label, () => evaluate(code), limit);
     const click = async selector => {
         const target = 'document.querySelector(' + JSON.stringify(selector) + ')';
         await until(selector, target + ' && !' + target + '.disabled');
@@ -139,7 +139,7 @@ async function run() {
         await click('[aria-label="Open source project other.flow"]');
         await until('source project mounted',`!!document.querySelector('.react-flow__node[data-id="mixer"]')`);
         await button('Results','[aria-label="Workspace"] button');
-        await until('source testbenches available',`document.querySelectorAll('[aria-label="Test results"] tbody').length===6`);
+        await until('source testbenches available',`document.querySelectorAll('[aria-label="Test results"] tbody').length===1`);
         console.log('Library scan, restart, drag, standalone tests, refresh and snapshot persistence passed');
         return;
     }
@@ -192,57 +192,120 @@ async function run() {
         };
         const folder=mkdtempSync(join(tmpdir(),'flow-suite-'));
         const file=join(folder,'frequency_translator.flow');
+        // The sweep of 36 cases, two single tests and one that runs until it is stopped.
         const project=JSON.parse(readFileSync(join(__dirname,'../site/media/frequency_translator.flow'),'utf8'));
-        writeFileSync(file,JSON.stringify(project));
+        const library=JSON.parse(readFileSync(join(__dirname,'public/coreModules/frequency_translator.json'),'utf8')).tests;
+        const single=['phase_sweep','upconversion'].map(id=>library.find(t=>t.id===id));
+        project.tests=[...single,...project.tests];
+        const save=()=>writeFileSync(file,JSON.stringify(project));
+        save();
         dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});
-        const open=async()=>{
+        const results='document.querySelector(\'[aria-label="Test results"]\')';
+        const open=async(count=3)=>{
             await button('Open Project');
             await button('Results','[aria-label="Workspace"] button');
-            await until('six tests',`document.querySelectorAll('[aria-label="Test results"] tbody').length===6`);
+            await until('all tests',results+`.querySelectorAll('tbody button[aria-expanded]').length===${count}`);
         };
+        const home=async()=>{await page.reload();await until('home',`document.body.innerText.includes('Open Project')`);};
+        const expand=name=>evaluate(`[...document.querySelectorAll('tbody button[aria-expanded=false]')].find(b=>b.textContent.includes(${JSON.stringify(name)})).click()`);
         await open();
         const matches=`[...document.querySelectorAll('[aria-label="RTL comparison"]')].filter(td=>td.innerText.includes('Matched · Current')).length`;
-        const done=`!document.querySelector('[aria-label="Test results"]').innerText.includes('Stop after test')`;
+        const done=`![...${results}.querySelectorAll('button')].some(b=>b.innerText.startsWith('Stop'))`;
+        const cases=results+".innerText.includes('36 of 36 cases')";
         await button('Run all with co-simulation');
         await waitFor('trust decision',()=>prompts===1);
         await until('cancelled suite', done);
         if (await evaluate(matches) !== 0) throw Error('Cancelled suite produced results');
         trusted = true;
         await button('Run all with co-simulation');
-        await until('suite replay',matches+'===6 && '+done);
+        await until('usage line',`/of \\d+ workers/.test(document.querySelector('[aria-label="Compute use"]')?.innerText)`);
+        await until('suite replay',matches+'===3 && '+done+' && '+cases,120000);
         if(prompts!==2) throw Error('Expected one confirmation per suite');
-        console.log('All six translator tests co-simulated');
+        console.log('Two tests and 36 sweep cases passed and matched in Icarus');
         const summary=JSON.parse(readFileSync(join(folder,'sim/meta.json'),'utf8'));
         for (const test of summary.tests) {
             const entries=require('node:fs').readdirSync(join(folder,'sim',test.folder)).sort();
             if (entries.join(',')!==[test.folder+'.py','results'].sort().join(',')) throw Error('Unexpected test folder '+entries);
             readFileSync(join(folder,'sim',test.folder,'results','manifest.json'),'utf8');
         }
-        if(summary.tests.length!==6 || !summary.tests.every(t=>t.status==='pass' && t.cosim?.status==='match')) throw Error('Incorrect saved suite results');
+        if(summary.tests.length!==3 || !summary.tests.every(t=>t.status==='pass' && t.cosim?.status==='match')
+            || summary.tests.find(t=>t.id==='translate').cases.passed!==36) throw Error('Incorrect saved suite results');
         await button('Run all');
         await until('model rerun started','!('+done+')');
-        await until('unchanged captures',matches+'===6 && '+done);
-        await page.reload();
+        await until('unchanged captures',matches+'===3 && '+done);
+        await home();
         await open();
-        await until('saved RTL results',matches+'===6');
-        await click('[aria-label="Test results"] tbody button[aria-expanded=false]');
+        await until('saved RTL results',matches+'===3 && '+cases);
+        await expand('upconversion');
         await until('saved plot and signal shortcuts', `['Plots','Signals','Waveform'].every(label=>
             [...document.querySelectorAll('tbody button')].some(b=>b.innerText.startsWith(label)))`);
         await button('Plots','tbody button');
-        await until('saved plot', `!!document.querySelector('svg[aria-label^="Input"]')`);
+        await until('saved plot', `!!document.querySelector('svg[aria-label^="Upconverted"]')`);
         console.log('Reopened saved plots directly from the summary');
-        await page.reload();
-        await until('home',`document.body.innerText.includes('Open Project')`);
-        project.tests[0].script+='\n# Changed test\n';
-        writeFileSync(file,JSON.stringify(project));
-        await open();
-        await until('one stale result',matches+'===5 && document.querySelector(\'[aria-label="RTL comparison"]\').innerText.includes("Out of date")');
+
+        await button('Summary');
+        await expand('translate');
+        const table='document.querySelector(\'[aria-label="Cases"]\')';
+        await until('saved cases',table+"?.querySelectorAll('tr[data-case]').length===36");
+        await evaluate(`{const input=document.querySelector('[aria-label="Filter cases"]');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'shift_hz=62500 initial_phase_deg=90 seed=1');
+            input.dispatchEvent(new Event('input',{bubbles:true}));}`);
+        await until('one filtered case',table+"?.querySelectorAll('tr[data-case]').length===1");
+        await button('Open','tr[data-case] button');
+        await until('signals of the case',`!!document.querySelector('[aria-label="Exact script waveforms"]') &&
+            [...document.querySelectorAll('[data-center-tab]')].some(tab=>tab.innerText.includes('shift_hz=62500, initial_phase_deg=90, seed=1 · captures'))`);
+        await until('plots and waveform of the case',`['plots','run-1.vcd'].every(name=>
+            [...document.querySelectorAll('[data-center-tab]')].some(tab=>tab.innerText.includes('seed=1 · '+name)))`);
+        await button('Summary');
+        await until('cases again',table+'!==null');
+        await button('Plot cases');
+        await until('plot of the cases',`!!document.querySelector('svg[aria-label*="peak_hz by shift_hz"]')`);
+        console.log('Filtered the cases, opened one with its signals and plotted all of them');
+
+        await home();
+        project.tests[2].script+='\n# Changed test\n';
+        project.tests.push({id:'endless',name:'endless',script:'# flow:script-v1\nwhile True: pass\n'});
+        // Its case ends at once in the sweep. While this file exists, opening the case takes forever.
+        const hold=join(folder,'hold');
+        project.tests.push({id:'waiting',name:'waiting',script:`# flow:script-v1\nimport pathlib\np = sweep(n=[1])\nwhile pathlib.Path(${JSON.stringify(hold)}).exists(): pass\n`});
+        save();
+        await open(5);
+        await until('one stale result',matches+`===2 && ${results}.innerText.includes("Out of date")`);
         console.log('Retained matches on rerun and reopen, invalidated the changed test');
+        await button('Run all');
+        await until('others finish beside an endless test',results+".innerText.includes('4 of 5 tests finished')");
+        await button('Stop');
+        await until('stopped',done+' && '+results+".innerText.includes('Stopped')");
+        const idle=async()=>{
+            const usage=await evaluate(`fetch(window.electronAPI.getApiBase()+'/api/scripts/limits').then(r=>r.json())`);
+            if(usage.running || usage.queued) throw Error('Stop left jobs behind');
+        };
+        await idle();
+        writeFileSync(hold,'');
+        await expand('waiting');
+        for(const place of ['tr[data-case] button','[aria-label="Test results"] [role=status] button']) {
+            await button('Open','tr[data-case] button');
+            await until('running case',`document.querySelector('[aria-label="Test results"] [role=status]')?.innerText.includes('Opening a case of waiting') &&
+                document.querySelector('[aria-label="Test results"] [role=status]').innerText.includes('1 of ') &&
+                ![...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Run all')`);
+            await button('Stop',place);
+            await until('stopped case',done+` && [...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Run all' && !b.disabled)`);
+            await idle();
+        }
+        console.log('Stopped a case while it was opening');
+        await click('[title="Settings"]');
+        await evaluate(`{const s=document.querySelector('[aria-label="Default workers"]');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}));}`);
+        await button('Save test limits');
+        await until('saved limits',`document.querySelector('[aria-label="Parallel tests"] [role=status]')?.innerText.startsWith('Saved') &&
+            window.electronAPI.getPreferences().then(p=>p.testLimits.workers===1)`);
+        await click('[aria-label="Close settings"]');
+        await until('limit in effect',`document.querySelector('[aria-label="Workers"]').value==='1'`);
+        console.log('Stopped an endless test, then saved a limit of one worker');
         return;
     }
     await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
         .map(e=>e.parentElement.textContent.trim()).sort().join('|')===
-        'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 3 tests'`);
+        'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 4 tests'`);
     if (process.argv.includes('--timing')) {
         await button('Modules','[role="tablist"] button');
         await button('difi_core','[role="tabpanel"] button');
@@ -582,14 +645,14 @@ async function run() {
         const toggle='[aria-label="Collect RTL line coverage"]';
         await click(toggle);
         await button('Run all with co-simulation');
-        await until('progress with stop control', `document.querySelector('[aria-label="Test results"] [role=status]')?.innerText.includes('Stop after test')`);
-        await until('comparison without coverage', `document.body.innerText.includes('3 RTL matched') && !document.body.innerText.includes('Stop after test')`);
+        await until('progress with stop control', `document.querySelector('[aria-label="Test results"] [role=status]')?.innerText.includes('Stop')`);
+        await until('comparison without coverage', `document.body.innerText.includes('4 RTL matched') && !document.querySelector('[aria-label="Test results"] [role=status]')`);
         if(await evaluate("!!document.querySelector('[aria-controls=coverage-report]')")) throw Error('Unexpected coverage report');
         await click(toggle);
         await button('Run all with co-simulation');
-        await until('combined RTL coverage', `document.body.innerText.includes('Coverage report') && document.body.innerText.includes('3 RTL matched') && !document.body.innerText.includes('Stop after test')`);
+        await until('combined RTL coverage', `document.body.innerText.includes('Coverage report') && document.body.innerText.includes('4 RTL matched') && !document.querySelector('[aria-label="Test results"] [role=status]')`);
         await click('button[aria-controls="coverage-report"]');
-        await until('uncovered lines', `document.body.innerText.includes('3/3 tests') && document.body.innerText.includes('Uncovered lines') && document.body.innerText.includes('frequency_translator.v')`);
+        await until('uncovered lines', `document.body.innerText.includes('4/4 tests') && document.body.innerText.includes('Uncovered lines') && document.body.innerText.includes('frequency_translator.v')`);
         console.log(await evaluate(`document.body.innerText.split('\\n').find(s=>s.includes('Coverage report'))`));
     }
     if (process.argv.includes('--rtl')) {

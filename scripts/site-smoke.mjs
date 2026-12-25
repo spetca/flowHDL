@@ -104,6 +104,39 @@ try {
             await evaluate("document.querySelector('#replay-view button').click()");
             await until(`${frame}.paused && Math.abs(${frame}.currentTime - 6) < 0.1 && !${expanded}`);
         }
+        assert.ok(await evaluate(`(async()=>{
+            const tour=document.querySelector('.feature-tour');
+            const clips=${JSON.stringify(clips)};
+            tour.scrollIntoView({behavior:'instant'});
+            const img=tour.querySelector('img');
+            const dots=tour.querySelectorAll('.feature-picker button');
+            const hasSlide=async (index,asset)=>{
+                await img.decode();
+                return dots[index].ariaPressed==='true' && img.src.endsWith('${media}'+asset+'.png')
+                    && img.parentElement.href===img.src && !!img.alt
+                    && tour.querySelectorAll('[data-feature]:not([hidden])').length===1;
+            };
+            if(dots.length!==5 || !await hasSlide(0,'verilog'))return false;
+            tour.querySelector('[aria-label="Next feature"]').click();
+            for(const key of ['vectors','replay','vcd']){
+                const button=tour.querySelector('[data-view="'+key+'"]');
+                if(!button.offsetWidth)return false;
+                button.click();
+                if(!await hasSlide(1,clips[key]))return false;
+            }
+            for(const [index,key] of [[2,'testbench'],[3,'parallel'],[4,'agents']]){
+                dots[index].click();
+                if(!await hasSlide(index,key))return false;
+            }
+            img.parentElement.click();
+            const modal=document.querySelector('dialog[open]');
+            if(modal?.querySelector('img').src!==img.src)return false;
+            modal.close();
+            tour.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+            if(!await hasSlide(0,'verilog'))return false;
+            tour.querySelector('[aria-label="Previous feature"]').click();
+            return await hasSlide(4,'agents') && document.querySelector('#step-picker').value==='graph';
+        })()`),'Why Flow feature tour at width '+width);
         await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
         assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
             n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)`));

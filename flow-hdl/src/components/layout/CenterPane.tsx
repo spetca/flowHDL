@@ -1,6 +1,9 @@
 import VectorWaveform from "../simulation/VectorWaveform.tsx";
 import type {VectorPlayback} from "../simulation/useVectorWaveform.ts";
-import {executeTest} from "../../lib/TestExecution.ts";
+import {executeTest, type RunTest} from "../../lib/TestExecution.ts";
+import {testQueue} from "../../lib/TestQueue.ts";
+import {describeCase, type SweepResult, type SweepRow} from "../../lib/Sweep.ts";
+import type {Simulator} from "../../lib/Cosimulation.ts";
 import SynthesisPanel from '../flowgraph/SynthesisPanel.tsx';
 import OpenDocs from "./OpenDocs.tsx";
 import {isStandardModule} from "../../lib/LibraryOrganization.ts";
@@ -25,7 +28,6 @@ import Graph from "../flowgraph/Graph.tsx";
 import { TGraphProps } from "../../types/TGraphProps.ts";
 import { TCenterTab } from "../../types/TCenterTab.ts";
 import { TTest } from "../../types/TTest.ts";
-import { TTestResult } from "../../hooks/simulation/SimulationHooks.ts";
 import {emitter} from "../../events/Emitter.ts";
 import {scriptOutcome} from "../../lib/ScriptOutcome.ts";
 import ScriptCaptureViewer from "../simulation/ScriptCaptureViewer.tsx";
@@ -70,7 +72,7 @@ type Props = TGraphProps & {
     tests: TTest[]
     setTests: React.Dispatch<React.SetStateAction<TTest[]>>
     authorizeTests: () => Promise<boolean>
-    runTest: (script: string, trusted?: boolean) => Promise<TTestResult | null>
+    runTest: RunTest
 }
 
 const CenterPane = ({
@@ -193,13 +195,15 @@ const CenterPane = ({
     };
 
     const updateTestScript = (id: string, script: string) => {
-        setTests(prev => prev.map(t => t.id === id ? { ...t, script, status: "idle", meta:undefined, metadata:null, clocks:null, console: undefined, errorMsg: null, plots: null, captures: undefined, runFiles: undefined, savedRunPath: undefined, storageError: undefined } : t));
+        // The run in progress belongs to the previous script.
+        if (tests.some(t => t.id === id && t.status === "running")) void testQueue.stop([id]).catch(() => {});
+        setTests(prev => prev.map(t => t.id === id ? { ...t, script, status: "idle", meta:undefined, metadata:null, clocks:null, console: undefined, errorMsg: null, plots: null, captures: undefined, sweep: undefined, runFiles: undefined, savedRunPath: undefined, storageError: undefined } : t));
     };
 
     const [tabMenu,setTabMenu]=useState<{id:string;x:number;y:number}|null>(null);
     const dismissTabMenu=React.useCallback(()=>setTabMenu(null),[]);
     const running=useRef(new Set<string>());
-    const runSelectedTest = async (test: TTest, fromSummary=false):Promise<TTest|undefined> => {
+    const runSelectedTest = async (test: TTest, {summary: fromSummary = false, simulator, coverage}: {summary?: boolean; simulator?: Simulator; coverage?: boolean} = {}):Promise<TTest|undefined> => {
         if (!fromSummary && suite.locked.current) return;
         if (running.current.has(test.id)) return;
         const isCurrent = () => {
@@ -207,7 +211,8 @@ const CenterPane = ({
             return context?.projectPath === projectPath && context.currentDesignKey === currentDesignKey &&
                 context.tests.some(item => item.id === test.id && item.script === test.script);
         };
-        if (!await authorizeTests() || !isCurrent() || running.current.has(test.id)) return;
+        if (!fromSummary) testQueue.begin(test.id);
+        if ((!fromSummary && !await authorizeTests()) || !isCurrent() || running.current.has(test.id)) return;
         running.current.add(test.id);
         try {
             const previous=tabs.filter((tab):tab is Extract<TCenterTab,{kind:'saved-run'}> =>
@@ -215,9 +220,10 @@ const CenterPane = ({
             if (captureInspection && (test.captures?.includes(captureInspection.capture) ||
                 previous.some(tab=>tab.run.captures.includes(captureInspection.capture)))) clearInspection();
             setTabs(prev=>prev.filter(tab=>tab.id!=='plot-'+test.id && tab.id!=='capture-'+test.id &&
-                !tab.id.startsWith('vcd:'+test.id+':') && !previous.some(old=>tab.id===old.id || tab.id.startsWith(old.path+':'))));
-            setTests(prev => prev.map(t => t.id === test.id ? { ...t, status: "running", plots:null, captures:undefined, runFiles:undefined, meta:undefined, metadata:null, clocks:null, errorMsg:null, console:undefined, storageError:undefined } : t));
-            const completed = await executeTest(test, projectPath, currentDesignKey, runTest, isCurrent);
+                !tab.id.startsWith('vcd:'+test.id+':') && !tab.id.startsWith('plot-'+test.id+':') && !tab.id.startsWith('capture-'+test.id+':') && !previous.some(old=>tab.id===old.id || tab.id.startsWith(old.path+':'))));
+            setTests(prev => prev.map(t => t.id === test.id ? { ...t, status: "running", plots:null, captures:undefined, sweep:undefined, runFiles:undefined, meta:undefined, metadata:null, clocks:null, errorMsg:null, console:undefined, storageError:undefined } : t));
+            const completed = await executeTest(test, projectPath, currentDesignKey, runTest,
+                {owner: test.id, simulator, coverage, update: suite.report(test.id, false)}, isCurrent);
             if (!completed || !isCurrent()) return;
             const {plots, storageError} = completed
             setTests(prev=>prev.map(t=>t.id===test.id ? {...completed,name:t.name} : t));
@@ -232,12 +238,44 @@ const CenterPane = ({
                 ? {...item,status:'error',errorMsg:String(error)} : item));
         } finally {
             running.current.delete(test.id);
+            if (!fromSummary) suite.clear(test.id);
             if (live.current && !isCurrent()) setTests(items => items.map(item =>
                 item.id === test.id && item.status === 'running' ? {...item, status: 'idle'} : item));
         }
     };
 
-    const suite=useTestSuite(tests,projectPath,currentDesignKey,setTests,runSelectedTest);
+    const suite=useTestSuite(tests,projectPath,currentDesignKey,setTests,authorizeTests,runSelectedTest);
+
+    // Sweeps keep outcomes only. Run one case again to record its signals, and show it on the graph.
+    const [openingCase, setOpeningCase] = useState<{test: string; index: number}>();
+    const openCase = async (test: TTest, sweep: SweepResult, row: SweepRow) => {
+        const owner = "case:" + test.id;
+        testQueue.begin(owner);
+        if (openingCase || !await authorizeTests()) return;
+        setOpeningCase({test: test.id, index: row.index});
+        try {
+            const result = await runTest(test.script, {owner, case: {index: row.index, total: sweep.total, values: row.values}});
+            const context = live.current;
+            if (result.stopped || context?.projectPath !== projectPath || context.currentDesignKey !== currentDesignKey) return;
+            const label = `${test.name} · ${describeCase(sweep.names, row)}`;
+            const id = `${test.id}:${row.index}`;
+            if (result.plots?.length) openTab({id: `plot-${id}`, kind: "plot", label: `${label} · plots`, plots: result.plots, testName: label});
+            for (const [name, content] of Object.entries(result.runFiles ?? {}).filter(([name]) => name.endsWith(".vcd")))
+                openTab({id: `vcd:${id}:${name}`, kind: "vcd", label: `${label} · ${name}`, content});
+            if (result.captures?.length) {
+                const difference = row.rtl?.mismatch;
+                const at = Math.max(0, result.captures.findIndex(capture => capture.id === difference?.capture));
+                openTab({id: `capture-${id}`, kind: "capture", label: `${label} · captures`, captures: result.captures});
+                inspectCapture({capture: result.captures[at], index: difference ? difference.sample - 1 : 0, source: label});
+                if (result.pass !== (row.status === "pass")) emitter.emit("toast", {type: "info", message: `${label} gave a different outcome this time. Its script may depend on something other than the sweep values.`});
+            } else if (!result.pass) {
+                emitter.emit("toast", {type: "error", message: `${label}: ${result.error?.trim().split("\n").at(-1) ?? "no signals recorded"}`});
+            }
+        } finally { setOpeningCase(undefined); }
+    };
+    const stopCase = () => {
+        if (openingCase) void testQueue.stop(["case:" + openingCase.test]).catch(error => emitter.emit("toast", {type: "error", message: String(error)}));
+    };
 
     const saveScriptRun = async (test: TTest) => {
         if (!test.runFiles || !window.electronAPI?.saveScriptRun) return;
@@ -308,7 +346,7 @@ const CenterPane = ({
             {/* Content area */}
             <div className="flex-1 relative min-h-0">
                 {activeTab === 'results-home' && <TestResults tests={tests} projectPath={projectPath} designKey={currentDesignKey}
-                    openTab={openTab} suite={suite} selected={selectedResult} select={selectResult}/>}
+                    openTab={openTab} suite={suite} selected={selectedResult} select={selectResult} openCase={openCase} stopCase={stopCase} opening={openingCase}/>}
                 {/* Graph — always mounted, shown only on diagram tab */}
                 <div
                     className="absolute inset-0 flex-col"
@@ -495,9 +533,11 @@ const CenterPane = ({
                                     {liveTest.clocks !== null && (
                                         <span className="text-[8px] text-gray-600 font-mono">{liveTest.clocks} clk</span>
                                     )}
+                                    {liveTest.status === "running" && !suite.active && <button className="settings-button"
+                                        onClick={() => void testQueue.stop([liveTest.id]).catch(error => emitter.emit("toast", {type: "error", message: String(error)}))}>Stop</button>}
                                     <button
                                         onClick={() => runSelectedTest(liveTest)}
-                                        disabled={!!suite.activity || liveTest.status === "running"}
+                                        disabled={!!suite.active || liveTest.status === "running"}
                                         aria-label="Run Python script" title="Run Python testbench (Ctrl/Cmd+Enter)"
                                         aria-keyshortcuts="Control+Enter Meta+Enter"
                                         className="flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-cyan/10 border border-cyan/30 text-cyan text-[9px] font-bold uppercase tracking-widest hover:bg-cyan/20 transition-colors disabled:opacity-40"

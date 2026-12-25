@@ -1,3 +1,6 @@
+import SweepTable from './SweepTable.tsx';
+import {UsageLine,WorkerSelect,useUsage} from './WorkerControls.tsx';
+import type {SweepResult,SweepRow} from '../../lib/Sweep.ts';
 import {ChevronDown, ChevronRight, ListFilter, Play} from 'lucide-react';
 import {useEffect,useState} from 'react';
 import type {TTest} from '../../types/TTest.ts';
@@ -10,20 +13,30 @@ import {designDigest, digest} from '../../lib/RtlTrace.ts';
 import {parseSavedRun,type SavedRun} from '../../lib/SavedRun.ts';
 import {emitter} from '../../events/Emitter.ts';
 import {SimulatorSelect,SimulatorOutput,useSimulator} from './CosimCheck.tsx';
-import type {useTestSuite} from './useTestSuite.ts';
+import type {Progress,useTestSuite} from './useTestSuite.ts';
 import {sameBuild,simulators} from '../../lib/Cosimulation.ts';
 
 type Row=Awaited<ReturnType<ElectronAPI['listSavedRuns']>>[number];
-const labels={idle:'Not run',running:'Running',pass:'Pass',fail:'Fail',error:'Error',unknown:'Unknown'};
-const colors={idle:'',running:'text-cyan',pass:'text-[var(--wave)]',fail:'text-red-400',error:'text-amber-500',unknown:''};
+const labels={idle:'Not run',running:'Running',pass:'Pass',fail:'Fail',error:'Error',stopped:'Stopped',unknown:'Unknown'};
+const colors={idle:'',running:'text-cyan',pass:'text-[var(--wave)]',fail:'text-red-400',error:'text-amber-500',stopped:'text-[var(--muted)]',unknown:''};
 
-export default function TestResults({tests,projectPath,designKey,openTab,suite,selected,select}:{
+/** Where a test is now, for example "Running · 3.20 s · clock 812 of 5000". */
+function describeProgress(progress:Progress|undefined) {
+    if(!progress || progress.state==='queued') return progress?.restarted ? 'Queued again to run alone, to stay within the memory limit' : 'Queued';
+    const at=progress.total!==undefined ? progress.finished+' of '+progress.total+' cases'
+        : progress.clock ? 'clock '+progress.clock+' of '+progress.clocks : '';
+    return [progress.rtl ? 'Checking RTL' : 'Running',duration(progress.elapsedMs),at].filter(Boolean).join(' · ');
+}
+
+export default function TestResults({tests,projectPath,designKey,openTab,suite,selected,select,openCase,stopCase,opening}:{
+    openCase:(test:TTest,sweep:SweepResult,row:SweepRow)=>void; stopCase:()=>void; opening?:{test:string;index:number};
     tests:TTest[]; projectPath:string|null; designKey:string; openTab:(tab:TCenterTab)=>void;
     suite:ReturnType<typeof useTestSuite>; selected:string; select:(id:string)=>void;
 }) {
     const tools=useSimulator();
     const [collect,setCollect]=useState(()=>localStorage.getItem('flow.verilator.coverage')!=='off');
-    const busy=!!suite.activity || tests.some(test=>test.status==='running');
+    const {usage}=useUsage();
+    const busy=!!suite.active || !!opening || tests.some(test=>test.status==='running');
     const [saved,setSaved]=useState(new Map<string,Row>());
     const [showReport,setShowReport]=useState(false);
     const [filters,setFilters]=useState(false);
@@ -105,10 +118,12 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
             {coverage && showReport && <CoverageReport coverage={coverage} total={rows.length}
                 tests={rows.filter(r=>r.current && r.check?.lineCoverage).map(r=>r.test.name)}/>}
             <div className="my-3 flex flex-wrap items-center gap-3 text-xs">
-                {suite.activity ? <div className="flex min-w-0 flex-1 items-center gap-3" role="status">
-                    <span className="min-w-0 truncate text-cyan" title={suite.progress}>{suite.progress}</span>
+                {busy ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3" role="status">
+                    {suite.active && suite.active.total>1 && <span className="text-cyan">{suite.active.finished} of {suite.active.total} tests finished</span>}
+                    {opening && <span className="text-cyan">Opening a case of {tests.find(test=>test.id===opening.test)?.name}</span>}
+                    <UsageLine usage={usage}/>
                     <button className="settings-button ml-auto shrink-0" disabled={suite.stopping} onClick={suite.cancel}>
-                        {suite.stopping ? 'Stopping…' : 'Stop after test'}
+                        {suite.stopping ? 'Stopping…' : 'Stop'}
                     </button>
                 </div> : <>
                     <div className="flex flex-wrap items-center gap-2">
@@ -129,6 +144,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                         </label>}
                     </div>
                 </>}
+                <WorkerSelect usage={usage}/>
                 <button className="ml-auto flex items-center gap-1 text-[var(--muted)] hover:text-cyan" aria-expanded={filters}
                     onClick={()=>setFilters(!filters)}><ListFilter size={15}/>{activeFilters ? 'Filtered' : 'Filter'}</button>
             </div>
@@ -145,10 +161,11 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
             {!!visible.length && <div className="result-table overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-xs">
                 <thead className="text-[var(--muted)]"><tr>{['Test','Model','Duration','Clocks','RTL co-simulation','Last run','Actions'].map(h=><th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
                 {visible.map(({test,disk,meta,status,stale,live,check,current,matched})=>{
-                    const checking=suite.activity?.id===test.id && suite.activity.rtl;
+                    const progress=suite.progress[test.id];
+                    const checking=!!progress?.rtl;
                     const reuse=!!(live && hashes && !stale && meta?.captureHash && test.captures?.length && test.runFiles);
-                    const canReplay=reuse || !live || stale;
-                    const result=checking ? 'Running…' : !check ? (live && meta && !stale && !meta.captureHash ? 'No capture' : 'Not run')
+                    const canReplay=reuse || !live || stale || !!test.sweep || status==='stopped';
+                    const result=checking ? describeProgress(progress) : !check ? (live && meta && !stale && !meta.captureHash ? 'No capture' : 'Not run')
                         : !current ? 'Out of date' : matched ? '✓ Matched · Current'
                         : check.status==='match' ? check.checked+' / '+check.total+' checked'
                         : check.status==='mismatch' ? 'Mismatch' : 'Error';
@@ -160,12 +177,15 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                     const captures=live ? test.captures : run?.captures;
                     const waveforms=live ? Object.entries(test.runFiles ?? {}).filter(([name])=>name.endsWith('.vcd'))
                         .map(([name,content])=>({name,content})) : run?.waveforms;
+                    const sweep=live ? test.sweep ?? (progress?.sweep && progress.sweep.total<=5000 ? progress.sweep : undefined) : run?.sweep;
                     const message=live ? test.errorMsg || test.console : run?.error || run?.console;
                     const toggle=()=>select(expanded?'':test.id);
                     return <tbody key={test.id} className="border-t border-border">
                         <tr className={expanded?'bg-cyan/10':'hover:bg-cyan/5'}>
                             <td className="p-2"><button title={test.name} className="max-w-60 truncate text-cyan" aria-expanded={expanded} onClick={toggle}>{expanded?'▾':'▸'} {test.name}</button></td>
-                            <td className={`p-2 ${stale?'text-amber-500':colors[status]}`}>{stale?'Out of date':labels[status]}</td>
+                            <td className={`p-2 ${stale?'text-amber-500':colors[status]}`}>{stale?'Out of date':status==='running'?describeProgress(progress):labels[status]}
+                                {meta?.cases && !stale && <span className="text-[var(--muted)]"> · {meta.cases.passed} of {meta.cases.total} cases</span>}
+                                {progress?.possiblyStuck && <div className="text-amber-500">Possibly stuck. The clock has not moved for a minute.</div>}</td>
                             <td className="p-2 tabular-nums">{meta?duration(meta.durationMs):'—'}</td>
                             <td className="p-2 tabular-nums">{meta?.clocks ?? '—'}</td>
                             <td className="p-2" aria-label="RTL comparison">
@@ -215,6 +235,10 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                     ? 'Previous match. Recheck RTL to verify this build. ':''}
                                 {simulators[check.simulator]} · {check.detail}
                             </div>}
+                            {sweep && <SweepTable sweep={sweep} name={test.name} opening={opening?.test===test.id ? opening.index : undefined}
+                                disabled={stale ? 'The script or graph has changed. Rerun the sweep to open its cases.' : undefined}
+                                open={row=>openCase(test,sweep,row)} stop={stopCase}
+                                plot={plots=>openTab({id:'plot-'+test.id,kind:'plot',label:test.name+' · cases',plots,testName:test.name})}/>}
                             {reuse && test.captures!.length>1 && <div className="mt-3 flex flex-wrap gap-2">
                                 {test.captures!.map((c,i)=><button key={c.id} className="settings-button" disabled={busy || !tools.ready}
                                     onClick={()=>void suite.execute([test],tools.simulator,true,i,collect)}>Check {c.id}</button>)}

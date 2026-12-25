@@ -1,5 +1,7 @@
 import argparse
 import os
+import signal
+import sys
 from app import create_app
 from simulator_tools import add_tool_paths
 
@@ -14,4 +16,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=3000)
     args = parser.parse_args()
+    # Leave through the exit handlers, which stop running tests and simulators.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     app.run(host="127.0.0.1", port=args.port, debug=False)

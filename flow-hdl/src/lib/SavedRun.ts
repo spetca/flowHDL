@@ -1,6 +1,7 @@
 import {parseScriptCaptures, type ScriptCapture} from './ScriptCapture.ts';
 import {parsePlotDocument} from './NativePlots.ts';
 import {validateVcd} from './VcdDocument.ts';
+import {parseSweep,type SweepResult} from './Sweep.ts';
 import type {TPlot} from '../types/TPlot.ts';
 
 export type RunManifest = {format: 'flow-script-run'; formatVersion: 1; files: string[];
@@ -17,7 +18,7 @@ export function parseRunManifest(text: string): RunManifest {
 }
 
 export type SavedRun = {testId?:string; name: string; date?: string; outcome: string; script?: string; console: string; error?: string;
-    captures: ScriptCapture[]; plots: TPlot[]; waveforms: Array<{name: string; content: string}>};
+    sweep?: SweepResult; captures: ScriptCapture[]; plots: TPlot[]; waveforms: Array<{name: string; content: string}>};
 export function parseSavedRun(files: Record<string, string>): SavedRun {
     const manifest = parseRunManifest(files['manifest.json']);
     for (const name of manifest.files) if (typeof files[name] !== 'string') throw Error(`Missing saved-run artifact: ${name}`);
@@ -34,7 +35,7 @@ export function parseSavedRun(files: Record<string, string>): SavedRun {
         outcome: manifest.outcome === 'completed' ? 'Recorded completion' : manifest.outcome === 'assertion' ? 'Recorded assertion failure'
             : manifest.outcome === 'execution' ? 'Recorded execution error' : 'Hardware capture · checks unknown',
         script: files['sim.py'], console: files['console.txt'] ?? optionalText(result.console) ?? '', error: optionalText(result.error),
-        captures: parseScriptCaptures(captures), plots: files['plots.flowplot'] ? parsePlotDocument(files['plots.flowplot']) : [],
+        sweep: parseSweep(result.sweep), captures: parseScriptCaptures(captures), plots: files['plots.flowplot'] ? parsePlotDocument(files['plots.flowplot']) : [],
         waveforms: manifest.files.filter(name => name.toLowerCase().endsWith('.vcd')).map(name => ({name, content: validateVcd(files[name])})),
     };
 }

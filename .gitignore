@@ -146,6 +146,8 @@ __pycache__/
 
 !/scripts/reference-examples.mjs
 !/scripts/test_compiler.py
+!/scripts/test_queue.py
+!/scripts/test_sweeps.mjs
 !/scripts/reference_models.py
 !/scripts/captures_0_4.json
 !/scripts/test_references.py

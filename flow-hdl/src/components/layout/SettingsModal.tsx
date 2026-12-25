@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {X, CheckCircle, AlertCircle, Loader} from 'lucide-react'
 import {useTheme} from '../../context/ThemeContext.tsx'
 import {KEYBOARD_SHORTCUTS} from '../../lib/KeyboardShortcuts.ts'
+import ParallelSettings from './ParallelSettings.tsx'
 import {API_BASE} from '../../lib/ApiBase.ts'
 
 type Props = {onClose: () => void}
@@ -72,6 +73,7 @@ export default function SettingsModal({onClose}: Props) {
                     {themeError && <p role="alert" className="mt-3 text-xs text-[var(--danger)]">{themeError}</p>}
                     {!window.electronAPI && <p className="mt-2 text-xs text-[var(--muted)]">Theme changes last for this session. Use the desktop app to save preferences.</p>}
                 </section>
+                <ParallelSettings/>
                 <section className="settings-section">
                     <h3>FPGA synthesis <span className="font-normal text-[var(--muted)]">· optional</span></h3>
                     {([

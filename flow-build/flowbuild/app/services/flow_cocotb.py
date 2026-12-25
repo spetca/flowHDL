@@ -6,6 +6,8 @@ import sys
 import cocotb
 from cocotb.triggers import ReadOnly, Timer
 
+from job_progress import from_environment
+
 
 @cocotb.test()
 async def replay_vectors(dut):
@@ -27,6 +29,7 @@ async def replay_vectors(dut):
 
     clock = getattr(dut, "clk", None)
     reset = getattr(dut, "rst", None)
+    on_clock = from_environment()
     for sample, rst in enumerate(job["reset"], 1):
         if clock is not None:
             clock.value = 0
@@ -45,6 +48,8 @@ async def replay_vectors(dut):
             clock.value = 1
         await ReadOnly()
         capture(traces, sample)
+        if on_clock:
+            on_clock(sample, len(job["reset"]))
         await Timer(5, unit="ns")
     if before is not None:
         Path("before.json").write_text(json.dumps(before), encoding="utf-8")
@@ -52,14 +57,18 @@ async def replay_vectors(dut):
 
 
 if __name__ == "__main__":
-    from cocotb_tools.runner import get_runner
+    import os
+    from cocotb_tools import runner as cocotb_runner
     from cocotb_tools.check_results import get_results
 
     simulator, top, *files = sys.argv[1:]
     build_args = ["-Wno-fatal"] if simulator == "verilator" else []
     if files[:1] == ["--coverage-line"]:
         build_args.append(files.pop(0))
-    runner = get_runner(simulator)
+    # Flow's queue counts the threads of a Verilator build as workers.
+    if jobs := os.environ.get("FLOW_BUILD_JOBS"):
+        cocotb_runner.MAX_PARALLEL_BUILD_JOBS = int(jobs)
+    runner = cocotb_runner.get_runner(simulator)
     runner.build(sources=[Path(f) for f in files], hdl_toplevel=top,
                  build_dir=Path.cwd(), timescale=("1ns", "1ps"),
                  build_args=build_args)

@@ -9,6 +9,7 @@ The three entry points take JSON-compatible requests and return JSON-compatible 
 A malformed request raises ``RequestError``. An unusable design or stimulus raises ``ValueError``
 (``IRValidationError`` for design errors), and a fault that the hardware reports raises ``HardwareFault``.
 """
+from collections.abc import Callable
 from functools import lru_cache
 import hashlib
 import json
@@ -238,11 +239,13 @@ def simulate_steps(data: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Batch simulation of supplied vectors
 # ---------------------------------------------------------------------------
-def simulate_batch(data: dict, *, record_names: set[str] | None = None, normalized: bool = False) -> dict:
+def simulate_batch(data: dict, *, record_names: set[str] | None = None, normalized: bool = False,
+                   on_clock: Callable[[int, int], None] | None = None) -> dict:
     """Run complete input vectors in one simulation. The simulator owns the register state.
 
     ``inputs`` maps physical signal names to one integer per clock, and ``samplePhase`` is ``post_edge``
-    (default) or ``pre_edge``. The result maps every signal to its samples.
+    (default) or ``pre_edge``. The result maps every signal to its samples. ``on_clock`` receives the current
+    clock and the number of clocks, so that a long run can report its position.
     """
     _require(isinstance(data, dict) and "module" in data, "Missing 'module' field")
     inputs = data.get("inputs", {})
@@ -283,9 +286,13 @@ def simulate_batch(data: dict, *, record_names: set[str] | None = None, normaliz
     columns = [(signal, signals[name]) for name, signal in recorded.items()]
 
     async def testbench(ctx):
+        done = 0
         async for _ in sample_periods(ctx, dut, drives, sequential, resets, clocks, phase):
             for signal, column in columns:
                 column.append(ctx.get(signal))
+            done += 1
+            if on_clock:
+                on_clock(done, clocks)
 
     simulator.add_testbench(testbench)
     vcd = _run_with_vcd(simulator, recorded, sequential, clocks, phase) if data.get("vcd", False) is True else None
@@ -312,7 +319,7 @@ def _run_with_vcd(simulator, recorded: dict, sequential: bool, clocks: int, phas
         return annotate_vcd(path.read_text(encoding="utf-8"), sequential, clocks, phase)
 
 
-def simulate_experiment(payload: dict) -> dict:
+def simulate_experiment(payload: dict, *, on_clock: Callable[[int, int], None] | None = None) -> dict:
     """Version-one logical array protocol; exact samples are decimal strings on the wire."""
     try:
         batch, channels = prepare_experiment(payload)
@@ -321,7 +328,8 @@ def simulate_experiment(payload: dict) -> dict:
     names = None
     if payload.get("capture") == "ports":
         names = {pin["name"] for channel in channels for pin in channel["physical"]}
-    result = simulate_batch({**batch, "integerEncoding": "decimal-string"}, record_names=names, normalized=True)
+    result = simulate_batch({**batch, "integerEncoding": "decimal-string"}, record_names=names, normalized=True,
+                            on_clock=on_clock)
     del result["interpreted"]
     return {**result, "experimentFormatVersion": 1, "channels": channels, "start": "fresh",
             "designRevision": design_revision(batch["module"])}

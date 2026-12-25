@@ -14,6 +14,9 @@ import {validatePlot} from "../../lib/NativePlots.ts";
 import {parseScriptCaptures, type ScriptCapture} from "../../lib/ScriptCapture.ts";
 import {StepHistory, type Sample} from "../../lib/SimulationTrace.ts";
 import {scriptRunFiles} from "../../lib/ScriptRunFiles.ts";
+import {testQueue, Stopped} from "../../lib/TestQueue.ts";
+import {sweepCounts, sweepStatus, type SweepResult} from "../../lib/Sweep.ts";
+import type {RunOptions} from "../../lib/TestExecution.ts";
 
 export type TSimSignals = Record<string, Sample>;
 export type StepControls = {reset?: boolean; inputVectors?: Record<string, number[]>};
@@ -67,6 +70,8 @@ export type TTestResult = {
     runFiles?: Record<string, string>;
     failureKind?: "assertion" | "execution";
     captures?: ScriptCapture[];
+    sweep?: SweepResult;
+    stopped?: boolean;
     console?: string;
     pass: boolean;
     clocks: number;
@@ -243,22 +248,23 @@ export const simulationHooks = (
         setSimInputs(next);
     }, []);
 
-    const runTest = useCallback(async (script: string, trusted = false): Promise<TTestResult | null> => {
+    const runTest = useCallback(async (script: string, options: RunOptions): Promise<TTestResult> => {
         const moduleConfig = hardwareModule(getFlowGraphJson(moduleName, nodes, edges, params));
-        const experiment = isExperimentScript(script);
+        const {owner, update, simulator, coverage} = options;
+        const payload = {script, module: moduleConfig, trusted: true, legacy: !isExperimentScript(script),
+            integerEncoding: "decimal-string", ...(options.case ? {case: options.case} : {})};
+        const nothing = {clocks: 0, signals: {}, metadata: null, plots: null};
         try {
-            const response = await fetch(`${API_BASE}/api/scripts/run`, {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({script, module: moduleConfig, trusted, legacy: !experiment, integerEncoding: "decimal-string"}),
-            });
-            const result = await response.json();
-            if (!response.ok || !result.success) {
-                emitter.emit("compiler_diagnostics", apiDiagnostics(result));
-                throw new Error(formatApiError(result, response.status));
-            }
+            const result = await testQueue.run(owner, {kind: "script", payload}, async id => {
+                const {ok, status, body} = await testQueue.result(id);
+                if (!ok || !body.success) {
+                    emitter.emit("compiler_diagnostics", apiDiagnostics(body));
+                    throw new Error(formatApiError(body, status));
+                }
+                return body;
+            }, update);
             emitter.emit("compiler_diagnostics", []);
-            return {
+            if (!result.sweep) return {
                 runFiles: scriptRunFiles(script, moduleConfig, result),
                 console: result.console,
                 failureKind: result.failureKind,
@@ -270,11 +276,35 @@ export const simulationHooks = (
                 plots: result.plots?.map(validatePlot) ?? null,
                 error: result.error ?? null,
             };
+
+            // The script stopped at sweep() and returned its values. Now run every combination.
+            const sweep: SweepResult = {...result.sweep, simulator, rows: []};
+            try {
+                await testQueue.run(owner, {kind: "sweep", payload, plan: result.sweep, simulator, coverage}, () => undefined, status => {
+                    for (const row of status.rows ?? []) sweep.rows.push(row);
+                    sweep.build = status.build ?? undefined;
+                    sweep.lineCoverage = status.lineCoverage ?? undefined;
+                    update?.(status, sweep);
+                });
+            } catch (error) {
+                if (error instanceof Stopped) return {...nothing, pass: false, stopped: true, error: null, sweep};
+                throw error;
+            }
+            sweep.rows.sort((a, b) => a.index - b.index);
+            const status = sweepStatus(sweep.rows), counts = sweepCounts(sweep.rows);
+            const summary = {
+                pass: status === "pass", failureKind: status === "fail" ? "assertion" as const : status === "error" ? "execution" as const : undefined,
+                clocks: sweep.rows.reduce((sum, row) => sum + row.clocks, 0), signals: {}, plots: null, console: result.console,
+                metadata: {cases: sweep.total, passed: counts.pass, failed: counts.fail, errors: counts.error},
+                error: status === "pass" ? null : `${sweep.total - counts.pass} of ${sweep.total} cases did not pass.`, sweep,
+            };
+            return {...summary, runFiles: scriptRunFiles(script, moduleConfig, {...summary, success: true, captures: []})};
         } catch (err: any) {
+            if (err instanceof Stopped) return {...nothing, pass: false, stopped: true, error: null};
             const error = err?.message ?? String(err);
             emitter.emit("toast", {message: `Script error: ${error}`, type: "error"});
-            const failed = {pass:false, failureKind:"execution" as const, clocks:0, signals:{}, metadata:null, plots:null, error};
-            return {...failed,runFiles:scriptRunFiles(script,moduleConfig,failed)};
+            const failed = {...nothing, pass: false, failureKind: "execution" as const, error};
+            return {...failed, runFiles: scriptRunFiles(script, moduleConfig, failed)};
         }
     }, [nodes, edges, moduleName, params]);
 
