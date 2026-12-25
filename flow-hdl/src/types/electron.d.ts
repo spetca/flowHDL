@@ -8,6 +8,7 @@ export interface AppPreferences {
     remoteAuthToken?: string
     recentProjects?: string[]
     theme?: 'dark' | 'light'
+    testLimits?: import('../lib/ComputeLimits.ts').ComputeLimits
 }
 
 export interface ElectronAPI {

@@ -7,6 +7,8 @@ export type TestMeta = {
     clocks:number;
     status:'pass'|'fail'|'error';
     metrics:Record<string,unknown>;
+    /** Only for a sweep. */
+    cases?:{total:number;passed:number};
     scriptHash:string;
     designHash:string;
     captureHash?:string;
@@ -22,6 +24,8 @@ export function parseTestMeta(value:unknown):TestMeta|undefined {
         !Number.isFinite(m.durationMs) || m.durationMs<0 || !Number.isSafeInteger(m.clocks) || m.clocks<0 ||
         typeof m.startedAt!=='string' || !Number.isFinite(Date.parse(m.startedAt)) ||
         !['pass','fail','error'].includes(m.status) || !m.metrics || typeof m.metrics!=='object' || Array.isArray(m.metrics)) return;
+    if (m.cases!==undefined && (!m.cases || ![m.cases.total,m.cases.passed].every(Number.isSafeInteger)
+        || m.cases.passed<0 || m.cases.passed>m.cases.total)) return;
     const c=m.cosim;
     if (c?.lineCoverage!==undefined && (c.simulator!=='verilator' || !validCoverage(c.lineCoverage))) return;
     if (m.captureHash!==undefined && !hash(m.captureHash)) return;

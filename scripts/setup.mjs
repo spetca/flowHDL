@@ -37,7 +37,7 @@ async function setupPython() {
     if (existsSync(env) && !ok(python, version)) {
         throw Error('Move the incompatible flow-build/.venv folder aside and retry. Flow needs Python 3.11.');
     }
-    const ready = () => ok(python, ['-c','import flask, flask_cors, requests, amaranth, amaranth_yosys, numpy, scipy, cocotb, cocotb_tools.runner']);
+    const ready = () => ok(python, ['-c','import flask, flask_cors, requests, amaranth, amaranth_yosys, numpy, psutil, scipy, cocotb, cocotb_tools.runner']);
     if (current(marker, key) && ready()) return;
     console.log('Setting up Python 3.11 and cocotb…');
     let uv = existsSync(localUv) ? localUv : ok('uv', ['--version']) ? 'uv' : null;

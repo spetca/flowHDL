@@ -16,6 +16,7 @@ from app.services.build_identity import compiler_identity, tool_identity
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.verilog import design_name
 from app.services.rtl_coverage import line_coverage
+from app.services.processes import ProcessTree
 from simulator_tools import SIMULATORS, inventory
 
 
@@ -72,8 +73,9 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
         command.append("--coverage-line")
     command.extend(files)
     with log.open("wb") as stream, log.open("rb") as reader:
-        with subprocess.Popen(command, cwd=build, stdout=stream, stderr=subprocess.STDOUT) as result:
-            deadline = time.monotonic() + 300
+        with subprocess.Popen(command, cwd=build, stdin=subprocess.DEVNULL, stdout=stream,
+                              stderr=subprocess.STDOUT) as result:
+            tree = ProcessTree(result.pid)
             decoder = codecs.getincrementaldecoder("utf-8")("replace")
             def flush_log():
                 if emit:
@@ -82,13 +84,11 @@ def cosimulate(module, inputs, ports, reset, directory, simulator, *, temporary=
             try:
                 while result.poll() is None:
                     flush_log()
-                    if time.monotonic() >= deadline:
-                        raise subprocess.TimeoutExpired(command, 300)
-                    time.sleep(0.1)
+                    time.sleep(0.05)
                 flush_log()
             finally:
                 if result.poll() is None:
-                    result.kill()
+                    tree.kill()
     if result.returncode:
         if temporary:
             tail = log.read_text(errors="replace").splitlines()[-8:]

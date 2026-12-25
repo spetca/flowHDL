@@ -52,7 +52,7 @@ for name in ("bin", "Scripts"):
     if (packages / name).exists():
         shutil.rmtree(packages / name)
 subprocess.run([interp, "-I", "-B", "-c",
-    "import flask, flask_cors, requests, numpy, scipy, amaranth, amaranth_yosys, cocotb, cocotb_tools.runner"],
+    "import flask, flask_cors, requests, numpy, psutil, scipy, amaranth, amaranth_yosys, cocotb, cocotb_tools.runner"],
     check=True)
 for path in subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z", "flow-build/flowbuild"]).decode().split("\0"):
     if path and path.endswith((".py", ".html")):

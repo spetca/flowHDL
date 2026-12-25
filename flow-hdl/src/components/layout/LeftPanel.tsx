@@ -49,7 +49,7 @@ type Props = {
     clearGraph: () => void
     tests: TTest[]
     setTests: React.Dispatch<React.SetStateAction<TTest[]>>
-    runTest: (script: string, trusted?: boolean) => Promise<TTestResult | null>
+    runTest: import("../../lib/TestExecution.ts").RunTest
     showResult:(id:string)=>void
     onOpenTab: (tab: TCenterTab) => void
     // Sim
@@ -89,7 +89,7 @@ const SectionHeader = ({ label, children }: { label: string; children?: React.Re
 );
 
 const statusDot = (s: TTest["status"]) => {
-    const map = { idle: "bg-gray-700", running: "bg-amber-500 animate-pulse", pass: "bg-emerald-500", fail: "bg-red-500", error: "bg-orange-500" };
+    const map = { idle: "bg-gray-700", running: "bg-amber-500 animate-pulse", pass: "bg-emerald-500", fail: "bg-red-500", error: "bg-orange-500", stopped: "bg-gray-500" };
     return <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${map[s]}`} />;
 };
 

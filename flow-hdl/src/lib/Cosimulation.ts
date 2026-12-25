@@ -1,5 +1,5 @@
 import {mergeCoverage,validCoverage,type LineCoverage} from './LineCoverage.ts';
-import {API_BASE} from './ApiBase.ts';
+import {testQueue,Stopped,type JobStatus} from './TestQueue.ts';
 import {digest} from './RtlTrace.ts';
 import type {TestMeta} from './TestMeta.ts';
 
@@ -40,7 +40,6 @@ export type Check = {
 };
 type Report = {
     build:Build;
-    error?:string;
     rtlMatches:boolean;
     lineCoverage?:LineCoverage;
     clocks:number;
@@ -62,36 +61,20 @@ export function sameRun(a:TestMeta|undefined,b:TestMeta) {
     return !!a && !!b.captureHash && a.captureHash===b.captureHash && a.designHash===b.designHash && a.scriptHash===b.scriptHash;
 }
 
-async function replay(capture:Capture, simulator:Simulator, coverage:boolean, log:(text:string)=>void) {
-    const response=await fetch(API_BASE+'/api/scripts/cosim',{
-        method:'POST',headers:{'Content-Type':'application/json',Accept:'application/x-ndjson'},
-        body:JSON.stringify({simulator,coverage,...replayData(capture)})
+async function replay(owner:string, capture:Capture, simulator:Simulator, coverage:boolean, log:(text:string)=>void,
+    update?:(status:JobStatus)=>void) {
+    return testQueue.run(owner,{kind:'rtl',payload:{simulator,coverage,...replayData(capture)}},async id=>{
+        const {body}=await testQueue.result(id);
+        if (body.error || !body.result) throw Error(body.error || 'RTL check failed');
+        return body.result as Report;
+    },status=>{
+        if (status.log) log(status.log);
+        update?.(status);
     });
-    if (!response.headers.get('content-type')?.includes('application/x-ndjson')) {
-        const report:Report=await response.json();
-        if (!response.ok || report.error) throw Error(report.error || 'RTL check failed');
-        return report;
-    }
-    const reader=response.body!.pipeThrough(new TextDecoderStream()).getReader();
-    let pending='', report:Report|undefined;
-    while (true) {
-        const {done,value}=await reader.read();
-        if (done) break;
-        const lines=(pending+value).split('\n');
-        pending=lines.pop()!;
-        for (const line of lines) {
-            if (!line) continue;
-            const event=JSON.parse(line);
-            if (event.log) log(event.log);
-            if (event.error) throw Error(event.error);
-            if (event.result) report=event.result;
-        }
-    }
-    if (!report) throw Error('Simulator closed without a comparison result.');
-    return report;
 }
 
-export async function cosimulate(json:string, simulator:Simulator, hash:string, log:(s:string)=>void, index?:number, collect=true):Promise<Check> {
+export async function cosimulate(owner:string, json:string, simulator:Simulator, hash:string, log:(s:string)=>void, index?:number, collect=true,
+    update?:(status:JobStatus)=>void):Promise<Check> {
     const all:Capture[]=JSON.parse(json).captures;
     const captures=index===undefined ? all : [all[index]];
     const coverageEnabled=simulator==='verilator' && collect;
@@ -106,7 +89,7 @@ export async function cosimulate(json:string, simulator:Simulator, hash:string, 
     try {
         for (const capture of captures) {
             log('\n'+capture.id+' · '+simulators[simulator]+' · '+capture.clocks+' clocks\n');
-            const report=await replay(capture,simulator,coverageEnabled,log);
+            const report=await replay(owner,capture,simulator,coverageEnabled,log,update);
             if (!validBuild(report.build)) throw Error('Missing RTL build information. Restart Flow and retry.');
             if (build && JSON.stringify(build)!==JSON.stringify(report.build))
                 throw Error('The RTL build changed during comparison. Rerun the test.');
@@ -122,6 +105,7 @@ export async function cosimulate(json:string, simulator:Simulator, hash:string, 
         }
         return result('match',(index===undefined ? '' : captures[0].id+' · ')+samples+' samples · '+outputs+' output signals');
     } catch (error) {
+        if (error instanceof Stopped) throw error;
         return result('error',error instanceof Error ? error.message : String(error));
     }
 }

@@ -5,10 +5,10 @@ Open a starter project from **Home → Examples**. For any other graph below, do
 | Starter project | What the tests measure |
 | --- | --- |
 | [Moving sum](flow-hdl/public/coreModules/boxcar_moving_sum.json) | The sum of the last eight samples |
-| [Frequency translator](flow-hdl/public/coreModules/frequency_translator.json) | Frequency shift and initial phase |
+| [Frequency translator](flow-hdl/public/coreModules/frequency_translator.json) | Frequency shift, initial phase and a sweep of both with noise |
 | [Channel filter](flow-hdl/public/coreModules/channel_fir30.json) | Passband gain and stopband rejection with tones and noise |
 
-The [extended frequency translator](site/media/frequency_translator.flow) includes six phase settings.
+The [extended frequency translator](site/media/frequency_translator.flow) checks three frequency shifts, six starting phases and two noise seeds in one test. See [Sweeps](README.md#sweeps).
 
 ## More graphs
 

@@ -16,6 +16,7 @@ export default function SavedRunViewer({run, path, openTab, inspect, title, desi
             <span className="text-xs">{Object.keys(capture.signals).length} signals</span>
             <span className={capture.designKey===designKey ? 'text-[var(--wave)]' : 'text-amber-500'}>{capture.designKey===designKey ? 'Matches current graph' : 'Different graph'}</span>
         </div>)}
+        {run.sweep && <p className="border-t border-border py-3">{run.sweep.total} sweep cases. Open the test in the results summary to see them.</p>}
         <div className="flex flex-wrap gap-2">
             {run.captures.length > 0 && <button className="rounded border border-border p-2" onClick={() => {
                 openTab({id: `${path}:captures`, kind: 'capture', label: `${title} · saved captures`, captures: run.captures});

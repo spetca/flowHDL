@@ -306,7 +306,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
     const snapshot = React.useMemo(() => {
         const scripts = tests.map(t => ({
             id: t.id, name: t.name, script: t.script,
-            status: t.status !== "running" ? t.status : "idle",
+            status: t.status !== "running" && t.status !== "stopped" ? t.status : "idle",
             clocks: t.clocks ?? null, errorMsg: t.errorMsg ?? null,
         }));
         // Persist result summaries in saved projects. Running a bundled example

@@ -17,6 +17,7 @@ from flow_compiler.simulation import interpret_signals, simulate_batch, simulate
 from flask.json.provider import DefaultJSONProvider
 
 from flow_client import Client, FlowError, plot as make_plot
+from app.services.sweeps import Sweep, SweepPlan
 
 
 class Console(io.StringIO):
@@ -31,7 +32,7 @@ def _json(value):
     return json.loads(json.dumps(value, default=DefaultJSONProvider.default))
 
 
-def _run_legacy_test(data):
+def _run_legacy_test(data, on_clock=None):
     """Compatibility adapter for saved inputs/verify scripts."""
     import numpy as np
 
@@ -52,7 +53,7 @@ def _run_legacy_test(data):
         vectors = {str(k): [v.item() if isinstance(v, np.generic) else v for v in vs] for k, vs in inputs.items()}
         module, _ = normalize_and_validate_ir(data["module"], required_capability="hardwareSimulation")
         clocks = max(map(len, vectors.values()), default=1)
-        run = simulate_batch({"module": module, "inputs": vectors, "clocks": clocks, "vcd": True}, normalized=True)
+        run = simulate_batch({"module": module, "inputs": vectors, "clocks": clocks, "vcd": True}, normalized=True, on_clock=on_clock)
     except (ValueError, TypeError, HardwareFault) as error:
         return failed(str(error), failureKind=_failure_kind(error), **_diagnostics(error))
     signals = run["signals"]
@@ -94,7 +95,11 @@ def _failure_kind(error):
     return "assertion" if isinstance(error, AssertionError) or "E_ASSERTION" in codes else "execution"
 
 
-def execute(payload):
+def execute(payload, on_clock=None):
+    """Run one script. ``case`` selects the values that sweep() returns.
+
+    A script that calls sweep() without a case stops there and returns the plan of the sweep.
+    """
     plots = []
     runs = []
     captures = []
@@ -104,7 +109,7 @@ def execute(payload):
     if payload.get("legacy"):
         try:
             with contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
-                result = _json(_run_legacy_test(payload))
+                result = _json(_run_legacy_test(payload, on_clock))
         except BaseException:
             result = {"success": True, "pass": False, "error": traceback.format_exc(limit=8), "signals": {}, "clocks": 0}
         result.update(console=console.getvalue())
@@ -127,7 +132,7 @@ def execute(payload):
                 raise ValueError("Unsupported script operation")
             body = deepcopy(body)
             try:
-                result = _json(simulate_experiment(body))
+                result = _json(simulate_experiment(body, on_clock=on_clock))
             except Exception as error:
                 raise FlowError({"success": False, "error": str(error), **_diagnostics(error)}) from None
             runs.append({"clocks": result["clocks"], "designRevision": result["designRevision"]})
@@ -146,15 +151,21 @@ def execute(payload):
         return chart
 
     metadata = {}
-    namespace = {"meta": metadata, "__name__": "__flow_script__", "sim": WorkerClient().design(payload["module"]), "plot": plot}
+    sweep = Sweep(payload.get("case"))
+    namespace = {"meta": metadata, "sweep": sweep, "__name__": "__flow_script__", "sim": WorkerClient().design(payload["module"]), "plot": plot}
     error = None
     failure_kind = None
     try:
         with contextlib.redirect_stdout(console), contextlib.redirect_stderr(console):
             exec(compile(payload["script"], "<flow-script>", "exec"), namespace)
+    except SweepPlan:
+        return {"success": True, "pass": False, "error": None, "sweep": sweep.plan, "clocks": 0, "signals": {},
+                "plots": [], "metadata": {}, "console": console.getvalue(), "runs": [], "captures": []}
     except BaseException as exception:
         error = traceback.format_exc(limit=8)
         failure_kind = _failure_kind(exception)
+    if payload.get("case") and sweep.plan is None and error is None:
+        error, failure_kind = "The script did not call sweep() this time", "execution"
     try:
         metrics = namespace.get("meta")
         if not isinstance(metrics, dict) or not all(isinstance(key, str) for key in metrics):
@@ -172,8 +183,3 @@ def execute(payload):
             "clocks": sum(run["clocks"] for run in runs), "signals": {}, "plots": plots,
             "metadata": {**metadata, "runs": len(runs)}, "console": console.getvalue(), "runs": runs, "captures": captures}
 
-
-if __name__ == "__main__":
-    payload = json.load(sys.stdin)
-    result = execute(payload)
-    Path(sys.argv[1]).write_text(json.dumps(result, allow_nan=False), encoding="utf-8")

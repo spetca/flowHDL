@@ -31,7 +31,7 @@ class SessionBoundary(unittest.TestCase):
 
     def test_worker_deadline(self):
         from app.routes.scripts import execute_worker
-        _, status = execute_worker({}, timeout=0.001)
+        _, status = execute_worker({'module': {}, 'script': '# flow:script-v1\nwhile True: pass'}, timeout=0.5)
         self.assertEqual(status, 408)
 
 

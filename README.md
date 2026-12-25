@@ -90,6 +90,28 @@ Flow uses a single synchronous clock domain. Clock enables let different parts o
 
 When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
 
+## Parallel tests
+
+**Run all** in Results starts your tests side by side, and so does **Run all with co-simulation**. Each test, sweep case and RTL check is a separate process. A failure does not stop the others. **Stop** ends them all, including their simulators, and keeps the results that have finished.
+
+By default, Flow leaves two cores free and uses up to half of the installed memory. Change this in **Settings → Parallel tests**, or choose **Workers** in Results until you close Flow. Tests have no time limit unless you set one there. These limits belong to your computer and are not saved in projects.
+
+### Sweeps
+
+Call `sweep()` in a test to run it once for every combination of some values:
+
+```python
+# flow:script-v1
+import numpy as np
+
+p = sweep(shift_hz=[-62_500, 0, 62_500], initial_phase_deg=range(0, 360, 45), seed=range(4))
+rng = np.random.default_rng(p.seed)
+```
+
+This test has 96 cases. The rest of the script stays the same: `assert` decides whether a case passes, and values in `meta` become columns that you can sort, filter and plot. Put `sweep()` near the top, because Flow first runs the script up to that line to read the values. They must be the same on every run.
+
+A sweep keeps the outcome of each case but not its signals. **Open** runs one case again and records its signals, waveform and plots. The [frequency translator](site/media/frequency_translator.flow) is a complete example. A sweep can have up to 100,000 cases.
+
 ## Compile without the editor
 
 The compiler is a Python package that runs on its own, for scripts and continuous integration. It reads the `.flow` files that the editor saves. From this folder, with Python 3.11 or newer:
