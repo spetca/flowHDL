@@ -28,15 +28,15 @@ function describeProgress(progress:Progress|undefined) {
     return [progress.rtl ? 'Checking RTL' : 'Running',duration(progress.elapsedMs),at].filter(Boolean).join(' · ');
 }
 
-export default function TestResults({tests,projectPath,designKey,openTab,suite,selected,select,openCase,opening}:{
-    openCase:(test:TTest,sweep:SweepResult,row:SweepRow)=>void; opening?:{test:string;index:number};
+export default function TestResults({tests,projectPath,designKey,openTab,suite,selected,select,openCase,stopCase,opening}:{
+    openCase:(test:TTest,sweep:SweepResult,row:SweepRow)=>void; stopCase:()=>void; opening?:{test:string;index:number};
     tests:TTest[]; projectPath:string|null; designKey:string; openTab:(tab:TCenterTab)=>void;
     suite:ReturnType<typeof useTestSuite>; selected:string; select:(id:string)=>void;
 }) {
     const tools=useSimulator();
     const [collect,setCollect]=useState(()=>localStorage.getItem('flow.verilator.coverage')!=='off');
     const {usage}=useUsage();
-    const busy=!!suite.active || tests.some(test=>test.status==='running');
+    const busy=!!suite.active || !!opening || tests.some(test=>test.status==='running');
     const [saved,setSaved]=useState(new Map<string,Row>());
     const [showReport,setShowReport]=useState(false);
     const [filters,setFilters]=useState(false);
@@ -120,6 +120,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
             <div className="my-3 flex flex-wrap items-center gap-3 text-xs">
                 {busy ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3" role="status">
                     {suite.active && suite.active.total>1 && <span className="text-cyan">{suite.active.finished} of {suite.active.total} tests finished</span>}
+                    {opening && <span className="text-cyan">Opening a case of {tests.find(test=>test.id===opening.test)?.name}</span>}
                     <UsageLine usage={usage}/>
                     <button className="settings-button ml-auto shrink-0" disabled={suite.stopping} onClick={suite.cancel}>
                         {suite.stopping ? 'Stopping…' : 'Stop'}
@@ -236,7 +237,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             </div>}
                             {sweep && <SweepTable sweep={sweep} name={test.name} opening={opening?.test===test.id ? opening.index : undefined}
                                 disabled={stale ? 'The script or graph has changed. Rerun the sweep to open its cases.' : undefined}
-                                open={row=>openCase(test,sweep,row)}
+                                open={row=>openCase(test,sweep,row)} stop={stopCase}
                                 plot={plots=>openTab({id:'plot-'+test.id,kind:'plot',label:test.name+' · cases',plots,testName:test.name})}/>}
                             {reuse && test.captures!.length>1 && <div className="mt-3 flex flex-wrap gap-2">
                                 {test.captures!.map((c,i)=><button key={c.id} className="settings-button" disabled={busy || !tools.ready}

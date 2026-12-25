@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from unittest import mock
@@ -216,6 +217,40 @@ class Cleanup(QueueCase):
         self.assertEqual(self.queue.usage()["queued"], 0)
         self.assertTrue(all(item.state in ("stopped", "done") for item in waiting))
         self.assertTrue(self.result(self.submit("pass"))[0]["pass"])
+
+    def test_a_stopping_job_keeps_its_worker(self):
+        self.queue.set_limits(Limits(workers=1))
+        end = JobQueue._end_process
+        hold = threading.Event()
+        self.addCleanup(hold.set)
+
+        def slowly(job):
+            if job is first or job in cases:
+                hold.wait(30)
+            end(job)
+        script = "import time; time.sleep(600)"
+        plan = self.sweep("p = sweep(n=range(3))").plan
+        self.queue.cancel()
+        cases = []
+        with mock.patch.object(JobQueue, "_end_process", staticmethod(slowly)):
+            for sweep in (False, True):
+                hold.clear()
+                first = (self.queue.submit_sweep(payload("p = sweep(n=range(3))\n" + script), plan, simulator="questa") if sweep
+                         else self.submit(script, simulator="questa"))
+                until(lambda: first.state == "running")
+                cases = list(first.running.values()) if sweep else []
+                stop = threading.Thread(target=self.queue.cancel, args=([first.id],))
+                stop.start()
+                until(lambda: first.state == "stopping")
+                second = self.submit("pass", simulator="questa")
+                time.sleep(0.5)
+                self.assertEqual((second.state, self.queue.usage()["running"]), ("queued", 1))
+                self.queue.forget([first.id])  # Too early. Its files are still in use.
+                self.assertIs(self.queue.find(first.id), first)
+                hold.set()
+                stop.join(30)
+                self.assertEqual(first.state, "stopped")
+                self.assertTrue(self.result(second)[0]["pass"])
 
     def test_a_finished_test_leaves_nothing_running(self):
         job, processes = self.start(seconds=1)

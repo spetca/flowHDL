@@ -265,16 +265,34 @@ async function run() {
         await home();
         project.tests[2].script+='\n# Changed test\n';
         project.tests.push({id:'endless',name:'endless',script:'# flow:script-v1\nwhile True: pass\n'});
+        // Its case ends at once in the sweep. While this file exists, opening the case takes forever.
+        const hold=join(folder,'hold');
+        project.tests.push({id:'waiting',name:'waiting',script:`# flow:script-v1\nimport pathlib\np = sweep(n=[1])\nwhile pathlib.Path(${JSON.stringify(hold)}).exists(): pass\n`});
         save();
-        await open(4);
+        await open(5);
         await until('one stale result',matches+`===2 && ${results}.innerText.includes("Out of date")`);
         console.log('Retained matches on rerun and reopen, invalidated the changed test');
         await button('Run all');
-        await until('others finish beside an endless test',results+".innerText.includes('3 of 4 tests finished')");
+        await until('others finish beside an endless test',results+".innerText.includes('4 of 5 tests finished')");
         await button('Stop');
         await until('stopped',done+' && '+results+".innerText.includes('Stopped')");
-        const usage=await evaluate(`fetch(window.electronAPI.getApiBase()+'/api/scripts/limits').then(r=>r.json())`);
-        if(usage.running || usage.queued) throw Error('Stop left jobs behind');
+        const idle=async()=>{
+            const usage=await evaluate(`fetch(window.electronAPI.getApiBase()+'/api/scripts/limits').then(r=>r.json())`);
+            if(usage.running || usage.queued) throw Error('Stop left jobs behind');
+        };
+        await idle();
+        writeFileSync(hold,'');
+        await expand('waiting');
+        for(const place of ['tr[data-case] button','[aria-label="Test results"] [role=status] button']) {
+            await button('Open','tr[data-case] button');
+            await until('running case',`document.querySelector('[aria-label="Test results"] [role=status]')?.innerText.includes('Opening a case of waiting') &&
+                document.querySelector('[aria-label="Test results"] [role=status]').innerText.includes('1 of ') &&
+                ![...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Run all')`);
+            await button('Stop',place);
+            await until('stopped case',done+` && [...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Run all' && !b.disabled)`);
+            await idle();
+        }
+        console.log('Stopped a case while it was opening');
         await click('[title="Settings"]');
         await evaluate(`{const s=document.querySelector('[aria-label="Default workers"]');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}));}`);
         await button('Save test limits');

@@ -273,6 +273,9 @@ const CenterPane = ({
             }
         } finally { setOpeningCase(undefined); }
     };
+    const stopCase = () => {
+        if (openingCase) void testQueue.stop(["case:" + openingCase.test]).catch(error => emitter.emit("toast", {type: "error", message: String(error)}));
+    };
 
     const saveScriptRun = async (test: TTest) => {
         if (!test.runFiles || !window.electronAPI?.saveScriptRun) return;
@@ -343,7 +346,7 @@ const CenterPane = ({
             {/* Content area */}
             <div className="flex-1 relative min-h-0">
                 {activeTab === 'results-home' && <TestResults tests={tests} projectPath={projectPath} designKey={currentDesignKey}
-                    openTab={openTab} suite={suite} selected={selectedResult} select={selectResult} openCase={openCase} opening={openingCase}/>}
+                    openTab={openTab} suite={suite} selected={selectedResult} select={selectResult} openCase={openCase} stopCase={stopCase} opening={openingCase}/>}
                 {/* Graph — always mounted, shown only on diagram tab */}
                 <div
                     className="absolute inset-0 flex-col"

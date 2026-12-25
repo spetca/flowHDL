@@ -97,7 +97,7 @@ export function useTestSuite(tests:TTest[],project:string|null,design:string,
         cancel:()=>{
             stop.current=true;
             setStopping(true);
-            void testQueue.stop(locked.current ? tests.map(test=>test.id) : undefined).catch(e=>setError(String(e)))
+            void testQueue.stop().catch(e=>setError(String(e)))
                 .finally(()=>{if(!locked.current) setStopping(false);});
         }};
 }

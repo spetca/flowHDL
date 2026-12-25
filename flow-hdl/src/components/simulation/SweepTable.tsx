@@ -7,9 +7,9 @@ const PAGE=100;
 const outcome={pass:'Pass',fail:'Fail',error:'Error'};
 
 /** The cases of one test. Opening a case runs it again with every signal recorded. */
-export default function SweepTable({sweep,name,open,opening,disabled,plot}:{
+export default function SweepTable({sweep,name,open,opening,stop,disabled,plot}:{
     sweep:SweepResult; name:string; opening?:number; disabled?:string;
-    open:(row:SweepRow)=>void; plot:(plots:TPlot[])=>void;
+    open:(row:SweepRow)=>void; stop:()=>void; plot:(plots:TPlot[])=>void;
 }) {
     const [view,setView]=useState<SweepView>({query:'',issues:false});
     const [limit,setLimit]=useState(PAGE);
@@ -59,8 +59,10 @@ export default function SweepTable({sweep,name,open,opening,disabled,plot}:{
                     {!row.rtl ? 'No capture' : row.rtl.status==='match' ? 'Matched' : row.rtl.status==='mismatch' ? 'Mismatch' : 'Error'}
                     {row.rtl && row.rtl.status!=='match' && <div className="max-w-72 truncate text-[var(--muted)]">{rtlDetail(row)}</div>}</td>}
                 <td className="p-2 tabular-nums">{duration(row.durationMs)}</td>
-                <td className="p-2"><button className="settings-button" disabled={!!disabled || opening!==undefined} onClick={()=>open(row)}
-                    title="Run this case again and record every signal">{opening===row.index ? 'Opening…' : 'Open'}</button></td>
+                <td className="p-2">{opening===row.index
+                    ? <button className="settings-button" onClick={stop} title="Stop running this case">Stop</button>
+                    : <button className="settings-button" disabled={!!disabled || opening!==undefined} onClick={()=>open(row)}
+                        title="Run this case again and record every signal">Open</button>}</td>
             </tr>)}</tbody>
         </table></div>
         {rows.length>limit && <button className="settings-button mt-2" onClick={()=>setLimit(limit+PAGE*5)}>Show more ({rows.length-limit} left)</button>}

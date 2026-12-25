@@ -79,7 +79,7 @@ class Job:
     sweep: "Sweep | None" = None
     time_seconds: float | None = None
     id: str = field(default_factory=lambda: secrets.token_hex(8))
-    state: str = "queued"  # queued, running, done or stopped
+    state: str = "queued"  # queued, running, done, stopping or stopped
     alone: bool = False
     cores: int = 1
     started: float = 0.0
@@ -294,30 +294,34 @@ class JobQueue:
             self._wake.notify_all()
 
     def cancel(self, identities=None):
-        """Stop jobs and sweeps at once. Their processes have ended when this returns."""
+        """Stop jobs and sweeps at once. Their processes have ended when this returns.
+
+        Until then they still count as running, so nothing takes their workers, memory or licenses.
+        """
         with self._wake:
-            items = list(self._known.values()) if identities is None else [self._known[i] for i in identities if i in self._known]
-            stopped = []
+            known = list(self._known.values()) if identities is None else [self._known[i] for i in identities if i in self._known]
+            items = [item for item in known if item.state not in ("done", "stopped")]
+            jobs = []
             for item in items:
-                if item.state in ("done", "stopped"):
-                    continue
-                if isinstance(item, Sweep):
-                    if item in self._sweeps:
-                        self._sweeps.remove(item)
-                    stopped += item.running.values()
-                    item.running = {}
-                    item.state, item.finished = "stopped", time.monotonic()
-                else:
-                    if item in self._ordinary:
-                        self._ordinary.remove(item)
-                    stopped.append(item)
-            for job in stopped:
-                self._running.pop(job.id, None)
-                job.state, job.finished = "stopped", time.monotonic()
-            self._wake.notify_all()
-        for job in stopped:
+                line = self._sweeps if isinstance(item, Sweep) else self._ordinary
+                if item in line:
+                    line.remove(item)
+                jobs += item.running.values() if isinstance(item, Sweep) else [item]
+            for item in items + jobs:
+                item.state = "stopping"
+        for job in jobs:
             self._end_process(job)
             self._remove_work(job)
+        with self._wake:
+            for job in jobs:
+                self._running.pop(job.id, None)
+            for item in {item.id: item for item in items + jobs}.values():
+                if item.state == "stopping":
+                    item.state, item.finished = "stopped", time.monotonic()
+                if isinstance(item, Sweep):
+                    item.running = {}
+            self._wake.notify_all()
+        for job in jobs:
             job.ended.set()
 
     @staticmethod
@@ -367,7 +371,7 @@ class JobQueue:
 
     def _collect(self):
         with self._lock:
-            ended = [job for job in self._running.values() if job.process.poll() is not None]
+            ended = [job for job in self._running.values() if job.state == "running" and job.process.poll() is not None]
         for job in ended:
             self._finish(job)
 
@@ -383,9 +387,9 @@ class JobQueue:
         if job.kind == "case" and error:
             row = {**FAILED_CASE, "error": error[0]}
         with self._wake:
-            self._running.pop(job.id, None)
             if job.state != "running":
-                return  # Stopped meanwhile.
+                return  # Being stopped.
+            self._running.pop(job.id, None)
             job.state, job.error, job.finished = "done", error, time.monotonic()
             self._peaks[job.family] = max(self._peaks.get(job.family, 0), job.peak)
             if row is not None:
@@ -432,7 +436,7 @@ class JobQueue:
             return
         self._measured = now
         with self._lock:
-            running = list(self._running.values())
+            running = [job for job in self._running.values() if job.state == "running"]
         children = children_by_parent() if running else {}
         for job in running:
             job.memory = job.tree.memory(children)
