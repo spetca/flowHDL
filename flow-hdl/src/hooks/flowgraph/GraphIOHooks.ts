@@ -1,4 +1,5 @@
 import {useCallback, useRef, useState} from "react";
+import {digest} from "../../lib/RtlTrace.ts";
 import {restoreExampleLayout} from "../../lib/ExampleLayout.ts";
 import {projectFileIdentity} from "../../lib/ProjectFileIdentity.ts";
 import {restoreProjectTests} from "../../lib/ProjectTests.ts";
@@ -11,6 +12,8 @@ export type OpenProject = {
     tests: TTest[];
     path: string | null;
     source?: string;
+    fileDigest?: string;
+    view?: {explorer: boolean; library: boolean; viewport?: import("reactflow").Viewport};
     example?: string;
 };
 
@@ -18,13 +21,15 @@ export async function prepareProject(source: string, content: string): Promise<O
     const {projectPath, parsed: {document}} = projectFileIdentity(source, content);
     const tests = restoreProjectTests(document.tests ?? []);
     await restoreExampleLayout(document.graph, !!document.libraryLink?.generator);
-    return {source, path: window.electronAPI ? projectPath : null, document, tests};
+    const path = window.electronAPI ? projectPath : null;
+    return {source, path, document, tests, fileDigest: path ? await digest(content) : undefined};
 }
 
 export async function createProject(name: string, parent: string): Promise<OpenProject> {
     const document = createFlowProject(name, [], []);
-    const path = await window.electronAPI?.createProject(parent, name, JSON.stringify(document, null, 2)) ?? null;
-    return {document, path, tests: []};
+    const content = JSON.stringify(document, null, 2);
+    const path = await window.electronAPI?.createProject(parent, name, content) ?? null;
+    return {document, path, tests: [], fileDigest: path ? await digest(content) : undefined};
 }
 
 export async function rememberProject(path: string) {

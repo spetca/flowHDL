@@ -55,6 +55,14 @@ try {
     };
     await page("Runtime.enable");
     const screenshot=async name=>writeFile(join(artifacts,name+'.png'),Buffer.from((await page("Page.captureScreenshot")).data,'base64'));
+    const checkGitHubLink = async () => assert.ok(await evaluate(`(async()=>{
+        const link=document.querySelector('header nav a.github');
+        const icon=link.querySelector('img');
+        await icon.decode();
+        const first=link.parentElement.firstElementChild;
+        return link.href==='https://github.com/spetca/flowHDL' && link.textContent.trim()==='GitHub'
+            && icon.naturalWidth>0 && icon.offsetWidth===18 && Math.abs(link.offsetTop-first.offsetTop)<3;
+    })()`), 'GitHub logo and navigation alignment');
     console.log(artifacts);
     for(const width of [1440,1024,865,768,390,320]){
         await page("Emulation.setDeviceMetricsOverride",{width,height:width===1440?1000:844,deviceScaleFactor:1,mobile:false});
@@ -86,6 +94,7 @@ try {
         } else {
             await until(`${frame}.currentTime > 0 && ${frame}.videoWidth === 1760`);
         }
+        await checkGitHubLink();
         await screenshot('page'+width);
         if (width === 1440 || width === 320) {
             if (width === 320) {
@@ -106,37 +115,69 @@ try {
         }
         assert.ok(await evaluate(`(async()=>{
             const tour=document.querySelector('.feature-tour');
+            const paragraphs=[...document.querySelectorAll('#why-flow p')];
+            const style=paragraphs.map(p=>getComputedStyle(p));
+            if(!style.every(p=>['fontSize','lineHeight','letterSpacing','textWrap','maxWidth'].every(k=>p[k]===style[0][k])))return false;
             const clips=${JSON.stringify(clips)};
             tour.scrollIntoView({behavior:'instant'});
             const img=tour.querySelector('img');
             const dots=tour.querySelectorAll('.feature-picker button');
+            const video=tour.querySelector('video');
             const hasSlide=async (index,asset)=>{
+                if(dots[index].ariaPressed!=='true' || tour.querySelectorAll('[data-feature]:not([hidden])').length!==1)return false;
+                if(asset==='agents'){
+                    return !img.offsetWidth && video.offsetWidth>0 && new URL(video.src).pathname.endsWith('${media}agents.mp4')
+                        && new URL(video.poster).pathname.endsWith('${media}agents.png') && video.parentElement.href===video.src
+                        && video.muted && video.loop && video.playsInline;
+                }
                 await img.decode();
-                return dots[index].ariaPressed==='true' && img.src.endsWith('${media}'+asset+'.png')
-                    && img.parentElement.href===img.src && !!img.alt
-                    && tour.querySelectorAll('[data-feature]:not([hidden])').length===1;
+                return img.offsetWidth>0 && !video.offsetWidth && video.paused && img.src.endsWith('${media}'+asset+'.png')
+                    && img.parentElement.href===img.src && !!img.alt;
             };
-            if(dots.length!==5 || !await hasSlide(0,'verilog'))return false;
-            tour.querySelector('[aria-label="Next feature"]').click();
-            for(const key of ['vectors','replay','vcd']){
-                const button=tour.querySelector('[data-view="'+key+'"]');
-                if(!button.offsetWidth)return false;
-                button.click();
-                if(!await hasSlide(1,clips[key]))return false;
+            const keys=['verilog','vectors','replay','vcd','testbench','parallel','agents'];
+            if(dots.length!==keys.length || !await hasSlide(0,'verilog'))return false;
+            const why=document.querySelector('#why-flow').getBoundingClientRect();
+            const frame=img.getBoundingClientRect();
+            if(!frame.width || frame.top-why.top>=innerHeight)return false;
+            const next=tour.querySelector('[aria-label="Next feature"]');
+            for(const [index,key] of keys.entries()){
+                if(index)next.click();
+                if(!await hasSlide(index,clips[key] || key))return false;
+                if(tour.querySelector('[data-feature]:not([hidden])').dataset.feature!==key)return false;
             }
-            for(const [index,key] of [[2,'testbench'],[3,'parallel'],[4,'agents']]){
-                dots[index].click();
-                if(!await hasSlide(index,key))return false;
-            }
+            dots[1].click();
+            if(!await hasSlide(1,'vectors'))return false;
             img.parentElement.click();
             const modal=document.querySelector('dialog[open]');
             if(modal?.querySelector('img').src!==img.src)return false;
             modal.close();
+            dots[keys.length-1].click();
+            if(!await hasSlide(keys.length-1,'agents'))return false;
             tour.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
             if(!await hasSlide(0,'verilog'))return false;
             tour.querySelector('[aria-label="Previous feature"]').click();
-            return await hasSlide(4,'agents') && document.querySelector('#step-picker').value==='graph';
+            return await hasSlide(keys.length-1,'agents') && document.querySelector('#step-picker').value==='graph';
         })()`),'Why Flow feature tour at width '+width);
+        const edit = "document.querySelector('.feature-tour video')";
+        const editToggle = "document.querySelector('.feature-tour .recording button')";
+        if (width === 320) {
+            assert.ok(await evaluate(`${edit}.paused && ${edit}.currentTime === 0`));
+            await evaluate(`${editToggle}.click()`, true);
+        }
+        await until(`${edit}.currentTime > 0 && ${edit}.videoWidth === 1760`);
+        await evaluate(`${editToggle}.click(); ${edit}.currentTime = 10.5`);
+        await until(`${edit}.paused && !${edit}.seeking`);
+        await screenshot('agents'+width);
+        await evaluate(`${edit}.parentElement.click()`, true);
+        const expandedEdit = "document.querySelector('#replay-view[open] video')";
+        await until(`${expandedEdit}?.readyState >= 2 && !${expandedEdit}.seeking`);
+        assert.ok(await evaluate(`${expandedEdit}.controls && ${expandedEdit}.paused && Math.abs(${expandedEdit}.currentTime - 10.5)<0.1`));
+        await evaluate("document.querySelector('#replay-view button').click()");
+        await until(`!document.querySelector("#replay-view video") && ${edit}.paused`);
+        await evaluate(`${editToggle}.click()`, true);
+        await until(`!${edit}.paused`);
+        await evaluate("document.querySelector('.feature-nav button').click()");
+        assert.ok(await evaluate(`${edit}.paused && !${edit}.offsetWidth`));
         await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
         assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
             n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)`));
@@ -256,6 +297,7 @@ try {
 
         await evaluate("document.querySelector('a[href=\"library.html\"]').click()");
         await until("document.readyState==='complete' && document.querySelector('output')?.textContent==='70 entries'");
+        await checkGitHubLink();
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Blocks] details').length"),35);
         assert.equal(await evaluate("document.querySelectorAll('[data-kind=Modules] details').length"),35);
         assert.ok(await evaluate("!document.querySelector('#ground,#mux2,#multiportSwitch,#bcd_converter,#booth_multiplier,#csd_multiplier,#carry_save_adder,#reciprocal_newton')"));

@@ -458,7 +458,7 @@ async function run() {
     await until('outlined graph blocks', `document.querySelectorAll('.flow-block').length > 0 && getComputedStyle(document.querySelector('.flow-block')).outlineStyle === 'solid'`);
     await until('wired translator graph', "!!document.querySelector('.react-flow__edge-path')");
     if (process.argv.includes('--desktop')) {
-        const {readFileSync} = require('node:fs');
+        const {readFileSync, writeFileSync, renameSync} = require('node:fs');
         const parent = mkdtempSync(join(tmpdir(), 'flow-desktop-'));
         dialog.showOpenDialog = async () => ({canceled:false,filePaths:[parent]});
 
@@ -495,9 +495,16 @@ async function run() {
         await button('New Project');
         await button('Choose folder');
         await button('Create Project');
+        await until('fresh project', `document.querySelector('${crumb}')?.innerText === 'my_project'`);
+        const project = join(parent,'my_project','my_project.flow');
+        const edit = {...JSON.parse(readFileSync(project,'utf8')),name:'edited_externally'};
+        writeFileSync(project+'.tmp', JSON.stringify(edit));
+        renameSync(project+'.tmp',project);
+        await button('Reload graph');
+        await until('updated project', `document.querySelector('${crumb}')?.innerText === 'edited_externally'`);
         await click(crumb);
         const field = 'document.querySelector(\'[aria-label="Verilog module name"]\')';
-        await until('new project',field+"?.value === 'my_project'");
+        await until('reloaded project',field+"?.value === 'edited_externally'");
         await evaluate(`(() => {
             const input = ${field};
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'saved_on_close');
@@ -518,7 +525,7 @@ async function run() {
         const saved = JSON.parse(readFileSync(join(parent,'my_project','my_project.flow'),'utf8'));
         if (saved.name!=='saved_on_close' || saved.graph.nodes.length || saved.graph.edges.length)
             throw Error('New project did not flush an isolated root on close');
-        console.log('Restart, canceled quit, nested project switch and close-time save passed');
+        console.log('Restart, canceled quit, nested project switch, project reload and close-time save passed');
         return;
     }
     if (process.argv.includes('--detach')) {

@@ -78,7 +78,7 @@ type Props = TGraphProps & {
 const CenterPane = ({
     playback, subsystemPrefix, hdlState, hdlBeside, setHdlBeside, refreshHdl, workspace, projectPath, traceFiles, traceRoot, showOrigin, synthesisRoot, synthesisOpen, closeSynthesis,
     selectedResult, selectResult, clearInspection, currentDesignKey, showCaptureGraph, captureInspection, inspectCapture,
-    searchEntries, beforeInsert,
+    viewport, searchEntries, beforeInsert,
     tabs, setTabs, activeTab, setActiveTab, closeTab, openTab,
     tests, setTests, runTest, authorizeTests,
     // Graph props
@@ -354,7 +354,7 @@ const CenterPane = ({
                 >
                     <div className="flex min-h-0 flex-1">
                     <div ref={canvas} className="min-w-0 h-full overflow-hidden" style={{display:fullReport?"none":undefined,width:synthesisOpen?synthesisWidth+"%":split ? graphWidth+"%" : "100%"}}>
-                    <Graph paths={timingPaths}
+                    <Graph paths={timingPaths} viewport={viewport}
                         searchEntries={searchEntries} beforeInsert={beforeInsert}
                         nodes={nodes}
                         edges={edges}

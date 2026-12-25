@@ -13,6 +13,12 @@ FlowHDL does not claim ownership of users' input designs or generated HDL.
 Using FlowHDL alone does not apply its source-code license to a user's design.
 Any included third-party IP or copied source remains subject to its own terms.
 
+Website artwork
+
+The GitHub mark in site/media/github-mark.svg comes from the GitHub Brand
+Toolkit (https://brand.github.com/foundations/logo). It identifies the link
+to the source repository and remains the property of GitHub.
+
 OpenCores compatibility references
 
 The fixed streaming modules are editable Flow graphs. The upstream

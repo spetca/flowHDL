@@ -82,6 +82,7 @@ __pycache__/
 !/site/media/*.png
 !/site/media/light/
 !/site/media/light/*.png
+!/site/media/light/agents.mp4
 !/site/media/light/hierarchy.mp4
 !/site/media/light/vectors.mp4
 !/site/media/light/translator.mp4
@@ -90,6 +91,7 @@ __pycache__/
 !/site/media/light/vcd.mp4
 !/site/media/light/verilog.mp4
 !/site/media/flowhdl.svg
+!/site/media/github-mark.svg
 !/site/media/frequency_translator.flow
 !/site/media/DepartureMono-Regular.woff2
 !/site/media/DepartureMono-LICENSE.txt
@@ -113,6 +115,7 @@ __pycache__/
 !/flow-hdl/check-wires.cjs
 !/scripts/check_layouts.mjs
 !/flow-hdl/public/branding/icon.png
+!/site/media/agents.mp4
 !/site/media/hierarchy.mp4
 !/site/media/vectors.mp4
 !/site/media/replay.mp4

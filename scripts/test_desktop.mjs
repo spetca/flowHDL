@@ -5,7 +5,7 @@ import {join, dirname} from 'node:path'
 import test from 'node:test'
 import {addLibraryRoots, readModuleSource, scanModuleFolders} from '../flow-hdl/electron/moduleLibraries.ts'
 import {createProject} from '../flow-hdl/electron/projectWorkspace.ts'
-import {writeFileAtomic} from '../flow-hdl/electron/atomicWrite.ts'
+import {projectDigest, writeFileAtomic} from '../flow-hdl/electron/atomicWrite.ts'
 
 async function temporary(t) {
     const dir = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'flow-desktop-')))
@@ -129,4 +129,30 @@ test('a symlink cannot redirect a custom module read after discovery', async t =
     await fs.symlink(tmp,folder,process.platform==='win32' ? 'junction' : 'dir')
     assert.equal((await scanModuleFolders([sub]))[0].modules.length,0)
     await assert.rejects(readModuleSource([sub],sub,join('nested','a.flow')))
+})
+
+test('a queued save cannot replace an external edit or recreate a deleted project', async t => {
+    const parent = await temporary(t)
+    const file = await createProject(parent,'demo',document)
+    const original = await projectDigest(file)
+    const other = file+'.tmp'
+    const edit = document.replace('demo','next')
+    await fs.writeFile(other,edit)
+    await fs.rename(other,file)
+    const changed = await projectDigest(file)
+    assert.notEqual(changed,original)
+    await assert.rejects(writeFileAtomic(file,'stale',original),/changed on disk/)
+    assert.equal(await fs.readFile(file,'utf8'),edit)
+    const first = writeFileAtomic(file,document,changed)
+    const second = writeFileAtomic(file,'stale',changed)
+    await first
+    await assert.rejects(second,/changed on disk/)
+    assert.equal(await projectDigest(file),original)
+    await fs.unlink(file)
+    assert.equal(await projectDigest(file),null)
+    await assert.rejects(writeFileAtomic(file,'stale',original),/changed on disk/)
+    await writeFileAtomic(file,document,null)
+    await assert.rejects(writeFileAtomic(file,'stale',null),/changed on disk/)
+    assert.equal(await projectDigest(file),original)
+    assert.deepEqual((await fs.readdir(dirname(file))).sort(),['demo.flow','hdl'])
 })

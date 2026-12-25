@@ -26,16 +26,16 @@
     show();
 })();
 
-// Recorded in Vectors. Keep the clock position when opening or closing the larger view.
-(() => {
-    const video = document.querySelector('.pipeline video');
-    const toggle = document.querySelector('#playback-toggle');
+// Keep the playback position when opening or closing the larger view.
+function initReplay(panel, label) {
+    const video = panel.querySelector('video');
+    const toggle = panel.querySelector('button');
     const dialog = document.querySelector('#replay-view');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let playing = !motion.matches;
 
     function update() {
-        if (playing && !document.hidden && !dialog.open) {
+        if (playing && !panel.hidden && !document.hidden && !dialog.open) {
             video.play().catch(error => {
                 if (error.name === 'AbortError') return;
                 playing = false;
@@ -45,7 +45,7 @@
             video.pause();
         }
         toggle.textContent = playing ? 'Ⅱ' : '▶';
-        toggle.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' simulation replay');
+        toggle.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + label);
     }
 
     toggle.hidden = false;
@@ -64,6 +64,7 @@
         large.controls = true;
         large.muted = true;
         large.preload = 'auto';
+        dialog.setAttribute('aria-label', label);
         dialog.append(large);
         large.currentTime = video.currentTime;
         dialog.showModal();
@@ -80,4 +81,5 @@
         if (event.target === dialog || event.target.tagName === 'BUTTON') dialog.close();
     };
     update();
-})();
+    return update;
+}

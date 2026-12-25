@@ -23,7 +23,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:.35em 1.5em;align-item
 dt{color:var(--graphite)}
 dd{margin:0;font:15px/1.45 monospace;overflow-wrap:anywhere}
 @media(max-width:850px){
-header img{width:155px}
+header>a img{width:155px}
 .tools{gap:.7em;position:static}
 input{width:100%}
 details{scroll-margin-top:12px}

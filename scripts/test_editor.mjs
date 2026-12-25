@@ -41,6 +41,7 @@ registerHooks({
 })
 
 const {default:App} = await import(src+'App.tsx')
+const {createHash} = await import('node:crypto')
 const {emitter} = await import(src+'events/Emitter.ts')
 const {createFlowProject} = await import(src+'lib/FlowFormat.ts')
 const {BlockHooks} = await import(src+'hooks/blocks/BlockHooks.ts')
@@ -72,7 +73,11 @@ function editor(t) {
     let close
     const api = {
         readFile:async path=>files[path],
-        writeFile:async (path,data)=>{writes.push([path,data]);files[path]=data},
+        projectDigest:async path=>path in files ? createHash('sha256').update(files[path]).digest('hex') : null,
+        writeFile:async (path,data,expected)=>{
+            if(expected!==undefined && await api.projectDigest(path)!==expected) throw Error('Project changed on disk')
+            writes.push([path,data]);files[path]=data
+        },
         createProject:async (parent,name,data)=>{
             const path = parent+'/'+name+'/'+name+'.flow'
             if (path in files) throw Error('already exists')
@@ -97,7 +102,7 @@ function editor(t) {
     const root = createRoot(host())
     act(()=>root.render(React.createElement(App)))
     t.after(()=>act(()=>root.unmount()))
-    return {files,api,writes,close:()=>close(), key:key=>act(()=>events.keydown({ctrlKey:true,key,preventDefault(){}}))}
+    return {files,api,writes,focus:()=>act(async()=>{await events.focus()}), close:()=>close(), key:key=>act(()=>events.keydown({ctrlKey:true,key,preventDefault(){}}))}
 }
 
 test('a second new project cannot replace an existing project',async t=>{
@@ -421,4 +426,69 @@ test('a late legacy testbench cannot mark an edited design as passing or replace
     })
     assert.equal(current().tests[0].status,'idle')
     assert.deepEqual(saved,[])
+})
+
+test('reload replaces the graph and asks for trust again before running changed Python',async t=>{
+    const {api,files,focus,writes}=editor(t)
+    files['/a.flow']=translator
+    api.confirm=async()=>true
+    await open('/a.flow')
+    assert.equal(await current().authorizeTests(),true)
+    const changed=JSON.parse(translator)
+    changed.name='edited'
+    changed.tests[0].script='print(42)'
+    files['/a.flow']=JSON.stringify(changed)
+    await focus()
+    assert.equal(panels.ProjectChangeNotice.missing,false)
+    assert.notEqual(current().moduleName,'edited')
+    await act(async()=>panels.ProjectChangeNotice.reload())
+    assert.equal(current().moduleName,'edited')
+    assert.equal(current().tests[0].script,'print(42)')
+    api.confirm=async()=>false
+    assert.equal(await current().authorizeTests(),false)
+    assert.deepEqual(writes,[])
+})
+
+test('external changes pause autosave and canceling reload preserves unsaved changes',async t=>{
+    const {api,files,focus,writes,close}=editor(t)
+    await open('/a.flow')
+    act(()=>current().setModuleName('local'))
+    files['/a.flow']=blank('external')
+    assert.equal(await close(),false)
+    await focus()
+    await act(async()=>delay(1570))
+    await act(async()=>panels.ProjectChangeNotice.reload())
+    assert.equal(current().moduleName,'local')
+    await act(async()=>panels.ProjectChangeNotice.keepMine())
+    assert.deepEqual(writes,[])
+    assert.equal(files['/a.flow'],blank('external'))
+    api.confirm=async()=>true
+    await act(async()=>panels.ProjectChangeNotice.reload())
+    assert.equal(current().moduleName,'external')
+    assert.deepEqual(writes,[])
+    act(()=>current().setModuleName('next_edit'))
+    assert.equal(await close(),true)
+    assert.equal(JSON.parse(files['/a.flow']).name,'next_edit')
+})
+
+test('failed reload preserves the graph and Keep mine checks for a second external change',async t=>{
+    const {api,files,focus,writes}=editor(t)
+    await open('/a.flow')
+    files['/a.flow']='{'
+    await focus()
+    await act(async()=>panels.ProjectChangeNotice.reload())
+    assert.equal(current().moduleName,'alpha')
+    api.confirm=async()=>true
+    files['/a.flow']=blank('second')
+    await act(async()=>panels.ProjectChangeNotice.keepMine())
+    assert.equal(files['/a.flow'],blank('second'))
+    assert.deepEqual(writes,[])
+    await focus()
+    await act(async()=>panels.ProjectChangeNotice.keepMine())
+    assert.equal(JSON.parse(files['/a.flow']).name,'alpha')
+    delete files['/a.flow']
+    await focus()
+    assert.equal(panels.ProjectChangeNotice.missing,true)
+    await act(async()=>panels.ProjectChangeNotice.keepMine())
+    assert.equal(JSON.parse(files['/a.flow']).name,'alpha')
 })

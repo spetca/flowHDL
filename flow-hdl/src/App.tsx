@@ -31,11 +31,12 @@ import LeftPanel from "./components/layout/LeftPanel.tsx";
 import CenterPane from "./components/layout/CenterPane.tsx";
 import RightPanel from "./components/layout/RightPanel.tsx";
 import {terminalSignals} from "./lib/TerminalSignals.ts";
+import ProjectChangeNotice from "./components/layout/ProjectChangeNotice.tsx";
 import BackendLogPanel from "./components/layout/BackendLogPanel.tsx";
 import SettingsModal from "./components/layout/SettingsModal.tsx";
 import { TCenterTab } from "./types/TCenterTab.ts";
 import { TTest } from "./types/TTest.ts";
-import {designDigest} from "./lib/RtlTrace.ts";
+import {designDigest, digest} from "./lib/RtlTrace.ts";
 import { bindParameters, releaseParameter } from "./lib/SubsystemParameters.ts";
 import type { TParam } from "./types/TBlockProps.ts";
 import { getFlowGraphJson } from "./lib/ModuleGeneration.ts";
@@ -67,6 +68,8 @@ function layoutKey(nodes:TModuleGraph['nodes'], edges:TModuleGraph['edges']):unk
 
 function App() {
     const {session, navigate} = useProjectNavigation();
+    // A reload replaces graph state and test permissions. Keep the shell that made the edit alive.
+    const [panel, setPanel] = useState<React.ComponentProps<typeof BackendLogPanel> | null>(null);
     // Library imports are application state. Everything from the canvas to a
     // running simulation belongs to one mounted project, even for identical files.
     const blocks = blockHooks();
@@ -74,8 +77,11 @@ function App() {
     useEffect(() => {
         if (!session.project) return window.electronAPI?.onBeforeClose(async () => true);
     }, [session.project]);
-    if (session.project) return <Editor key={session.id} project={session.project} navigate={navigate}
-        blocks={blocks} library={library} />;
+    if (session.project) return <div className="w-screen h-screen flex flex-col bg-[var(--canvas)] overflow-hidden">
+        <Editor key={session.id} project={session.project} navigate={navigate}
+            blocks={blocks} library={library} setPanel={setPanel} />
+        {panel && <BackendLogPanel key={panel.project ?? "unsaved"} {...panel}/>}
+    </div>;
 
     const modules = catalog.filter(m => isStandardModule(m.id));
     const examples = import.meta.env.DEV && import.meta.env.VITE_FLOW_ALL_EXAMPLES==='1'
@@ -104,18 +110,20 @@ const NO_PARAMS: TParam[] = [];
 type EditorProps = {
     project: OpenProject;
     navigate: Navigate;
+    setPanel: (panel: React.ComponentProps<typeof BackendLogPanel> | null) => void;
     blocks: ReturnType<typeof blockHooks>;
     library: ReturnType<typeof moduleHooks>;
 };
 
-function Editor({project, navigate, blocks, library}: EditorProps) {
+function Editor({project, navigate, blocks, library, setPanel}: EditorProps) {
     const {blockDescriptors} = blocks;
     const {moduleDescriptors, importModuleFromFile} = library;
     const sim = "simState" in project.document ? project.document.simState : undefined;
-    const [explorerOpen, setExplorerOpen] = useState(true);
+    const [explorerOpen, setExplorerOpen] = useState(project.view?.explorer ?? true);
+    const viewport = useRef(project.view?.viewport);
     const [synthesisExplorer, setSynthesisExplorer] = useState(false);
     const [hdlBeside, setHdlBeside] = useState(false);
-    const [rightOpen, setRightOpen] = useState(true);
+    const [rightOpen, setRightOpen] = useState(project.view?.library ?? true);
     const pendingTrust = useRef(project.source && project.tests.length ? {file:project.source} : null)
     const authorizeTests = useCallback(async () => {
         const pending = pendingTrust.current
@@ -321,8 +329,8 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
             }), null, 2),
         };
     }, [currentDesignKey, rootModuleName, rootNodes, rootEdges, designParams, projectPath, tests, vectorInputs, vectorSets, signalUnits, selectedProbeIds]);
-    const {flush, markSaved, prepareLeave} = useProjectPersistence({
-        path: projectPath, snapshot, tabs: centerTabs, savingCopy: saving,
+    const {flush, markSaved, prepareLeave, prepareReload, change, keepMine} = useProjectPersistence({
+        path: projectPath, fileDigest: project.fileDigest, snapshot, tabs: centerTabs, savingCopy: saving,
     });
     const loadProjectFile = async (fp: string, view: "graph" | "json" = "graph", content?: string): Promise<boolean> => {
         const same = projectPath && fp.replaceAll("\\", "/") === projectPath.replaceAll("\\", "/");
@@ -411,7 +419,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
             const fp = example ? await api.createExampleProject(fileName, json) : await api.saveFileDialog(rootModuleName + '.flow');
             if (!fp) return false;
             if (!example) await api.writeFile(fp, json);
-            markSaved(snapshot);
+            markSaved(snapshot, await digest(json));
             setProjectPath(fp);
             for (const test of tests) {
                 if (!test.runFiles || test.savedRunPath) continue;
@@ -595,9 +603,29 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
         openCenterTab({id: test.id, kind: 'test', label: `${test.name}.py`, test});
     };
 
+    React.useLayoutEffect(() => {
+        setPanel({project: projectPath, signals: terminalSignals(centerTabs.find(tab=>tab.id===activeCenterTab),
+            captureInspection, batchResult, tests, currentDesignKey, playback?.index ?? undefined)});
+    }, [setPanel, projectPath, centerTabs, activeCenterTab, captureInspection, batchResult, tests, currentDesignKey, playback?.index]);
+    React.useLayoutEffect(() => () => setPanel(null), [setPanel]);
+
+    const busy = isGenerating || isBatchRunning || isSimulating || tests.some(t => t.status === "running");
+    const reloadGraph = async () => {
+        if (!projectPath || busy) return;
+        try {
+            await navigate(async () => {
+                const next = await prepareProject(projectPath, await window.electronAPI!.readFile(projectPath));
+                if (!next.path) throw Error("Expected a .flow project.");
+                return {...next, view: {explorer: explorerOpen, library: rightOpen,
+                    viewport: isDrilledIn ? undefined : viewport.current}};
+            }, prepareReload);
+        } catch (error) {
+            emitter.emit("toast", {type: "error", message: "Could not reload graph. " + String(error)});
+        }
+    };
+
     return (
         <EdgeDisplayProvider>
-            <div className="w-screen h-screen flex flex-col bg-[var(--canvas)] overflow-hidden">
                 <Navbar
                     generationError={generationError}
                     projectPath={projectPath}
@@ -699,7 +727,7 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
 
                     {/* Center: tabbed pane (diagram + editors) */}
                     <ReactFlowProvider>
-                        <CenterPane authorizeTests={authorizeTests} playback={playback} subsystemPrefix={subsystemPrefix}
+                        <CenterPane viewport={viewport} authorizeTests={authorizeTests} playback={playback} subsystemPrefix={subsystemPrefix}
                             hdlState={hdlState} hdlBeside={hdlBeside} setHdlBeside={setHdlBeside} refreshHdl={exportHDL}
                             synthesisOpen={viewingSynthesis} closeSynthesis={()=>setGraphMode('graph')}
                             synthesisRoot={synthesisRoot} traceFiles={traceFiles} traceRoot={rootNodes as TReactFlowNode[]} showOrigin={showOrigin}
@@ -763,8 +791,8 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                     />}
                 </div>
 
-                <BackendLogPanel key={projectPath??"unsaved"} project={projectPath}
-                    signals={terminalSignals(centerTabs.find(tab=>tab.id===activeCenterTab),captureInspection,batchResult,tests,currentDesignKey,playback?.index ?? undefined)}/>
+                {projectPath && change && <ProjectChangeNotice path={projectPath} missing={change.digest === null}
+                    busy={busy} reload={reloadGraph} keepMine={keepMine}/>}
 
                 <Toast />
 
@@ -800,7 +828,6 @@ function Editor({project, navigate, blocks, library}: EditorProps) {
                     }} />}
 
                 {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-            </div>
         </EdgeDisplayProvider>
     );
 };

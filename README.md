@@ -19,6 +19,8 @@ The goal of Flow is to let a human track the design, understand it, and hold an 
 
 ## How Flow works
 
+When another editor or an agent changes the open `.flow` file, Flow pauses autosave. Choose **Reload graph** to load those changes without restarting the terminal. **Keep mine** replaces the file on disk with your open project after confirmation.
+
 A `.flow` file stores the complete block diagram of your digital hardware, down to each block’s settings and the connections between ports. Flow translates that diagram into an [Amaranth](https://amaranth-lang.org/) module, then uses the same module to simulate the circuit and generate synthesizable Verilog.
 
 [See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
@@ -34,7 +36,7 @@ These builds have no verified publisher signature. You can use [SHA256SUMS](http
 On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.9.1-linux-amd64.deb
+sudo apt install ./FlowHDL-0.9.2-linux-amd64.deb
 ```
 
 Open FlowHDL from the applications menu or run `flowhdl` as your usual user.

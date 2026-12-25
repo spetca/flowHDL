@@ -16,17 +16,19 @@ h1 img{display:block;width:clamp(275px,27vw,470px);height:auto}
 .about p{margin-top:.35em;font-size:.95em}
 header nav{justify-content:flex-end;gap:2em;margin-top:.25em}
 header nav a{font:400 clamp(14px,1.12vw,18px)/1.5 var(--mono);color:var(--ink);text-decoration:none}
+header nav .github{display:inline-flex;align-items:center;gap:.4em}
 header nav a:hover{color:var(--accent);background:none;text-decoration:underline}
 .rule{height:8px;background:radial-gradient(circle,#807f7b .8px,transparent 1px) 0 0/4px 4px}
 .intro{display:grid;grid-template-columns:36fr 58fr;gap:6%;margin:1.8vw 0 4vw}
 :root[data-captures="light"]{--capture-bg:white;--capture-edge:1px solid #d6d7d4;--capture-ink:var(--ink);--control-shadow:0 0 0 1px #d6d7d4}
-.pipeline{align-self:center;width:100%;min-width:0;position:relative}
-.pipeline,.gallery img,.feature-tour img,.verify .zoom img,#walkthrough{background:var(--capture-bg,#1e1e1e);outline:var(--capture-edge,none)}
-.pipeline video{display:block;width:100%;height:auto}
-.zoom::after,#playback-toggle{box-shadow:var(--control-shadow,none)}
+.pipeline{align-self:center;width:100%;min-width:0}
+.recording{position:relative}
+.recording video,.gallery img,.feature-tour img,.verify .zoom img,#walkthrough{background:var(--capture-bg,#1e1e1e);outline:var(--capture-edge,none)}
+.recording video{display:block;width:100%;height:auto}
+.zoom::after,.recording button{box-shadow:var(--control-shadow,none)}
 #replay-view video{display:block;width:min(94vw,143vh);height:auto}
-#playback-toggle{position:absolute;bottom:10px;right:44px;width:30px;height:30px;background:white;color:var(--accent);font:16px system-ui}
-.pipeline .zoom:after{height:30px;line-height:30px}
+.recording button{position:absolute;bottom:10px;right:44px;width:30px;height:30px;background:white;color:var(--accent);font:16px system-ui}
+.recording .zoom:after{height:30px;line-height:30px}
 .story{display:flex;flex-direction:column;gap:1.45em;align-self:center}
 .platforms,footer,dialog button,.tabs,.actions{font:400 12px/1.45 var(--mono);text-transform:uppercase}
 .actions,.tabs{display:flex;gap:2em;align-items:center;flex-wrap:wrap;font-size:14px}
@@ -141,6 +143,7 @@ dialog button{position:sticky;top:0;left:0;color:var(--capture-ink,white);backgr
 @media(max-width:1024px){
 .lesson,.intro{display:flex;flex-direction:column;gap:1em}
 .intro{gap:24px;margin-block:18px 40px}
+.story{align-self:stretch}
 .pipeline{order:-1}
 
 .step-nav,.lesson figure{width:100%}
@@ -157,7 +160,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .example{font-size:clamp(11px,3.4vw,14px)}
 .tabs,.platforms{font-size:11px;gap:1em}.actions{font-size:13px}
 }
-@media(max-width:380px){header nav{font-size:14px;gap:.7em}}
+@media(max-width:380px){header nav{font-size:14px;gap:.45em;justify-content:space-between}header nav a{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 #timing{padding:clamp(36px,4.5vw,76px) 0}
@@ -176,9 +179,8 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .wire.zero strong{background:var(--graphite)}
 #why-flow p,#how-it-works>p{max-width:78ch;margin-top:1em}
 #why-flow{display:grid;grid-template-columns:44fr 50fr;gap:6%}
-#why-flow .why-lead{font-size:1.4em;line-height:1.3;letter-spacing:-.015em;text-wrap:balance;margin-top:.65em}
 .feature-tour h3{display:flex;align-items:center;min-height:42px;margin:0;font:400 clamp(14px,1.1vw,17px)/1.5 var(--mono);color:var(--accent)}
-.feature-tour{min-width:0;align-self:start;container-type:inline-size}
+.feature-tour{min-width:0;align-self:center;container-type:inline-size}
 .feature-tour [hidden]{display:none}
 .feature-tour .zoom{touch-action:pan-y pinch-zoom;margin-bottom:1em}
 .feature-nav,.feature-picker{display:flex;align-items:center}
@@ -190,18 +192,15 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .feature-picker button:before{content:"";width:8px;height:8px;border-radius:50%;background:#aaa8a4}
 .feature-picker button:hover:before,.feature-picker button[aria-pressed=true]:before{background:var(--accent)}
 .feature-picker button[aria-pressed=true]:before{width:13px;height:13px}
-.debug-views{display:flex;gap:1.4em;font:13px var(--mono)}
-.debug-views button{min-height:40px;color:var(--graphite);border-bottom:2px solid transparent}
-.debug-views button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
-@container (max-width:550px){
+@container (max-width:620px){
   .feature-tour h3{min-height:0}
   .feature-nav{float:none;justify-content:space-between;margin:0 0 .8em}
-  .feature-picker button{width:min(9cqw,38px)}
-  .debug-views{justify-content:space-between;gap:4px;font-size:clamp(11px,3.8cqw,13px)}
+  .feature-picker button{width:min(calc((100cqw - 96px)/7),38px)}
 }
 @media(max-width:1024px){
-  #why-flow{grid-template-columns:1fr;gap:1.5em}
-  #why-flow .why-lead{max-width:38ch}
+  #why-flow{grid-template-columns:1fr;gap:0}
+  #why-flow>div:first-child{display:contents}
+  .feature-tour{grid-row:3;margin-top:1.25em}
 }
 
 /* The two simulator rows have equal height so wires meet their centers. */

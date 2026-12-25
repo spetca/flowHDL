@@ -7,6 +7,7 @@ import type {TParam} from "./TBlockProps.ts";
 import type {TBreadCrumbsProps} from "./TBreadCrumbsProps.ts";
 
 export type TGraphProps = TBreadCrumbsProps & {
+    viewport?: React.MutableRefObject<import("reactflow").Viewport | undefined>
     searchEntries: import("../lib/BlockSearch.ts").BlockSearchEntry[]
     beforeInsert: () => void
     moduleName: string

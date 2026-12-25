@@ -31,7 +31,8 @@ export interface ElectronAPI {
     readProjectText(root: string, relative: string): Promise<string>
     explorerOperation(root:string, operation:import('./ExplorerOperation').ExplorerOperation, protectedPaths:string[]):Promise<import('./ExplorerOperation').ExplorerHistory>
     readFile(path: string): Promise<string>
-    writeFile(path: string, content: string): Promise<void>
+    projectDigest(path: string): Promise<string | null>
+    writeFile(path: string, content: string, expected?: string | null): Promise<void>
     listDirectory(path: string): Promise<string[]>
     ensureDirectory(path: string): Promise<void>
     deleteFile(path: string): Promise<void>

@@ -7,7 +7,7 @@ import {listProjectEntries, readProjectText} from './projectFiles';
 import {explorerOperation} from './explorerOperations';
 import {saveScriptRunFiles} from './scriptRunFiles';
 import {createProject, createExampleProject, saveProjectRun} from './projectWorkspace';
-import {writeFileAtomic} from './atomicWrite';
+import {projectDigest, writeFileAtomic} from './atomicWrite';
 import {guardWindowClose} from './windowClose';
 import {projectGitHash} from './testResults';
 import {listSavedRuns, readSavedRun} from './savedRuns';
@@ -180,7 +180,7 @@ function registerIPC() {
             if (channel === 'read-file' && Array.isArray(recent) && recent.includes(file) &&
                 typeof file === 'string' && path.isAbsolute(file) && /\.flow$/i.test(file) && fs.lstatSync(file).isFile())
                 access.file(file)
-            if (['read-file','write-file','delete-file','project-git-hash','list-saved-runs','save-project-run'].includes(channel))
+            if (['read-file','project-digest','write-file','delete-file','project-git-hash','list-saved-runs','save-project-run'].includes(channel))
                 args[0] = access.check(args[0])
             if (['create-project','list-directory','ensure-directory','list-project-entries','explorer-operation','read-saved-run'].includes(channel))
                 args[0] = access.check(args[0], true)
@@ -228,7 +228,9 @@ function registerIPC() {
     handle('read-file', (_e, filePath: string) =>
         fs.promises.readFile(filePath, 'utf8'))
 
-    handle('write-file', (_e, filePath: string, content: string) => writeFileAtomic(filePath, content))
+    handle('project-digest', (_e, filePath: string) => projectDigest(filePath))
+    handle('write-file', (_e, filePath: string, content: string, expected?: string | null) =>
+        writeFileAtomic(filePath, content, expected))
 
     handle('list-directory', async (_e, dirPath: string) => {
         try {

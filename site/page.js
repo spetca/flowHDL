@@ -6,6 +6,7 @@ const replay=$('.pipeline video');
 if(lightCaptures) replay.setAttribute('aria-label','Step through the frequency translator, then click an earlier clock in the waveform to inspect the recorded values on the graph.');
 replay.poster=captures+'translator.png';
 replay.src=replay.parentElement.href=captures+'translator.mp4';
+initReplay($('.pipeline'), 'simulation replay');
 const synthesisImage=$('#synthesis img');
 synthesisImage.src=synthesisImage.parentElement.href=captures+'synthesis-path.png';
 
@@ -21,8 +22,7 @@ const descriptions={
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL',
-    parallel:'Four workers running a 36-case sweep in Results, with more cases queued',
-    agents:'A Claude command in the Flow terminal asks for a register after the mixer and matching Python test changes'
+    parallel:'Four workers running a 36-case sweep in Results, with more cases queued'
 };
 const features={
     "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
@@ -95,47 +95,57 @@ $('#show-results').onclick=()=>view('results');
 function initFeatureTour(){
     const tour=$('.feature-tour');
     const slides=[...tour.querySelectorAll('[data-feature]')];
-    const link=tour.querySelector('.zoom');
+    const link=tour.querySelector(':scope > .zoom');
+    const recording=tour.querySelector('.recording');
+    const video=recording.querySelector('video');
+    const updateReplay=initReplay(recording,'graph edit replay');
     const image=link.querySelector('img');
     const nav=tour.querySelector('.feature-nav');
-    const views=tour.querySelector('.debug-views');
     let current=0;
     const dots=slides.map((slide,index)=>{
         const button=document.createElement('button');
-        button.title=slide.querySelector('h3').textContent;
+        button.title=slide.textContent;
         button.setAttribute('aria-label',(index+1)+' of '+slides.length+', '+button.title);
         button.onclick=()=>show(index);
         return button;
     });
     nav.querySelector('.feature-picker').append(...dots);
-    function showImage(key){
-        image.alt=descriptions[key];
-        image.src=link.href=captures+captureAsset(key)+'.png';
-        for(const button of views.children)button.setAttribute('aria-pressed',button.dataset.view===key);
-    }
     function show(index){
         current=(index+slides.length)%slides.length;
         slides.forEach((slide,i)=>{
             slide.hidden=i!==current;
             dots[i].setAttribute('aria-pressed',i===current);
         });
-        showImage(slides[current].dataset.feature);
+        const key=slides[current].dataset.feature;
+        link.hidden=key==='agents';
+        recording.hidden=!link.hidden;
+        if(!recording.hidden){
+            if(!video.src){
+                video.poster=captures+'agents.png?v=2';
+                video.src=video.parentElement.href=captures+'agents.mp4?v=2';
+            }
+        }else{
+            image.alt=descriptions[key];
+            image.src=link.href=captures+captureAsset(key)+'.png';
+        }
+        updateReplay();
     }
     nav.firstElementChild.onclick=()=>show(current-1);
     nav.lastElementChild.onclick=()=>show(current+1);
-    for(const button of views.children)button.onclick=()=>showImage(button.dataset.view);
     tour.onkeydown=event=>{
         if(event.altKey || event.ctrlKey || event.metaKey)return;
         const keys={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:slides.length-1};
         if(!Object.hasOwn(keys,event.key))return;
         event.preventDefault();
-        const focusDot=dots.includes(event.target) || views.contains(event.target);
+        const focusDot=dots.includes(event.target);
         show(keys[event.key]);
         if(focusDot)dots[current].focus({preventScroll:true});
     };
     let start;
-    link.ontouchstart=event=>{start=event.touches.length===1 ? event.touches[0] : null};
-    link.addEventListener('touchend',event=>{
+    tour.ontouchstart=event=>{
+        start=event.touches.length===1 && event.target.closest('.zoom') ? event.touches[0] : null;
+    };
+    tour.addEventListener('touchend',event=>{
         if(!start)return;
         const end=event.changedTouches[0];
         const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY;
@@ -145,7 +155,7 @@ function initFeatureTour(){
         show(current+(dx<0?1:-1));
     },{passive:false});
     show(0);
-    link.hidden=nav.hidden=views.hidden=false;
+    nav.hidden=false;
 }
 initFeatureTour();
 

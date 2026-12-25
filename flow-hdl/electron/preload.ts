@@ -66,8 +66,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     readFile: (filePath: string) =>
         ipcRenderer.invoke('read-file', filePath),
 
-    writeFile: (filePath: string, content: string) =>
-        ipcRenderer.invoke('write-file', filePath, content),
+    projectDigest: filePath => ipcRenderer.invoke('project-digest', filePath),
+    writeFile: (filePath, content, expected) =>
+        ipcRenderer.invoke('write-file', filePath, content, expected),
 
     listDirectory: (dirPath: string) =>
         ipcRenderer.invoke('list-directory', dirPath),

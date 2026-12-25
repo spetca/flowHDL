@@ -116,7 +116,7 @@ const EdgeDisplayControls = ({ gridSize, setGridSize }: { gridSize: number; setG
 };
 
 const Graph = ({
-    searchEntries,
+    viewport, searchEntries,
     beforeInsert,
     nodes,
     edges,
@@ -150,6 +150,7 @@ const Graph = ({
     const [gridSize, setGridSize] = useState(10);
     const [compilerDiagnostics, setCompilerDiagnostics] = useState<CompilerDiagnostic[]>([]);
     const [dismissedDiagnostics,setDismissedDiagnostics] = useState('');
+    const [initialView] = useState(viewport?.current);
     const {fitView, screenToFlowPosition} = useReactFlow();
     const [search, setSearch] = useState<{x: number; y: number; position: {x: number; y: number}} | null>(null);
     const scope = hierarchyPath.join("/");
@@ -298,7 +299,11 @@ const Graph = ({
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             defaultEdgeOptions={defaultEdgeOptions}
-            fitView
+            fitView={!initialView}
+            defaultViewport={initialView}
+            onMoveEnd={(_, view) => {
+                if (viewport && !hierarchyPath.length) viewport.current = view;
+            }}
             minZoom={0.01}
             fitViewOptions={{padding: 0.1, minZoom: 0.01}}
             selectionMode={SelectionMode.Partial}
