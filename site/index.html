@@ -184,7 +184,8 @@ y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 <section class="parallel" id="parallel" aria-labelledby="parallel-title">
 <div>
 <h3 id="parallel-title">Parallel simulation</h3>
-<p>Flow simulation is <i>fast</i>. It handles simulations in parallel that can be scaled to your underlying hardware. Every testbench and every case in a parameter sweep runs on its own worker, and you choose how many workers Flow can use. When one finishes, it picks up the next test.</p>
+<p>Flow simulation is <i>fast</i>. It automatically handles test parallelization across your machine’s resources and can be configured locally to match your hardware. Every testbench and every case in a parameter sweep runs on its own worker, and you choose how many workers Flow can use.</p>
+<p>Flow is designed to run locally. Slurm support is on the roadmap for teams that need to run large verification suites on HPC clusters.</p>
 </div>
 <figure class="dispatch" aria-label="Multiple Python testbenches feed a shared queue. Four workers take tests from the queue and run them in parallel.">
 <div class="batch">Test suite
