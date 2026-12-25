@@ -222,6 +222,47 @@ class Cleanup(QueueCase):
         self.assertTrue(self.result(job)[0]["pass"])
         self.assertGone(processes)
 
+    def test_a_detached_process_ends_with_its_test(self):
+        # Neither lives long enough next to its parent for the queue to see it there.
+        sleep = "[sys.executable, '-c', 'import time; time.sleep(600)']"
+        orphan = f"import subprocess, sys; print(subprocess.Popen({sleep}, start_new_session=True, stdout=subprocess.DEVNULL).pid)"
+        for start in (f"pid = subprocess.Popen({sleep}, start_new_session=True).pid",
+                      f"pid = int(subprocess.run([sys.executable, '-c', {orphan!r}], stdout=subprocess.PIPE).stdout)"):
+            for end, passes in (("", True), ("; os._exit(3)", False)):
+                with self.subTest(start=start, end=end), tempfile.TemporaryDirectory() as directory:
+                    file = Path(directory) / "pid"
+                    result, _ = self.result(self.submit(
+                        f"import os, pathlib, subprocess, sys\n{start}\npathlib.Path({str(file)!r}).write_text(str(pid)){end}"))
+                    self.assertEqual(result.get("pass", False), passes, result)
+                    pid = int(file.read_text())
+                    self.assertFalse(psutil.pid_exists(pid) and psutil.Process(pid).status() != psutil.STATUS_ZOMBIE)
+
+    def test_a_job_that_cannot_start_ends_with_an_error(self):
+        sweep = self.sweep("p = sweep(n=range(3))")
+        self.rows(sweep)
+        write = Path.write_text
+
+        def full(path, *args, **options):
+            if path.name == "job.json":
+                raise OSError(28, "No space left on device")
+            return write(path, *args, **options)
+        with mock.patch.object(Path, "write_text", full):
+            result, status = self.result(self.submit("pass"))
+            self.assertEqual(status, 500)
+            self.assertIn("No space left", result["error"])
+            broken = self.queue.submit_sweep(payload("p = sweep(n=range(3))"), sweep.plan)
+            self.assertEqual([row["status"] for row in self.rows(broken)], ["error"] * 3)
+        self.assertTrue(self.result(self.submit("pass"))[0]["pass"])
+
+    def test_an_unreadable_result_ends_with_an_error(self):
+        sweep = self.sweep("p = sweep(n=range(2))")
+        self.rows(sweep)
+        with mock.patch.object(JobQueue, "_outcome", side_effect=OSError("Input/output error")):
+            self.assertIn("Input/output error", self.result(self.submit("pass"))[0]["error"])
+            broken = self.queue.submit_sweep(payload("p = sweep(n=range(2))"), sweep.plan)
+            self.assertEqual([row["status"] for row in self.rows(broken)], ["error"] * 2)
+        self.assertTrue(self.result(self.submit("pass"))[0]["pass"])
+
     def test_stopping_a_sweep_keeps_finished_rows(self):
         sweep = self.sweep("import time\np = sweep(n=range(40))\ntime.sleep(0.2)")
         until(lambda: len(sweep.rows) >= 2)
@@ -234,17 +275,19 @@ class Cleanup(QueueCase):
 
     def test_jobs_end_when_flow_crashes(self):
         code = f"""
-import sys, time
+import json, sys, time
 sys.path.insert(0, {str(BACKEND)!r})
 from app.services.job_queue import JobQueue
 queue = JobQueue()
-job = queue.submit("script", {payload("import time; time.sleep(600)")!r})
+job = queue.submit("script", json.load(sys.stdin))
 while job.process is None: time.sleep(0.01)
 time.sleep(1.5)
 print(job.process.pid, queue._root, flush=True)
 time.sleep(600)
 """
-        flow = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        flow = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        json.dump(payload("import time; time.sleep(600)"), flow.stdin)  # Too long for a command line on Windows.
+        flow.stdin.close()
         pid, folder = flow.stdout.readline().split(maxsplit=1)
         worker = psutil.Process(int(pid))
         flow.kill()
@@ -332,6 +375,25 @@ class Sweeps(QueueCase):
         self.assertIn("flow_cocotb.replay_vectors passed", polled["log"])
         self.assertEqual(self.queue.poll({job.id: polled["logPosition"]})["jobs"][job.id]["log"], "")
         self.assertEqual(scripts._wait(job)[0]["result"]["mismatch"]["sample"], 3)
+
+
+    @unittest.skipUnless(RTL, "needs --rtl")
+    def test_a_stopped_check_leaves_no_files(self):
+        shared = set(Path(tempfile.gettempdir()).iterdir())
+        recording = self.recording()
+        # Long enough to stop during the build or the simulation.
+        recording.update(clocks=60000, signals={name: ["0"] * 60000 for name in recording["signals"]})
+        script = "p = sweep(n=range(2))\nzero = [0] * 20000\nsim.simulate({'x': zero, 'tuning': zero, 'phase_offset': zero}, vcd=False)"
+        plan = self.sweep(script).plan
+        for start in (lambda: self.queue.submit("rtl", recording, simulator="icarus"),
+                      lambda: self.queue.submit_sweep(payload(script), plan, simulator="icarus")):
+            job = start()
+            until(lambda: next(job.directory.rglob("vectors.json"), None))
+            self.queue.cancel([job.id])
+            self.assertEqual([path for path in job.directory.rglob("*") if path.suffix in (".v", ".json") and path.name not in ("payload.json", "job.json")], [])
+            self.queue.forget([job.id])
+            self.assertFalse(job.directory.exists())
+        self.assertEqual([path for path in set(Path(tempfile.gettempdir()).iterdir()) - shared if path.name.startswith("flow-cosim-")], [])
 
 
 class Interface(QueueCase):

@@ -27,6 +27,8 @@ export class Stopped extends Error {
 export class TestQueue {
     private watched=new Map<string,Watched>();
     private stopped=new Set<string>();
+    private owners=new Set<string>();
+    private runs=new Set<{owner:string;stopped:boolean}>();
     private polling=false;
     private saved:ComputeLimits={};
     private session?:number|'auto';
@@ -83,17 +85,32 @@ export class TestQueue {
     }
 
     /** Begin a run of one test. A stop before it applies to the earlier run only. */
-    begin(owner:string) {this.stopped.delete(owner);}
+    begin(owner:string) {
+        this.owners.add(owner);
+        this.stopped.delete(owner);
+    }
 
     /** Run one job. Resolve when it is done, and throw Stopped when the user stopped its owner. */
     async run<T>(owner:string,job:JobRequest,read:(id:string)=>Promise<T>|T,update?:(status:JobStatus)=>void):Promise<T> {
-        await this.ready();
         if (this.stopped.has(owner)) throw new Stopped();
-        const {id}=await this.request<{id:string}>('jobs',job);
+        // A stop applies from here on, also while a request is on its way and has no job ID yet.
+        const run={owner,stopped:false};
+        this.runs.add(run);
         try {
+            await this.ready();
+            if (run.stopped) throw new Stopped();
+            const {id}=await this.request<{id:string}>('jobs',job);
+            return await this.follow(id,run,read,update);
+        } finally {this.runs.delete(run);}
+    }
+    private async follow<T>(id:string,run:{owner:string;stopped:boolean},read:(id:string)=>Promise<T>|T,update?:(status:JobStatus)=>void) {
+        try {
+            if (run.stopped) {
+                await this.cancel([id]);
+                throw new Stopped();
+            }
             const state=await new Promise<'done'|'stopped'>((done,fail)=>{
-                this.watched.set(id,{owner,position:0,update,done,fail});
-                if (this.stopped.has(owner)) void this.cancel([id]);
+                this.watched.set(id,{owner:run.owner,position:0,update,done,fail});
                 void this.poll();
             });
             if (state==='stopped') throw new Stopped();
@@ -113,7 +130,8 @@ export class TestQueue {
     /** End the jobs of some tests, or of all tests, together with their simulators. */
     stop(owners?:string[]) {
         const jobs=[...this.watched].filter(([,job])=>!owners || owners.includes(job.owner));
-        for (const owner of owners ?? jobs.map(([,job])=>job.owner)) this.stopped.add(owner);
+        for (const owner of owners ?? this.owners) this.stopped.add(owner);
+        for (const run of this.runs) if (!owners || owners.includes(run.owner)) run.stopped=true;
         return this.cancel(jobs.map(([id])=>id));
     }
     private async cancel(ids:string[]) {

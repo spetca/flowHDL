@@ -1,9 +1,12 @@
 """Process trees of tests and simulators, on macOS, Linux and Windows."""
+from collections.abc import Iterable
 import os
 import signal
 import threading
 
 import psutil
+
+MARKER = "FLOW_JOB"  # Every process inherits it from the job that started it.
 
 
 def available_cores() -> int:
@@ -28,19 +31,39 @@ def children_by_parent() -> dict[int, list[psutil.Process]]:
     return children
 
 
+def marked(marker: str, since: float, processes: Iterable[psutil.Process]) -> list[psutil.Process]:
+    """The processes that a job started, even when their parents have exited.
+
+    macOS hides the environment of its own programs, such as /bin/sleep. Those are found through their
+    parents and their process group only.
+    """
+    found = []
+    for process in processes:
+        try:
+            if process.create_time() >= since and process.environ().get(MARKER) == marker:
+                found.append(process)
+        except (psutil.Error, OSError):
+            pass  # It has exited or belongs to someone else.
+    return found
+
+
 class ProcessTree:
     """One process, started as a group leader on POSIX, and everything it has started.
 
     Descendants stay known after their parent exits, so a simulator cannot escape a stop
-    because the script that launched it has already finished.
+    because the script that launched it has already finished. With a marker, processes that were
+    never seen next to their parent are found as well.
     """
-    def __init__(self, pid):
+    def __init__(self, pid, marker=None):
         self.pid = pid
+        self.marker = marker
+        self._since = 0.0
         self._lock = threading.Lock()  # The queue measures a tree while a request may stop it.
         self._known = {}
         try:
             process = psutil.Process(pid)
-            self._known[pid, process.create_time()] = process
+            self._since = process.create_time()
+            self._known[pid, self._since] = process
         except psutil.Error:
             pass
 
@@ -74,7 +97,11 @@ class ProcessTree:
     def kill(self) -> None:
         with self._lock:
             for _ in range(5):  # A process may start another one while it is being stopped.
-                self._refresh(children_by_parent())
+                children = children_by_parent()
+                if self.marker:
+                    for process in marked(self.marker, self._since, (p for group in children.values() for p in group)):
+                        self._known.setdefault((process.pid, process.create_time()), process)
+                self._refresh(children)
                 if os.name == "posix":
                     try:
                         os.killpg(self.pid, signal.SIGKILL)
@@ -93,7 +120,11 @@ class ProcessTree:
 
 def kill_descendants() -> None:
     """End everything that the current process started."""
-    for process in psutil.Process().children(recursive=True):
+    current = psutil.Process()
+    processes = current.children(recursive=True)
+    if marker := os.environ.get(MARKER):
+        processes += [p for p in marked(marker, current.create_time(), psutil.process_iter()) if p.pid != current.pid]
+    for process in processes:
         try:
             process.kill()
         except psutil.Error:

@@ -124,6 +124,11 @@ def submit_job():
     return jsonify(error=error[0]), error[1]
 
 
+@scripts_bp.errorhandler(OSError)
+def storage_failed(error):
+    return jsonify(success=False, error=f"Flow could not store this run: {error}"), 500
+
+
 def _identities(data):
     value = data.get("ids") if isinstance(data, dict) else None
     return value if isinstance(value, list) and all(isinstance(item, str) for item in value) else None

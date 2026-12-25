@@ -92,7 +92,7 @@ When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](ht
 
 ## Parallel tests
 
-**Run all** in Results starts your tests side by side, and so does **Run all with co-simulation**. Each test, sweep case and RTL check is a separate process. A failure does not stop the others. **Stop** ends them all, including their simulators, and keeps the results that have finished.
+**Run all** in Results starts your tests side by side, and so does **Run all with co-simulation**. Each test, sweep case and RTL check is a separate process. A failure does not stop the others. **Stop** ends them all, including their simulators, and keeps the results that have finished. Anything a test starts ends with that test.
 
 By default, Flow leaves two cores free and uses up to half of the installed memory. Change this in **Settings → Parallel tests**, or choose **Workers** in Results until you close Flow. Tests have no time limit unless you set one there. These limits belong to your computer and are not saved in projects.
 

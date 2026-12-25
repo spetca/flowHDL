@@ -21,7 +21,7 @@ import time
 import psutil
 
 from app.services import job_progress
-from app.services.processes import ProcessTree, available_cores, children_by_parent, installed_memory
+from app.services.processes import MARKER, ProcessTree, available_cores, children_by_parent, installed_memory
 from app.services.sweeps import combination
 
 MIB = 1024 * 1024
@@ -34,6 +34,7 @@ LEASE_SECONDS = 180  # A window that has gone away stops asking. Hidden windows 
 MEASURE_SECONDS = 0.25
 BUILD_THREADS = 4  # Largest useful number for one Verilator build.
 ROWS_PER_POLL = 2000
+FAILED_CASE = {"status": "error", "metrics": {}, "clocks": 0, "captureHash": None}
 
 
 @dataclass(frozen=True)
@@ -159,13 +160,14 @@ class Sweep:
         self.rows.append(row)
 
 
-def _worker_environment(cores):
+def _worker_environment(cores, marker):
     source_root = str(Path(__file__).resolve().parents[2])
     env = dict(os.environ)
     env["PYTHONPATH"] = source_root + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONOPTIMIZE"] = "0"  # User assertions must not be optimized away.
     env["PYTHONIOENCODING"] = "utf-8"
     env["FLOW_BUILD_JOBS"] = str(cores)
+    env[MARKER] = marker
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
         env.setdefault(name, "1")  # A worker is one core.
     return env
@@ -201,7 +203,11 @@ class JobQueue:
     def _store(self, payload):
         directory = Path(tempfile.mkdtemp(prefix="job-", dir=self._root))
         path = directory / "payload.json"
-        path.write_text(json.dumps(payload), encoding="utf-8")
+        try:
+            path.write_text(json.dumps(payload), encoding="utf-8")
+        except OSError:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
         return directory, path
 
     @staticmethod
@@ -311,7 +317,13 @@ class JobQueue:
             self._wake.notify_all()
         for job in stopped:
             self._end_process(job)
+            self._remove_work(job)
             job.ended.set()
+
+    @staticmethod
+    def _remove_work(job):
+        """Delete what a job built or wrote. The result and the log of a test stay until it is forgotten."""
+        shutil.rmtree(job.directory if job.sweep else job.directory / "work", ignore_errors=True)
 
     def forget(self, identities):
         """Delete the files of finished jobs."""
@@ -363,16 +375,13 @@ class JobQueue:
         """Record the outcome of a job whose process has ended or must end now."""
         self._end_process(job)
         row = None
-        failed = {"status": "error", "metrics": {}, "clocks": 0, "captureHash": None}
-        if error is None:
-            result = job.directory / "result.json"
-            if job.process.returncode or not result.exists():
-                error = ("RTL check ended without a result" if job.kind == "rtl" else "Script worker exited without a result", 500)
-            elif result.stat().st_size > RESULT_LIMIT_MIB * MIB:
-                error = (f"Script result exceeds {RESULT_LIMIT_MIB} MiB. For large tests, use sim.simulate(..., capture='ports', "
-                         "vcd=False) or reduce the number of clocks.", 422)
-        if job.kind == "case":
-            row = {**failed, "error": error[0]} if error else json.loads(result.read_text(encoding="utf-8"))
+        try:
+            if error is None:
+                error, row = self._outcome(job)
+        except (OSError, ValueError) as problem:
+            error = (f"Could not read the result: {problem}", 500)
+        if job.kind == "case" and error:
+            row = {**FAILED_CASE, "error": error[0]}
         with self._wake:
             self._running.pop(job.id, None)
             if job.state != "running":
@@ -382,9 +391,19 @@ class JobQueue:
             if row is not None:
                 self._add_row(job, row)
             self._wake.notify_all()
-        if job.sweep:
-            shutil.rmtree(job.directory, ignore_errors=True)
+        self._remove_work(job)
         job.ended.set()
+
+    @staticmethod
+    def _outcome(job):
+        """The error of a job whose process has ended by itself, and the row of a sweep case."""
+        result = job.directory / "result.json"
+        if job.process.returncode or not result.exists():
+            return ("RTL check ended without a result" if job.kind == "rtl" else "Script worker exited without a result", 500), None
+        if result.stat().st_size > RESULT_LIMIT_MIB * MIB:
+            return (f"Script result exceeds {RESULT_LIMIT_MIB} MiB. For large tests, use sim.simulate(..., capture='ports', "
+                    "vcd=False) or reduce the number of clocks.", 422), None
+        return None, json.loads(result.read_text(encoding="utf-8")) if job.kind == "case" else None
 
     def _add_row(self, job, row):
         sweep = job.sweep
@@ -399,7 +418,10 @@ class JobQueue:
     @staticmethod
     def _end_process(job):
         if job.tree:
-            job.tree.kill()
+            try:
+                job.tree.kill()
+            except (psutil.Error, OSError):
+                job.process.kill()
         if job.process:
             job.process.stdin.close()
             job.process.wait()
@@ -436,6 +458,7 @@ class JobQueue:
             return
         # Several jobs together are too large. Give the largest one the computer to itself.
         self._end_process(largest)
+        shutil.rmtree(largest.directory / "work", ignore_errors=True)
         with self._wake:
             if largest.state != "running":
                 return
@@ -448,9 +471,6 @@ class JobQueue:
                     self._sweeps.append(largest.sweep)
             else:
                 self._ordinary.appendleft(largest)
-            for name in ("work", "progress", "log", "result.json"):
-                path = largest.directory / name
-                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
             largest.state, largest.alone, largest.started, largest.memory, largest.position = "queued", True, 0.0, 0, None
 
     def _expire(self):
@@ -528,24 +548,29 @@ class JobQueue:
         self._sweeps.rotate(-1)  # Sweeps take turns.
 
     def _start(self, job, cores):
-        job.directory.mkdir(exist_ok=True)
-        (job.directory / "job.json").write_text(json.dumps({
-            "kind": job.kind, "payload": str(job.payload), "case": job.case, "simulator": job.simulator,
-            "coverage": job.coverage}), encoding="utf-8")
+        """Start the process of a job that has left the line. The job ends here if that fails."""
         options = ({"start_new_session": True} if os.name == "posix" else
                    {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW})
         try:
+            job.directory.mkdir(exist_ok=True)
+            for name in ("result.json", "progress"):  # From before a restart.
+                (job.directory / name).unlink(missing_ok=True)
+            (job.directory / "job.json").write_text(json.dumps({
+                "kind": job.kind, "payload": str(job.payload), "case": job.case, "simulator": job.simulator,
+                "coverage": job.coverage}), encoding="utf-8")
             with open(job.directory / "log", "wb") as log:
                 job.process = subprocess.Popen([sys.executable, "-m", "app.services.job_worker", str(job.directory)],
                     stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, cwd=job.directory,
-                    env=_worker_environment(cores), **options)
-        except OSError as error:
-            job.state, job.error = "done", (f"Could not start the test process: {error}", 500)
+                    env=_worker_environment(cores, job.id), **options)
+        except Exception as error:  # Whatever the reason, nothing else would ever finish this job.
+            job.state, job.finished = "done", time.monotonic()
+            job.error = (f"Could not start the test process: {error}", 500)
             if job.sweep:
-                self._add_row(job, {"status": "error", "error": job.error[0], "metrics": {}, "clocks": 0, "captureHash": None})
+                self._add_row(job, {**FAILED_CASE, "error": job.error[0]})
+            self._remove_work(job)
             job.ended.set()
             return
-        job.tree = ProcessTree(job.process.pid)
+        job.tree = ProcessTree(job.process.pid, job.id)
         job.cores, job.state, job.started, job.moved = cores, "running", time.monotonic(), time.monotonic()
         self._running[job.id] = job
 

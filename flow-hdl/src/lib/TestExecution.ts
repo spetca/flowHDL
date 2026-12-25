@@ -21,7 +21,9 @@ export async function executeTest(test:TTest, projectPath:string|null, currentDe
     const startedAt=new Date().toISOString();
     const start=performance.now();
     const result = await runTest(test.script, options);
-    if (result.stopped) return current() ? {...test,status:'stopped',sweep:result.sweep} : undefined;
+    // Nothing of an earlier run may describe this one. Its files stay on disk.
+    if (result.stopped) return current() ? {id:test.id,name:test.name,script:test.script,quiet:test.quiet,status:'stopped',
+        clocks:null,errorMsg:null,metadata:null,plots:null,sweep:result.sweep} : undefined;
     const durationMs=Math.round(performance.now()-start);
     const status=result.pass ? "pass" : result.failureKind==="assertion" ? "fail" : "error";
     const meta:TestMeta={startedAt,durationMs,status,clocks:result.clocks ?? 0,

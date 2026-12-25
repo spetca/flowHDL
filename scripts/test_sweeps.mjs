@@ -4,6 +4,7 @@ import {describeUsage,fitLimits,readLimits} from '../flow-hdl/src/lib/ComputeLim
 import {parseSweep,sweepCheck,sweepColumns,sweepPlot,sweepStatus,visibleRows} from '../flow-hdl/src/lib/Sweep.ts';
 import {validatePlot} from '../flow-hdl/src/lib/NativePlots.ts';
 import {parseTestMeta} from '../flow-hdl/src/lib/TestMeta.ts';
+import {executeTest} from '../flow-hdl/src/lib/TestExecution.ts';
 import {Stopped,TestQueue} from '../flow-hdl/src/lib/TestQueue.ts';
 
 const row=(index,values,status='pass',more={})=>({index,values,status,metrics:{error:index/10},clocks:4,durationMs:5,captureHash:'x',...more});
@@ -99,6 +100,40 @@ test('stop ends the jobs of a test and refuses its next ones until a new run beg
     queue.begin('t');
     backend([{job1:{state:'done'}}]);
     assert.equal(await queue.run('t',{kind:'script',payload:{}},()=>7),7);
+});
+
+test('stop reaches a job whose submission has no answer yet',async()=>{
+    for (const owners of [undefined,['t']]) {
+        const queue=new TestQueue();
+        const calls=backend([]);
+        const answer=globalThis.fetch;
+        let release;
+        const held=new Promise(resolve=>{release=resolve;});
+        globalThis.fetch=async(url,options)=>{
+            const response=await answer(url,options);
+            if (String(url).endsWith('/jobs')) await held;
+            return response;
+        };
+        queue.begin('t');
+        const running=queue.run('t',{kind:'script',payload:{}},()=>assert.fail('A stopped job has no result'));
+        while (!calls.some(c=>c[0]==='jobs')) await new Promise(resolve=>setTimeout(resolve,1));
+        await queue.stop(owners);
+        queue.begin('t'); // A new run must not revive the old one.
+        release();
+        await assert.rejects(running,Stopped);
+        assert.deepEqual(calls.slice(-2),[['jobs/cancel',{ids:['job1']}],['jobs/forget',{ids:['job1']}]]);
+        await queue.stop();
+        await assert.rejects(queue.run('t',{kind:'script',payload:{}},()=>{}),Stopped);
+    }
+});
+
+test('a stopped rerun keeps nothing of the run before it',async()=>{
+    const hash='0'.repeat(64);
+    const before={id:'t',name:'translate',script:'pass',quiet:false,status:'pass',clocks:4,errorMsg:null,metadata:{},plots:[],console:'old',
+        captures:[{}],runFiles:{},savedRunPath:'old',meta:{captureHash:hash,cosim:{status:'match',checked:6,total:6,captureHash:hash}}};
+    const partial=sweep(rows.slice(0,2));
+    const after=await executeTest(before,null,'{}',async()=>({stopped:true,pass:false,sweep:partial}),{owner:'t',simulator:'icarus'},()=>true);
+    assert.deepEqual(after,{id:'t',name:'translate',script:'pass',quiet:false,status:'stopped',clocks:null,errorMsg:null,metadata:null,plots:null,sweep:partial});
 });
 
 test('a restarted backend fails the run instead of waiting forever',async()=>{

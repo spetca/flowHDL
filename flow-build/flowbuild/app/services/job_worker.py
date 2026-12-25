@@ -55,7 +55,7 @@ def capture_digest(captures):
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
 
-def replay_all(captures, simulator, coverage):
+def replay_all(captures, simulator, coverage, directory):
     """Replay the recordings of a case. Stop at the first difference."""
     from app.services.cosim import replay_capture
     report = {"status": "match", "samples": 0, "checked": 0, "total": len(captures), "build": None, "lineCoverage": []}
@@ -65,7 +65,7 @@ def replay_all(captures, simulator, coverage):
             result = replay_capture({"module": capture["module"], "designRevision": capture["designRevision"],
                                      "clocks": capture["clocks"], "signals": capture["signals"], "simulator": simulator,
                                      "coverage": coverage, "reset": capture["request"].get("controls", {}).get("reset", [])},
-                                    emit=limited_log)
+                                    emit=limited_log, directory=directory)
             if report["build"] not in (None, result["build"]):
                 raise RuntimeError("The RTL build changed during comparison. Rerun the test.")
             report.update(build=result["build"], outputs=result["outputs"])
@@ -80,7 +80,7 @@ def replay_all(captures, simulator, coverage):
     return report
 
 
-def run_case(job, payload, on_clock):
+def run_case(job, payload, on_clock, directory):
     """Run one sweep case and keep its outcome, not its signals."""
     from app.services.script_worker import execute
     result = execute({**payload, "case": job["case"]}, on_clock)
@@ -90,7 +90,7 @@ def run_case(job, payload, on_clock):
            "error": result["error"] and result["error"][-2000:], "metrics": metrics, "clocks": result["clocks"],
            "captureHash": capture_digest(captures) if captures else None}
     if job.get("simulator") and captures:
-        row["rtl"] = replay_all(captures, job["simulator"], job.get("coverage", False))
+        row["rtl"] = replay_all(captures, job["simulator"], job.get("coverage", False), directory)
     return row
 
 
@@ -104,18 +104,18 @@ def main(directory):
     position = directory / "progress"
     os.environ[job_progress.VARIABLE] = str(position)
     scratch = directory / "work"
-    scratch.mkdir()
+    scratch.mkdir(exist_ok=True)
     os.chdir(scratch)
     if job["kind"] == "rtl":
         from app.services.cosim import replay_capture
         try:
-            result = {"result": replay_capture(payload, emit=limited_log)}
+            result = {"result": replay_capture(payload, emit=limited_log, directory=scratch)}
         except (KeyError, ValueError, TypeError, OSError, RuntimeError) as error:
             result = {"error": str(error) or "RTL check failed"}
     else:
         on_clock = job_progress.Progress(position)
         if job["kind"] == "case":
-            result = run_case(job, payload, on_clock)
+            result = run_case(job, payload, on_clock, scratch)
         else:
             from app.services.script_worker import execute
             result = execute(payload, on_clock)
@@ -127,4 +127,6 @@ if __name__ == "__main__":
     # A relative temporary directory would follow the change of directory below.
     main(Path(sys.argv[1]).resolve())
     sys.stdout.flush()
+    with contextlib.suppress(Exception):
+        kill_descendants()  # While this process is still their parent. The queue looks for the others.
     os._exit(0)  # Threads that a script left behind must not keep the worker alive.
