@@ -160,7 +160,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .example{font-size:clamp(11px,3.4vw,14px)}
 .tabs,.platforms{font-size:11px;gap:1em}.actions{font-size:13px}
 }
-@media(max-width:380px){header nav{font-size:14px;gap:.45em;justify-content:space-between}header nav a{font-size:13px}}
+@media(max-width:400px){header nav{container-type:inline-size;font-size:14px;gap:.35em;justify-content:space-between}header nav a{font-size:clamp(12px,4.5cqi,13px)}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 #timing{padding:clamp(36px,4.5vw,76px) 0}

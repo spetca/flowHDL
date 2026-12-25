@@ -95,6 +95,12 @@ try {
             await until(`${frame}.currentTime > 0 && ${frame}.videoWidth === 1760`);
         }
         await checkGitHubLink();
+        if (width === 320) {
+            // Account for a 15px scrollbar even on hosts with overlay scrollbars.
+            await evaluate("document.querySelector('header').style.maxWidth='274px'");
+            await checkGitHubLink();
+            await evaluate("document.querySelector('header').style.removeProperty('max-width')");
+        }
         await screenshot('page'+width);
         if (width === 1440 || width === 320) {
             if (width === 320) {
