@@ -7,11 +7,11 @@
 <title>FlowHDL | Model-based design for FPGAs and ASICs</title>
 <meta name="description" content="Draw a digital circuit in FlowHDL. Use the same Python testbenches to check the hardware model and the Verilog it generates.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 
 <script defer src="cosim-data.js"></script>
 <script defer src="clock-demo.js?v=9"></script>
-<script defer src="page.js?v=16"></script>
+<script defer src="page.js?v=17"></script>
 </head>
 <body id="top">
 <header>
@@ -58,7 +58,9 @@
 <section class="feature-group" aria-labelledby="feature-design">
 <h3 id="feature-design">Design</h3>
 <ul>
-<li><button data-feature="verilog" data-clip="Verilog generation" aria-pressed="true" aria-describedby="about-verilog" aria-controls="feature-preview">Model-based design to Verilog</button></li>
+<li><button data-feature="model" data-clip="model-based design" aria-pressed="true" aria-describedby="about-model" aria-controls="feature-preview">Model-based design</button></li>
+<li><button data-feature="verilog" data-clip="Verilog generation" aria-pressed="false" aria-describedby="about-verilog" aria-controls="feature-preview">Generate Verilog</button></li>
+<li><button data-feature="custom" data-clip="custom library import" aria-pressed="false" aria-describedby="about-custom" aria-controls="feature-preview">Custom libraries</button></li>
 <li><button data-feature="agents" data-clip="graph edit replay" aria-pressed="false" aria-describedby="about-agents" aria-controls="feature-preview">Built for agents</button></li>
 </ul>
 </section>
@@ -74,21 +76,25 @@
 <ul>
 <li><button data-feature="testbench" aria-pressed="false" aria-describedby="about-testbench" aria-controls="feature-preview">Verification in Python</button></li>
 <li><button data-feature="parallel" data-clip="parallel test run" aria-pressed="false" aria-describedby="about-parallel" aria-controls="feature-preview">Parallel simulation</button></li>
+<li><button data-feature="suite" data-clip="test suite summary" aria-pressed="false" aria-describedby="about-suite" aria-controls="feature-preview">Test suite summaries</button></li>
 <li><button data-feature="vcd" aria-pressed="false" aria-describedby="about-vcd" aria-controls="feature-preview">VCD viewer</button></li>
 </ul>
 </section>
 </div>
 <div class="feature-preview" id="feature-preview">
 <div class="feature-copy" aria-live="polite">
-<p id="about-verilog">Design hierarchical digital circuits with primitives from our <a href="library.html">block and module library</a>. Extend Flow with your own library of reusable modules.</p>
+<p id="about-model">Build a circuit by connecting <a href="library.html">blocks and modules</a>. Here, an IIR filter smooths the signal between the input and output ports.</p>
+<p aria-hidden="true" id="about-verilog">Generate synthesizable Verilog from your graph. Select a block to see its code, or click a line of Verilog to find the block.</p>
+<p aria-hidden="true" id="about-custom">Import a <code>.flow</code> file to reuse your design as a module. Add a folder to make your library available across projects.</p>
 <p aria-hidden="true" id="about-agents">Everything in a Flow project is plain text. Agents can use the <a href="https://github.com/spetca/flowHDL/blob/main/FLOW_CLI.md">Flow CLI</a> to edit your graph and run your Python testbenches with <code>flow test</code>.</p>
 <p aria-hidden="true" id="about-vectors">Try a few inputs without a testbench. Step through your circuit one clock at a time to watch the values change on each wire.</p>
 <p aria-hidden="true" id="about-replay">Click an earlier clock in the waveform to see the signal values on the graph without rerunning the simulation.</p>
 <p aria-hidden="true" id="about-testbench">Write your testbenches in pure Python. During co-simulation, Flow checks the generated Verilog against your model clock by clock.</p>
 <p aria-hidden="true" id="about-parallel">Run tests and parameter sweeps across your CPU cores. You choose how many cases run at once.</p>
+<p aria-hidden="true" id="about-suite">A test can fail even when the Verilog matches your model. Open the failed test to see what went wrong, then rerun it after the fix.</p>
 <p aria-hidden="true" id="about-vcd">Open a testbench’s <code>.vcd</code> file in the optional Surfer viewer to compare signal timing across your design.</p>
 </div>
-<a class="zoom" href="media/light/design.png"><img loading="lazy" src="media/light/design.png" alt="Mixer block and generated Verilog"></a>
+<a class="zoom" href="media/light/model.png"><img loading="lazy" src="media/light/model.png" alt="An input port wired through the IIR average module to an output port"></a>
 <template id="feature-recording">
 <div class="recording" hidden>
 <a class="zoom"><video width="1600" height="900" muted loop playsinline preload="none"></video></a>

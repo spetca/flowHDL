@@ -526,8 +526,9 @@ const CenterPane = ({
                                     )}
                                     {liveTest.status !== "idle" && liveTest.status !== "running" && (
                                         <span className={`text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm ${
-                                            liveTest.status === "pass" ? "text-emerald-400 bg-emerald-900/30 border border-emerald-700/40"
-                                            : "text-red-400 bg-red-900/30 border border-red-700/40"
+                                            liveTest.status === "pass" ? "text-[var(--wave)] border border-current"
+                                            : liveTest.status === "stopped" ? "text-[var(--muted)]"
+                                            : "test-failure border border-current"
                                         }`}>{scriptOutcome(liveTest.status).label}</span>
                                     )}
                                     {liveTest.clocks !== null && (
@@ -567,7 +568,7 @@ const CenterPane = ({
                                 <div className="script-output shrink-0 max-h-[35%] overflow-auto border-t border-border">
                                 {liveTest.console && <pre aria-label="Script console" className="max-h-40 shrink-0 overflow-auto border-b border-border p-3 text-xs text-[var(--text)]">{liveTest.console}</pre>}
                                 {liveTest.errorMsg && (
-                                    <div role="alert" className="max-h-48 overflow-auto flex-shrink-0 px-4 py-2 text-xs font-mono text-red-400 bg-red-900/10 border-b border-red-800/30 whitespace-pre-wrap">
+                                    <div role="alert" className="max-h-48 overflow-auto flex-shrink-0 px-4 py-2 text-xs font-mono text-[var(--danger)] border-b border-border whitespace-pre-wrap">
                                         {liveTest.errorMsg}
                                     </div>
                                 )}
@@ -585,7 +586,7 @@ const CenterPane = ({
                                     <summary className="cursor-pointer px-3 py-2">Run details and exports</summary>
                                     <p className="px-3 py-2">Python runs with your machine permissions when you select Run. Captures come from the hardware simulator.</p>
                                 {liveTest.status !== "idle" && <div role="status" aria-label="Script result" className="border-b border-border p-3 text-xs text-[var(--text)]">
-                                    <strong>{scriptOutcome(liveTest.status).label}</strong><p className="mt-1">{scriptOutcome(liveTest.status).detail}</p>
+                                    <strong className={liveTest.status==='fail' || liveTest.status==='error' ? 'test-failure' : undefined}>{scriptOutcome(liveTest.status).label}</strong><p className="mt-1">{scriptOutcome(liveTest.status).detail}</p>
                                 </div>}
                                 {liveTest.runFiles && <div className="flex flex-wrap items-center gap-2 border-b border-border p-2 text-xs text-[var(--text)]">
                                     <span className="break-all w-full">{liveTest.savedRunPath ? `Saved: ${liveTest.savedRunPath}` : "Unsaved run · results are in memory"}</span>

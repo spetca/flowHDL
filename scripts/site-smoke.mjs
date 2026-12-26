@@ -170,10 +170,10 @@ try {
                     !title.querySelector('.feature-count').textContent.startsWith(buttons[index].closest('.feature-group').querySelector('h3').textContent) ||
                     title.querySelector('.feature-label').textContent!==buttons[index].textContent))return false;
                 if(visible.length!==1 || visible[0]!==blurb || !blurb.textContent.trim())return false;
-                if(asset==='design' && !blurb.querySelector('a[href="library.html"]'))return false;
+                if(asset==='model' && !blurb.querySelector('a[href="library.html"]'))return false;
                 const key=buttons[index].dataset.feature;
                 const video=clipFor(key);
-                if(!!video!==['verilog','agents','vectors','replay','parallel'].includes(key))return false;
+                if(!!video!==['model','verilog','custom','agents','vectors','replay','parallel','suite'].includes(key))return false;
                 if(videos.some(v=>v!==video && (v.offsetWidth || !v.paused)))return false;
                 const media=(video || img).getBoundingClientRect();
                 const copy=blurb.getBoundingClientRect();
@@ -187,7 +187,7 @@ try {
                 return img.offsetWidth>0 && img.src.endsWith('${media}'+asset+'.png')
                     && img.parentElement.href===img.src && !!img.alt;
             };
-            const groups={Design:['verilog','agents'],Debug:['vectors','replay'],Verify:['testbench','parallel','vcd']};
+            const groups={Design:['model','verilog','custom','agents'],Debug:['vectors','replay'],Verify:['testbench','parallel','suite','vcd']};
             const keys=Object.values(groups).flat();
             const sections=[...tour.querySelectorAll('.feature-group')];
             if(sections.length!==Object.keys(groups).length || !sections.every((section,i)=>{
@@ -195,7 +195,7 @@ try {
                 const items=[...section.querySelectorAll('[data-feature]')].map(b=>b.dataset.feature);
                 return section.querySelector('h3').textContent===name && items.join()===groups[name].join();
             }))return false;
-            if(buttons.length!==keys.length || !await hasSlide(0,'design'))return false;
+            if(buttons.length!==keys.length || !await hasSlide(0,'model'))return false;
             if(![...buttons].every((button,i)=>button.dataset.feature===keys[i]))return false;
             if(mobile){
                 if([prev,next].some(b=>b.offsetWidth<44 || b.offsetHeight<44))return false;
@@ -204,7 +204,7 @@ try {
                 title.click();
             }else if(title.offsetWidth || !allTitles())return false;
             const list=tour.getBoundingClientRect();
-            const frame=clipFor('verilog').getBoundingClientRect();
+            const frame=clipFor('model').getBoundingClientRect();
             if(!frame.width || frame.top-list.top>=innerHeight)return false;
             for(const [index,key] of keys.entries()){
                 if(!mobile)buttons[index].click();
@@ -214,7 +214,7 @@ try {
             }
             if(mobile){
                 next.click();
-                if(!await hasSlide(0,'design'))return false;
+                if(!await hasSlide(0,'model'))return false;
                 prev.click();
                 if(!await hasSlide(keys.length-1,clips.vcd))return false;
                 title.click();
@@ -230,16 +230,17 @@ try {
             buttons[keys.length-1].click();
             if(!await hasSlide(keys.length-1,clips.vcd))return false;
             (mobile?title:buttons[keys.length-1]).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
-            if(document.activeElement!==(mobile?title:buttons[0]) || !await hasSlide(0,'design'))return false;
+            if(document.activeElement!==(mobile?title:buttons[0]) || !await hasSlide(0,'model'))return false;
             (mobile?title:buttons[0]).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));
             if(!await hasSlide(keys.length-1,clips.vcd))return false;
             if(mobile)title.click();
             buttons[0].click();
-            return await hasSlide(0,'design') && document.querySelector('#step-picker').value==='graph';
+            return await hasSlide(0,'model') && document.querySelector('#step-picker').value==='graph';
         })()`),'Feature list and previews at width '+width);
         const recordings=[
-            ['verilog',12.5,'agents'],['agents',14.5,'vectors'],['vectors',6.1,'replay'],
-            ['replay',13.5,'testbench'],['parallel',9.5,'vcd']
+            ['model',16.6,'verilog'],['verilog',12.5,'custom'],['custom',11.7,'agents'],
+            ['agents',14.5,'vectors'],['vectors',6.1,'replay'],['replay',13.5,'testbench'],
+            ['parallel',9.5,'suite'],['suite',4,'vcd']
         ];
         for(const [key,time,next] of recordings){
             if(key==='parallel')await evaluate("document.querySelector(innerWidth<=860 ? '.feature-mobile button:last-child' : '[data-feature=parallel]').click()");

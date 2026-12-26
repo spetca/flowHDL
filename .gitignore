@@ -101,7 +101,10 @@ __pycache__/
 !/site/media/light/
 !/site/media/light/*.png
 !/site/media/light/agents.mp4
+!/site/media/light/model.mp4
 !/site/media/light/design.mp4
+!/site/media/light/custom.mp4
+!/site/media/light/suite.mp4
 !/site/media/light/parallel.mp4
 !/site/media/light/hierarchy.mp4
 !/site/media/light/vectors.mp4
@@ -139,7 +142,10 @@ __pycache__/
 !/scripts/check_layouts.mjs
 !/flow-hdl/public/branding/icon.png
 !/site/media/agents.mp4
+!/site/media/model.mp4
 !/site/media/design.mp4
+!/site/media/custom.mp4
+!/site/media/suite.mp4
 !/site/media/parallel.mp4
 !/site/media/hierarchy.mp4
 !/site/media/vectors.mp4

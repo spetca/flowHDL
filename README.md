@@ -50,7 +50,7 @@ Download the Windows x64 `.exe` from [GitHub Releases](https://github.com/spetca
 On Ubuntu 24.04 amd64, [set up the signed APT repository](scripts/apt/README.md#install-on-ubuntu-2404-amd64) for updates. For a single install, download the `.deb` and run this command from its directory. Use the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.10.0-linux-amd64.deb
+sudo apt install ./FlowHDL-0.10.1-linux-amd64.deb
 ```
 
 Run `flowhdl` as your usual user. The AppImage needs FUSE and unprivileged user namespaces. If Ubuntu reports a SUID sandbox error, use the Debian package.

@@ -53,10 +53,11 @@ export default function SweepTable({sweep,name,open,opening,stop,disabled,plot}:
             </tr></thead>
             <tbody>{rows.slice(0,limit).map(row=><tr key={row.index} data-case={row.index} className="border-t border-border hover:bg-cyan/5">
                 {columns.map(c=><td key={c.key} className="max-w-48 truncate p-2 font-mono tabular-nums">{showValue(c.read(row))}</td>)}
-                <td className={'p-2 '+(row.status==='pass' ? 'text-[var(--wave)]' : 'text-red-400')} title={row.error ?? undefined}>{outcome[row.status]}
+                <td className={'p-2 '+(row.status==='pass' ? 'text-[var(--wave)]' : 'test-failure')} title={row.error ?? undefined}>{outcome[row.status]}
                     {row.error && <div className="max-w-72 truncate text-[var(--muted)]">{row.error.trim().split('\n').at(-1)}</div>}</td>
-                {rtl && <td className={'p-2 '+(row.rtl?.status==='match' ? 'text-emerald-400' : 'text-red-400')} title={rtlDetail(row)}>
-                    {!row.rtl ? 'No capture' : row.rtl.status==='match' ? 'Matched' : row.rtl.status==='mismatch' ? 'Mismatch' : 'Error'}
+                {rtl && <td className={'p-2 '+(!row.rtl || (row.rtl.status==='match' && row.status!=='pass') ? 'text-[var(--muted)]'
+                    : row.rtl.status==='match' ? 'text-[var(--wave)]' : 'test-failure')} title={rtlDetail(row)}>
+                    {!row.rtl ? 'No capture' : row.rtl.status==='match' ? (row.status==='pass' ? 'Matched' : 'Matches model') : row.rtl.status==='mismatch' ? 'Mismatch' : 'Error'}
                     {row.rtl && row.rtl.status!=='match' && <div className="max-w-72 truncate text-[var(--muted)]">{rtlDetail(row)}</div>}</td>}
                 <td className="p-2 tabular-nums">{duration(row.durationMs)}</td>
                 <td className="p-2">{opening===row.index

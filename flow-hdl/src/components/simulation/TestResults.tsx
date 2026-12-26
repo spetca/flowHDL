@@ -1,3 +1,4 @@
+import {scriptOutcome} from '../../lib/ScriptOutcome.ts';
 import SweepTable from './SweepTable.tsx';
 import {UsageLine,WorkerSelect,useUsage} from './WorkerControls.tsx';
 import type {SweepResult,SweepRow} from '../../lib/Sweep.ts';
@@ -18,7 +19,7 @@ import {sameBuild,simulators} from '../../lib/Cosimulation.ts';
 
 type Row=Awaited<ReturnType<ElectronAPI['listSavedRuns']>>[number];
 const labels={idle:'Not run',running:'Running',pass:'Pass',fail:'Fail',error:'Error',stopped:'Stopped',unknown:'Unknown'};
-const colors={idle:'',running:'text-cyan',pass:'text-[var(--wave)]',fail:'text-red-400',error:'text-amber-500',stopped:'text-[var(--muted)]',unknown:''};
+const colors={idle:'',running:'text-cyan',pass:'text-[var(--wave)]',fail:'test-failure',error:'test-failure',stopped:'text-[var(--muted)]',unknown:''};
 
 /** Where a test is now, for example "Running · 3.20 s · clock 812 of 5000". */
 function describeProgress(progress:Progress|undefined) {
@@ -99,6 +100,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
     const passed=rows.filter(r=>r.status==='pass' && !r.stale).length;
     const failed=rows.filter(r=>!r.stale && ['fail','error'].includes(r.status)).length;
     const matchedCount=rows.filter(r=>r.matched).length;
+    const rtlFailures=rows.filter(r=>r.current && r.check?.status!=='match' && !suite.progress[r.test.id]?.rtl).length;
     const staleCount=rows.filter(r=>r.stale).length;
     const activeFilters=!!query || errorsOnly;
     return <section aria-label="Test results" className="absolute inset-0 overflow-auto bg-[var(--canvas)] p-5 text-sm text-[var(--text)]">
@@ -106,7 +108,8 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
                 <h2 className="text-lg font-semibold">Test results <span className="text-[var(--muted)]">({tests.length})</span></h2>
                 {passed>0 && <span className="text-[var(--wave)]">{passed} passed</span>}
-                {failed>0 && <span className="text-red-400">{failed} failed</span>}
+                {failed>0 && <span className="test-failure">{failed} failed</span>}
+                {rtlFailures>0 && <span className="test-failure">{rtlFailures} RTL {rtlFailures===1?'issue':'issues'}</span>}
                 {matchedCount>0 && <span>{matchedCount} RTL matched</span>}
                 {staleCount>0 && <span className="text-amber-500">{staleCount} out of date</span>}
                 {coverage ? <button className="ml-auto flex items-center gap-1 text-cyan" aria-expanded={showReport}
@@ -165,8 +168,14 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                     const checking=!!progress?.rtl;
                     const reuse=!!(live && hashes && !stale && meta?.captureHash && test.captures?.length && test.runFiles);
                     const canReplay=reuse || !live || stale || !!test.sweep || status==='stopped';
+                    const failure=!stale && (status==='fail' || status==='error')
+                        ? meta?.cases ? 'Sweep failed' : scriptOutcome(status).label : undefined;
+                    const rtlFailure=!checking && current && !!check && check.status!=='match';
+                    const rtlColor=checking ? 'text-cyan' : rtlFailure ? 'test-failure'
+                        : !check || (matched && failure) ? 'text-[var(--muted)]'
+                        : matched ? 'text-[var(--wave)]' : 'text-amber-500';
                     const result=checking ? describeProgress(progress) : !check ? (live && meta && !stale && !meta.captureHash ? 'No capture' : 'Not run')
-                        : !current ? 'Out of date' : matched ? '✓ Matched · Current'
+                        : !current ? 'Out of date' : matched ? (failure ? 'Matches model' : '✓ Matched · Current')
                         : check.status==='match' ? check.checked+' / '+check.total+' checked'
                         : check.status==='mismatch' ? 'Mismatch' : 'Error';
                     const date=meta?.startedAt ?? (live ? undefined : disk?.date);
@@ -179,6 +188,9 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                         .map(([name,content])=>({name,content})) : run?.waveforms;
                     const sweep=live ? test.sweep ?? (progress?.sweep && progress.sweep.total<=5000 ? progress.sweep : undefined) : run?.sweep;
                     const message=live ? test.errorMsg || test.console : run?.error || run?.console;
+                    const reason=expanded && failure && !meta?.cases
+                        ? (live ? test.errorMsg : run?.error)?.trim().split('\n').at(-1)?.replace(/^AssertionError:?\s*/, '')
+                        : undefined;
                     const toggle=()=>select(expanded?'':test.id);
                     return <tbody key={test.id} className="border-t border-border">
                         <tr className={expanded?'bg-cyan/10':'hover:bg-cyan/5'}>
@@ -189,7 +201,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             <td className="p-2 tabular-nums">{meta?duration(meta.durationMs):'—'}</td>
                             <td className="p-2 tabular-nums">{meta?.clocks ?? '—'}</td>
                             <td className="p-2" aria-label="RTL comparison">
-                                <div className={checking?'text-cyan':matched?'text-emerald-400':!check?'text-[var(--muted)]':current && check.status!=='match'?'text-red-400':'text-amber-500'}>{result}</div>
+                                <div className={rtlColor}>{result}</div>
                                 {check && !checking && <span className="text-[var(--muted)]" title={check.detail}>
                                     {simulators[check.simulator]}
                                     {current && check.lineCoverage && check.lineCoverage.total>0 && ' · '+formatCoverage(check.lineCoverage,true)}
@@ -208,6 +220,11 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                             </td>
                         </tr>
                         {expanded && <tr><td colSpan={7} className="whitespace-normal bg-[var(--surface)] p-4">
+                            {(failure || rtlFailure) && <div className="test-failure-note mb-3 px-3 py-2" role="status">
+                                {failure && <div className="test-failure">{failure}{reason && ' · '+reason}</div>}
+                                {rtlFailure && <div className="test-failure">{check.status==='mismatch'?'RTL mismatch':'RTL error'} · {check.detail}</div>}
+                                {matched && <div>The Verilog and model produced the same outputs.</div>}
+                            </div>}
                             <div className="flex flex-wrap gap-2">
                                 <button className="settings-button" onClick={()=>openTab({id:test.id,kind:'test',label:test.name+'.py',test})}>Edit test</button>
                                 {!!plots?.length && <button className="settings-button" onClick={()=>openTab({id:'plot-'+test.id,kind:'plot',label:test.name+' · plots',plots,testName:test.name})}>Plots</button>}
@@ -233,7 +250,7 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 <span className="text-[var(--muted)]">{new Date(check.checkedAt).toLocaleString()} · </span>
                                 {matched?'Graph, testbench and RTL build unchanged. ':!current && !stale && check.status==='match'
                                     ? 'Previous match. Recheck RTL to verify this build. ':''}
-                                {simulators[check.simulator]} · {check.detail}
+                                {simulators[check.simulator]}{!rtlFailure && ' · '+check.detail}
                             </div>}
                             {sweep && <SweepTable sweep={sweep} name={test.name} opening={opening?.test===test.id ? opening.index : undefined}
                                 disabled={stale ? 'The script or graph has changed. Rerun the sweep to open its cases.' : undefined}
@@ -251,7 +268,10 @@ export default function TestResults({tests,projectPath,designKey,openTab,suite,s
                                 {meta.gitHash && <span>Git HEAD · {meta.gitHash}</span>}
                             </div>}
                             {test.storageError && <p role="alert">{test.storageError}</p>}
-                            {message && <pre className="mt-3 max-h-40 overflow-auto">{message}</pre>}
+                            {message && (failure
+                                ? <details className="mt-3"><summary className="cursor-pointer text-cyan">Test output</summary>
+                                    <pre className="mt-2 max-h-40 overflow-auto">{message}</pre></details>
+                                : <pre className="mt-3 max-h-40 overflow-auto">{message}</pre>)}
                         </td></tr>}
                     </tbody>;
                 })}

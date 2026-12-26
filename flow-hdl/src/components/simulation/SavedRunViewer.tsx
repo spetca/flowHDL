@@ -7,7 +7,7 @@ export default function SavedRunViewer({run, path, openTab, inspect, title, desi
 }) {
     return <section className="h-full overflow-auto bg-[var(--canvas)] p-4 text-sm text-[var(--text)]" aria-label="Saved run summary">
         <div className="mx-auto max-w-4xl py-3">
-        <p className="text-xs text-[var(--muted)]">{run.date ? new Date(run.date).toLocaleString() : 'Date unavailable'} · {run.outcome}</p>
+        <p className="text-xs text-[var(--muted)]">{run.date ? new Date(run.date).toLocaleString() : 'Date unavailable'} · <span className={run.failed?'test-failure':undefined}>{run.outcome}</span></p>
         <h2 className="mt-1 break-words text-xl font-semibold">{title}</h2>
         <p className="my-3 text-xs text-[var(--muted)]">Read-only saved results. Opening a run leaves your live simulation and graph unchanged.</p>
         {run.captures.map((capture,i)=><div key={i} className="flex flex-wrap items-center gap-3 border-t border-border py-3">

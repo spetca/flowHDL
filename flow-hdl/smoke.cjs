@@ -185,6 +185,11 @@ async function run() {
     if (process.argv.includes('--suite')) {
         const {readFileSync,writeFileSync} = require('node:fs');
         let trusted = false, prompts = 0;
+        // Reload only the disposable suite project, even if the test window received a click.
+        dialog.showMessageBoxSync = (_, options) => {
+            if(options.message!=='Discard unsaved changes?') throw Error('Unexpected reload confirmation');
+            return 1;
+        };
         dialog.showMessageBox = async (_, options) => {
             if (!options.message.startsWith('Run Python testbenches')) throw Error('Unexpected confirmation');
             prompts++;
@@ -301,6 +306,44 @@ async function run() {
         await click('[aria-label="Close settings"]');
         await until('limit in effect',`document.querySelector('[aria-label="Workers"]').value==='1'`);
         console.log('Stopped an endless test, then saved a limit of one worker');
+
+        // A passing comparison only means that RTL reproduced the model, even
+        // when both missed a Python expectation. Check live and saved results.
+        await home();
+        const badFile=join(mkdtempSync(join(tmpdir(),'flow-failed-')),'frequency_translator.flow');
+        const failing=single[0].script+'\nassert False, "Unexpected phase"\n';
+        const mixed=single[0].script.replace('# flow:script-v1', '# flow:script-v1\np = sweep(offset=[0, 1])')
+            +'\nassert p.offset == 0, "Bad offset"\n';
+        writeFileSync(badFile,JSON.stringify({...project,tests:[
+            {...single[0],script:failing},{id:'mixed',name:'mixed',script:mixed}
+        ]}));
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[badFile]});
+        const verifyFailure=async()=>{
+            await until('test failure alongside matching RTL',results+".innerText.includes('2 failed') && "+results+".innerText.includes('Matches model') && "+done,60000);
+            await expand('phase_sweep');
+            await until('failed assertion detail',results+".querySelector('.test-failure-note')?.innerText.includes('Unexpected phase')");
+            const boldRed=selector=>evaluate(`(()=>{
+                const root=${results}, el=root.querySelector(${JSON.stringify(selector)});
+                if(!el)return false;
+                const style=getComputedStyle(el);
+                const [r,g,b]=style.color.match(/\\d+/g).map(Number);
+                return Number(style.fontWeight)>=700 && r>g && r>b;
+            })()`);
+            if(!await boldRed('tbody td:nth-child(2)') || !await boldRed('.test-failure-note .test-failure'))
+                throw Error('Failed assertion lost its emphasis');
+            await expand('mixed');
+            await until('failed sweep case',table+"?.querySelectorAll('tr[data-case]').length===2");
+            if(!await boldRed('tr[data-case="1"] td.test-failure') || !await evaluate(table+".innerText.includes('Bad offset')"))
+                throw Error('Missing failed case');
+        };
+        await open(2);
+        await button('Run all with co-simulation');
+        await verifyFailure();
+        await home();
+        await open(2);
+        await verifyFailure();
+        console.log('Assertion failures stayed visible alongside RTL matches, including saved sweep cases');
+
         return;
     }
     await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]

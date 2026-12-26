@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Departure ships a single weight. Allow bold for failed checks in both themes. */
+.test-failure {
+    color: var(--danger);
+    font-weight: 700;
+    font-synthesis: weight;
+}
+.test-failure-note {
+    border-left: 3px solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+    overflow-wrap: anywhere;
+}
+
 /* Keyboard focus must remain visible across the dark DSP workspace. */
 :where(button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--accent);

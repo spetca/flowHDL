@@ -22,7 +22,10 @@ const descriptions={
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL',
+    model:'Starting with a blank graph, connect an input port to the IIR average module and wire its output to an output port.',
     design:'Generate HDL opens the Verilog file. Show HDL places it beside the graph. Selecting the mixer highlights its Verilog.',
+    custom:'Import smoother.flow into a new project. Drag the smoother module from Custom onto the graph and open it to see the filter inside.',
+    suite:'A phase test expects 45° and measures 22.5°. Correcting the phase word in Python and rerunning the test brings all four tests to a pass. The sweep shows all 36 cases.',
     agents:'Claude adds a one-clock delay after the mixer. After the graph reloads, flow test checks all 36 cases against the generated Verilog in Icarus.',
     parallel:'Choose four workers and click Run all. The queue drains as the tests finish, then the results show all 36 cases in the sweep.'
 };

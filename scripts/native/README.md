@@ -38,13 +38,13 @@ The full desktop test needs a Linux host with FUSE and working user namespaces.
 
 Merge the tested changes into main and wait for Flow checks to pass. From a
 clean checkout, tag the commit with the version in `flow-hdl/package.json`.
-For version 0.10.0 run these commands once.
+For version 0.10.1 run these commands once.
 
 ```sh
 git switch main
 git pull --ff-only origin main
-git tag v0.10.0
-git push origin v0.10.0
+git tag v0.10.1
+git push origin v0.10.1
 ```
 
 After all five installer tests pass, open **Releases** on GitHub. Review the

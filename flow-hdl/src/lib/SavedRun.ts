@@ -17,7 +17,7 @@ export function parseRunManifest(text: string): RunManifest {
     return value;
 }
 
-export type SavedRun = {testId?:string; name: string; date?: string; outcome: string; script?: string; console: string; error?: string;
+export type SavedRun = {testId?:string; name: string; date?: string; outcome: string; failed?: boolean; script?: string; console: string; error?: string;
     sweep?: SweepResult; captures: ScriptCapture[]; plots: TPlot[]; waveforms: Array<{name: string; content: string}>};
 export function parseSavedRun(files: Record<string, string>): SavedRun {
     const manifest = parseRunManifest(files['manifest.json']);
@@ -32,6 +32,7 @@ export function parseSavedRun(files: Record<string, string>): SavedRun {
     }
     const optionalText = (value: unknown) => typeof value === 'string' ? value : undefined;
     return {testId:manifest.test?.id, name: manifest.test?.name ?? 'Saved run', date: manifest.createdAt,
+        failed: manifest.outcome==='assertion' || manifest.outcome==='execution',
         outcome: manifest.outcome === 'completed' ? 'Recorded completion' : manifest.outcome === 'assertion' ? 'Recorded assertion failure'
             : manifest.outcome === 'execution' ? 'Recorded execution error' : 'Hardware capture · checks unknown',
         script: files['sim.py'], console: files['console.txt'] ?? optionalText(result.console) ?? '', error: optionalText(result.error),

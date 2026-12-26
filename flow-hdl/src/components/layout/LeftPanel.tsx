@@ -89,7 +89,7 @@ const SectionHeader = ({ label, children }: { label: string; children?: React.Re
 );
 
 const statusDot = (s: TTest["status"]) => {
-    const map = { idle: "bg-gray-700", running: "bg-amber-500 animate-pulse", pass: "bg-emerald-500", fail: "bg-red-500", error: "bg-orange-500", stopped: "bg-gray-500" };
+    const map = { idle: "bg-gray-700", running: "bg-amber-500 animate-pulse", pass: "bg-emerald-500", fail: "bg-[var(--danger)]", error: "bg-[var(--danger)]", stopped: "bg-gray-500" };
     return <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${map[s]}`} />;
 };
 
@@ -270,7 +270,7 @@ const SimTab = (props: Pick<Props,
                     {statusDot(t.status)}
                     <FlaskConical className="w-3.5 h-3.5 text-[var(--muted)] flex-shrink-0" />
                     <span className="truncate flex-1">{t.name}.py</span>
-                    {t.status!=='idle' && <span className="text-xs font-normal text-[var(--muted)]">{scriptOutcome(t.status).label}</span>}
+                    {t.status!=='idle' && <span className={t.status==='fail' || t.status==='error' ? 'text-xs test-failure' : 'text-xs font-normal text-[var(--muted)]'}>{scriptOutcome(t.status).label}</span>}
                     </button>
                     <button
                         onClick={e => { e.stopPropagation(); props.onRemoveTest(t.id); }}
