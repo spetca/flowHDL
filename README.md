@@ -62,6 +62,12 @@ Install [Node.js](https://nodejs.org/en/download) 24 or newer. Clone the reposit
 
 </details>
 
+## FlowHDL CLI
+
+Flow is built for agentic workflows and comes with a full command-line interface for headless design and verification.
+
+[Read the full CLI guide](FLOW_CLI.md)
+
 ## Mini docs
 
 ### Simulation and verification
@@ -230,8 +236,6 @@ If you select **ECP5 timing**, the clock estimate applies only to the ECP5 refer
 </details>
 
 ### Command line
-
-The `flow` command designs, tests and synthesizes without the editor. Coding agents can use it too. [FLOW_CLI.md](FLOW_CLI.md) tells them how.
 
 <details>
 <summary>Get the flow command</summary>

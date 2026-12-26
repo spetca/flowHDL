@@ -41,7 +41,7 @@ Types are written as `s16` (signed, 16 bits), `u8`, `s16.15` (16 bits in total, 
 
 ## Change a design
 
-This builds a complete design from nothing.
+The scaler multiplies each input by three and delays the result by two clocks.
 
 ```sh
 flow new scaler.flow
@@ -56,6 +56,8 @@ flow connect scaler.flow hold y
 flow validate scaler.flow
 ```
 
+`flow validate` checks the graph. At this point, `scaler.flow` has no tests.
+
 - `flow set design.flow scale gain=5` changes a parameter, `--type s19.15` the output type and `--name first` the name. `flow set design.flow . N=8` changes a parameter of the design itself.
 - An input takes one wire. To move a wire, disconnect it first.
 - To put a block in a wire, disconnect the wire, add the block, and connect both sides.
@@ -69,7 +71,9 @@ These commands add single blocks. Library modules such as an NCO or an FIR filte
 
 ## Test a design
 
-A test is a Python script. The first line must be `# flow:script-v1`. `sim`, `sweep`, `meta` and `plot` are there without an import, and NumPy and SciPy are installed.
+Save this Python testbench as `check.py` next to `scaler.flow`.
+
+The first line must be `# flow:script-v1`. `sim`, `sweep`, `meta` and `plot` are there without an import, and NumPy and SciPy are installed.
 
 ```python
 # flow:script-v1
@@ -92,13 +96,19 @@ meta["peak"] = int(abs(y).max())                 # numbers here are reported for
 - A failed `assert`, or an `assertion` block in the design, fails the test.
 - Compute the expected output on your own, from the specification. Copying the design's output into the test proves nothing.
 
+Run all eight cases and save the testbench as `check` in `scaler.flow`.
+
 ```sh
-flow test design.flow                                   # every test in the design
-flow test design.flow translate --rtl icarus            # one test, also compared with the Verilog
-flow test design.flow translate --case seed=1,level=0.5 # one case of a sweep in full
-flow test design.flow --script check.py                 # a script that the design does not hold yet
-flow test design.flow --script check.py --save check    # keep it in the design once it ran
-flow test design.flow -o results                        # save signals, waveforms and plots
+flow test scaler.flow --script check.py --save check
+```
+
+You can now run the saved testbench from the editor or the terminal.
+
+```sh
+flow test scaler.flow                                  # every test in the design
+flow test scaler.flow check --rtl icarus              # compare the model with the Verilog
+flow test scaler.flow check --case seed=1,level=0.5   # one case of the sweep
+flow test scaler.flow -o results                       # save signals, waveforms and plots
 ```
 
 For a sweep, the report has the number of cases, the range of each number in `meta`, and up to 20 cases that failed. Add `--rows` for every case. `--rtl` runs the same samples through the exported Verilog in Icarus, Verilator or Questa and compares every output on every clock. `--save` refuses to replace a test that someone changed in the design while yours ran, and the command fails. With `-o`, a new run replaces the last one only if nobody changed its files and it did not start later. Otherwise it goes into a new folder beside it, such as `check_2`. A failed Verilog comparison is part of the saved result. Tests run the Python stored in the design, so run only designs that you trust.
@@ -113,11 +123,3 @@ flow synth design.flow --target vivado --part xc7a200tfbg484-1 --kit run.zip  # 
 ```
 
 `flow synth` exits with 0 when synthesis finishes, also if the design misses the clock. Check `timingMet`. It is `null` if the target gives no timing. For a design that is too slow, start at the longest path in the report and add `delay` blocks there, then use `flow analyze` to find inputs that no longer line up.
-
-## Work on Flow itself
-
-- `flow-hdl` is the editor, `flow-build/flowbuild/flow_compiler` the compiler, `flow_runtime` the test queue, RTL replay and synthesis, `flow_cli` this command, and `app` the local server of the editor.
-- `.gitignore` lists the files that belong to the repository. Add every new file there.
-- The type rules in `flow_cli/editing/propagation.py` repeat those of the editor. Change both, then run `scripts/test_cli_editing.py`.
-- After a change to a block or its help text, run `node scripts/block-library.mjs`.
-- `.github/workflows/check.yml` lists every check.
