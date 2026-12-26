@@ -65,7 +65,7 @@ shutil.copy(Path("flow-build/bin") / ("flow.cmd" if os.name == "nt" else "flow")
 (runtime / "schemas").mkdir()
 for name in ("block-contracts.v1.json", "block-library.v1.json", "synthesis-targets.v1.json"):
     shutil.copyfile(Path("schemas") / name, runtime / "schemas" / name)
-for name in ("LICENSE", "NOTICE", "AGENTS.md"):
+for name in ("LICENSE", "NOTICE", "FLOW_CLI.md"):
     shutil.copyfile(name, runtime / name)
 shutil.copytree("third_party/notices", runtime / "third_party/notices")
 shutil.copytree(frontend / "dist", app / "dist", ignore=shutil.ignore_patterns("*.map", "surfer.js", "surfer_bg.wasm"))

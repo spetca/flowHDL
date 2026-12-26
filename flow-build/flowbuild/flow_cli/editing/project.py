@@ -127,10 +127,13 @@ def _find_port(data: dict, side: str, name: str | None, label: str) -> dict:
         raise EditError(f"'{label}' has no {word}s" if not ports else
                         f"'{label}' has several {word}s. Choose one, for example {label}.{port_label(data, side, ports[0])}. "
                         f"It has {known}")
-    for key in ("id", "name"):
-        found = [port for port in ports if port.get(key) == name]
+    # First the name that flow show prints. A renamed port of a subsystem can still have the old name of another as its ID.
+    for matches in (lambda port: port_label(data, side, port) == name, lambda port: name in (port["id"], port.get("name"))):
+        found = [port for port in ports if matches(port)]
         if len(found) == 1:
             return found[0]
+        if found:
+            raise EditError(f"'{label}' has {len(found)} {word}s that '{name}' can mean. Rename one of them in the design")
     raise EditError(f"'{label}' has no {word} '{name}'. It has {known or f'no {word}s'}")
 
 
@@ -204,26 +207,36 @@ class Project:
             graph = node["data"].get("graph") if node else None
         return "/".join(names)
 
-    def _lookup(self, text: str) -> tuple | None:
+    def _matches(self, text: str) -> list[tuple]:
+        """Every block that ``text`` can mean. ``@`` before a part gives the ID of a block instead of its name."""
         def search(graph, rest):
-            for key in (lambda node: node["data"].get("name"), lambda node: node["id"]):
-                for node in graph["nodes"]:
-                    name = key(node)
-                    if rest == name:
-                        return (node["id"],)
-                    if name and rest.startswith(name + "/") and node["data"].get("graph"):
-                        inner = search(node["data"]["graph"], rest[len(name) + 1:])
-                        if inner:
-                            return (node["id"], *inner)
-            return None
-        return search(self.graph, text)
+            for node in graph["nodes"]:
+                for label in dict.fromkeys((node["data"].get("name") or node["id"], "@" + node["id"])):
+                    if rest == label:
+                        yield (node["id"],)
+                    if rest.startswith(label + "/") and node["data"].get("graph"):
+                        yield from ((node["id"], *inner) for inner in search(node["data"]["graph"], rest[len(label) + 1:]))
+        return list(dict.fromkeys(search(self.graph, text)))
+
+    @staticmethod
+    def _id_path(ids: tuple) -> str:
+        return "/".join("@" + node_id for node_id in ids)
+
+    def _only(self, text: str, meanings: list[tuple[tuple, str | None]]) -> tuple[tuple, str | None]:
+        """A name that can mean two things is refused. A guess could wire the wrong hardware."""
+        if len(meanings) > 1:
+            shown = [f"{self._id_path(ids)}{'.' + port if port else ''} ({'port ' + port + ' of ' if port else 'block '}{self.path_name(ids)})"
+                     for ids, port in meanings]
+            raise EditError(f"'{text}' can mean {' or '.join(shown)}. Write the one you want with @")
+        return meanings[0]
 
     def find(self, text: str) -> tuple:
         """The IDs that lead to a block named like ``mixer`` or ``nco/phase``."""
-        found = self._lookup(text)
+        found = self._matches(text)
         if found:
-            return found
-        parent = self._lookup(text.rpartition("/")[0]) if "/" in text else None
+            return self._only(text, [(ids, None) for ids in found])[0]
+        parents = self._matches(text.rpartition("/")[0]) if "/" in text else []
+        parent = parents[0] if len(parents) == 1 else None
         inside = parent and self.node(parent)["data"].get("graph")
         names = [node["data"].get("name") or node["id"] for node in (inside or self.graph)["nodes"]]
         listed = ", ".join(names[:20]) + (f" and {len(names) - 20} more" if len(names) > 20 else "")
@@ -231,13 +244,16 @@ class Project:
 
     def find_endpoint(self, text: str) -> tuple[tuple, str | None]:
         """A block and the port after the last dot, or None if the text names no port."""
-        found = self._lookup(text)
-        if found:
-            return found, None
         block, dot, port = text.rpartition(".")
-        if dot and self._lookup(block):
-            return self._lookup(block), port
-        return self.find(block if dot else text), port if dot else None
+        with_port = self._matches(block) if dot else []
+        meanings = [(ids, None) for ids in self._matches(text)]
+        # Beside a block of that name, a port that does not exist is no second meaning.
+        meanings += [(ids, port) for ids in with_port if not meanings or self._has_port(ids, port)]
+        return self._only(text, meanings) if meanings else (self.find(block if dot else text), port)
+
+    def _has_port(self, ids: tuple, name: str) -> bool:
+        data = self.node(ids)["data"]
+        return any(name in (port["id"], port.get("name")) for side in SIDES for port in data[side])
 
     def _require_editable(self, ids: tuple) -> None:
         for depth in range(1, len(ids) + 1):
@@ -426,6 +442,8 @@ class Project:
             return "A block needs a name"
         if "/" in name:
             return "A block name cannot contain '/', which leads into a subsystem"
+        if "." in name or name.startswith("@"):
+            return "A block name cannot contain '.', which leads to a port, or start with '@', which gives an ID"
         key = sanitize_identifier(name)
         for node in graph["nodes"]:
             other = node["data"].get("name") or node["id"]
@@ -470,7 +488,7 @@ class Project:
         self._require_editable(level)
         graph = self.level(level)
         name = wires({**graph, "edges": [wire]}, f"{self.path_name(level)}/" if level else "")[0]
-        left = [edge for edge in graph["edges"] if any(edge[key] != value for key, value in wire.items())]
+        left = [edge for edge in graph["edges"] if any(edge.get(key) != value for key, value in wire.items())]
         if len(left) == len(graph["edges"]):
             raise EditError(f"There is no wire from {name[0]} to {name[1]}")
         self._commit(level, graph["nodes"], left, check=False)
@@ -575,6 +593,25 @@ def _free_position(nodes: list, kind: str, anchor: dict | None) -> dict:
     while any(abs(x - left) < BLOCK_WIDTH and abs(y - top) < BLOCK_HEIGHT for left, top in places):
         y += BLOCK_HEIGHT
     return {"x": round(x / 10) * 10, "y": round(y / 10) * 10}
+
+
+def saved_tests(document: dict) -> list[dict]:
+    """The tests of a design. One that cannot run has a ``problem`` in place of its script."""
+    entries = document.get("tests") or []
+    if not isinstance(entries, list):
+        return [{"id": "tests", "name": "tests", "script": "", "problem": "The tests of this design are not a list"}]
+    result = []
+    for number, entry in enumerate(entries, 1):
+        entry = entry if isinstance(entry, dict) else {}
+        name, script = entry.get("name"), entry.get("script")
+        usable = isinstance(name, str) and name.strip()
+        item = {"name": name if usable else f"test {number}", "script": script if isinstance(script, str) else ""}
+        item["id"] = entry["id"] if isinstance(entry.get("id"), str) and entry["id"] else item["name"]
+        if not usable or not isinstance(script, str):
+            missing = " and ".join(word for word, there in (("name", usable), ("script", isinstance(script, str))) if not there)
+            item["problem"] = f"Test {number} of the design has no valid {missing}"
+        result.append(item)
+    return result
 
 
 def new_project(name: str) -> dict:

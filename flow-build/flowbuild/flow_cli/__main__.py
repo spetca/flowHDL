@@ -13,9 +13,9 @@ from simulator_tools import add_tool_paths
 
 
 def _guide() -> str:
-    """AGENTS.md, which every copy of Flow holds: a wheel, the installed app and the repository."""
+    """FLOW_CLI.md, which every copy of Flow holds: a wheel, the installed app and the repository."""
     here = Path(__file__).resolve().parent
-    found = [path for path in (here / "AGENTS.md", here.parents[1] / "AGENTS.md", here.parents[2] / "AGENTS.md") if path.is_file()]
+    found = [path for path in (here / "FLOW_CLI.md", here.parents[1] / "FLOW_CLI.md", here.parents[2] / "FLOW_CLI.md") if path.is_file()]
     return f"A guide with examples, also for coding agents: {found[0]}" if found else ""
 
 

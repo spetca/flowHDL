@@ -1,16 +1,19 @@
 """flow test: run the Python tests of a design, their sweeps and the comparison with the exported Verilog."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
 import sys
+import tempfile
 import time
 import uuid
 
-from flow_cli.editing.project import Project, locked
+from flow_cli.editing.project import Project, locked, saved_tests
 from flow_compiler.__main__ import UsageError
 from flow_compiler.design_file import design_from_document
 from flow_compiler.ir_schema import normalize_and_validate_ir
@@ -33,7 +36,10 @@ class Stopped(Exception):
 
 
 def _usable(script: str) -> bool:
-    return bool(script.strip()) and len(script.encode()) <= SCRIPT_BYTES
+    try:
+        return bool(script.strip()) and len(script.encode()) <= SCRIPT_BYTES
+    except UnicodeEncodeError:  # Half of a character pair, which JSON can hold.
+        return False
 
 
 def _wait(item):
@@ -115,8 +121,8 @@ class TestRun:
     def run(self) -> dict:
         started, clock = datetime.now(timezone.utc), time.monotonic()
         name, script = self.test["name"], self.payload["script"]
-        if not _usable(script):
-            report, files = {"status": "error", "error": SCRIPT_RULE}, None
+        if "problem" in self.test or not _usable(script):
+            report, files = {"status": "error", "error": self.test.get("problem", SCRIPT_RULE)}, None
         else:
             result = _finished(self._submit("running", "script", self.payload))
             if "sweep" in result and self.args.case is not None:
@@ -137,8 +143,8 @@ class TestRun:
         report = {"name": name, **report, "durationMs": round((time.monotonic() - clock) * 1000)}
         if self.args.output and files is not None:
             try:
-                report["files"] = str(_save(self.test, self.module, files, started))
-            except (OSError, UsageError) as error:  # The result still counts, and so do the other tests.
+                report["files"] = str(_save(self.args.output, self.test, self.module, _with_comparison(files, report), started))
+            except OSError as error:  # The result still counts, and so do the other tests.
                 report["filesError"] = str(error)
         return report
 
@@ -234,39 +240,58 @@ def _ranges(rows: list) -> dict:
 
 
 # ---------------------------------------------------------------- files
-def _name_folders(parent: Path, tests: list[dict]) -> None:
-    """Give every test a folder of its own, and find out before the tests run if one cannot be used."""
-    used = set()
-    for test in tests:
-        base = name = re.sub(r"[^a-zA-Z0-9_-]+", "_", re.sub(r"\.py$", "", test["name"], flags=re.IGNORECASE))[:60] or "test"
-        serial = 2
-        while name.lower() in used:  # Some file systems ignore case.
-            name, serial = f"{base}_{serial}", serial + 1
-        used.add(name.lower())
-        test["folder"] = parent / name
-        _require_replaceable(test)
-    parent.mkdir(parents=True, exist_ok=True)
+def _with_comparison(result: dict, report: dict) -> dict:
+    """The saved result with the RTL comparison. A run whose Verilog differs must not look complete when it is opened later."""
+    if "rtl" not in report:
+        return result
+    rtl = report["rtl"]
+    if rtl["status"] == "match":
+        return {**result, "rtl": rtl}
+    bad = next((row for row in report.get("failures", []) if row.get("rtl", {}).get("status") != "match"), None)
+    detail = _difference(rtl) if bad is None else f"case {bad['case']}: {_difference(bad.get('rtl'))}"
+    problem = f"{rtl['simulator']} comparison with the Verilog: {rtl['status']}. {detail}"
+    kind = "assertion" if rtl["status"] == "mismatch" else "execution"
+    return {**result, "rtl": rtl, "pass": False, "failureKind": result.get("failureKind") or kind,
+            "error": "\n".join(filter(None, [result.get("error"), problem]))}
 
 
-def _require_replaceable(test: dict) -> None:
-    folder = test["folder"]
-    if folder.exists():
-        try:
-            earlier = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-            known = {"manifest.json", *earlier["files"]}
-            same = earlier["format"] == "flow-script-run" and earlier.get("test", {}).get("id") == test["id"]
-        except (OSError, ValueError, KeyError, TypeError):
-            same = False
-        if not same or {path.name for path in folder.iterdir()} - known:
-            raise UsageError(f"{folder} holds something other than an earlier run of this test. Choose another folder")
+def _checksum(files: dict[str, bytes], manifest: dict) -> str:
+    """Covers the names and content of all files, and the manifest without the checksum itself."""
+    stated = json.dumps({key: value for key, value in manifest.items() if key != "checksum"}, sort_keys=True).encode()
+    digest = hashlib.sha256()
+    for name, content in sorted({**files, "manifest.json": stated}.items()):
+        digest.update(f"{name}\0{len(content)}\0".encode())
+        digest.update(content)
+    return digest.hexdigest()
 
 
-def _save(test: dict, module: dict, result: dict, started: datetime) -> Path:
-    """Write what the editor saves for a run, so that Flow can open the folder. Replaces only an earlier run."""
-    folder = test["folder"]
-    _require_replaceable(test)
-    if folder.exists():
-        shutil.rmtree(folder)
+def _untouched(folder: Path, test: dict) -> bool:
+    """True for a run of this test exactly as Flow saved it. An edited, added or linked file makes the folder the user's own."""
+    try:
+        paths = {path.name: path for path in folder.iterdir()}
+        if folder.is_symlink() or any(path.is_symlink() or not path.is_file() for path in paths.values()):
+            return False
+        manifest = json.loads(paths["manifest.json"].read_bytes())
+        return (manifest["format"] == "flow-script-run" and manifest["test"]["id"] == test["id"]
+                and paths.keys() == {"manifest.json", *manifest["files"]}
+                and _checksum({name: paths[name].read_bytes() for name in manifest["files"]}, manifest) == manifest["checksum"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _folder(parent: Path, test: dict) -> Path:
+    """The folder of the last run of this test if nobody changed it, or a new one beside it."""
+    base = name = re.sub(r"[^a-zA-Z0-9_-]+", "_", re.sub(r"\.py$", "", test["name"], flags=re.IGNORECASE))[:60] or "test"
+    if re.fullmatch(r"con|aux|prn|nul|com[1-9]|lpt[1-9]", base, re.IGNORECASE):  # Windows keeps these names.
+        base = name = f"_{base}"
+    serial = 2
+    while os.path.lexists(parent / name) and not _untouched(parent / name, test):
+        name, serial = f"{base}_{serial}", serial + 1
+    return parent / name
+
+
+def _save(parent: Path, test: dict, module: dict, result: dict, started: datetime) -> Path:
+    """Write what the editor saves for a run, so that Flow can open the folder. Replaces only an unchanged run of this test."""
     files = {"sim.py": test["script"], "design.ir.json": json.dumps(module, indent=2)}
     result = {**result, "captures": [dict(item) for item in result.get("captures", [])]}
     for index, record in enumerate([result, *result["captures"]]):
@@ -278,13 +303,35 @@ def _save(test: dict, module: dict, result: dict, started: datetime) -> Path:
     files["console.txt"] = result.get("console") or ""
     if result.get("plots"):
         files["plots.flowplot"] = json.dumps({"format": "flow-plots", "formatVersion": 1, "plots": result["plots"]}, indent=2)
+    content = {name: text.encode("utf-8", "backslashreplace") for name, text in files.items()}
     manifest = {"format": "flow-script-run", "formatVersion": 1, "createdAt": started.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
                 "outcome": "completed" if result.get("pass") else result.get("failureKind") or "execution", "files": list(files),
                 "test": {"id": test["id"], "name": test["name"]},
                 "note": "HDL captures are read-only. External Python dependencies/files are not bundled."}
-    folder.mkdir(parents=True)
-    for name, content in {**files, "manifest.json": json.dumps(manifest, indent=2)}.items():
-        (folder / name).write_text(content, encoding="utf-8")
+    manifest["checksum"] = _checksum(content, manifest)
+    with locked(parent):
+        stage = Path(tempfile.mkdtemp(prefix=".flow-save-", dir=parent))
+        fresh, backup, replaced = stage / "next", stage / "backup", False
+        try:
+            fresh.mkdir()
+            for name, data in {**content, "manifest.json": json.dumps(manifest, indent=2).encode()}.items():
+                (fresh / name).write_bytes(data)
+            folder = _folder(parent, test)
+            if folder.exists():
+                os.rename(folder, backup)
+                if not _untouched(backup, test):  # Someone saved a file there just now.
+                    os.rename(backup, folder)
+                    folder = _folder(parent, test)
+            try:
+                os.rename(fresh, folder)
+                replaced = True
+            except OSError:
+                if backup.exists():
+                    os.rename(backup, folder)
+                raise
+        finally:
+            if not backup.exists() or replaced and _untouched(backup, test):
+                shutil.rmtree(stage, ignore_errors=True)
     return folder
 
 
@@ -293,8 +340,11 @@ def _store(path: Path, test: dict) -> None:
     name = test["name"]
     with locked(path):
         project = Project.read(path)
-        tests = list(project.document.get("tests") or [])
-        position = next((i for i, item in enumerate(tests) if item.get("name") == name), None)
+        tests = project.document.get("tests") or []
+        if not isinstance(tests, list):
+            raise ValueError("The tests of this design are not a list")
+        tests = list(tests)
+        position = next((i for i, item in enumerate(tests) if isinstance(item, dict) and item.get("name") == name), None)
         stored = {"id": test["id"], "name": name, "script": test["script"]}
         if position is None:
             tests.append(stored)
@@ -307,8 +357,7 @@ def _store(path: Path, test: dict) -> None:
 
 # ---------------------------------------------------------------- the command
 def _chosen(args, project: Project) -> list[dict]:
-    saved = [{"id": item.get("id") or item["name"], "name": item["name"], "script": item["script"]}
-             for item in project.document.get("tests") or []]
+    saved = saved_tests(project.document)
     if args.script:
         if args.tests:
             raise UsageError("Name tests of the design or give --script, not both")
@@ -331,8 +380,16 @@ def _chosen(args, project: Project) -> list[dict]:
     return [item for item in saved if not args.tests or item["name"] in args.tests]
 
 
+def _keep(args, test: dict, report: dict) -> None:
+    """Store the script that just ran in the design. A command that was rejected never gets here."""
+    try:
+        _store(Path(args.design), test)
+    except (OSError, ValueError) as error:  # The design changed during the run. The result still counts.
+        report["saveError"] = str(error)
+
+
 def _passed(report: dict) -> bool:
-    return report["status"] == "pass" and "filesError" not in report and report.get("rtl", {"status": "match"})["status"] == "match"
+    return report["status"] == "pass" and not {"filesError", "saveError"} & report.keys() and report.get("rtl", {"status": "match"})["status"] == "match"
 
 
 def _indented(text: str, lines: int = 12) -> str:
@@ -364,12 +421,17 @@ def _print(report: dict) -> None:
         print(_indented(report["console"], 40))
     for row in report.get("failures", []):
         values = ", ".join(f"{name}={value}" for name, value in row["values"].items())
-        detail = row["error"].strip().splitlines()[-1] if row["error"] else _difference(row.get("rtl"))
-        print(f"    case {row['case']} ({values}) {row['status'] if row['status'] != 'pass' else 'RTL'}: {detail}")
+        rtl_differs = "rtl" in row and row["rtl"]["status"] != "match"
+        if row["error"]:
+            print(f"    case {row['case']} ({values}) {row['status']}: {row['error'].strip().splitlines()[-1]}")
+        if rtl_differs or not row["error"]:
+            print(f"    case {row['case']} ({values}) RTL: {_difference(row.get('rtl'))}")
     if report.get("failuresOmitted"):
         print(f"    and {report['failuresOmitted']} more cases")
     if "files" in report:
         print(f"    saved in {report['files']}")
+    if "saveError" in report:
+        print(f"    could not store the test in the design: {report['saveError']}")
     if "filesError" in report:
         print(f"    could not save the files: {report['filesError']}")
     sys.stdout.flush()
@@ -404,9 +466,7 @@ def _test(args) -> int:
     except ValueError as error:
         raise UsageError(str(error)) from None
     if args.output:
-        _name_folders(args.output, tests)
-    if args.save:
-        _store(Path(args.design), tests[0])
+        args.output.mkdir(parents=True, exist_ok=True)  # Find out before the tests run if this cannot work.
     get_queue().set_limits(limits)
     runs = [TestRun(test, module, args) for test in tests]
     reports: dict[int, dict] = {}
@@ -419,6 +479,8 @@ def _test(args) -> int:
             for future in done:
                 index = futures.pop(future)
                 reports[index] = future.result()
+                if args.save:
+                    _keep(args, tests[index], reports[index])
                 if live:
                     print("\r\033[K", end="", file=sys.stderr, flush=True)
                 if not args.json:

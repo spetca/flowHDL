@@ -205,6 +205,44 @@ console.log(JSON.stringify(parseFlowDocument(readFileSync(process.argv[1], 'utf8
         self.refused(project, "no wire from c to y", "disconnect", "c", "y")
         self.refused(project, "real integer or fixed-point", "connect", "c", "less.din_0")
 
+    def test_a_name_with_two_meanings_is_refused(self):
+        """The editor allows a point or a slash in a name. Then a name can also read as a port or as a path."""
+        project = self.project(("add", "inPort", "x"), ("add", "adder", "sum"), ("add", "delay", "late"), ("add", "delay", "twin"))
+        for step in (("add", "delay", "sum.din_0"), ("set", "late", {}, None, "a.b"), ("add", "delay", "@late")):
+            self.refused(project, "cannot contain", *step)
+        project.node(("late",))["data"]["name"] = "sum.din_0"
+        self.refused(project, "can mean @late .* or @sum.din_0 .*Write the one", "connect", "x", "sum.din_0")
+        project.connect("x", "@sum.din_0")
+        self.assertEqual(ends(project.graph), {("x", "dout_0", "sum", "din_0")})
+        project.connect("x", "@late")
+        self.assertIn(("x", "dout_0", "late", "din_0"), ends(project.graph))
+        self.refused(project, "can mean", "set", "sum.din_0", {"delay": "3"})
+        project.node(("twin",))["data"]["name"] = "sum"  # Two blocks with one name.
+        self.refused(project, "can mean @sum .* or @twin", "set", "sum", {"delay": "3"})
+        self.refused(project, "can mean", "remove", "sum")
+        project.remove("@twin")
+        # A name that a block had before leads nowhere, although it is still the block's ID.
+        project.set("x", {}, None, "input")
+        self.refused(project, "There is no block 'x'", "connect", "x", "sum.din_1")
+        project, name = self.subsystem()
+        project.node(project.find(name))["data"]["graph"]["nodes"][0]["data"]["name"] = "inner"
+        project.graph["nodes"].append({**project.graph["nodes"][0], "id": "other",
+                                       "data": {**project.graph["nodes"][0]["data"], "name": f"{name}/inner"}})
+        self.refused(project, "can mean", "remove", f"{name}/inner")
+
+    def test_swapped_port_names_of_a_subsystem(self):
+        """The IDs of the ports stay when their names change, so an ID can be the name of another port."""
+        project, name = self.subsystem()
+        for port in ("p", "q"):
+            project.add("inPort", f"{name}/{port}", {}, "u3")
+        data = project.node(project.find(name))["data"]
+        first, second = data["inputPorts"][-2:]
+        first["id"], second["id"] = "q", "p"
+        project.add("inPort", "feed", {}, "u3")
+        project.connect("feed", f"{name}.p")
+        self.assertIn(("feed", "dout_0", project.find(name)[0], "q"), ends(project.graph))
+        self.assertIn(("feed", f"{name}.p"), project._all_wires().values())
+
     def test_loops(self):
         project = self.project(("add", "inPort", "x"), ("add", "adder", "sum"), ("add", "delay", "z"), ("connect", "x", "sum.din_0"),
                                ("connect", "sum", "z"))

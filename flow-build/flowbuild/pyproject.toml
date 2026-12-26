@@ -25,5 +25,5 @@ packages = ["flow_compiler", "flow_runtime", "flow_cli"]
 "../../schemas/block-contracts.v1.json" = "flow_compiler/block-contracts.v1.json"
 "../../schemas/block-library.v1.json" = "flow_compiler/block-library.v1.json"
 "../../schemas/synthesis-targets.v1.json" = "flow_compiler/synthesis-targets.v1.json"
-"../../AGENTS.md" = "flow_cli/AGENTS.md"
+"../../FLOW_CLI.md" = "flow_cli/FLOW_CLI.md"
 "../../LICENSE" = "flow_compiler/LICENSE"

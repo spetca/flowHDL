@@ -35,7 +35,7 @@ flow blocks                           # every kind of block
 flow analyze design.flow              # latency of each path, and inputs that arrive on different clocks
 ```
 
-Names work as paths. `nco/phase` is the block `phase` in the subsystem `nco`, and `mixer.din_1` is one port of `mixer`. Leave out the port if the block has only one on that side.
+Names work as paths. `nco/phase` is the block `phase` in the subsystem `nco`, and `mixer.din_1` is one port of `mixer`. Leave out the port if the block has only one on that side. If a name can mean two things, the command is refused and shows how to choose with an ID, such as `@late` or `@sum.din_0`.
 
 Types are written as `s16` (signed, 16 bits), `u8`, `s16.15` (16 bits in total, 15 of them fraction), `cs16.15` (complex) and `cs16.15x4` (four samples on each clock). The app labels `s16.15` as `sQ0.15`.
 
@@ -97,11 +97,11 @@ flow test design.flow                                   # every test in the desi
 flow test design.flow translate --rtl icarus            # one test, also compared with the Verilog
 flow test design.flow translate --case seed=1,level=0.5 # one case of a sweep in full
 flow test design.flow --script check.py                 # a script that the design does not hold yet
-flow test design.flow --script check.py --save check    # run it and keep it in the design
+flow test design.flow --script check.py --save check    # keep it in the design once it ran
 flow test design.flow -o results                        # save signals, waveforms and plots
 ```
 
-For a sweep, the report has the number of cases, the range of each number in `meta`, and up to 20 cases that failed. Add `--rows` for every case. `--rtl` runs the same samples through the exported Verilog in Icarus, Verilator or Questa and compares every output on every clock. Tests run the Python stored in the design, so run only designs that you trust.
+For a sweep, the report has the number of cases, the range of each number in `meta`, and up to 20 cases that failed. Add `--rows` for every case. `--rtl` runs the same samples through the exported Verilog in Icarus, Verilator or Questa and compares every output on every clock. With `-o`, a new run replaces the last one only if nobody changed its files. Otherwise it goes into a new folder beside it, such as `check_2`. A failed Verilog comparison is part of the saved result. Tests run the Python stored in the design, so run only designs that you trust.
 
 ## Generate Verilog and synthesize
 

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "flow-build/flowbuild"
 FLOW = [str(ROOT / "flow-build/bin/flow.cmd")] if os.name == "nt" else [str(ROOT / "flow-build/bin/flow")]
 TRANSLATOR = ROOT / "site/media/frequency_translator.flow"
-GUIDE = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+GUIDE = (ROOT / "FLOW_CLI.md").read_text(encoding="utf-8")
 RTL = "--rtl" in sys.argv
 if RTL:
     sys.argv.remove("--rtl")
@@ -48,7 +48,7 @@ class Command(unittest.TestCase):
         return name
 
     def scaler(self):
-        """The design that AGENTS.md builds."""
+        """The design that FLOW_CLI.md builds."""
         commands = next(block for block in re.findall(r"```sh\n(.*?)```", GUIDE, re.DOTALL) if "flow new" in block)
         for line in commands.splitlines():
             self.ok(*line.partition("#")[0].split()[1:])
@@ -171,6 +171,15 @@ class Testing(Command):
         self.assertEqual((one["case"], one["values"]), (8, {"level": 4, "sign": -1}))
         self.assertIn("2 cases have", self.ok("test", design, "--script", script, "--case", "level=3", status=2))
 
+    def test_simulate_never_replaces_its_design(self):
+        design = self.scaler()
+        before = design.read_bytes()
+        (self.work / "in.json").write_text('{"x": [1]}', encoding="utf-8")
+        for arguments in (["-o", design.name], ["--vcd", design.name], ["-o", "in.json"], ["-o", "other.flow"], ["-o", "a", "--vcd", "a"]):
+            self.ok("simulate", design, "--inputs", "in.json", *arguments, status=2)
+        self.ok("simulate", design, "--inputs", "in.json", "-o", "out.json")
+        self.assertEqual(design.read_bytes(), before)
+
     def test_what_cannot_run(self):
         design = self.scaler()
         script = self.script("sim.simulate({'x': [1]})\n")
@@ -222,23 +231,95 @@ console.log(JSON.stringify(process.argv.slice(1).map(folder => parseSavedRun(
                                                    str(self.work / "runs/sweep")], encoding="utf-8"))
         self.assertEqual(len(runs), 2)
         self.assertIn("Ramp", json.dumps(runs[0]))
-        (self.work / "runs/single/mine.txt").write_text("keep", encoding="utf-8")
-        self.ok("test", design, "--script", single, "-o", "runs", status=2)
-        self.assertTrue((self.work / "runs/single/mine.txt").exists())
 
-    def test_saved_script_and_its_folder(self):
+    def test_a_rejected_command_stores_nothing(self):
         design = self.scaler()
         script = self.script("sim.simulate({'x': [1]})\n")
-        self.ok("test", design, "--script", script, "--save", "check", "--workers", "0", status=2)
-        self.assertEqual(self.json("show", design)["tests"], [])  # A command that could not run stores nothing.
-        self.ok("test", design, "--script", script, "--save", "check", "-o", "runs")
-        self.ok("test", design, "-o", "runs")
+        self.ok("test", design, "--script", script, "--save", "check")
+        before = design.read_bytes()
+        sweep = self.script("p = sweep(a=[1, 2])\nsim.simulate({'x': [p.a]})\n", "sweep.py")
+        for arguments in (["--case", "99"], ["--case", "b=1"], ["--workers", "0"], ["--coverage"]):
+            self.ok("test", design, "--script", sweep, "--save", "check", *arguments, status=2)
+        self.ok("test", design, "--script", script, "--save", "check", "--case", "1", status=2)
+        self.assertEqual(design.read_bytes(), before)
+        self.ok("test", design, "--script", sweep, "--save", "check", "--case", "1")
+        self.assertIn("sweep(", self.ok("show", design, "--test", "check"))
+
+    def test_saved_runs_never_replace_edited_files(self):
+        design = self.scaler()
+        script = self.script("sim.simulate({'x': [1]})\n")
+        self.ok("test", design, "--script", script, "--save", "check")
+        runs = self.work / "runs"
+
+        def saved():
+            return Path(self.json("test", design, "-o", "runs")["tests"][0]["files"]).name
+        self.assertEqual([saved(), saved()], ["check", "check"])  # An unchanged run is replaced.
+        for number, change in enumerate((lambda folder: (folder / "sim.py").write_text("mine", encoding="utf-8"),
+                                         lambda folder: (folder / "notes.txt").write_text("mine", encoding="utf-8"),
+                                         lambda folder: (folder / "results.json").unlink(),
+                                         lambda folder: (folder / "manifest.json").write_text(
+                                             (folder / "manifest.json").read_text(encoding="utf-8").replace("read-only", "mine"), encoding="utf-8")), 1):
+            folder = runs / ("check" if number == 1 else f"check_{number}")
+            change(folder)
+            before = {path.name: path.read_bytes() for path in folder.iterdir()}
+            self.assertEqual(saved(), f"check_{number + 1}")
+            self.assertEqual({path.name: path.read_bytes() for path in folder.iterdir()}, before)
+        self.assertEqual(saved(), "check_5")
+        self.assertEqual([path.name for path in runs.iterdir() if path.name.startswith(".")], [])
         self.ok("test", design, "--script", script, "--save", "check!")
-        report = self.json("test", design, "-o", "more")
-        self.assertEqual(sorted(path.name for path in (self.work / "more").iterdir()), ["check", "check_"])
-        (self.work / "more/check/other").write_text("keep", encoding="utf-8")
-        self.assertIn("Choose another folder", self.ok("test", design, "-o", "more", status=2))
-        self.assertEqual(report["passed"], 2)
+        folders = [Path(item["files"]).name for item in self.json("test", design, "-o", "more")["tests"]]
+        self.assertEqual(sorted(folders), ["check", "check_"])
+        (self.work / "file").write_text("keep", encoding="utf-8")
+        self.ok("test", design, "-o", "file", status=2)
+
+    def test_malformed_tests(self):
+        document = json.loads(self.scaler().read_bytes())
+        good = {"id": "g", "name": "good", "script": "# flow:script-v1\nsim.simulate({'x': [1]})\n"}
+        document["tests"] = [good, {"id": "a", "name": "no script"}, {"script": "pass"}, None, {"name": "number", "script": 5},
+                             {"name": "half", "script": "# flow:script-v1\n'\ud800'"}]
+        self.design.write_text(json.dumps(document), encoding="utf-8")
+        self.assertIs(self.json("test", self.design, "good")["success"], True)
+        report = self.json("test", self.design, status=1)
+        self.assertEqual([(item["name"], item["status"]) for item in report["tests"]],
+                         [("good", "pass"), ("no script", "error"), ("test 3", "error"), ("test 4", "error"), ("number", "error"), ("half", "error")])
+        self.assertIn("Test 2 of the design has no valid script", report["tests"][1]["error"])
+        self.assertEqual(len(self.json("show", self.design)["tests"]), 6)
+        self.json("show", self.design, "--test", "no script", status=1)
+        self.ok("test", self.design, "--script", self.script("sim.simulate({'x': [1]})\n"), "--save", "good")
+        self.assertEqual(json.loads(self.design.read_bytes())["tests"][1:4], document["tests"][1:4])  # What nobody touched stays.
+        document["tests"] = {"good": good}
+        self.design.write_text(json.dumps(document), encoding="utf-8")
+        self.assertIn("not a list", self.json("test", self.design, status=1)["tests"][0]["error"])
+
+    @unittest.skipIf(os.name == "nt", "replaces Icarus with a shell script")
+    @unittest.skipUnless(RTL, "needs Icarus")
+    def test_saved_run_keeps_a_failed_comparison(self):
+        """A simulator that fails, and one that gives other values, must show in the files and not only in the exit status."""
+        design = self.scaler()
+        single = self.script("sim.simulate({'x': [1, 2, 3]})\n", "single.py")
+        sweep = self.script("p = sweep(a=[1, 2])\nsim.simulate({'x': [p.a, 2, 3]})\n", "sweep.py")
+        tools = self.work / "tools"
+        tools.mkdir()
+        # Break the simulator, or the Verilog that it reads.
+        broken = "#!/bin/sh\nexit 1\n"
+        wrong = ("#!/bin/sh\nfor file; do case $file in *scaler*.v) sed \"s/3'h3/3'h2/\" \"$file\" > \"$file.new\" && "
+                 f"mv \"$file.new\" \"$file\" ;; esac; done\nexec {shutil.which('iverilog')} \"$@\"\n")
+        for content, status, outcome in ((broken, "error", "execution"), (wrong, "mismatch", "assertion"), (None, "match", "completed")):
+            (tools / "iverilog").unlink(missing_ok=True)
+            if content:
+                (tools / "iverilog").write_text(content, encoding="utf-8")
+                (tools / "iverilog").chmod(0o755)
+            for script in (single, sweep):
+                with self.subTest(status, script=script):
+                    code, out, err = flow("test", design, "--script", script, "--rtl", "icarus", "-o", "runs", "--json", cwd=self.work,
+                                          env={"PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"})
+                    self.assertEqual((code, err), (int(status != "match"), ""), out)
+                    report = json.loads(out)["tests"][0]
+                    folder = self.work / report["files"]
+                    results = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+                    self.assertEqual((report["rtl"]["status"], results["rtl"]["status"], results["pass"]), (status, status, status == "match"))
+                    self.assertEqual(json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["outcome"], outcome)
+                    self.assertEqual("comparison with the Verilog" in (results["error"] or ""), status != "match")
 
     def test_older_test_with_a_plain_plot(self):
         document = json.loads(self.scaler().read_bytes())
@@ -279,6 +360,19 @@ class Synthesis(Command):
         self.assertIs(self.json("synth", TRANSLATOR, "--target", "vivado", "--kit", "kit.zip")["success"], True)
         shutil.unpack_archive(self.work / "kit.zip", self.work / "kit")
         self.assertTrue((self.work / "kit/run.tcl").is_file())
+
+    def test_never_replaces_a_design(self):
+        design, other = self.scaler(), self.work / "other.flow"
+        before = design.read_bytes()
+        plain, linked, hard = self.work / "design.json", self.work / "link.zip", self.work / "hard.zip"
+        plain.write_bytes(before)
+        linked.symlink_to(design)
+        os.link(design, hard)
+        for source, output in ((design, design), (design, linked), (design, hard), (design, other), (plain, plain)):
+            for option in ("--kit", "-o"):
+                with self.subTest(option, output=output.name):
+                    self.assertIn("would replace it", self.ok("synth", source, "--target", "vivado", option, output, status=2))
+        self.assertEqual((design.read_bytes(), plain.read_bytes(), other.exists()), (before, before, False))
 
     def test_a_tool_that_fails(self):
         tool = self.work / "yosys"

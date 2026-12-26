@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flow_cli.show import _table
 from flow_compiler import normalize_and_validate_ir
-from flow_compiler.__main__ import UsageError, _design
+from flow_compiler.__main__ import UsageError, _design, require_new_outputs
 from flow_runtime.synthesis import ADAPTERS, options
 from flow_runtime.synthesis.execution import execute_synthesis
 from flow_runtime.synthesis.tools import PROGRAMS, find_all
@@ -47,11 +47,7 @@ def _synth(args) -> int:
     except ValueError as error:
         raise UsageError(f"{error}. Run flow synth --targets for the parts") from None
     normalize_and_validate_ir(module, required_capability="verilog")
-    for path in (args.output, args.kit):
-        if path and path.is_dir():
-            raise UsageError(f"{path} is a folder. Give the name of a file")
-        if path and not path.parent.is_dir():
-            raise UsageError(f"The folder {path.parent} does not exist")
+    require_new_outputs([args.output, args.kit], [args.design])
     if not args.kit and (missing := _missing(adapter)):
         raise UsageError(f"{args.target} cannot run here. {missing}")
     result, _ = execute_synthesis(payload, {} if args.kit else find_all(adapter.tools), adapter.timeout)

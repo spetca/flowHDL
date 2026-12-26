@@ -231,7 +231,7 @@ If you select **ECP5 timing**, the clock estimate applies only to the ECP5 refer
 
 ### Command line
 
-The `flow` command designs, tests and synthesizes without the editor. Coding agents can use it too. [AGENTS.md](AGENTS.md) tells them how.
+The `flow` command designs, tests and synthesizes without the editor. Coding agents can use it too. [FLOW_CLI.md](FLOW_CLI.md) tells them how.
 
 <details>
 <summary>Get the flow command</summary>

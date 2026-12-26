@@ -28,6 +28,22 @@ def _design(args) -> dict:
         raise DesignFileError(f"{args.design}: {error}") from error
 
 
+def require_new_outputs(outputs: list[Path | None], inputs: list[str | Path | None]) -> None:
+    """Refuse an output that would replace what the command reads, any design, or another output."""
+    outputs = [path for path in outputs if path]
+    sources = [Path(path) for path in inputs if path and str(path) != "-"]
+    for index, path in enumerate(outputs):
+        if path.is_dir():
+            raise UsageError(f"{path} is a folder. Give the name of a file")
+        if not path.parent.is_dir():
+            raise UsageError(f"The folder {path.parent} does not exist")
+        same = any(path.resolve() == source.resolve() or path.exists() and source.exists() and path.samefile(source) for source in sources)
+        if same or path.suffix.lower() == ".flow" or path.resolve().suffix.lower() == ".flow":
+            raise UsageError(f"{path} is a design or an input of this command, and the output would replace it. Choose another file")
+        if path.resolve() in [other.resolve() for other in outputs[:index]]:
+            raise UsageError(f"Two outputs have the name {path}. They need different files")
+
+
 def _report(diagnostics: list[dict], as_json: bool, *, success: bool) -> None:
     if as_json:
         print(json.dumps({"success": success, "diagnostics": diagnostics}, indent=2))
@@ -81,11 +97,7 @@ def _build(args) -> None:
 
 
 def _simulate(args) -> None:
-    if args.output and args.vcd and args.output.resolve() == args.vcd.resolve():
-        raise DesignFileError("The samples and the waveform need different files")
-    for path in (args.output, args.vcd):
-        if path and not path.parent.is_dir():
-            raise DesignFileError(f"The folder {path.parent} does not exist")
+    require_new_outputs([args.output, args.vcd], [args.design, args.inputs])
     module = _design(args)
     request = {"module": module, "units": args.units, "vcd": args.vcd is not None,
                "capture": "all" if args.internal else "ports"}

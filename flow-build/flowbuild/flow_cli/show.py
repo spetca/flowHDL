@@ -5,7 +5,7 @@ import sys
 
 from flow_cli.editing.formats import format_text
 from flow_cli.editing.library import block_library
-from flow_cli.editing.project import EditError, Project, port_label, wires
+from flow_cli.editing.project import EditError, Project, port_label, saved_tests, wires
 from flow_cli.editing.propagation import block_kind, is_pinned
 from flow_compiler.block_contracts import get_block_contract_catalog, resolved_block_latency
 from flow_compiler.signals import port_format
@@ -179,11 +179,13 @@ def _all_wires(graph: dict, prefix: str, everything: bool) -> list:
 
 def _show(args) -> int:
     project = Project.read(Path(args.design))
-    tests = project.document.get("tests") or []
+    tests = saved_tests(project.document)
     if args.test is not None:
-        test = next((item for item in tests if args.test in (item.get("name"), item.get("id"))), None)
+        test = next((item for item in tests if args.test in (item["name"], item["id"])), None)
         if test is None:
             raise ValueError(f"There is no test '{args.test}'. The design has {', '.join(item['name'] for item in tests) or 'no tests'}")
+        if "problem" in test:
+            raise ValueError(test["problem"])
         print(json.dumps({"name": test["name"], "script": test["script"]}, indent=2) if args.json else test["script"].rstrip("\n"))
         return 0
     entry, graph, prefix = None, project.graph, ""
@@ -223,7 +225,7 @@ def _show(args) -> int:
         _print_graph(entries, pairs)
     if entry is None:
         print("\nTests")
-        print("\n".join(f"  {item['name']}" for item in tests) or "  none")
+        print("\n".join(f"  {item['name']}" + (f"  {item['problem']}" if "problem" in item else "") for item in tests) or "  none")
         for item in problems:
             print(f"{item['severity']}: {item['code']}{' at ' + item['block'] if 'block' in item else ''}: {item['message']}", file=sys.stderr)
     return 0
