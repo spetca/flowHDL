@@ -181,6 +181,21 @@ class Testing(Command):
         self.ok("simulate", design, "--inputs", "in.json", "-o", "out.json")
         self.assertEqual(design.read_bytes(), before)
 
+    def test_output_names_that_differ_only_in_case(self):
+        design = self.scaler()
+        (self.work / "in.json").write_text('{"x": [1]}', encoding="utf-8")
+        lower, upper = self.work / "sample.json", self.work / "SAMPLE.json"
+        lower.write_bytes(b"previous report")
+        args = ("simulate", design, "--inputs", "in.json", "--vcd", lower, "-o", upper)
+        if upper.exists():
+            self.ok(*args, status=2)
+            self.assertEqual(lower.read_bytes(), b"previous report")
+        else:
+            self.ok(*args)
+            self.assertIn(b"$timescale", lower.read_bytes())
+            self.assertIs(json.loads(upper.read_bytes())["success"], True)
+        self.assertEqual(list(self.work.glob(".flow-*")), [])
+
     def test_outputs_that_are_links(self):
         """An output takes over its name. It never writes into a file that has other names."""
         design = self.scaler()
@@ -469,6 +484,26 @@ class Synthesis(Command):
                 with self.subTest(option, output=output.name):
                     self.assertIn("would replace it", self.ok("synth", source, "--target", "vivado", option, output, status=2))
         self.assertEqual((design.read_bytes(), plain.read_bytes(), other.exists()), (before, before, False))
+
+    def test_report_write_failure_returns_one_json_error(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest import mock
+
+        with mock.patch.object(sys, "path", [str(BACKEND), *sys.path]):
+            from flow_cli import synth
+            from flow_cli.__main__ import main
+        output = StringIO()
+        result = {"success": True, "report": {}}
+        with (mock.patch.object(synth, "find_all", return_value={}),
+              mock.patch.object(synth, "execute_synthesis", return_value=(result, 200)),
+              mock.patch.object(synth, "write_outputs", side_effect=PermissionError("read-only report")),
+              mock.patch.object(signal, "signal"), redirect_stdout(output)):
+            code = main(["synth", str(TRANSLATOR), "--target", "xc7", "--json", "-o", str(self.work / "report.json")])
+        self.assertEqual(code, 2)
+        report = json.loads(output.getvalue())
+        self.assertFalse(report["success"])
+        self.assertEqual(report["diagnostics"][0]["code"], "E_FILE")
 
     def test_a_tool_that_fails(self):
         tool = self.work / "yosys"

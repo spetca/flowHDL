@@ -1,10 +1,11 @@
 """Command line: validate, compile and simulate saved designs."""
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
 import sys
-import uuid
+from tempfile import TemporaryDirectory
 
 from flow_compiler import (DesignFileError, HardwareFault, IRValidationError, VerilogConversionError, compile_design,
                            normalize_and_validate_ir, parse_design, simulate_experiment)
@@ -50,8 +51,8 @@ def write_outputs(contents: dict[Path, str | bytes], inputs: list[str | Path | N
     """Write all outputs, each as a new file that takes over the name. Other links to the old file, such as a hard link
     from a design, keep the old content."""
     require_new_outputs(list(contents), inputs)
-    staged, written = [], []
-    try:
+    staged, directories = [], {}
+    with ExitStack() as cleanup:
         for path, content in contents.items():
             content = content.encode("utf-8") if isinstance(content, str) else content
             if path.absolute().parts[1:2] in (("dev",), ("proc",)) or path.exists() and not path.is_file():
@@ -60,21 +61,24 @@ def write_outputs(contents: dict[Path, str | bytes], inputs: list[str | Path | N
             target = path.resolve()  # A symbolic link stays, and the file that it names is replaced.
             if target.exists() and not os.access(target, os.W_OK):
                 raise PermissionError(f"{path} is read-only")
-            fresh = target.with_name(f".flow-{uuid.uuid4().hex}")
-            staged.append((fresh, target))
-            with fresh.open("xb") as file:
-                file.write(content)
+            # Stage the final names together on the destination filesystem. Its own
+            # case and Unicode rules detect collisions before we replace any file.
+            parent = target.parent.stat()
+            key = (parent.st_dev, parent.st_ino)
+            if key not in directories:
+                directory = TemporaryDirectory(prefix=".flow-", dir=target.parent)
+                directories[key] = Path(cleanup.enter_context(directory))
+            fresh = directories[key] / target.name
+            try:
+                with fresh.open("xb") as file:
+                    file.write(content)
+            except FileExistsError:
+                raise UsageError(f"Two outputs have the name {target}. They need different files") from None
             if target.exists():
                 fresh.chmod(target.stat().st_mode & 0o777)
+            staged.append((fresh, target))
         for fresh, target in staged:
-            if target.exists() and any(target.samefile(other) for other in written):
-                # Some file systems ignore case, so two different names can be one file.
-                raise UsageError(f"Two outputs have the name {target}. They need different files")
             os.replace(fresh, target)
-            written.append(target)
-    finally:
-        for fresh, _ in staged:
-            fresh.unlink(missing_ok=True)
 
 
 def _report(diagnostics: list[dict], as_json: bool, *, success: bool) -> None:

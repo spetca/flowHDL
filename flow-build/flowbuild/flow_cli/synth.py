@@ -64,9 +64,9 @@ def _synth(args) -> int:
             tail = result.get("log", "").rstrip().splitlines()[-LOG_LINES:]
             raise ValueError("\n".join([result["error"], *(f"  {line}" for line in tail)]))
         return 1
-    _show(args, adapter, part, result["report"])
     if args.output:
         write_outputs({args.output: json.dumps(result["report"], indent=2) + "\n"}, [args.design])
+    _show(args, adapter, part, result["report"])
     return 0
 
 
