@@ -277,15 +277,16 @@ A test runs the Python stored in the design. Run only designs that you trust.
 
    ```sh
    flow new scaler.flow
-   flow add scaler.flow inPort x --type sQ1.15
+   flow add scaler.flow inPort x --type s16.15
    flow add scaler.flow gain scale gain=3
    flow add scaler.flow outPort y
    ```
 
-2. Connect the blocks. Flow works out the types and refuses a wire that does not fit.
+2. Connect the blocks. Flow works out the types and refuses a wire that does not fit. A gain keeps the width of its input, so give it two more bits for the factor 3.
 
    ```sh
    flow connect scaler.flow x scale
+   flow set scaler.flow scale --type s18.15
    flow connect scaler.flow scale y
    ```
 

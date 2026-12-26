@@ -51,7 +51,7 @@ class Command(unittest.TestCase):
         """The design that AGENTS.md builds."""
         commands = next(block for block in re.findall(r"```sh\n(.*?)```", GUIDE, re.DOTALL) if "flow new" in block)
         for line in commands.splitlines():
-            self.ok(*line.split()[1:])
+            self.ok(*line.partition("#")[0].split()[1:])
         return self.work / "scaler.flow"
 
 
@@ -89,7 +89,7 @@ class Reading(Command):
 
     def test_show(self):
         text = self.ok("show", TRANSLATOR)
-        for part in ("nco -> mixer.din_1", "csQ0.15", "linked to flow.nco", "translate"):
+        for part in ("nco -> mixer.din_1", "cs16.15", "linked to flow.nco", "translate"):
             self.assertIn(part, text)
         self.assertNotIn("nco/phase ", text)
         self.assertIn("nco/phase ", self.ok("show", TRANSLATOR, "--all"))
@@ -98,6 +98,12 @@ class Reading(Command):
         self.assertIn(["nco", "mixer.din_1"], [[*wire.values()] if isinstance(wire, dict) else wire for wire in shown["wires"]])
         self.assertTrue(self.ok("show", TRANSLATOR, "--test", "translate").startswith("# flow:script-v1"))
         self.ok("show", TRANSLATOR, "nothere", status=1)
+        # A design with a wire from nowhere is when this command is needed most.
+        broken = json.loads(TRANSLATOR.read_bytes())
+        broken["graph"]["edges"][0]["source"] = "ghost"
+        self.design.write_text(json.dumps(broken), encoding="utf-8")
+        self.assertIn("ghost.", self.ok("show", self.design))
+        self.assertIn("E_EDGE_ENDPOINT", [item["code"] for item in self.json("show", self.design)["diagnostics"]])
         self.ok("show", self.work / "missing.flow", status=2)
 
     def test_shows_every_shipped_design(self):
@@ -220,6 +226,27 @@ console.log(JSON.stringify(process.argv.slice(1).map(folder => parseSavedRun(
         self.ok("test", design, "--script", single, "-o", "runs", status=2)
         self.assertTrue((self.work / "runs/single/mine.txt").exists())
 
+    def test_saved_script_and_its_folder(self):
+        design = self.scaler()
+        script = self.script("sim.simulate({'x': [1]})\n")
+        self.ok("test", design, "--script", script, "--save", "check", "--workers", "0", status=2)
+        self.assertEqual(self.json("show", design)["tests"], [])  # A command that could not run stores nothing.
+        self.ok("test", design, "--script", script, "--save", "check", "-o", "runs")
+        self.ok("test", design, "-o", "runs")
+        self.ok("test", design, "--script", script, "--save", "check!")
+        report = self.json("test", design, "-o", "more")
+        self.assertEqual(sorted(path.name for path in (self.work / "more").iterdir()), ["check", "check_"])
+        (self.work / "more/check/other").write_text("keep", encoding="utf-8")
+        self.assertIn("Choose another folder", self.ok("test", design, "-o", "more", status=2))
+        self.assertEqual(report["passed"], 2)
+
+    def test_older_test_with_a_plain_plot(self):
+        document = json.loads(self.scaler().read_bytes())
+        document["tests"] = [{"id": "old", "name": "old", "script":
+            "inputs = {'x': [1, 2]}\ndef verify(signals, clocks):\n    return {'plots': [{'data': [1, 2]}]}\n"}]
+        self.design.write_text(json.dumps(document), encoding="utf-8")
+        self.assertEqual(self.json("test", self.design)["tests"][0]["status"], "pass")
+
     @unittest.skipUnless(RTL, "needs Icarus")
     def test_verilog(self):
         report = self.json("test", TRANSLATOR, "--rtl", "icarus")["tests"][0]
@@ -242,6 +269,9 @@ class Synthesis(Command):
         targets = {item["target"]: item for item in self.json("synth", "--targets")["targets"]}
         self.assertEqual(set(targets), {"xc7", "ecp5", "vivado"})
         self.ok("synth", TRANSLATOR, status=2)
+        (self.work / "folder").mkdir()
+        for option in ("-o", "--kit"):
+            self.assertIn("is a folder", self.ok("synth", TRANSLATOR, "--target", "vivado", option, "folder", status=2))
         self.assertIn("part", self.ok("synth", TRANSLATOR, "--target", "ecp5", "--part", "nonsense", status=2))
         self.assertIn("clock", self.ok("synth", TRANSLATOR, "--target", "vivado", "--clock", "-1", "--kit", "k.zip", status=2).lower())
 
@@ -256,6 +286,28 @@ class Synthesis(Command):
         tool.chmod(0o755)
         status, out, _ = flow("synth", self.scaler(), "--target", "xc7", "--json", env={"FLOW_SYNTH_YOSYS": str(tool)})
         self.assertEqual((status, json.loads(out)["diagnostics"][0]["code"]), (1, "E_SYNTHESIS"))
+
+
+    def test_stop(self):
+        marker, tool = self.work / "started", self.work / "yosys"
+        tool.write_text(f"#!/bin/sh\necho $$ > '{marker}.new'; mv '{marker}.new' '{marker}'\nexec sleep 600\n", encoding="utf-8")
+        tool.chmod(0o755)
+        process = subprocess.Popen([*FLOW, "synth", str(self.scaler()), "--target", "xc7"], cwd=self.work, stderr=subprocess.PIPE, text=True,
+                                   env={**os.environ, "FLOW_SYNTH_YOSYS": str(tool)})
+        for _ in range(400):
+            if marker.exists():
+                break
+            time.sleep(0.05)
+        process.send_signal(signal.SIGINT)
+        _, err = process.communicate(timeout=20)
+        self.assertEqual((process.returncode, err.strip()), (130, "Stopped"))
+        for _ in range(40):
+            try:
+                os.kill(int(marker.read_text()), 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.05)
+        self.fail("The synthesis tool kept running")
 
 
 class Launcher(Command):

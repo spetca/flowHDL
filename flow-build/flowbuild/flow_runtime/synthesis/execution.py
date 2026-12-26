@@ -18,7 +18,7 @@ def execute_synthesis(payload, tools, timeout):
             cwd=directory, env=env, start_new_session=True)
         try:
             process.communicate(json.dumps({'request': payload, 'tools': tools}).encode(), timeout=timeout)
-        except subprocess.TimeoutExpired:
+        except BaseException as error:  # Also when the user stops the command. The worker has a session of its own.
             try:
                 if os.name == 'posix':
                     os.killpg(process.pid, signal.SIGKILL)
@@ -27,6 +27,8 @@ def execute_synthesis(payload, tools, timeout):
             except ProcessLookupError:
                 pass
             process.communicate()
+            if not isinstance(error, subprocess.TimeoutExpired):
+                raise
             return {'success': False, 'error': f'Synthesis exceeded {timeout:g} seconds; worker stopped'}, 408
         if process.returncode or not result.exists():
             return {'success': False, 'error': 'Synthesis worker exited without a report'}, 500

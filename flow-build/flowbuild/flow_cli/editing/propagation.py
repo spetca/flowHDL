@@ -14,7 +14,7 @@ import math
 from flow_cli.editing.library import block_library
 from flow_compiler.block_contracts import get_block_contract_catalog
 from flow_compiler.port_order import ordered_ports
-from flow_compiler.signals import descriptor, fmt, signal_format
+from flow_compiler.signals import descriptor, fmt, port_format, signal_format, with_format
 from flow_compiler.type_inference import SIGNED, OutputType, accepts, infer_outputs
 
 WHOLE_FORMAT = {"mux", "bitwise_binary", "realImagToComplex", "lanePack"}
@@ -86,6 +86,10 @@ def rebuilt_ports(data: dict, params: list) -> dict:
     if "memory" in contract:
         return {"inputPorts": ram_input_ports(contract, params, data["inputPorts"])}
     interface, values = contract["interface"], parameter_values(params, contract)
+    if data["id"] == "rom":  # The editor leaves the width of the address to the designer. No command sets the type of an input.
+        width = max(1, (len(str(values["words"]).split(",")) - 1).bit_length())
+        data = {**data, "inputPorts": [port if port["id"] in interface["controlInputs"] else
+                                       {**port, "signal": descriptor(fmt(width, signed=False))} for port in data["inputPorts"]]}
 
     def counted(stated, prefix, side):
         if not isinstance(stated, dict):
@@ -171,6 +175,22 @@ def assumed_inputs(data: dict, known: Callable[[dict], bool]) -> list:
         return typed(port, {"type": kind, "timing": reference["timing"]})
 
     return [assumed(port) if port["id"] in free else port for port in data["inputPorts"]]
+
+
+def open_inputs_that_fit(data: dict, wired: set, inputs: list) -> list:
+    """An open input takes any wire that suits the parameters, so its library type is no error."""
+    if data["id"] not in ("bitSlice", "laneUnpack"):
+        return inputs
+    values = parameter_values(data["params"], contract_of(data))
+
+    def fitting(port):
+        form = port_format(port)
+        if data["id"] == "bitSlice":
+            return with_format(port, width=max(form.width, _whole(values["hi"]) + 1))
+        count = _whole(values["count"])
+        return port if count < 1 or form.lanes % count == 0 else with_format(port, lanes=count)
+
+    return [port if port["id"] in wired else fitting(port) for port in inputs]
 
 
 def _inferred(data: dict, wired: set | None = None) -> list[OutputType] | None:

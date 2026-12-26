@@ -48,6 +48,8 @@ def _synth(args) -> int:
         raise UsageError(f"{error}. Run flow synth --targets for the parts") from None
     normalize_and_validate_ir(module, required_capability="verilog")
     for path in (args.output, args.kit):
+        if path and path.is_dir():
+            raise UsageError(f"{path} is a folder. Give the name of a file")
         if path and not path.parent.is_dir():
             raise UsageError(f"The folder {path.parent} does not exist")
     if not args.kit and (missing := _missing(adapter)):
@@ -66,16 +68,20 @@ def _synth(args) -> int:
             tail = result.get("log", "").rstrip().splitlines()[-LOG_LINES:]
             raise ValueError("\n".join([result["error"], *(f"  {line}" for line in tail)]))
         return 1
-    report = result["report"]
+    _show(args, adapter, part, result["report"])
     if args.output:
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result["report"], indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+def _show(args, adapter, part: str, report: dict) -> None:
     timing = report.get("timing")
     met = None if timing is None else timing["slackNs"] >= 0
     if args.json:
         shown = ("device", "clockMHz", "resources", "capacity", "timing", "paths", "warnings", "toolVersion", "unmappedMemoryCells")
         print(json.dumps({"success": True, "target": args.target, "timingMet": met,
                           **{key: report[key] for key in shown if key in report}}, indent=2))
-        return 0
+        return
     print(f"{report['designName']} on {part} ({adapter.facts['name']})")
     labels, capacity = adapter.facts["resources"], report.get("capacity") or {}
     print("\n".join(_table([[labels.get(name, name), str(count), f"of {capacity[name]}" if name in capacity else ""]
@@ -90,7 +96,6 @@ def _synth(args) -> int:
         print(f"  Longest path: {size} through {', '.join(item['label'] for item in path['trace']) or path['start'] + ' to ' + path['end']}")
     if report["warnings"]:
         print(f"  {len(report['warnings'])} warnings. The first: {report['warnings'][0]}")
-    return 0
 
 
 def add_commands(commands) -> None:

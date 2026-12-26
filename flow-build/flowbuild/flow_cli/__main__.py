@@ -2,7 +2,9 @@
 import argparse
 import io
 from pathlib import Path
+import signal
 import sys
+import threading
 
 from flow_cli import edit, show, synth, test
 from flow_compiler import __main__ as compiler
@@ -15,6 +17,10 @@ def _guide() -> str:
     here = Path(__file__).resolve().parent
     found = [path for path in (here / "AGENTS.md", here.parents[1] / "AGENTS.md", here.parents[2] / "AGENTS.md") if path.is_file()]
     return f"A guide with examples, also for coding agents: {found[0]}" if found else ""
+
+
+def _interrupt(*_):
+    raise KeyboardInterrupt
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,7 +44,13 @@ def main(argv: list[str] | None = None) -> int:
         args.values += rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
-    return compiler.execute(parser, args)
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, _interrupt)  # Stop as after Ctrl-C, so that no worker stays behind.
+    try:
+        return compiler.execute(parser, args)
+    except KeyboardInterrupt:
+        print("Stopped", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

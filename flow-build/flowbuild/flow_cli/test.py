@@ -6,9 +6,7 @@ import math
 from pathlib import Path
 import re
 import shutil
-import signal
 import sys
-import threading
 import time
 import uuid
 
@@ -27,8 +25,15 @@ FAILURES_SHOWN = 20
 POLL_SECONDS = 0.05
 
 
+SCRIPT_RULE = "A test needs a nonempty script of up to 64 KiB"
+
+
 class Stopped(Exception):
     """The user ended the run."""
+
+
+def _usable(script: str) -> bool:
+    return bool(script.strip()) and len(script.encode()) <= SCRIPT_BYTES
 
 
 def _wait(item):
@@ -110,8 +115,8 @@ class TestRun:
     def run(self) -> dict:
         started, clock = datetime.now(timezone.utc), time.monotonic()
         name, script = self.test["name"], self.payload["script"]
-        if not script.strip() or len(script.encode()) > SCRIPT_BYTES:
-            report, files = {"status": "error", "error": "A test needs a nonempty script of up to 64 KiB"}, None
+        if not _usable(script):
+            report, files = {"status": "error", "error": SCRIPT_RULE}, None
         else:
             result = _finished(self._submit("running", "script", self.payload))
             if "sweep" in result and self.args.case is not None:
@@ -131,7 +136,10 @@ class TestRun:
                 report, files = self._single(result)
         report = {"name": name, **report, "durationMs": round((time.monotonic() - clock) * 1000)}
         if self.args.output and files is not None:
-            report["files"] = str(_save(self.args.output, self.test, self.module, files, started))
+            try:
+                report["files"] = str(_save(self.test, self.module, files, started))
+            except (OSError, UsageError) as error:  # The result still counts, and so do the other tests.
+                report["filesError"] = str(error)
         return report
 
     def _single(self, result: dict) -> tuple[dict, dict]:
@@ -139,7 +147,7 @@ class TestRun:
         captures = result.get("captures", [])
         report = {"status": _status(result), "error": result.get("error"), "clocks": result.get("clocks", 0),
                   "metrics": {key: value for key, value in (result.get("metadata") or {}).items() if key != "runs"},
-                  "console": _tail(result.get("console", "")), "plots": [item["title"] for item in result.get("plots") or []]}
+                  "console": _tail(result.get("console", "")), "plots": [str(item.get("title") or "Plot") if isinstance(item, dict) else "Plot" for item in result.get("plots") or []]}
         if result.get("diagnostics"):
             report["diagnostics"] = result["diagnostics"]
         if self.args.rtl and (captures or report["status"] == "pass"):
@@ -226,9 +234,22 @@ def _ranges(rows: list) -> dict:
 
 
 # ---------------------------------------------------------------- files
-def _save(parent: Path, test: dict, module: dict, result: dict, started: datetime) -> Path:
-    """Write what the editor saves for a run, so that Flow can open the folder. Replaces only an earlier run."""
-    folder = parent / (re.sub(r"[^a-zA-Z0-9_-]+", "_", re.sub(r"\.py$", "", test["name"], flags=re.IGNORECASE))[:60] or "test")
+def _name_folders(parent: Path, tests: list[dict]) -> None:
+    """Give every test a folder of its own, and find out before the tests run if one cannot be used."""
+    used = set()
+    for test in tests:
+        base = name = re.sub(r"[^a-zA-Z0-9_-]+", "_", re.sub(r"\.py$", "", test["name"], flags=re.IGNORECASE))[:60] or "test"
+        serial = 2
+        while name.lower() in used:  # Some file systems ignore case.
+            name, serial = f"{base}_{serial}", serial + 1
+        used.add(name.lower())
+        test["folder"] = parent / name
+        _require_replaceable(test)
+    parent.mkdir(parents=True, exist_ok=True)
+
+
+def _require_replaceable(test: dict) -> None:
+    folder = test["folder"]
     if folder.exists():
         try:
             earlier = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
@@ -238,6 +259,13 @@ def _save(parent: Path, test: dict, module: dict, result: dict, started: datetim
             same = False
         if not same or {path.name for path in folder.iterdir()} - known:
             raise UsageError(f"{folder} holds something other than an earlier run of this test. Choose another folder")
+
+
+def _save(test: dict, module: dict, result: dict, started: datetime) -> Path:
+    """Write what the editor saves for a run, so that Flow can open the folder. Replaces only an earlier run."""
+    folder = test["folder"]
+    _require_replaceable(test)
+    if folder.exists():
         shutil.rmtree(folder)
     files = {"sim.py": test["script"], "design.ir.json": json.dumps(module, indent=2)}
     result = {**result, "captures": [dict(item) for item in result.get("captures", [])]}
@@ -260,18 +288,19 @@ def _save(parent: Path, test: dict, module: dict, result: dict, started: datetim
     return folder
 
 
-def _store(path: Path, name: str, script: str) -> None:
+def _store(path: Path, test: dict) -> None:
     """Add a test to the project, or replace the script of the test with that name."""
+    name = test["name"]
     with locked(path):
         project = Project.read(path)
-        if project.document["format"] != "flow-project":
-            raise UsageError(f"{path} is a flow-ir file, which cannot hold tests")
         tests = list(project.document.get("tests") or [])
         position = next((i for i, item in enumerate(tests) if item.get("name") == name), None)
+        stored = {"id": test["id"], "name": name, "script": test["script"]}
         if position is None:
-            tests.append({"id": str(uuid.uuid4()), "name": name, "script": script})
+            tests.append(stored)
         else:
-            tests[position] = {"id": tests[position].get("id") or str(uuid.uuid4()), "name": name, "script": script}
+            stored["id"] = tests[position].get("id") or stored["id"]
+            tests[position] = stored
         project.document["tests"] = tests
         project.save()
 
@@ -286,9 +315,12 @@ def _chosen(args, project: Project) -> list[dict]:
         script, name = args.script.read_text(encoding="utf-8"), args.save or args.script.stem
         if script.split("\n", 1)[0].rstrip("\r") != DIRECTIVE:
             raise UsageError(f"The first line of {args.script} must be {DIRECTIVE}")
-        if args.save:
-            _store(Path(args.design), name, script)
-        return [{"id": next((item["id"] for item in saved if item["name"] == name), name), "name": name, "script": script}]
+        if args.save and project.document["format"] != "flow-project":
+            raise UsageError(f"{args.design} is a flow-ir file, which cannot hold tests")
+        if not _usable(script):
+            raise UsageError(f"{args.script}: {SCRIPT_RULE}")
+        fresh = str(uuid.uuid4()) if args.save else name
+        return [{"id": next((item["id"] for item in saved if item["name"] == name), fresh), "name": name, "script": script}]
     if args.save:
         raise UsageError("--save stores the file that --script names")
     if not saved:
@@ -300,7 +332,7 @@ def _chosen(args, project: Project) -> list[dict]:
 
 
 def _passed(report: dict) -> bool:
-    return report["status"] == "pass" and report.get("rtl", {"status": "match"})["status"] == "match"
+    return report["status"] == "pass" and "filesError" not in report and report.get("rtl", {"status": "match"})["status"] == "match"
 
 
 def _indented(text: str, lines: int = 12) -> str:
@@ -338,6 +370,8 @@ def _print(report: dict) -> None:
         print(f"    and {report['failuresOmitted']} more cases")
     if "files" in report:
         print(f"    saved in {report['files']}")
+    if "filesError" in report:
+        print(f"    could not save the files: {report['filesError']}")
     sys.stdout.flush()
 
 
@@ -369,11 +403,10 @@ def _test(args) -> int:
         limits = Limits.parse({"workers": args.workers, "memoryMiB": args.memory, "timeSeconds": args.time_limit})
     except ValueError as error:
         raise UsageError(str(error)) from None
-
-    def interrupt(*_):
-        raise KeyboardInterrupt
-    if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, interrupt)
+    if args.output:
+        _name_folders(args.output, tests)
+    if args.save:
+        _store(Path(args.design), tests[0])
     get_queue().set_limits(limits)
     runs = [TestRun(test, module, args) for test in tests]
     reports: dict[int, dict] = {}
@@ -396,8 +429,9 @@ def _test(args) -> int:
             if futures and not done:
                 time.sleep(0.2 if live else POLL_SECONDS)
     except KeyboardInterrupt:
-        print(("\r\033[K" if live else "") + "Stopped", file=sys.stderr)
-        return 130
+        if live:
+            print("\r\033[K", end="", file=sys.stderr, flush=True)
+        raise
     finally:
         close_queue()
         pool.shutdown(cancel_futures=True)

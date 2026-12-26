@@ -168,13 +168,13 @@ class Edits(unittest.TestCase):
                     self.assertEqual({item.code for item in Project.read(self.path).problems()[0]} - {"E_INPUT_UNCONNECTED"}, set())
 
     def test_a_design_from_nothing(self):
-        project = self.project(("add", "inPort", "x", {}, "sQ1.15"), ("add", "gain", "scale", {"gain": "4"}), ("add", "delay", None, {"delay": "2"}),
+        project = self.project(("add", "inPort", "x", {}, "s16.15"), ("add", "gain", "scale", {"gain": "4"}), ("add", "delay", None, {"delay": "2"}),
                                ("add", "outPort", "y"), ("connect", "x", "scale"), ("connect", "scale", "delay"), ("connect", "delay", "y"))
         project.save()
         module = normalize_and_validate_ir(design_from_document(json.loads(self.path.read_bytes())))[0]
         self.assertEqual(len(module["graph"]["edges"]), 3)
-        self.assertEqual(self.output(project, "x"), "sQ1.15")
-        self.assertRegex(self.output(project, "delay"), r"^sQ\d+\.15$")
+        self.assertEqual(self.output(project, "x"), "s16.15")
+        self.assertRegex(self.output(project, "delay"), r"^s\d+\.15$")
         self.assertEqual(project.open_inputs(), [])
         # The editor reads it back as the same hardware.
         program = f"""
@@ -215,8 +215,8 @@ console.log(JSON.stringify(parseFlowDocument(readFileSync(process.argv[1], 'utf8
 
     def test_types_follow(self):
         project = self.project(("add", "inPort", "x"), ("add", "negate", "neg"), ("add", "outPort", "y"), ("connect", "x", "neg"), ("connect", "neg", "y"))
-        _, changes = project.set("x", {}, "sQ4.8")
-        self.assertEqual({item["port"]: item["to"] for item in changes.types}, {"x": "sQ4.8", "neg": "sQ5.8", "y": "sQ5.8"})
+        _, changes = project.set("x", {}, "s13.8")
+        self.assertEqual({item["port"]: item["to"] for item in changes.types}, {"x": "s13.8", "neg": "s14.8", "y": "s14.8"})
         self.refused(project, "is a port. Only --type", "set", "x.dout_0", {"a": "1"})
         with self.assertRaisesRegex(ValueError, "'bogus' is not a signal type"):
             project.set("x", {}, "bogus")
@@ -230,6 +230,36 @@ console.log(JSON.stringify(parseFlowDocument(readFileSync(process.argv[1], 'utf8
             self.refused(project, pattern, "set", "pick", values)
         self.refused(project, "one of", "set", "q", {name: "no" for name, spec in
             get_block_contract_catalog()["blocks"]["quantize"]["parameters"].items() if spec["type"] == "enum"})
+
+    def test_parameters_work_the_same_in_add_and_set(self):
+        """Set every number to its limits on a block without wires. A library type is no reason to refuse one."""
+        for kind, entry in block_library()["blocks"].items():
+            if not entry["inLibrary"]:
+                continue
+            for name, spec in get_block_contract_catalog()["blocks"][kind]["parameters"].items():
+                values = [spec.get("minimum", 1), min(spec.get("maximum", 20), 20)] if spec["type"] == "integer" else \
+                    ["true", "false"] if spec["type"] == "boolean" else spec.get("allowed", [])
+                for value in values:
+                    with self.subTest(kind=kind, name=name, value=value):
+                        added, changed_ = self.project(), self.project(("add", kind, "b"))
+                        try:
+                            added.add(kind, "b", {name: str(value)})
+                        except EditError as error:
+                            with self.assertRaises(EditError):
+                                changed_.set("b", {name: str(value)})
+                            self.assertIn((kind, name), {("bitSlice", "lo"), ("bitSlice", "hi")}, error)  # hi below lo
+                            continue
+                        changed_.set("b", {name: str(value)})
+                        self.assertEqual(ports_of(added.graph), ports_of(changed_.graph))
+        project = self.project(("add", "bitSlice", "s", {"hi": "31", "lo": "16"}), ("add", "inPort", "x", {}, "u32"), ("connect", "x", "s"))
+        self.assertEqual(self.output(project, "s"), "u16")
+
+    def test_a_table_of_any_size(self):
+        project = self.project(("add", "inPort", "addr", {}, "u3"), ("add", "rom", "tab"))
+        self.refused(project, "ROM address|addr is u3", "connect", "addr", "tab")
+        project.set("tab", {"words": "1,2,3,4,5,6,7,8"})
+        project.connect("addr", "tab")
+        self.assertEqual(project.problems()[0], [])
 
     def test_names(self):
         project = self.project(("add", "gain", "a"), ("add", "gain"), ("add", "gain"))
@@ -294,6 +324,9 @@ console.log(JSON.stringify(parseFlowDocument(readFileSync(process.argv[1], 'utf8
         project.node(project.find("g"))["data"]["params"][0]["parameter"] = "K"
         project.set(".", {"K": "100"})
         self.assertEqual(project.node(project.find("g"))["data"]["params"][0]["value"], 100)
+        project.set(".", {"K": "3"})
+        with self.assertRaisesRegex(EditError, "gain|K"):  # The gain needs a whole number. K itself does not.
+            project.set(".", {"K": "0.5"})
         self.refused(project, "takes its value from the parameter 'K'", "set", "g", {"gain": "3"})
 
     def test_the_file(self):
@@ -315,9 +348,9 @@ console.log(JSON.stringify(parseFlowDocument(readFileSync(process.argv[1], 'utf8
 
 class Formats(unittest.TestCase):
     def test_round_trip(self):
-        for text in ("s16", "u8", "sQ1.15", "uQ0.8", "cs8", "csQ1.15x4", "sQ-2.6", "sQ10.-2", "s1x2"):
+        for text in ("s16", "u8", "s16.15", "u8.8", "cs8", "cs16.15x4", "s5.6", "s9.-2", "s16.0", "s1x2"):
             self.assertEqual(format_text(parse_format(text)), text)
-        for text in ("", "16", "s0", "x16", "s16x0", "sQ1", "s99999"):
+        for text in ("", "16", "s0", "x16", "s16x0", "s16.", "s99999", "sQ1.15"):
             with self.assertRaises(ValueError, msg=text):
                 parse_format(text)
 

@@ -13,7 +13,7 @@ import tempfile
 
 from flow_cli.editing.formats import format_text, parse_format
 from flow_cli.editing.library import block_library
-from flow_cli.editing.propagation import (assumed_inputs, bound, connected, contract_of, edited, is_pinned,
+from flow_cli.editing.propagation import (assumed_inputs, bound, connected, contract_of, edited, is_pinned, open_inputs_that_fit,
                                           propagate, rebuilt_ports, same_type, without_lost_ports)
 from flow_compiler.design_file import DesignFileError, design_from_document
 from flow_compiler.graph_utils import sanitize_identifier, subsystem_identifier
@@ -108,10 +108,13 @@ def endpoint(data: dict, side: str, port_id: str, prefix: str = "") -> str:
 
 
 def wires(graph: dict, prefix: str = "") -> list[tuple[str, str]]:
+    """The names of both ends of every edge, in the same order. A block that does not exist shows as its ID."""
     blocks = {node["id"]: node["data"] for node in graph["nodes"]}
-    return [(endpoint(blocks[edge["source"]], "outputPorts", edge["sourceHandle"], prefix),
-             endpoint(blocks[edge["target"]], "inputPorts", edge["targetHandle"], prefix))
-            for edge in graph["edges"] if edge["source"] in blocks and edge["target"] in blocks]
+
+    def end(node_id, side, port_id):
+        return endpoint(blocks[node_id], side, port_id, prefix) if node_id in blocks else f"{prefix}{node_id}.{port_id}"
+    return [(end(edge["source"], "outputPorts", edge["sourceHandle"]), end(edge["target"], "inputPorts", edge["targetHandle"]))
+            for edge in graph["edges"]]
 
 
 def _find_port(data: dict, side: str, name: str | None, label: str) -> dict:
@@ -255,7 +258,7 @@ class Project:
                 else:
                     wired = {edge["targetHandle"] for edge in graph["edges"] if edge["target"] == node["id"]}
                     try:
-                        data = {**data, "inputPorts": assumed_inputs(data, lambda port: port["id"] in wired)}
+                        data = {**data, "inputPorts": open_inputs_that_fit(data, wired, assumed_inputs(data, lambda port: port["id"] in wired))}
                     except (ValueError, KeyError, TypeError):
                         pass
                 nodes.append({**node, "data": data})
@@ -394,9 +397,7 @@ class Project:
         elif error := self._name_error(graph, own):
             raise EditError(error)
         data["name"] = own
-        if values:
-            data["params"] = self._with_values(data, values, own)
-            data = {**data, **rebuilt_ports(data, data["params"])}
+        params = self._with_values(data, values, own) if values else None
         used = {node["id"] for node in graph["nodes"]}
         base = node_id = sanitize_identifier(own)
         serial = 2
@@ -412,8 +413,8 @@ class Project:
         node = {"id": node_id, "type": data.pop("type", "defaultNode"), "position": _free_position(graph["nodes"], kind, anchor), "data": data}
         data["type"] = node["type"]
         nodes = [*graph["nodes"], node]
-        if values:
-            nodes = edited(nodes, graph["edges"], node_id, {"params": data["params"]})
+        if params is not None:
+            nodes = edited(nodes, graph["edges"], node_id, {"params": params, **rebuilt_ports(data, params)})
         if type_text is not None:
             nodes = self._with_type(nodes, graph["edges"], node_id, None, type_text, own)
         changes = self._commit(parent, nodes, graph["edges"])
@@ -537,7 +538,8 @@ class Project:
             if "parameter" in item:
                 raise EditError(f"'{name}' of {label} takes its value from the parameter '{item['parameter']}' of the subsystem around it. "
                                 "Set it there")
-            spec = specs.get(name) or {"type": {bool: "boolean", int: "integer", float: "number"}.get(type(item.get("value")), "string")}
+            # Without a contract, a whole number says nothing about the values that may follow.
+            spec = specs.get(name) or {"type": {bool: "boolean", int: "number", float: "number"}.get(type(item.get("value")), "string")}
             params[name] = {**item, "value": _value(spec, text, name)}
         return list(params.values())
 

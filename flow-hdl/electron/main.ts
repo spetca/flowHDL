@@ -76,6 +76,16 @@ function appendLog(line: string) {
 
 // ─── flow-build lifecycle ─────────────────────────────────────────────────────
 
+/** The synthesis tools chosen in Settings, for the backend and for the flow command in the terminal. */
+function synthesisEnvironment(): NodeJS.ProcessEnv {
+    const {synthesisYosysPath, synthesisVivadoPath} = loadPreferences()
+    return {
+        YOWASP_CACHE_DIR: process.env.YOWASP_CACHE_DIR || path.join(app.getPath('userData'), 'synthesis-cache'),
+        ...(typeof synthesisYosysPath === 'string' && synthesisYosysPath ? {FLOW_SYNTH_YOSYS: synthesisYosysPath} : {}),
+        ...(typeof synthesisVivadoPath === 'string' && synthesisVivadoPath ? {FLOW_VIVADO: synthesisVivadoPath} : {}),
+    }
+}
+
 async function startFlowBuild(): Promise<number> {
     // Developer-only qualification switch; packaged applications never honor it.
     const stagedResources=!app.isPackaged ? process.env.FLOW_DEV_RUNTIME_RESOURCES : undefined;
@@ -87,14 +97,10 @@ async function startFlowBuild(): Promise<number> {
 
     appendLog(`[main] Spawning flow-build on port ${port} with ${launch.python}`)
 
-    const {synthesisYosysPath, synthesisVivadoPath} = loadPreferences()
     flowBuildProcess = spawn(launch.python, [launch.entry, '--port', String(port)], {
         cwd: launch.cwd,
         env: { ...launch.env, FLOW_API_TOKEN: token, FLOW_UI_ORIGIN: editorUrl.origin,
-            YOWASP_CACHE_DIR: process.env.YOWASP_CACHE_DIR || path.join(app.getPath('userData'), 'synthesis-cache'),
-            ...(typeof synthesisYosysPath === 'string' && synthesisYosysPath ? {FLOW_SYNTH_YOSYS: synthesisYosysPath} : {}),
-            ...(typeof synthesisVivadoPath === 'string' && synthesisVivadoPath ? {FLOW_VIVADO: synthesisVivadoPath} : {}),
-        },
+            ...synthesisEnvironment()},
     })
     const child = flowBuildProcess
     child.on('error',error=>{
@@ -187,7 +193,7 @@ function registerIPC() {
             if (channel === 'read-project-text') access.check(path.resolve(args[0],args[1]))
             return listener(event,...args)
         })
-    stopTerminal=registerTerminal(()=>mainWindow,__dirname);
+    stopTerminal=registerTerminal(()=>mainWindow,__dirname,synthesisEnvironment);
     // Port (synchronous — preload reads this at init time)
     ipcMain.on('get-api-port', (event) => {
         event.returnValue = trusted(event) ? flowBuildPort : null

@@ -37,7 +37,7 @@ flow analyze design.flow              # latency of each path, and inputs that ar
 
 Names work as paths. `nco/phase` is the block `phase` in the subsystem `nco`, and `mixer.din_1` is one port of `mixer`. Leave out the port if the block has only one on that side.
 
-Types are written as `s16` (signed, 16 bits), `u8`, `sQ1.15` (signed fixed point with 15 fraction bits), `csQ1.15` (complex) and `csQ1.15x4` (four samples on each clock).
+Types are written as `s16` (signed, 16 bits), `u8`, `s16.15` (16 bits in total, 15 of them fraction), `cs16.15` (complex) and `cs16.15x4` (four samples on each clock). The app labels `s16.15` as `sQ0.15`.
 
 ## Change a design
 
@@ -45,20 +45,21 @@ This builds a complete design from nothing.
 
 ```sh
 flow new scaler.flow
-flow add scaler.flow inPort x --type sQ1.15
+flow add scaler.flow inPort x --type s16.15
 flow add scaler.flow gain scale gain=3
 flow add scaler.flow delay hold delay=2
 flow add scaler.flow outPort y
 flow connect scaler.flow x scale
+flow set scaler.flow scale --type s18.15   # a gain keeps the width of its input
 flow connect scaler.flow scale hold
 flow connect scaler.flow hold y
 flow validate scaler.flow
 ```
 
-- `flow set design.flow scale gain=5` changes a parameter, `--type sQ1.17` the output type and `--name first` the name. `flow set design.flow . N=8` changes a parameter of the design itself.
+- `flow set design.flow scale gain=5` changes a parameter, `--type s19.15` the output type and `--name first` the name. `flow set design.flow . N=8` changes a parameter of the design itself.
 - An input takes one wire. To move a wire, disconnect it first.
 - To put a block in a wire, disconnect the wire, add the block, and connect both sides.
-- Types follow the wires, and arithmetic grows: a sum has one more bit than its inputs. Use a `quantize` block to come back to a narrower type. A feedback loop through an adder always needs one.
+- Types follow the wires. `adder`, `subtractor`, `multiplier` and `negate` grow, so their results always fit. `gain`, `accumulator` and `fir` keep a width that you choose, and values that do not fit wrap around. Give them enough bits with `--type` after you connect their input. Use a `quantize` block to come back to a narrower type. A feedback loop through an adder always needs one.
 - Every loop needs a `delay` or another block that stores a value.
 - `inPort` and `outPort` blocks inside a subsystem are its ports outside.
 - A subsystem that is linked to a library module cannot change. Its owner can make it an editable copy in the app.
