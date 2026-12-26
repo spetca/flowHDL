@@ -21,9 +21,14 @@ let exe;
 if(mac){
     const volume=join(dir,'volume');
     execFileSync('hdiutil',['attach','-readonly','-nobrowse','-mountpoint',volume,installer]);
-    try { execFileSync('ditto',[join(volume,'FlowHDL.app'),join(dir,'FlowHDL.app')]); }
+    const app=join(dir,'FlowHDL.app');
+    try { execFileSync('ditto',[join(volume,'FlowHDL.app'),app]); }
     finally { execFileSync('hdiutil',['detach',volume]); }
-    exe=join(dir,'FlowHDL.app/Contents/MacOS/FlowHDL');
+    // A direct launch can succeed even when the DMG contains an invalid app bundle.
+    execFileSync('/usr/bin/codesign',[
+        '--verify','--deep','--strict','--verbose','-R=identifier "org.flowhdl.desktop"',app,
+    ],{stdio:'inherit'});
+    exe=join(app,'Contents/MacOS/FlowHDL');
 }else if(win){
     execFileSync(installer,['/S','/D='+join(dir,'installed')],{timeout:180000});
     exe=join(dir,'installed','FlowHDL.exe');

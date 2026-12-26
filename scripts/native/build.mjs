@@ -23,7 +23,11 @@ const files = await builder.build({
         directories:{output:join(work,'out')}, npmRebuild:false,
         icon:resolve('flow-hdl/public/branding/icon.png'),
         extraResources:[{from:join(work,'runtime'), to:'runtime'}],
-        mac:{target:'dmg',category:'public.app-category.developer-tools'},
+        mac:{
+            target:'dmg', category:'public.app-category.developer-tools',
+            // Without a publisher identity, seal the finished bundle with an ad hoc signature.
+            identity:process.env.CSC_NAME || '-', forceCodeSigning:true,
+        },
         win:{target:'nsis'},
         // Use the ZIP extractor for the bundled Python tree. No differential updates.
         nsis:{oneClick:false,perMachine:false,runAfterFinish:false,useZip:true,differentialPackage:false},

@@ -79,11 +79,22 @@ try {
         const frame = "document.querySelector('.pipeline video')";
         const toggle = "document.querySelector('#playback-toggle')";
         assert.ok(await evaluate(`(()=>{
+            const platforms=[...document.querySelectorAll('.platform-links a')];
             const story=document.querySelector('.story').getBoundingClientRect();
             const video=document.querySelector('.pipeline').getBoundingClientRect();
             return [...document.querySelectorAll('main>section')].map(el=>el.id).join(' ')===
                 'what-is-flow features editor how-it-works timing verify synthesis why-flow start'
                 && document.querySelectorAll('.story>p').length===3 && story.bottom<innerHeight
+                && platforms.length===3 && platforms.every((a,i)=>{
+                    const icon=a.querySelector('img');
+                    const heading=document.querySelector('.downloads h3'+a.hash);
+                    const logo=heading?.querySelector('img');
+                    const os=['Mac','Linux','Windows'][i];
+                    return icon?.alt===os && icon.naturalWidth>0 && a.title.includes(os)
+                        && a.offsetTop===platforms[0].offsetTop && a.hash==='#download-'+os.toLowerCase()
+                        && heading?.textContent===['macOS','Linux','Windows'][i]
+                        && logo?.src===icon.src && logo.naturalWidth>0 && logo.alt==='' && logo.checkVisibility();
+                })
                 && (story.right<=video.left || story.bottom<=video.top)
                 && document.querySelector('.actions a[href="#start"]').textContent==='Download'
                 && document.querySelector('.actions a[href="#how-it-works"]').textContent==='See how it works'

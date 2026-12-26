@@ -7,6 +7,11 @@ from the workflow run within seven days.
 Each runner starts Flow with a fresh profile. It checks the renderer sandbox.
 It runs the frequency translator for 258 clocks and checks the linked Verilog.
 Windows runs the NSIS installer silently. Both Mac runners copy the app from the mounted DMG.
+Before launch, `codesign` checks the bundle signature and the app identifier
+`org.flowhdl.desktop`. A direct launch can succeed with a broken signature.
+
+Mac builds use an ad hoc signature when `CSC_NAME` is unset. This seals
+the app bundle. Apple does not verify the publisher of these builds.
 
 ## Linux installers
 
@@ -32,13 +37,13 @@ The full desktop test needs a Linux host with FUSE and working user namespaces.
 
 Merge the tested changes into main and wait for Flow checks to pass. From a
 clean checkout, tag the commit with the version in `flow-hdl/package.json`.
-For version 0.9.2 run these commands once.
+For version 0.9.3 run these commands once.
 
 ```sh
 git switch main
 git pull --ff-only origin main
-git tag v0.9.2
-git push origin v0.9.2
+git tag v0.9.3
+git push origin v0.9.3
 ```
 
 After all five installer tests pass, open **Releases** on GitHub. Review the

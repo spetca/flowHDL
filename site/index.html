@@ -7,7 +7,7 @@
 <title>FlowHDL | Model-based design for FPGAs and ASICs</title>
 <meta name="description" content="Draw a digital circuit in FlowHDL. Use the same Python testbenches to check the hardware model and the Verilog it generates.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=20">
 
 <script defer src="cosim-data.js"></script>
 <script defer src="clock-demo.js?v=9"></script>
@@ -25,7 +25,12 @@
 <main>
 <section class="intro" id="what-is-flow" aria-label="FlowHDL overview">
 <div class="story">
-<p><strong>Flow is a complete <a href="https://en.wikipedia.org/wiki/Model-based_systems_engineering">model-based engineering</a> suite for the design and verification of algorithms targeting FPGAs and ASICs.</strong></p>
+<nav class="platform-links" aria-label="Downloads by platform">
+<a href="#download-mac" title="Download for Mac"><img src="media/apple.svg" alt="Mac" width="24" height="24"></a>
+<a href="#download-linux" title="Download for Linux"><img src="media/linux.svg" alt="Linux" width="27" height="27"></a>
+<a href="#download-windows" title="Download for Windows"><img src="media/windows11.svg" alt="Windows" width="20" height="20"></a>
+</nav>
+<p><strong>Flow is a cross-platform <a href="https://en.wikipedia.org/wiki/Model-based_systems_engineering">model-based engineering</a> suite for the design and verification of algorithms targeting FPGAs and ASICs.</strong></p>
 <p>Generate synthesizable Verilog straight from your block diagram, with simulation and co-simulation built in.</p>
 <p>An open source alternative to the MathWorks® Simulink® HDL workflow, including HDL&nbsp;Coder™ and HDL&nbsp;Verifier™.</p>
 <div class="actions"><a class="primary" href="#start">Download</a><a href="#how-it-works">See how it works</a></div>
@@ -240,17 +245,17 @@ y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 <h2>Getting started</h2>
 <div class="downloads">
 <div>
-<h3>macOS</h3>
+<h3 id="download-mac"><img src="media/apple.svg" alt="" width="24" height="24">macOS</h3>
 <p><a data-installer="mac-arm64.dmg" href="https://github.com/spetca/flowHDL/releases/latest">Download for Apple silicon</a>
 <a data-installer="mac-x64.dmg" href="https://github.com/spetca/flowHDL/releases/latest">Intel Mac</a></p>
 <p>Drag FlowHDL into Applications. This build isn’t notarized. <a href="https://github.com/spetca/flowHDL#open-flowhdl-on-macos">Verify the DMG and open FlowHDL</a>.</p>
 </div>
 <div>
-<h3>Windows</h3>
+<h3 id="download-windows"><img src="media/windows11.svg" alt="" width="20" height="20">Windows</h3>
 <p><a data-installer="win-x64.exe" href="https://github.com/spetca/flowHDL/releases/latest">Download for Windows x64 (.exe)</a></p>
 </div>
 <div>
-<h3>Linux</h3>
+<h3 id="download-linux"><img src="media/linux.svg" alt="" width="27" height="27">Linux</h3>
 <p><a data-installer="linux-amd64.deb" href="https://github.com/spetca/flowHDL/releases/latest">Ubuntu / Debian (.deb, amd64)</a>
 <a data-installer="linux-x86_64.AppImage" href="https://github.com/spetca/flowHDL/releases/latest">AppImage (x86-64)</a></p>
 <p>On Ubuntu 24.04, use the .deb package. <a href="https://github.com/spetca/flowHDL#install-flowhdl-on-linux">Linux installation instructions</a></p>
