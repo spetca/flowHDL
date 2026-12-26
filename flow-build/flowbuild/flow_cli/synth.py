@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flow_cli.show import _table
 from flow_compiler import normalize_and_validate_ir
-from flow_compiler.__main__ import UsageError, _design, require_new_outputs
+from flow_compiler.__main__ import UsageError, _design, require_new_outputs, write_outputs
 from flow_runtime.synthesis import ADAPTERS, options
 from flow_runtime.synthesis.execution import execute_synthesis
 from flow_runtime.synthesis.tools import PROGRAMS, find_all
@@ -52,7 +52,7 @@ def _synth(args) -> int:
         raise UsageError(f"{args.target} cannot run here. {missing}")
     result, _ = execute_synthesis(payload, {} if args.kit else find_all(adapter.tools), adapter.timeout)
     if isinstance(result, bytes):
-        args.kit.write_bytes(result)
+        write_outputs({args.kit: result}, [args.design])
         print(json.dumps({"success": True, "kit": str(args.kit), "part": part}, indent=2) if args.json else
               f"wrote {args.kit}\n{adapter.facts['kit']['help'].replace('`', '')}")
         return 0
@@ -66,7 +66,7 @@ def _synth(args) -> int:
         return 1
     _show(args, adapter, part, result["report"])
     if args.output:
-        args.output.write_text(json.dumps(result["report"], indent=2) + "\n", encoding="utf-8")
+        write_outputs({args.output: json.dumps(result["report"], indent=2) + "\n"}, [args.design])
     return 0
 
 

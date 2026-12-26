@@ -279,13 +279,22 @@ def _untouched(folder: Path, test: dict) -> bool:
         return False
 
 
-def _folder(parent: Path, test: dict) -> Path:
-    """The folder of the last run of this test if nobody changed it, or a new one beside it."""
+def _created(started: datetime) -> str:
+    return started.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _replaceable(folder: Path, test: dict, started: datetime) -> bool:
+    """An unchanged run that did not start after this one. A slow run must not replace the result of a newer one."""
+    return _untouched(folder, test) and json.loads((folder / "manifest.json").read_bytes())["createdAt"] <= _created(started)
+
+
+def _folder(parent: Path, test: dict, started: datetime) -> Path:
+    """The folder of the last run of this test if this one may replace it, or a new one beside it."""
     base = name = re.sub(r"[^a-zA-Z0-9_-]+", "_", re.sub(r"\.py$", "", test["name"], flags=re.IGNORECASE))[:60] or "test"
     if re.fullmatch(r"con|aux|prn|nul|com[1-9]|lpt[1-9]", base, re.IGNORECASE):  # Windows keeps these names.
         base = name = f"_{base}"
     serial = 2
-    while os.path.lexists(parent / name) and not _untouched(parent / name, test):
+    while os.path.lexists(parent / name) and not _replaceable(parent / name, test, started):
         name, serial = f"{base}_{serial}", serial + 1
     return parent / name
 
@@ -304,7 +313,7 @@ def _save(parent: Path, test: dict, module: dict, result: dict, started: datetim
     if result.get("plots"):
         files["plots.flowplot"] = json.dumps({"format": "flow-plots", "formatVersion": 1, "plots": result["plots"]}, indent=2)
     content = {name: text.encode("utf-8", "backslashreplace") for name, text in files.items()}
-    manifest = {"format": "flow-script-run", "formatVersion": 1, "createdAt": started.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+    manifest = {"format": "flow-script-run", "formatVersion": 1, "createdAt": _created(started),
                 "outcome": "completed" if result.get("pass") else result.get("failureKind") or "execution", "files": list(files),
                 "test": {"id": test["id"], "name": test["name"]},
                 "note": "HDL captures are read-only. External Python dependencies/files are not bundled."}
@@ -316,12 +325,12 @@ def _save(parent: Path, test: dict, module: dict, result: dict, started: datetim
             fresh.mkdir()
             for name, data in {**content, "manifest.json": json.dumps(manifest, indent=2).encode()}.items():
                 (fresh / name).write_bytes(data)
-            folder = _folder(parent, test)
+            folder = _folder(parent, test, started)
             if folder.exists():
                 os.rename(folder, backup)
                 if not _untouched(backup, test):  # Someone saved a file there just now.
                     os.rename(backup, folder)
-                    folder = _folder(parent, test)
+                    folder = _folder(parent, test, started)
             try:
                 os.rename(fresh, folder)
                 replaced = True
@@ -335,14 +344,27 @@ def _save(parent: Path, test: dict, module: dict, result: dict, started: datetim
     return folder
 
 
-def _store(path: Path, test: dict) -> None:
-    """Add a test to the project, or replace the script of the test with that name."""
+def _entries(document: dict, name: str) -> list[dict]:
+    """The stored tests with this name, as the file holds them."""
+    tests = document.get("tests")
+    return [item for item in tests if isinstance(item, dict) and item.get("name") == name] if isinstance(tests, list) else []
+
+
+def _store(path: Path, test: dict, before: list[dict]) -> None:
+    """Add a test to the project, or replace the script of the test with that name. ``before`` is what the project had under
+    that name when the command started. Something else there now is newer work, and it stays."""
     name = test["name"]
     with locked(path):
         project = Project.read(path)
         tests = project.document.get("tests") or []
         if not isinstance(tests, list):
             raise ValueError("The tests of this design are not a list")
+        now = _entries(project.document, name)
+        if now != before:
+            if [item.get("script") for item in now] == [test["script"]]:
+                return  # Another command stored the same script.
+            raise ValueError(f"The test '{name}' of the design changed while this one ran, so the design keeps that change. "
+                             "Look at it, then run the command again to replace it")
         tests = list(tests)
         position = next((i for i, item in enumerate(tests) if isinstance(item, dict) and item.get("name") == name), None)
         stored = {"id": test["id"], "name": name, "script": test["script"]}
@@ -380,10 +402,10 @@ def _chosen(args, project: Project) -> list[dict]:
     return [item for item in saved if not args.tests or item["name"] in args.tests]
 
 
-def _keep(args, test: dict, report: dict) -> None:
+def _keep(args, test: dict, before: list[dict], report: dict) -> None:
     """Store the script that just ran in the design. A command that was rejected never gets here."""
     try:
-        _store(Path(args.design), test)
+        _store(Path(args.design), test, before)
     except (OSError, ValueError) as error:  # The design changed during the run. The result still counts.
         report["saveError"] = str(error)
 
@@ -457,6 +479,7 @@ def _test(args) -> int:
         raise UsageError("Only Verilator records line coverage")
     project = Project.read(Path(args.design))
     tests = _chosen(args, project)
+    before = _entries(project.document, args.save)
     if args.case is not None and len(tests) != 1:
         raise UsageError(f"--case needs the name of one test. The design has {', '.join(item['name'] for item in tests)}")
     module = design_from_document(project.document)
@@ -480,7 +503,7 @@ def _test(args) -> int:
                 index = futures.pop(future)
                 reports[index] = future.result()
                 if args.save:
-                    _keep(args, tests[index], reports[index])
+                    _keep(args, tests[index], before, reports[index])
                 if live:
                     print("\r\033[K", end="", file=sys.stderr, flush=True)
                 if not args.json:

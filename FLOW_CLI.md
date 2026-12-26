@@ -101,7 +101,7 @@ flow test design.flow --script check.py --save check    # keep it in the design 
 flow test design.flow -o results                        # save signals, waveforms and plots
 ```
 
-For a sweep, the report has the number of cases, the range of each number in `meta`, and up to 20 cases that failed. Add `--rows` for every case. `--rtl` runs the same samples through the exported Verilog in Icarus, Verilator or Questa and compares every output on every clock. With `-o`, a new run replaces the last one only if nobody changed its files. Otherwise it goes into a new folder beside it, such as `check_2`. A failed Verilog comparison is part of the saved result. Tests run the Python stored in the design, so run only designs that you trust.
+For a sweep, the report has the number of cases, the range of each number in `meta`, and up to 20 cases that failed. Add `--rows` for every case. `--rtl` runs the same samples through the exported Verilog in Icarus, Verilator or Questa and compares every output on every clock. `--save` refuses to replace a test that someone changed in the design while yours ran, and the command fails. With `-o`, a new run replaces the last one only if nobody changed its files and it did not start later. Otherwise it goes into a new folder beside it, such as `check_2`. A failed Verilog comparison is part of the saved result. Tests run the Python stored in the design, so run only designs that you trust.
 
 ## Generate Verilog and synthesize
 

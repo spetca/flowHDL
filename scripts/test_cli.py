@@ -1,4 +1,5 @@
 """The flow command as an agent uses it: every command, its JSON and its exit status. Add --rtl to replay in Icarus."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -180,6 +181,50 @@ class Testing(Command):
         self.ok("simulate", design, "--inputs", "in.json", "-o", "out.json")
         self.assertEqual(design.read_bytes(), before)
 
+    def test_outputs_that_are_links(self):
+        """An output takes over its name. It never writes into a file that has other names."""
+        design = self.scaler()
+        before = design.read_bytes()
+        (self.work / "in.json").write_text('{"x": [1]}', encoding="utf-8")
+        self.ok("build", design, "-o", "rtl")
+        verilog = next((self.work / "rtl").glob("*.v"))
+        built = verilog.read_bytes()
+        other = self.work / "other.flow"
+        other.write_bytes(before)
+        for source in (design, other):
+            verilog.unlink()
+            os.link(source, verilog)
+            self.ok("build", design, "-o", "rtl", status=2 if source == design else 0)
+            self.assertEqual((design.read_bytes(), other.read_bytes()), (before, before))
+        self.assertEqual(verilog.read_bytes(), built)
+        os.link(design, self.work / "rtl/design.flow")
+        if os.name != "nt":
+            verilog.unlink()
+            verilog.symlink_to("design.flow")
+            self.ok("build", design, "-o", "rtl", status=2)
+            self.assertEqual((self.work / "rtl/design.flow").read_bytes(), before)
+        # Two outputs that are one file, and an output that is also a design this command does not read.
+        (self.work / "a.json").write_text("old", encoding="utf-8")
+        os.link(self.work / "a.json", self.work / "b.vcd")
+        os.link(self.work / "a.json", self.work / "c.txt")
+        self.ok("simulate", design, "--inputs", "in.json", "-o", "a.json", "--vcd", "b.vcd")
+        self.assertIn("probeManifest", json.loads((self.work / "a.json").read_bytes()))
+        self.assertIn("$timescale", (self.work / "b.vcd").read_text(encoding="utf-8"))
+        self.assertEqual((self.work / "c.txt").read_text(encoding="utf-8"), "old")
+        os.link(other, self.work / "d.json")
+        self.ok("simulate", design, "--inputs", "in.json", "-o", "d.json")
+        self.assertEqual((design.read_bytes(), other.read_bytes()), (before, before))
+        self.assertEqual([path for path in self.work.rglob(".flow-*")], [])
+        if os.name != "nt":
+            target = self.work / "target.json"
+            target.write_text("old", encoding="utf-8")
+            target.chmod(0o640)
+            (self.work / "link.json").symlink_to(target)
+            self.ok("simulate", design, "--inputs", "in.json", "-o", "link.json")
+            self.assertTrue((self.work / "link.json").is_symlink())
+            self.assertEqual((json.loads(target.read_bytes())["success"], target.stat().st_mode & 0o777), (True, 0o640))
+            self.assertIn("probeManifest", self.ok("simulate", design, "--inputs", "in.json", "-o", "/dev/stdout"))
+
     def test_what_cannot_run(self):
         design = self.scaler()
         script = self.script("sim.simulate({'x': [1]})\n")
@@ -271,6 +316,57 @@ console.log(JSON.stringify(process.argv.slice(1).map(folder => parseSavedRun(
         self.assertEqual(sorted(folders), ["check", "check_"])
         (self.work / "file").write_text("keep", encoding="utf-8")
         self.ok("test", design, "-o", "file", status=2)
+
+    def test_a_slow_save_keeps_newer_work(self):
+        """Two commands that overlap. The one that started first ends last, and it must not replace what the other stored."""
+        design = self.scaler()
+        waiting = ("import pathlib, time\nroot = pathlib.Path(%r)\n(root / 'started').touch()\n"
+                   "while not (root / 'go').exists(): time.sleep(0.05)\nsim.simulate({'x': [1]})\n" % str(self.work))
+        slow, quick = self.script(waiting, "slow.py"), self.script("sim.simulate({'x': [2]})\n", "quick.py")
+
+        def overlap(change):
+            """Start the slow command, make the change while it runs, and return its status and report."""
+            for name in ("started", "go"):
+                (self.work / name).unlink(missing_ok=True)
+            with ThreadPoolExecutor(1) as pool:
+                running = pool.submit(flow, "test", design, "--script", slow, "--save", "check", "-o", "runs", "--json", cwd=self.work)
+                try:
+                    limit = time.monotonic() + 60
+                    while not (self.work / "started").exists():
+                        self.assertFalse(running.done() or time.monotonic() > limit, "the slow test did not start")
+                        time.sleep(0.05)
+                    change()
+                finally:
+                    (self.work / "go").touch()
+                status, out, _ = running.result()
+            return status, json.loads(out)["tests"][0]
+
+        def stored():
+            return [item["script"] for item in json.loads(design.read_bytes())["tests"] if item["name"] == "check"]
+
+        def store_quick():
+            self.ok("test", design, "--script", quick, "--save", "check", "-o", "runs")
+        for case in ("a new name", "a stored test"):
+            with self.subTest(case):
+                status, report = overlap(store_quick)
+                self.assertEqual((status, report["status"]), (1, "pass"))
+                self.assertIn("changed while this one ran", report["saveError"])
+                self.assertEqual(stored(), [(self.work / quick).read_text(encoding="utf-8")])
+                # The files of the newer run stay too, and the report names the folder of this one.
+                self.assertEqual((self.work / "runs/check/sim.py").read_text(encoding="utf-8"), stored()[0])
+                self.assertEqual((self.work / report["files"] / "sim.py").read_text(encoding="utf-8"), (self.work / slow).read_text(encoding="utf-8"))
+                self.ok("test", design, "--script", self.script("sim.simulate({'x': [3]})\n", "third.py"), "--save", "check")
+
+        def delete():
+            document = json.loads(design.read_bytes())
+            document["tests"] = []
+            design.write_text(json.dumps(document), encoding="utf-8")
+        status, report = overlap(delete)
+        self.assertEqual((status, stored()), (1, []))
+        # A change elsewhere in the design is no conflict, and both changes stay.
+        status, report = overlap(lambda: self.ok("add", design, "gain", "extra"))
+        self.assertEqual((status, stored()), (0, [(self.work / slow).read_text(encoding="utf-8")]), report)
+        self.assertIn("extra", design.read_text(encoding="utf-8"))
 
     def test_malformed_tests(self):
         document = json.loads(self.scaler().read_bytes())

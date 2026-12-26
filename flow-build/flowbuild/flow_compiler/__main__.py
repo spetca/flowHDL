@@ -1,8 +1,10 @@
 """Command line: validate, compile and simulate saved designs."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+import uuid
 
 from flow_compiler import (DesignFileError, HardwareFault, IRValidationError, VerilogConversionError, compile_design,
                            normalize_and_validate_ir, parse_design, simulate_experiment)
@@ -42,6 +44,37 @@ def require_new_outputs(outputs: list[Path | None], inputs: list[str | Path | No
             raise UsageError(f"{path} is a design or an input of this command, and the output would replace it. Choose another file")
         if path.resolve() in [other.resolve() for other in outputs[:index]]:
             raise UsageError(f"Two outputs have the name {path}. They need different files")
+
+
+def write_outputs(contents: dict[Path, str | bytes], inputs: list[str | Path | None]) -> None:
+    """Write all outputs, each as a new file that takes over the name. Other links to the old file, such as a hard link
+    from a design, keep the old content."""
+    require_new_outputs(list(contents), inputs)
+    staged, written = [], []
+    try:
+        for path, content in contents.items():
+            content = content.encode("utf-8") if isinstance(content, str) else content
+            if path.absolute().parts[1:2] in (("dev",), ("proc",)) or path.exists() and not path.is_file():
+                path.write_bytes(content)  # A stream such as /dev/stdout or a named pipe.
+                continue
+            target = path.resolve()  # A symbolic link stays, and the file that it names is replaced.
+            if target.exists() and not os.access(target, os.W_OK):
+                raise PermissionError(f"{path} is read-only")
+            fresh = target.with_name(f".flow-{uuid.uuid4().hex}")
+            staged.append((fresh, target))
+            with fresh.open("xb") as file:
+                file.write(content)
+            if target.exists():
+                fresh.chmod(target.stat().st_mode & 0o777)
+        for fresh, target in staged:
+            if target.exists() and any(target.samefile(other) for other in written):
+                # Some file systems ignore case, so two different names can be one file.
+                raise UsageError(f"Two outputs have the name {target}. They need different files")
+            os.replace(fresh, target)
+            written.append(target)
+    finally:
+        for fresh, _ in staged:
+            fresh.unlink(missing_ok=True)
 
 
 def _report(diagnostics: list[dict], as_json: bool, *, success: bool) -> None:
@@ -86,8 +119,7 @@ def _build(args) -> None:
             raise ValueError(f"Invalid output file name {path.name!r}")
     args.output.mkdir(parents=True, exist_ok=True)
     stale = sorted({path.name for path in args.output.glob("*.v")} - {path.name for path in paths})
-    for path, file in zip(paths, design.files):
-        path.write_text(file["content"], encoding="utf-8")
+    write_outputs({path: file["content"] for path, file in zip(paths, design.files)}, [args.design])
     warnings = [{"code": "W_OTHER_VERILOG", "severity": "warning", "message":
                  f"The folder also holds Verilog that this build did not write: {', '.join(stale)}"}] if stale else []
     _report([*design.diagnostics, *warnings], args.json, success=True)
@@ -112,12 +144,12 @@ def _simulate(args) -> None:
         request["controls"] = {"reset": [True] * args.reset}
     _report(normalize_and_validate_ir(module)[1], False, success=True)
     result = simulate_experiment(request)
-    if args.vcd:
-        args.vcd.write_text(result.pop("vcd")["content"], encoding="utf-8")
+    outputs = {args.vcd: result.pop("vcd")["content"]} if args.vcd else {}
     text = json.dumps(result, indent=2) + "\n"
     if args.output:
-        args.output.write_text(text, encoding="utf-8")
-    else:
+        outputs[args.output] = text
+    write_outputs(outputs, [args.design, args.inputs])
+    if not args.output:
         sys.stdout.write(text)
 
 
