@@ -38,6 +38,13 @@ const features={
     "synthesis": "Click Run Synthesis to estimate FPGA resource usage. Under Resources by module, select `nco` to see the oscillator on the graph."
 };
 const picker=$('#step-picker');
+const groups=[...picker.querySelectorAll('optgroup')].map(group=>{
+    const button=document.createElement('button');
+    button.textContent=group.label;
+    button.onclick=()=>view(group.firstElementChild.value);
+    $('#step-groups').append(button);
+    return {group,button};
+});
 const back=$('#previous-view'), next=$('#next-view');
 const walkthrough=$('#walkthrough');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,6 +66,7 @@ function view(key){
     $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
     const option=picker.selectedOptions[0];
+    for(const {group,button} of groups)button.setAttribute('aria-pressed',group.contains(option));
     const asset=captureAsset(key);
     const image=$('#shot img');
     image.src=$('#shot').href=captures+asset+'.png';
@@ -94,29 +102,36 @@ view(picker.value);
 $('#show-results').onclick=()=>view('results');
 function initFeatureTour(){
     const tour=$('.feature-tour');
-    const slides=[...tour.querySelectorAll('[data-feature]')];
-    const link=tour.querySelector(':scope > .zoom');
+    const buttons=[...tour.querySelectorAll('[data-feature]')];
+    const link=tour.querySelector('.feature-preview > .zoom');
     const recording=tour.querySelector('.recording');
     const video=recording.querySelector('video');
     const updateReplay=initReplay(recording,'graph edit replay');
     const image=link.querySelector('img');
-    const nav=tour.querySelector('.feature-nav');
+    const mobile=tour.querySelector('.feature-mobile');
+    const picker=mobile.querySelector('.feature-current');
+    const captions=buttons.map(button=>document.getElementById(button.getAttribute('aria-describedby')));
     let current=0;
-    const dots=slides.map((slide,index)=>{
-        const button=document.createElement('button');
-        button.title=slide.textContent;
-        button.setAttribute('aria-label',(index+1)+' of '+slides.length+', '+button.title);
-        button.onclick=()=>show(index);
-        return button;
-    });
-    nav.querySelector('.feature-picker').append(...dots);
+    function closeList(){
+        if(picker.getAttribute('aria-expanded')==='true'){
+            picker.setAttribute('aria-expanded',false);
+            if(picker.offsetWidth)picker.focus({preventScroll:true});
+        }
+    }
+    picker.onclick=()=>picker.setAttribute('aria-expanded',picker.getAttribute('aria-expanded')!=='true');
+    mobile.firstElementChild.onclick=()=>show(current-1);
+    mobile.lastElementChild.onclick=()=>show(current+1);
+    buttons.forEach((button,index)=>button.onclick=()=>show(index));
     function show(index){
-        current=(index+slides.length)%slides.length;
-        slides.forEach((slide,i)=>{
-            slide.hidden=i!==current;
-            dots[i].setAttribute('aria-pressed',i===current);
+        current=(index+buttons.length)%buttons.length;
+        buttons.forEach((button,i)=>{
+            button.setAttribute('aria-pressed',i===current);
+            captions[i].setAttribute('aria-hidden',i!==current);
         });
-        const key=slides[current].dataset.feature;
+        picker.querySelector('.feature-count').textContent=(current+1)+' / '+buttons.length;
+        picker.querySelector('.feature-label').textContent=buttons[current].textContent;
+        closeList();
+        const key=buttons[current].dataset.feature;
         link.hidden=key==='agents';
         recording.hidden=!link.hidden;
         if(!recording.hidden){
@@ -130,16 +145,19 @@ function initFeatureTour(){
         }
         updateReplay();
     }
-    nav.firstElementChild.onclick=()=>show(current-1);
-    nav.lastElementChild.onclick=()=>show(current+1);
     tour.onkeydown=event=>{
         if(event.altKey || event.ctrlKey || event.metaKey)return;
-        const keys={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:slides.length-1};
-        if(!Object.hasOwn(keys,event.key))return;
+        const keys={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1};
+        if(event.key==='Escape')return closeList();
+        const index=buttons.indexOf(event.target);
+        if(index<0 && event.target!==picker)return;
+        const from=index<0?current:index;
+        if(event.key==='Home')show(0);
+        else if(event.key==='End')show(buttons.length-1);
+        else if(Object.hasOwn(keys,event.key))show(from+keys[event.key]);
+        else return;
         event.preventDefault();
-        const focusDot=dots.includes(event.target);
-        show(keys[event.key]);
-        if(focusDot)dots[current].focus({preventScroll:true});
+        if(index>=0 && !picker.offsetWidth)buttons[current].focus();
     };
     let start;
     tour.ontouchstart=event=>{
@@ -155,7 +173,7 @@ function initFeatureTour(){
         show(current+(dx<0?1:-1));
     },{passive:false});
     show(0);
-    nav.hidden=false;
+    mobile.hidden=false;
 }
 initFeatureTour();
 

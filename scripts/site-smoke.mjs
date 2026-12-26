@@ -78,7 +78,17 @@ try {
             results:'results',vcd:theme==='light'?'vcd':'waveforms',verilog:'verilog'};
         const frame = "document.querySelector('.pipeline video')";
         const toggle = "document.querySelector('#playback-toggle')";
-        assert.ok(await evaluate("document.querySelector('.story').firstElementChild.matches('p')"));
+        assert.ok(await evaluate(`(()=>{
+            const story=document.querySelector('.story').getBoundingClientRect();
+            const video=document.querySelector('.pipeline').getBoundingClientRect();
+            return [...document.querySelectorAll('main>section')].map(el=>el.id).join(' ')===
+                'what-is-flow features editor how-it-works timing verify synthesis why-flow start'
+                && document.querySelectorAll('.story>p').length===3 && story.bottom<innerHeight
+                && (story.right<=video.left || story.bottom<=video.top)
+                && document.querySelector('.actions a[href="#start"]').textContent==='Download'
+                && document.querySelector('.actions a[href="#how-it-works"]').textContent==='See how it works'
+                && document.querySelector('#how-it-works').textContent.includes('entire project in plain text');
+        })()`),'Overview and section order');
         assert.ok(await evaluate(`${frame}.src.endsWith('${media}translator.mp4') && ${frame}.poster.endsWith('${media}translator.png')
             && ${frame}.parentElement.href===${frame}.src
             && ${frame}.muted && ${frame}.loop && ${frame}.playsInline`));
@@ -122,15 +132,34 @@ try {
         assert.ok(await evaluate(`(async()=>{
             const tour=document.querySelector('.feature-tour');
             const paragraphs=[...document.querySelectorAll('#why-flow p')];
+            const heading=document.querySelector('#why-title').getBoundingClientRect();
+            if(!paragraphs.every((p,i)=>{
+                const rect=p.getBoundingClientRect();
+                const above=i ? paragraphs[i-1].getBoundingClientRect() : heading;
+                return rect.left===heading.left && rect.top>=above.bottom;
+            }))return false;
             const style=paragraphs.map(p=>getComputedStyle(p));
             if(!style.every(p=>['fontSize','lineHeight','letterSpacing','textWrap','maxWidth'].every(k=>p[k]===style[0][k])))return false;
             const clips=${JSON.stringify(clips)};
             tour.scrollIntoView({behavior:'instant'});
             const img=tour.querySelector('img');
-            const dots=tour.querySelectorAll('.feature-picker button');
+            const buttons=tour.querySelectorAll('.feature-picker button');
             const video=tour.querySelector('video');
+            const mobile=innerWidth<=860;
+            const title=tour.querySelector('.feature-current');
+            const prev=title.previousElementSibling,next=title.nextElementSibling;
+            const allTitles=()=>[...buttons].every(b=>b.offsetHeight>=44 && b.innerText.trim());
             const hasSlide=async (index,asset)=>{
-                if(dots[index].ariaPressed!=='true' || tour.querySelectorAll('[data-feature]:not([hidden])').length!==1)return false;
+                if(buttons[index].ariaPressed!=='true' || tour.querySelectorAll('[data-feature][aria-pressed="true"]').length!==1)return false;
+                const blurb=document.getElementById(buttons[index].getAttribute('aria-describedby'));
+                const visible=[...tour.querySelectorAll('.feature-copy p')].filter(p=>p.checkVisibility({visibilityProperty:true}));
+                if(mobile && (title.ariaExpanded!=='false' || buttons[0].offsetWidth ||
+                    title.querySelector('.feature-label').textContent!==buttons[index].textContent))return false;
+                if(visible.length!==1 || visible[0]!==blurb || !blurb.textContent.trim())return false;
+                if(asset==='verilog' && !blurb.querySelector('a[href="library.html"]'))return false;
+                const media=(asset==='agents'?video:img).getBoundingClientRect();
+                const copy=blurb.getBoundingClientRect();
+                if(copy.bottom>media.top || Math.abs(copy.left-media.left)>1)return false;
                 if(asset==='agents'){
                     return !img.offsetWidth && video.offsetWidth>0 && new URL(video.src).pathname.endsWith('${media}agents.mp4')
                         && new URL(video.poster).pathname.endsWith('${media}agents.png') && video.parentElement.href===video.src
@@ -141,29 +170,44 @@ try {
                     && img.parentElement.href===img.src && !!img.alt;
             };
             const keys=['verilog','vectors','replay','vcd','testbench','parallel','agents'];
-            if(dots.length!==keys.length || !await hasSlide(0,'verilog'))return false;
-            const why=document.querySelector('#why-flow').getBoundingClientRect();
+            if(buttons.length!==keys.length || !await hasSlide(0,'verilog'))return false;
+            if(![...buttons].every((button,i)=>button.dataset.feature===keys[i]))return false;
+            if(mobile){
+                if([prev,next].some(b=>b.offsetWidth<44 || b.offsetHeight<44))return false;
+                title.click();
+                if(title.ariaExpanded!=='true' || !allTitles())return false;
+                title.click();
+            }else if(title.offsetWidth || !allTitles())return false;
+            const list=tour.getBoundingClientRect();
             const frame=img.getBoundingClientRect();
-            if(!frame.width || frame.top-why.top>=innerHeight)return false;
-            const next=tour.querySelector('[aria-label="Next feature"]');
+            if(!frame.width || frame.top-list.top>=innerHeight)return false;
             for(const [index,key] of keys.entries()){
-                if(index)next.click();
+                if(!mobile)buttons[index].click();
+                else if(index)next.click();
                 if(!await hasSlide(index,clips[key] || key))return false;
-                if(tour.querySelector('[data-feature]:not([hidden])').dataset.feature!==key)return false;
+                if(mobile && Math.abs((key==='agents'?video:img).getBoundingClientRect().top-frame.top)>1)return false;
             }
-            dots[1].click();
+            if(mobile){
+                next.click();
+                if(!await hasSlide(0,'verilog'))return false;
+                prev.click();
+                if(!await hasSlide(6,'agents'))return false;
+                title.click();
+            }
+            buttons[1].click();
             if(!await hasSlide(1,'vectors'))return false;
             img.parentElement.click();
             const modal=document.querySelector('dialog[open]');
             if(modal?.querySelector('img').src!==img.src)return false;
             modal.close();
-            dots[keys.length-1].click();
+            if(mobile)title.click();
+            buttons[keys.length-1].click();
             if(!await hasSlide(keys.length-1,'agents'))return false;
-            tour.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
-            if(!await hasSlide(0,'verilog'))return false;
-            tour.querySelector('[aria-label="Previous feature"]').click();
+            (mobile?title:buttons[keys.length-1]).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+            if(document.activeElement!==(mobile?title:buttons[0]) || !await hasSlide(0,'verilog'))return false;
+            (mobile?title:buttons[0]).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));
             return await hasSlide(keys.length-1,'agents') && document.querySelector('#step-picker').value==='graph';
-        })()`),'Why Flow feature tour at width '+width);
+        })()`),'Feature list and previews at width '+width);
         const edit = "document.querySelector('.feature-tour video')";
         const editToggle = "document.querySelector('.feature-tour .recording button')";
         if (width === 320) {
@@ -182,7 +226,7 @@ try {
         await until(`!document.querySelector("#replay-view video") && ${edit}.paused`);
         await evaluate(`${editToggle}.click()`, true);
         await until(`!${edit}.paused`);
-        await evaluate("document.querySelector('.feature-nav button').click()");
+        await evaluate("document.querySelector(innerWidth<=860 ? '.feature-mobile button' : '.feature-picker button').click()");
         assert.ok(await evaluate(`${edit}.paused && !${edit}.offsetWidth`));
         await evaluate("document.querySelector('#how-it-works').scrollIntoView({behavior:'instant'})");
         assert.ok(await evaluate(`[...document.querySelectorAll('.architecture .node')].every(n =>
@@ -209,6 +253,16 @@ try {
         })()`),'Walkthrough label fits at width '+width);
         await screenshot('quick-start'+width);
         assert.equal(await evaluate("document.querySelector('#step-picker').length"),11);
+        assert.deepEqual(await evaluate(`(()=>{
+            const picker=document.querySelector('#step-picker');
+            const buttons=[...document.querySelectorAll('#step-groups button')];
+            const starts=buttons.map(b=>{
+                b.click();
+                return [b.textContent,picker.value,picker.selectedOptions[0].parentElement.children.length,b.ariaPressed];
+            });
+            buttons[0].click();
+            return starts;
+        })()`),[['Draw','graph',2,'true'],['Simulate','vectors',2,'true'],['Test','testbench',5,'true'],['Build','verilog',2,'true']]);
         assert.ok(await evaluate(`(async()=>{
             const clips=${JSON.stringify(clips)};
             const picker=document.querySelector('#step-picker');
@@ -219,6 +273,7 @@ try {
                 const img=document.querySelector('#shot img');
                 await img.decode();
                 if(document.querySelector('#testbench-example').hidden !== (picker.value!=='testbench'))return false;
+                if(document.querySelector('#step-groups button[aria-pressed=true]')?.textContent!==picker.selectedOptions[0].parentElement.label)return false;
                 const asset=clips[picker.value] || picker.value;
                 if(!img.src.endsWith('${media}'+asset+'.png') || img.parentElement.href!==img.src || !document.querySelector('.tests').textContent)return false;
                 const marked=el=>getComputedStyle(el,'::before').outlineStyle==='solid';
@@ -239,7 +294,7 @@ try {
             await evaluate("document.querySelector('#step-picker').value='testbench';document.querySelector('#step-picker').dispatchEvent(new Event('change'));document.querySelector('#shot img').decode()");
             await screenshot('testbench'+width);
         }
-        assert.equal(await evaluate("document.querySelector('.actions a:only-child').hash"),'#start');
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.actions a'),a=>a.hash)"),['#start','#how-it-works']);
         await evaluate("document.documentElement.style.scrollBehavior='auto';document.querySelector('#editor').scrollIntoView()");
         await evaluate("Promise.all([...document.querySelectorAll('img[src]')].map(img=>{img.loading='eager';return img.decode()}))");
         for(const [key,asset] of Object.entries(clips)){
@@ -278,9 +333,16 @@ try {
         assert.equal(await evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"),0);
         await evaluate("document.querySelector('#verify').scrollIntoView()");
         if(width<=1024)assert.ok(await evaluate("document.querySelector('#verify>p').offsetWidth > document.querySelector('#verify').offsetWidth * .65"));
-        if(width<=1024)assert.ok(await evaluate("['.intro','.start','.lesson'].every(s=>document.querySelector(s).firstElementChild.offsetWidth >= document.querySelector(s).offsetWidth-1)"));
+        if(width<=1024)assert.ok(await evaluate("['.start','.lesson'].every(s=>document.querySelector(s).firstElementChild.offsetWidth >= document.querySelector(s).offsetWidth-1)"));
         await screenshot('verify'+width);
         await evaluate("document.querySelector('#start').scrollIntoView({behavior:'instant'})");
+        assert.ok(await evaluate(`(()=>{
+            const downloads=[...document.querySelectorAll('#start [data-installer]')];
+            return downloads.length===5 && downloads.every(a=>a.checkVisibility()) &&
+                !document.querySelector('.source-build').open && !document.querySelector('.install-steps').checkVisibility();
+        })()`),'Show all installers and collapse source instructions');
+        await screenshot('downloads'+width);
+        await evaluate("document.querySelector('.source-build summary').click()");
         assert.equal(await evaluate("document.querySelectorAll('#start ol > li').length"),3);
         await evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>{window.copied=text}}});true");
         for(const os of ['mac','win','linux']){
