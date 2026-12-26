@@ -1,6 +1,9 @@
 """Trusted, process-isolated Python exploration. Not a security sandbox."""
 import contextlib
 from copy import deepcopy
+import dataclasses
+import datetime
+import decimal
 import inspect
 import io
 import json
@@ -8,16 +11,16 @@ import linecache
 from pathlib import Path
 import sys
 import traceback
+import uuid
 
 from flow_compiler.design_identity import design_revision
 from flow_compiler.experiments import describe_channels
 from flow_compiler.hardware_faults import HardwareFault
 from flow_compiler.ir_schema import IRValidationError, normalize_and_validate_ir
 from flow_compiler.simulation import interpret_signals, simulate_batch, simulate_experiment
-from flask.json.provider import DefaultJSONProvider
 
 from flow_client import Client, FlowError, plot as make_plot
-from app.services.sweeps import Sweep, SweepPlan
+from flow_runtime.sweeps import Sweep, SweepPlan
 
 
 class Console(io.StringIO):
@@ -27,9 +30,20 @@ class Console(io.StringIO):
         return super().write(value)
 
 
+def _plain(value):
+    """What a test may report besides JSON types."""
+    if isinstance(value, datetime.date):
+        return value.isoformat()
+    if isinstance(value, (decimal.Decimal, uuid.UUID)):
+        return str(value)
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return dataclasses.asdict(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def _json(value):
     """What a client of the HTTP interface would receive. Scripts never share objects with the simulator."""
-    return json.loads(json.dumps(value, default=DefaultJSONProvider.default))
+    return json.loads(json.dumps(value, default=_plain))
 
 
 def _run_legacy_test(data, on_clock=None):

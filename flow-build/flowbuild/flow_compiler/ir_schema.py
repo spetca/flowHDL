@@ -317,7 +317,7 @@ def _validate_signal_names(graph, diagnostics, path=()):
                 if output:
                     sinks.add(name)
                     # An output port may repeat its own driver's wire label.
-                    source, source_handle = drivers[(nid, port["id"])]
+                    source, source_handle = drivers.get((nid, port["id"]), (None, None))
                     if source in internal:
                         owner = (source, source_handle + handle[len(port["id"]):])
                 previous = owners.setdefault(name, owner)
@@ -444,6 +444,53 @@ def _valid_generator_reference(ref):
             and isinstance(ref["parameters"], dict))
 
 
+def _check(normalized: dict, diagnostics: list[IRDiagnostic], required_capability: str | None) -> None:
+    """Run each stage whose input the stages before it found usable."""
+    for _ in _stages(normalized, diagnostics, required_capability):
+        if any(item.severity == "error" for item in diagnostics):
+            return
+
+
+def _stages(normalized: dict, diagnostics: list[IRDiagnostic], required_capability: str | None):
+    graph = normalized["graph"]
+    _walk_nodes(graph["nodes"], diagnostics)
+    yield
+    bind_parameters(normalized, lambda code, message, path: diagnostics.append(IRDiagnostic(
+        code, "error", message, path[-1] if path else None, node_path=path or None)))
+    yield
+    if "libraryLink" in normalized:
+        _validate_library_links({"nodes": [{"id": "$module", "data": normalized}]}, diagnostics)
+    else:
+        _validate_library_links(graph, diagnostics)
+    _validate_hierarchy_interfaces(graph["nodes"], diagnostics)
+    _order_primitive_ports(graph["nodes"], diagnostics)
+    diagnostics.extend(IRDiagnostic(
+        item.code, "error", item.message, item.node_id, item.port_id,
+        node_path=item.node_path,
+    ) for item in annotate_and_validate_block_contracts(
+        graph["nodes"], required_capability=required_capability
+    ))
+    yield
+    # Every migrated document is valid v2 before any consumer sees it.
+    _validate_graph_edges(graph, diagnostics)
+    yield
+    _validate_signal_names(graph, diagnostics)
+    _validate_combinational_cycles(graph, diagnostics)
+    yield
+
+
+def draft_problems(module: dict) -> tuple[list[IRDiagnostic], int]:
+    """The errors of a design that is still being drawn, and how many stages could run.
+
+    An input without a driver is an error, but unlike others it does not end the check.
+    """
+    normalized, problems = deepcopy(module), []
+    for stage, _ in enumerate(_stages(normalized, problems, None), 1):
+        if any(item.severity == "error" and item.code != "E_INPUT_UNCONNECTED" for item in problems):
+            break
+    return [item for item in problems if item.severity == "error"], stage
+
+
 def normalize_and_validate_ir(
     module_config: dict,
     *,
@@ -510,29 +557,7 @@ def normalize_and_validate_ir(
             "error",
             "Only the sync rising-edge domain with synchronous active-high reset is supported",
         ))
-    _walk_nodes(graph["nodes"], diagnostics)
-    if not any(item.severity == "error" for item in diagnostics):
-        bind_parameters(normalized, lambda code, message, path: diagnostics.append(IRDiagnostic(
-            code, "error", message, path[-1] if path else None, node_path=path or None)))
-    if not any(item.severity == "error" for item in diagnostics):
-        if "libraryLink" in normalized:
-            _validate_library_links({"nodes": [{"id": "$module", "data": normalized}]}, diagnostics)
-        else:
-            _validate_library_links(graph, diagnostics)
-        _validate_hierarchy_interfaces(graph["nodes"], diagnostics)
-        _order_primitive_ports(graph["nodes"], diagnostics)
-        diagnostics.extend(IRDiagnostic(
-            item.code, "error", item.message, item.node_id, item.port_id,
-            node_path=item.node_path,
-        ) for item in annotate_and_validate_block_contracts(
-            graph["nodes"], required_capability=required_capability
-        ))
-    if not any(item.severity == "error" for item in diagnostics):
-        # Every migrated document is valid v2 before any consumer sees it.
-        _validate_graph_edges(graph, diagnostics)
-        if not any(item.severity == "error" for item in diagnostics):
-            _validate_signal_names(graph, diagnostics)
-            _validate_combinational_cycles(graph, diagnostics)
+    _check(normalized, diagnostics, required_capability)
 
     errors = [item for item in diagnostics if item.severity == "error"]
     if errors:

@@ -187,7 +187,7 @@ function registerIPC() {
             if (channel === 'read-project-text') access.check(path.resolve(args[0],args[1]))
             return listener(event,...args)
         })
-    stopTerminal=registerTerminal(()=>mainWindow);
+    stopTerminal=registerTerminal(()=>mainWindow,__dirname);
     // Port (synchronous — preload reads this at init time)
     ipcMain.on('get-api-port', (event) => {
         event.returnValue = trusted(event) ? flowBuildPort : null

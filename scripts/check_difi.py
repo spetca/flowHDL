@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from check_examples import ROOT, execute_worker, normalize_and_validate_ir
-from app.services.cosim import cosimulate, describe_channels
+from flow_runtime.cosim import cosimulate, describe_channels
 
 
 def replay(module, test, simulator, work):

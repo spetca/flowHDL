@@ -13,11 +13,11 @@ import time
 from flow_compiler.compiler import compile_design
 from flow_compiler.experiments import describe_channels
 from flow_compiler.design_identity import design_revision, revision_with_layout
-from app.services.build_identity import compiler_identity, tool_identity
+from flow_runtime.build_identity import compiler_identity, tool_identity
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.verilog import design_name
-from app.services.rtl_coverage import line_coverage
-from app.services.processes import ProcessTree
+from flow_runtime.rtl_coverage import line_coverage
+from flow_runtime.processes import ProcessTree
 from simulator_tools import SIMULATORS, inventory
 
 

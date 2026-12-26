@@ -7,8 +7,10 @@
 !/NOTICE
 !/README.md
 !/EXAMPLES.md
+!/AGENTS.md
 !/schemas/
 !/schemas/block-contracts.v1.json
+!/schemas/block-library.v1.json
 !/schemas/synthesis-targets.v1.json
 !/scripts/
 !/scripts/requirements-*.txt
@@ -26,6 +28,15 @@
 !/flow-build/flowbuild/flow_compiler/
 !/flow-build/flowbuild/flow_compiler/**/
 !/flow-build/flowbuild/flow_compiler/**/*.py
+!/flow-build/flowbuild/flow_runtime/
+!/flow-build/flowbuild/flow_runtime/**/
+!/flow-build/flowbuild/flow_runtime/**/*.py
+!/flow-build/flowbuild/flow_cli/
+!/flow-build/flowbuild/flow_cli/**/
+!/flow-build/flowbuild/flow_cli/**/*.py
+!/flow-build/bin/
+!/flow-build/bin/flow
+!/flow-build/bin/flow.cmd
 !/flow-build/flowbuild/app/
 !/flow-build/flowbuild/app/**/
 !/flow-build/flowbuild/app/**/*.py
@@ -157,6 +168,7 @@ __pycache__/
 !/scripts/native/*.mjs
 !/scripts/native/AppRun
 !/scripts/native/test-deb.sh
+!/scripts/native/flow-deb
 !/scripts/native/stage.py
 !/scripts/native/README.md
 !/scripts/test_synthesis_report.mjs
@@ -177,6 +189,10 @@ __pycache__/
 !/scripts/test_subsystem_parameters.py
 !/scripts/type_cases.mjs
 !/scripts/test_standalone.py
+!/scripts/test_cli.py
+!/scripts/test_cli_editing.py
+!/scripts/edit_cases.mjs
+!/scripts/block-library.mjs
 !/scripts/test_compiler.mjs
 !/scripts/test_simulation.py
 !/scripts/test_simulation.mjs

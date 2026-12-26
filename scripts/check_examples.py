@@ -8,8 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app.routes.scripts import execute_worker
-from app.services.cosim import replay_capture
-from app.services.job_queue import get_queue
+from flow_runtime.cosim import replay_capture
+from flow_runtime.job_queue import get_queue
 
 
 def check(module, script):

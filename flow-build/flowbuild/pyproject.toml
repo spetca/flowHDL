@@ -1,23 +1,29 @@
-# Builds the compiler on its own: pip install ./flow-build/flowbuild
+# Builds the flow command on its own: pip install ./flow-build/flowbuild
 # The desktop app does not use this package. It runs the same sources in place.
 [build-system]
 requires = ["hatchling==1.28.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "flow-compiler"
-version = "0.9.3"
-description = "Compile FlowHDL designs to Amaranth and Verilog without the editor"
+name = "flowhdl"
+version = "0.10.0"
+description = "Design, test and synthesize FlowHDL designs without the editor"
 license = "MPL-2.0"
 requires-python = ">=3.11"
-dependencies = ["amaranth==0.5.8", "amaranth-yosys==0.50.0.0.post121", "numpy>=2"]
+dependencies = ["amaranth==0.5.8", "amaranth-yosys==0.50.0.0.post121", "cocotb==2.0.1", "numpy>=2", "psutil>=7", "scipy>=1.15"]
 
 [project.scripts]
+flow = "flow_cli.__main__:main"
 flow-compiler = "flow_compiler.__main__:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["flow_compiler"]
+packages = ["flow_compiler", "flow_runtime", "flow_cli"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"flow_client.py" = "flow_client.py"
+"simulator_tools.py" = "simulator_tools.py"
 "../../schemas/block-contracts.v1.json" = "flow_compiler/block-contracts.v1.json"
+"../../schemas/block-library.v1.json" = "flow_compiler/block-library.v1.json"
+"../../schemas/synthesis-targets.v1.json" = "flow_compiler/synthesis-targets.v1.json"
+"../../AGENTS.md" = "flow_cli/AGENTS.md"
 "../../LICENSE" = "flow_compiler/LICENSE"

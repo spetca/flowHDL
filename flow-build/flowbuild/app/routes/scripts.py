@@ -4,8 +4,8 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, Response, jsonify, request, send_file
 
-from app.services.job_queue import RESULT_LIMIT_MIB, Limits, get_queue
-from app.services.sweeps import MAXIMUM_CASES
+from flow_runtime.job_queue import RESULT_LIMIT_MIB, Limits, get_queue
+from flow_runtime.sweeps import MAXIMUM_CASES
 from simulator_tools import SIMULATORS
 
 scripts_bp = Blueprint("scripts", __name__)

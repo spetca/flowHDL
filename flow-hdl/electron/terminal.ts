@@ -5,12 +5,13 @@ import {dirname,join} from 'node:path';
 import {tmpdir,userInfo} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import type {IPty} from 'node-pty';
+import {commandFolder,withCommands} from './backendRuntime';
 
 type Session={id:string; pty:IPty; scratch:string; pending:number};
 const requireNative=createRequire(import.meta.url);
 const dimension=(value:number,max:number)=>Number.isInteger(value) ? Math.max(2,Math.min(max,value)) : 80;
 
-export function registerTerminal(getWindow:()=>BrowserWindow|null) {
+export function registerTerminal(getWindow:()=>BrowserWindow|null,electronDirectory:string) {
     let session:Session|undefined;
     function end(current:Session,kill:boolean) {
         if (session!==current) return;
@@ -39,7 +40,7 @@ export function registerTerminal(getWindow:()=>BrowserWindow|null) {
         const scratch=mkdtempSync(join(tmpdir(),'flow-terminal-'));
         const cwd=project ? dirname(realpathSync(project)) : scratch;
         const signals=join(scratch,'signals.json');
-        const env={...process.env,TERM:'xterm-256color',COLORTERM:'truecolor',FLOW_PROJECT:project ?? '',FLOW_SIGNALS:signals};
+        const env={...withCommands(process.env,commandFolder(app.isPackaged,process.resourcesPath,electronDirectory)),TERM:'xterm-256color',COLORTERM:'truecolor',FLOW_PROJECT:project ?? '',FLOW_SIGNALS:signals};
         let pty:IPty;
         try {
             pty=spawn(shell,process.platform==='darwin'?['-l']:[],{

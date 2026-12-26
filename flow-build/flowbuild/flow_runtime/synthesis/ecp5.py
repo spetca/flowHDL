@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import re
 
-from app.services.synthesis.adapter import TOP, Adapter
+from flow_runtime.synthesis.adapter import TOP, Adapter
 
 
 class Ecp5(Adapter):

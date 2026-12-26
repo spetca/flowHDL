@@ -59,10 +59,13 @@ for path in subprocess.check_output(["git", "ls-files", "-co", "--exclude-standa
         dest = runtime / "backend" / Path(path).relative_to("flow-build")
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(path, dest)
+# The flow command. It finds the folders above from its own place.
+(runtime / "bin").mkdir()
+shutil.copy(Path("flow-build/bin") / ("flow.cmd" if os.name == "nt" else "flow"), runtime / "bin")
 (runtime / "schemas").mkdir()
-for name in ("block-contracts.v1.json", "synthesis-targets.v1.json"):
+for name in ("block-contracts.v1.json", "block-library.v1.json", "synthesis-targets.v1.json"):
     shutil.copyfile(Path("schemas") / name, runtime / "schemas" / name)
-for name in ("LICENSE", "NOTICE"):
+for name in ("LICENSE", "NOTICE", "AGENTS.md"):
     shutil.copyfile(name, runtime / name)
 shutil.copytree("third_party/notices", runtime / "third_party/notices")
 shutil.copytree(frontend / "dist", app / "dist", ignore=shutil.ignore_patterns("*.map", "surfer.js", "surfer_bg.wasm"))

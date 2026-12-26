@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import internal_client
-from app.services.cosim import cosimulate
+from flow_runtime.cosim import cosimulate
 from flow_compiler.library_generators import expand_library
 from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import normalize_and_validate_ir

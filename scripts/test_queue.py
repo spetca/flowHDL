@@ -20,9 +20,9 @@ BACKEND = ROOT / "flow-build/flowbuild"
 sys.path.insert(0, str(BACKEND))
 from app import internal_client
 from app.routes import scripts
-from app.services import job_queue
-from app.services.job_queue import MIB, JobQueue, Limits
-from app.services.script_worker import execute
+from flow_runtime import job_queue
+from flow_runtime.job_queue import MIB, JobQueue, Limits
+from flow_runtime.script_worker import execute
 
 RTL = "--rtl" in sys.argv
 MODULE = json.loads((ROOT / "flow-hdl/public/coreModules/frequency_translator.json").read_text(encoding="utf-8"))
@@ -312,7 +312,7 @@ class Cleanup(QueueCase):
         code = f"""
 import json, sys, time
 sys.path.insert(0, {str(BACKEND)!r})
-from app.services.job_queue import JobQueue
+from flow_runtime.job_queue import JobQueue
 queue = JobQueue()
 job = queue.submit("script", json.load(sys.stdin))
 while job.process is None: time.sleep(0.01)
@@ -362,7 +362,7 @@ class Sweeps(QueueCase):
         self.assertTrue(again["pass"])
         self.assertEqual(again["metadata"]["n"], 2)
         self.assertEqual(again["captures"][0]["signals"]["x_re"], ["2"] * 3)
-        from app.services.job_worker import capture_digest
+        from flow_runtime.job_worker import capture_digest
         self.assertEqual(capture_digest(again["captures"]), row["captureHash"])
         self.assertNotIn("captures", row)
 

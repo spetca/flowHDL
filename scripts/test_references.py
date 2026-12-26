@@ -15,7 +15,7 @@ if RTL:
     sys.argv.remove("--rtl")
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app import internal_client
-from app.services.cosim import cosimulate
+from flow_runtime.cosim import cosimulate
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.experiments import describe_channels
 from flow_compiler.ir_schema import normalize_and_validate_ir

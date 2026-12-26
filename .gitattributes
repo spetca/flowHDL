@@ -1,1 +1,3 @@
 /third_party/notices/*-LICENSE.txt text eol=lf
+/flow-build/bin/flow text eol=lf
+/flow-build/bin/flow.cmd text eol=crlf

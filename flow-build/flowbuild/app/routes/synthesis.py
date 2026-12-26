@@ -1,55 +1,17 @@
 """Opt-in synthesis with backend-owned tool discovery and bounded worker lifetime."""
 import io
-import json
 import os
-from pathlib import Path
-import signal
-import subprocess
-import sys
-import tempfile
 import threading
 from urllib.parse import urlparse
 
 from flask import Blueprint, jsonify, request, send_file
 
-from app.services.synthesis import ADAPTERS, options
-from app.services.synthesis.tools import find_all
+from flow_runtime.synthesis import ADAPTERS, options
+from flow_runtime.synthesis.execution import execute_synthesis
+from flow_runtime.synthesis.tools import find_all
 
 synthesis_bp = Blueprint('synthesis', __name__)
 _slot = threading.BoundedSemaphore(1)
-
-
-def execute_synthesis(payload, tools, timeout):
-    env = dict(os.environ)
-    env['PYTHONPATH'] = str(Path(__file__).resolve().parents[2]) + os.pathsep + env.get('PYTHONPATH', '')
-    with tempfile.TemporaryDirectory(prefix='flow-synthesis-') as directory:
-        result = Path(directory)/'result.json'
-        process = subprocess.Popen([sys.executable, '-m', 'app.services.synthesis.worker', str(result)],
-            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            cwd=directory, env=env, start_new_session=True)
-        try:
-            process.communicate(json.dumps({'request': payload, 'tools': tools}).encode(), timeout=timeout)
-        except subprocess.TimeoutExpired:
-            try:
-                if os.name == 'posix':
-                    os.killpg(process.pid, signal.SIGKILL)
-                else:
-                    process.kill()
-            except ProcessLookupError:
-                pass
-            process.communicate()
-            return {'success': False, 'error': f'Synthesis exceeded {timeout:g} seconds; worker stopped'}, 408
-        if process.returncode or not result.exists():
-            return {'success': False, 'error': 'Synthesis worker exited without a report'}, 500
-        if result.stat().st_size > 1024*1024:
-            return {'success': False, 'error': 'Synthesis report exceeds 1 MiB'}, 422
-        value = json.loads(result.read_text())
-        if value.get('success') and payload.get('kit'):
-            archive = Path(directory)/'kit.zip'
-            if archive.stat().st_size > 64*1024*1024:
-                return {'success': False, 'error': 'The ZIP exceeds 64 MiB'}, 422
-            return archive.read_bytes(), 200
-        return value, 200 if value.get('success') else 422
 
 
 @synthesis_bp.route('/targets', methods=['GET'])

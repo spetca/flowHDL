@@ -14,4 +14,7 @@ if printf '%s\n' "$libraries" | grep 'not found'; then
 fi
 runuser -u ubuntu -- ./resources/runtime/python/bin/python3 -I -B -c \
     'import amaranth, amaranth_yosys, cocotb, flask, numpy, scipy'
+runuser -u ubuntu -- flow --version
+runuser -u ubuntu -- flow new /tmp/empty.flow
+runuser -u ubuntu -- flow add /tmp/empty.flow gain
 echo 'FlowHDL runtime dependencies loaded on minimal Ubuntu.'

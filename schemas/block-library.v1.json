@@ -1,0 +1,4711 @@
+{
+ "format": "flow-block-library",
+ "formatVersion": 1,
+ "blocks": {
+  "inPort": {
+   "inLibrary": true,
+   "template": {
+    "id": "inPort",
+    "name": "in_port",
+    "type": "inputNode",
+    "description": "Input port for HDL module",
+    "icon": "x[n]",
+    "combinatorial": false,
+    "inputPorts": [],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Output port"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Input Port",
+    "description": "Declares an input of the enclosing design. Its **name** becomes the name you use to drive it from a Python script (`sim.simulate({\"x\": ...})`) and the name of the Verilog port. Inside a module, input ports are what the parent design connects to.",
+    "algorithm": "",
+    "dataTypes": "You choose the format: width, signed or unsigned, number of fraction bits, real or complex. Every downstream type is inferred from it.",
+    "notes": [
+     "A port named `x` is also the key used in `run[\"x\"]` for the captured input."
+    ],
+    "ports": [
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The value driven from outside, in the format you choose for the port."
+     }
+    ]
+   }
+  },
+  "outPort": {
+   "inLibrary": true,
+   "template": {
+    "id": "outPort",
+    "name": "out_port",
+    "type": "outputNode",
+    "description": "Output port for HDL module",
+    "icon": "x[n]",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input port"
+     }
+    ],
+    "outputPorts": [],
+    "params": []
+   },
+   "help": {
+    "title": "Output Port",
+    "description": "Declares an output of the enclosing design. Its name is the key you read from a simulation result (`run[\"y\"]`) and the name of the Verilog port.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "The value to publish."
+     }
+    ]
+   }
+  },
+  "adder": {
+   "inLibrary": true,
+   "template": {
+    "id": "adder",
+    "name": "adder",
+    "type": "defaultNode",
+    "description": "Adds two numbers",
+    "icon": "+",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "First input operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Second input operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 17
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Sum of inputs"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Adder",
+    "description": "Adds two numbers **as values**, not as bit patterns. If the inputs have different numbers of fraction bits, the one with fewer is shifted left so the binary points line up before adding. The result is wide enough to hold any sum, so nothing is lost; use **Quantize** to narrow it deliberately.",
+    "algorithm": "`dout_0 = din_0 + din_1`, with binary points aligned to the larger fraction width.",
+    "dataTypes": "Fraction = max(fraction of both). Integer bits = the larger of the two (plus one if mixing signed and unsigned), plus one **carry bit**. The result is signed if either input is signed.",
+    "notes": [
+     "Combinational (latency 0).",
+     "Unsigned + unsigned is unsigned; it cannot be negative."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "First operand."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Second operand."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The sum, in the inferred full-precision format."
+     }
+    ]
+   }
+  },
+  "subtractor": {
+   "inLibrary": true,
+   "template": {
+    "id": "subtractor",
+    "name": "subtractor",
+    "type": "defaultNode",
+    "description": "Subtracts din_1 from din_0 (din_0 - din_1)",
+    "icon": "-",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Minuend"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Subtrahend"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 17
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Difference (din_0 - din_1)"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Subtractor",
+    "description": "Computes `din_0 - din_1` as values with binary points aligned, like **Adder**. The result is full precision.",
+    "algorithm": "`dout_0 = din_0 - din_1`, with binary points aligned to the larger fraction width.",
+    "dataTypes": "Same inference as **Adder**. With unsigned inputs, the output can also be signed with the same width.",
+    "notes": [
+     "**Unsigned minus unsigned is unsigned.** A negative difference wraps modulo the result width. If you need the sign, set the output to the signed format of the same width: `0 - 5` then gives -5.",
+     "Combinational (latency 0)."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Minuend."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Subtrahend."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The difference."
+     }
+    ]
+   }
+  },
+  "multiplier": {
+   "inLibrary": true,
+   "template": {
+    "id": "multiplier",
+    "name": "multiplier",
+    "type": "defaultNode",
+    "description": "Multiplies two numbers",
+    "icon": "\\times",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 32,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "First input operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 32,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Second input operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 2,
+      "maxWidth": 64,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 32
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Product of inputs"
+     }
+    ],
+    "params": [
+     {
+      "id": "width",
+      "name": "Width",
+      "description": "Default port width",
+      "value": 8,
+      "min": 1,
+      "max": 32
+     },
+     {
+      "id": "signed",
+      "name": "Signed",
+      "description": "Whether the multiplier is signed",
+      "value": true
+     }
+    ]
+   },
+   "help": {
+    "title": "Multiplier",
+    "description": "Multiplies two numbers with a full-precision product: the widths add and the fraction widths add, so no rounding or overflow can occur.",
+    "algorithm": "`dout_0 = din_0 * din_1`",
+    "dataTypes": "The product width is the sum of the input widths, and the fractional bits add up the same way. Either signed input makes the product signed.",
+    "notes": [
+     "Combinational (latency 0). On FPGAs a wide multiplier maps to DSP blocks; add pipeline **Delay** blocks after it to meet timing."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "First factor."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Second factor."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The product."
+     }
+    ]
+   }
+  },
+  "gain": {
+   "inLibrary": true,
+   "template": {
+    "id": "gain",
+    "name": "gain",
+    "type": "defaultNode",
+    "description": "Multiply input by a constant integer gain",
+    "icon": "K×",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Scaled output"
+     }
+    ],
+    "params": [
+     {
+      "id": "gain",
+      "name": "Gain",
+      "description": "Integer multiplier constant",
+      "value": 1,
+      "min": -1000000,
+      "max": 1000000
+     }
+    ]
+   },
+   "help": {
+    "title": "Gain",
+    "description": "Multiplies the input by the integer **Gain**.",
+    "algorithm": "`dout_0 = din_0 * Gain`",
+    "dataTypes": "",
+    "notes": [
+     "Choose an output width large enough for `max|input| * |Gain|`; the block does not saturate."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Input times the gain."
+     }
+    ]
+   }
+  },
+  "negate": {
+   "inLibrary": true,
+   "template": {
+    "id": "negate",
+    "name": "negate",
+    "type": "defaultNode",
+    "description": "Arithmetic negation: dout_0 = -din_0 (output is 1 bit wider than input)",
+    "icon": "−x",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 511,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 2,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 17
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Negated output (width = input + 1)"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Negate",
+    "description": "Computes `-din_0`.",
+    "algorithm": "`dout_0 = -din_0`",
+    "dataTypes": "The output has one more bit than the input, so negating the most negative value is exact.",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The negative, one bit wider than the input."
+     }
+    ]
+   }
+  },
+  "abs": {
+   "inLibrary": true,
+   "template": {
+    "id": "abs",
+    "name": "abs",
+    "type": "defaultNode",
+    "description": "Real absolute value or complex magnitude sqrt(I²+Q²). Complex magnitude floors to the input fractional scale and returns unsigned W bits (signed components) or W+1 (unsigned). Combinational, no added clocks; wide magnitudes have a long logic path.",
+    "icon": "|x|",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Absolute value (unsigned)"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Absolute Value",
+    "description": "For a real input, outputs `|din_0|` exactly. For a complex input, outputs the magnitude `sqrt(I^2 + Q^2)`, floored to the input scale.",
+    "algorithm": "`dout_0 = |din_0|`",
+    "dataTypes": "A real signed input of W bits gives an unsigned W-bit result, so the most negative value maps to 2^(W-1) exactly.",
+    "notes": [
+     "Combinational. A wide complex magnitude is a long logic path; register it for speed.",
+     "For an unsigned complex input the output needs one more bit than the input."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The absolute value, unsigned."
+     }
+    ]
+   }
+  },
+  "quantize": {
+   "inLibrary": true,
+   "template": {
+    "id": "quantize",
+    "name": "quantize",
+    "type": "defaultNode",
+    "description": "Explicit fixed-point cast with selectable rounding and overflow behavior",
+    "icon": "Q",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "fixed",
+         "signed": true,
+         "width": 16,
+         "fractionWidth": 15
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Value to quantize"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "fixed",
+         "signed": true,
+         "width": 8,
+         "fractionWidth": 7
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Quantized value"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 1,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "overflow",
+      "name": "overflow",
+      "description": "One when the rescaled value exceeded the output range"
+     }
+    ],
+    "params": [
+     {
+      "id": "rounding",
+      "name": "Rounding",
+      "description": "floor | toward_zero | half_up | nearest_even",
+      "value": "nearest_even"
+     },
+     {
+      "id": "overflow",
+      "name": "Overflow",
+      "description": "wrap | saturate",
+      "value": "saturate"
+     }
+    ]
+   },
+   "help": {
+    "title": "Quantize",
+    "description": "The only place Flow narrows or rescales a number. It converts to a new width and fraction, choosing how to round the dropped fraction bits and what to do when the value does not fit. Nothing else in Flow rounds or saturates silently, so every loss of precision is visible in the graph.",
+    "algorithm": "Rescale by the difference in fraction bits (a left shift is exact; a right shift rounds), then apply the overflow policy. Rounding policies when dropping fraction bits:\n\n| Rounding | Rule |\n| --- | --- |\n| `floor` | toward negative infinity |\n| `toward_zero` | truncate magnitude |\n| `half_up` | nearest; ties toward +infinity (UHD `round.v`) |\n| `nearest_even` | nearest; ties to even (unbiased) |\n",
+    "dataTypes": "Output format is whatever you declare on the output port. Overflow policies: `wrap` (modulo 2^width, two's complement) and `saturate` (clamp to the minimum/maximum).",
+    "notes": [
+     "Combinational (latency 0). A registered result needs a **Delay**."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Value to convert."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The converted value."
+     },
+     {
+      "name": "overflow",
+      "direction": "out",
+      "description": "High when the rescaled value did not fit the output range."
+     }
+    ]
+   }
+  },
+  "bitShiftLeft": {
+   "inLibrary": true,
+   "template": {
+    "id": "bitShiftLeft",
+    "name": "bit_shift_left",
+    "type": "defaultNode",
+    "description": "Logical left shift: dout_0 = din_0 << amount",
+    "icon": "<<",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Shifted output"
+     }
+    ],
+    "params": [
+     {
+      "id": "amount",
+      "name": "Shift Amount",
+      "description": "Number of bits to shift left",
+      "value": 1,
+      "min": 0,
+      "max": 511
+     }
+    ]
+   },
+   "help": {
+    "title": "Bit Shift Left",
+    "description": "Multiplies by a power of two by moving every bit up **Amount** places, filling with zeros. Bits shifted out of the top are lost because the output keeps the declared width.",
+    "algorithm": "`dout_0 = (din_0 << Amount)` modulo the output width.",
+    "dataTypes": "",
+    "notes": [
+     "Amount 0 passes the value through. The output keeps the input format. Widen the signal with a Bit Concat block first to keep the shifted bits."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Shifted value, truncated to the output width."
+     }
+    ]
+   }
+  },
+  "bitShiftRight": {
+   "inLibrary": true,
+   "template": {
+    "id": "bitShiftRight",
+    "name": "bit_shift_right",
+    "type": "defaultNode",
+    "description": "Right shift: dout_0 = din_0 >> amount (logical or arithmetic)",
+    "icon": ">>",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Shifted output"
+     }
+    ],
+    "params": [
+     {
+      "id": "amount",
+      "name": "Shift Amount",
+      "description": "Number of bits to shift right",
+      "value": 1,
+      "min": 0,
+      "max": 511
+     },
+     {
+      "id": "arithmetic",
+      "name": "Arithmetic",
+      "description": "Sign-extending arithmetic shift (vs logical)",
+      "value": false
+     }
+    ]
+   },
+   "help": {
+    "title": "Bit Shift Right",
+    "description": "Divides by a power of two. With **Arithmetic** enabled and a **signed** input the sign bit is replicated (rounding toward negative infinity); otherwise zeros are shifted in.",
+    "algorithm": "Logical: `dout_0 = din_0 >> Amount` filling with 0. Arithmetic (signed input): fills with the sign bit.",
+    "dataTypes": "",
+    "notes": [
+     "An unsigned value has no sign bit, so **Arithmetic is ignored for unsigned inputs** and the shift is logical."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Shifted value."
+     }
+    ]
+   }
+  },
+  "bitConcat": {
+   "inLibrary": true,
+   "template": {
+    "id": "bitConcat",
+    "name": "bit_concat",
+    "type": "defaultNode",
+    "description": "Concatenate bits: dout_0 = {din_0, din_1, ...} (din_0 is MSB)",
+    "icon": "{,}",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 256,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "MSB input"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 256,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Input 1"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 2,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 32
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Concatenated output"
+     }
+    ],
+    "params": [
+     {
+      "id": "numInputs",
+      "name": "Num Inputs",
+      "description": "Number of inputs to concatenate (2–16)",
+      "value": 2,
+      "min": 2,
+      "max": 16
+     }
+    ]
+   },
+   "help": {
+    "title": "Bit Concatenate",
+    "description": "Concatenates 2 to 16 inputs. **`din_0` is the most significant field**, the highest-numbered input the least.",
+    "algorithm": "`dout_0 = din_0 : din_1 : ... : din_(N-1)` (most significant first).",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Most significant field."
+     },
+     {
+      "name": "din_N",
+      "direction": "in",
+      "description": "Further fields, in order."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The joined word, unsigned."
+     }
+    ]
+   }
+  },
+  "bitSlice": {
+   "inLibrary": true,
+   "template": {
+    "id": "bitSlice",
+    "name": "bit_slice",
+    "type": "defaultNode",
+    "description": "Extract bit range: dout_0 = din_0[hi:lo] (unsigned, width = hi-lo+1)",
+    "icon": "[h:l]",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 8
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Sliced bits (unsigned)"
+     }
+    ],
+    "params": [
+     {
+      "id": "hi",
+      "name": "Hi bit",
+      "description": "Most significant bit index (inclusive)",
+      "value": 7,
+      "min": 0,
+      "max": 511
+     },
+     {
+      "id": "lo",
+      "name": "Lo bit",
+      "description": "Least significant bit index (inclusive)",
+      "value": 0,
+      "min": 0,
+      "max": 511
+     }
+    ]
+   },
+   "help": {
+    "title": "Bit Slice",
+    "description": "Outputs bits **Lo** through **Hi** inclusive of the input, as an unsigned number whose width is `Hi - Lo + 1`. Bit 0 is the least significant bit.",
+    "algorithm": "`dout_0 = (din_0 >> Lo) & (2^(Hi-Lo+1) - 1)`",
+    "dataTypes": "",
+    "notes": [
+     "Slicing a single bit (`Hi = Lo`) gives a 1-bit flag, e.g. the sign bit of a signed value."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The selected bits, unsigned."
+     }
+    ]
+   }
+  },
+  "bitRotate": {
+   "inLibrary": true,
+   "template": {
+    "id": "bitRotate",
+    "name": "bit_rotate",
+    "type": "defaultNode",
+    "description": "Circular bit rotation: rotate din_0 left or right by amount bits",
+    "icon": "↻",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Rotated output (same width)"
+     }
+    ],
+    "params": [
+     {
+      "id": "amount",
+      "name": "Amount",
+      "description": "Number of positions to rotate (0–63; 0 passes the input through)",
+      "value": 1,
+      "min": 0,
+      "max": 63
+     },
+     {
+      "id": "direction",
+      "name": "Direction",
+      "description": "Rotation direction: left or right",
+      "value": "left"
+     }
+    ]
+   },
+   "help": {
+    "title": "Bit Rotate",
+    "description": "Rotates the bits of a word by **Amount** places. Bits leaving one end re-enter at the other, so no information is lost. Amounts are taken modulo the width.",
+    "algorithm": "Left: the top `n` bits wrap to the bottom. Right: the bottom `n` bits wrap to the top.",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Rotated value, same width."
+     }
+    ]
+   }
+  },
+  "logicalAnd": {
+   "inLibrary": true,
+   "template": {
+    "id": "logicalAnd",
+    "name": "logical_and",
+    "type": "defaultNode",
+    "description": "Bitwise AND: dout_0 = din_0 & din_1",
+    "icon": "\\&",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "First operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Second operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Bitwise AND result"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Logical And",
+    "description": "Applies AND to each bit position of the two inputs. With 1-bit inputs it is the logic gate.",
+    "algorithm": "`dout_0 = din_0 & din_1`",
+    "dataTypes": "",
+    "notes": [
+     "Combinational (latency 0)."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "First operand."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Second operand."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Bitwise AND."
+     }
+    ]
+   }
+  },
+  "logicalOr": {
+   "inLibrary": true,
+   "template": {
+    "id": "logicalOr",
+    "name": "logical_or",
+    "type": "defaultNode",
+    "description": "Bitwise OR: dout_0 = din_0 | din_1",
+    "icon": "|",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "First operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Second operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Bitwise OR result"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Logical Or",
+    "description": "Applies OR to each bit position of the two inputs. With 1-bit inputs it is the logic gate.",
+    "algorithm": "`dout_0 = din_0 | din_1`",
+    "dataTypes": "",
+    "notes": [
+     "Combinational (latency 0)."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "First operand."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Second operand."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Bitwise OR."
+     }
+    ]
+   }
+  },
+  "logicalXor": {
+   "inLibrary": true,
+   "template": {
+    "id": "logicalXor",
+    "name": "logical_xor",
+    "type": "defaultNode",
+    "description": "Bitwise XOR: dout_0 = din_0 ^ din_1",
+    "icon": "\\oplus",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "First operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Second operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Bitwise XOR result"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Logical Xor",
+    "description": "Applies XOR to each bit position of the two inputs. With 1-bit inputs it is the logic gate.",
+    "algorithm": "`dout_0 = din_0 ^ din_1`",
+    "dataTypes": "",
+    "notes": [
+     "Combinational (latency 0)."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "First operand."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Second operand."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Bitwise XOR."
+     }
+    ]
+   }
+  },
+  "compare": {
+   "inLibrary": true,
+   "template": {
+    "id": "compare",
+    "name": "compare",
+    "type": "defaultNode",
+    "description": "Numeric comparison: dout_0 = 1 when din_0 <operation> din_1 (values, not bit patterns)",
+    "icon": "?=",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Left operand"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Right operand"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 1,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "One when the comparison holds"
+     }
+    ],
+    "params": [
+     {
+      "id": "operation",
+      "name": "Operation",
+      "description": "eq | ne | lt | le | gt | ge",
+      "value": "eq"
+     }
+    ]
+   },
+   "help": {
+    "title": "Compare",
+    "description": "Outputs 1 when the chosen relation holds between the two inputs. It compares **values**, so operands may differ in width, signedness and fraction bits: `0.5` equals `0.5` in any format.",
+    "algorithm": "`dout_0 = (din_0 OP din_1)` with OP one of `eq`, `ne`, `lt`, `le`, `gt`, `ge`.",
+    "dataTypes": "",
+    "notes": [
+     "Combinational. Mixed signed/unsigned operands compare correctly (an unsigned operand gains a zero sign bit)."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Left operand."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Right operand."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "One bit: 1 if the relation holds."
+     }
+    ]
+   }
+  },
+  "logicalNot": {
+   "inLibrary": true,
+   "template": {
+    "id": "logicalNot",
+    "name": "logical_not",
+    "type": "defaultNode",
+    "description": "Bitwise NOT: dout_0 = ~din_0",
+    "icon": "~",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Inverted output"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Logical Not",
+    "description": "Inverts every bit of the input.",
+    "algorithm": "`dout_0 = ~din_0`",
+    "dataTypes": "",
+    "notes": [
+     "Only the bits of the input are inverted. Extra bits of a wider output are 0 for an unsigned input."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Bitwise complement."
+     }
+    ]
+   }
+  },
+  "realImagToComplex": {
+   "inLibrary": true,
+   "template": {
+    "id": "realImagToComplex",
+    "name": "Real/Imag to Complex",
+    "type": "defaultNode",
+    "description": "Lossless signal wiring; preserves component width and fractional bits.",
+    "icon": "\\mathbb{C}",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "din_0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "din_1"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "complex",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "dout_0"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Real/Imag to Complex",
+    "description": "Packs a real part (`din_0`) and an imaginary part (`din_1`) into one logical complex wire. In the generated hardware the two components stay separate signals, so this costs nothing.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Real part."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Imaginary part."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Complex signal."
+     }
+    ]
+   }
+  },
+  "complexToRealImag": {
+   "inLibrary": true,
+   "template": {
+    "id": "complexToRealImag",
+    "name": "Complex to Real/Imag",
+    "type": "defaultNode",
+    "description": "Lossless signal wiring; preserves component width and fractional bits.",
+    "icon": "\\mathbb{C}",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "complex",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "din_0"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "dout_0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_1",
+      "name": "dout_1",
+      "description": "dout_1"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Complex to Real/Imag",
+    "description": "The inverse of **Real/Imag to Complex**. Wiring only; no hardware.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Complex signal."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Real part."
+     },
+     {
+      "name": "dout_1",
+      "direction": "out",
+      "description": "Imaginary part."
+     }
+    ]
+   }
+  },
+  "lanePack": {
+   "inLibrary": true,
+   "template": {
+    "id": "lanePack",
+    "name": "Lane Mux (Pack)",
+    "type": "defaultNode",
+    "description": "Lossless signal wiring; preserves component width and fractional bits.",
+    "icon": "\\parallel",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "din_0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "din_1"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 2
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "dout_0"
+     }
+    ],
+    "params": [
+     {
+      "id": "count",
+      "name": "Inputs",
+      "description": "Number of ordered lane groups",
+      "value": 2,
+      "min": 2,
+      "max": 32
+     }
+    ]
+   },
+   "help": {
+    "title": "Lane Mux (Pack)",
+    "description": "Groups `count` scalar signals into one signal that carries that many samples per clock.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_N",
+      "direction": "in",
+      "description": "One input per lane."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The packed parallel signal."
+     }
+    ]
+   }
+  },
+  "laneUnpack": {
+   "inLibrary": true,
+   "template": {
+    "id": "laneUnpack",
+    "name": "Lane Demux (Unpack)",
+    "type": "defaultNode",
+    "description": "Lossless signal wiring; preserves component width and fractional bits.",
+    "icon": "\\shortparallel",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 2
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "din_0"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "dout_0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_1",
+      "name": "dout_1",
+      "description": "dout_1"
+     }
+    ],
+    "params": [
+     {
+      "id": "count",
+      "name": "Outputs",
+      "description": "Number of ordered lane groups",
+      "value": 2,
+      "min": 2,
+      "max": 32
+     }
+    ]
+   },
+   "help": {
+    "title": "Lane Demux (Unpack)",
+    "description": "The inverse of **Lane Pack**.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Parallel signal."
+     },
+     {
+      "name": "dout_N",
+      "direction": "out",
+      "description": "One output per lane."
+     }
+    ]
+   }
+  },
+  "mux2": {
+   "inLibrary": false,
+   "template": {
+    "id": "mux2",
+    "name": "mux2",
+    "type": "defaultNode",
+    "description": "2-to-1 multiplexer: dout_0 = sel ? din_0 : din_1",
+    "icon": "MUX",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 1,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "sel",
+      "name": "sel",
+      "description": "Select (1-bit)"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input when sel=1"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Input when sel=0"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Selected output"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Mux 2",
+    "description": "Passes `din_0` when `sel` is 1 and `din_1` when `sel` is 0.",
+    "algorithm": "`dout_0 = sel ? din_0 : din_1`",
+    "dataTypes": "",
+    "notes": [
+     "**Convention:** `sel = 1` picks `din_0`. This is the opposite order from some other tools; check it when porting designs."
+    ],
+    "ports": [
+     {
+      "name": "sel",
+      "direction": "in",
+      "description": "One-bit select."
+     },
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Chosen when sel = 1."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Chosen when sel = 0."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The selected input."
+     }
+    ]
+   }
+  },
+  "muxN": {
+   "inLibrary": true,
+   "template": {
+    "id": "muxN",
+    "name": "mux_n",
+    "type": "defaultNode",
+    "description": "N-to-1 multiplexer: dout_0 = din[sel]",
+    "icon": "MUX",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 8,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "sel",
+      "name": "sel",
+      "description": "Select index"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input 0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Input 1"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_2",
+      "name": "din_2",
+      "description": "Input 2"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_3",
+      "name": "din_3",
+      "description": "Input 3"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Selected output"
+     }
+    ],
+    "params": [
+     {
+      "id": "numInputs",
+      "name": "Num Inputs",
+      "description": "Number of data inputs (2–16)",
+      "value": 4,
+      "min": 2,
+      "max": 16
+     }
+    ]
+   },
+   "help": {
+    "title": "Mux N",
+    "description": "Passes input number `sel` (counting from 0). An index that does not name an input outputs zero.",
+    "algorithm": "`dout_0 = din[sel]`, or 0 when `sel >= N`.",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "sel",
+      "direction": "in",
+      "description": "Index of the input to pass."
+     },
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input 0."
+     },
+     {
+      "name": "din_N",
+      "direction": "in",
+      "description": "Further inputs."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The selected input, or 0 if `sel` is out of range."
+     }
+    ]
+   }
+  },
+  "demux2": {
+   "inLibrary": true,
+   "template": {
+    "id": "demux2",
+    "name": "demux2",
+    "type": "defaultNode",
+    "description": "1-to-2 demultiplexer: routes din_0 to dout_0 (sel=0) or dout_1 (sel=1)",
+    "icon": "DMX",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 1,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "sel",
+      "name": "sel",
+      "description": "Select (1-bit)"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Output when sel=0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_1",
+      "name": "dout_1",
+      "description": "Output when sel=1"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Demux 2",
+    "description": "Sends `din_0` to `dout_0` when `sel` is 0 and to `dout_1` when `sel` is 1.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "The output that is not selected is 0."
+    ],
+    "ports": [
+     {
+      "name": "sel",
+      "direction": "in",
+      "description": "One-bit select."
+     },
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Receives din_0 when sel = 0."
+     },
+     {
+      "name": "dout_1",
+      "direction": "out",
+      "description": "Receives din_0 when sel = 1."
+     }
+    ]
+   }
+  },
+  "multiportSwitch": {
+   "inLibrary": false,
+   "template": {
+    "id": "multiportSwitch",
+    "name": "multiport_switch",
+    "type": "defaultNode",
+    "description": "Routes one of N inputs to output based on sel index",
+    "icon": "SW",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 8,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "sel",
+      "name": "sel",
+      "description": "Select index"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input 0"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Input 1"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_2",
+      "name": "din_2",
+      "description": "Input 2"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_3",
+      "name": "din_3",
+      "description": "Input 3"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Selected output"
+     }
+    ],
+    "params": [
+     {
+      "id": "numInputs",
+      "name": "Num Inputs",
+      "description": "Number of data inputs (2–16)",
+      "value": 4,
+      "min": 2,
+      "max": 16
+     }
+    ]
+   },
+   "help": {
+    "title": "Multiport Switch",
+    "description": "Selects one of N inputs using the `sel` index.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "An index that does not name an input outputs zero."
+    ],
+    "ports": [
+     {
+      "name": "sel",
+      "direction": "in",
+      "description": "Index."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Selected input."
+     }
+    ]
+   }
+  },
+  "constant": {
+   "inLibrary": true,
+   "template": {
+    "id": "constant",
+    "name": "constant",
+    "type": "defaultNode",
+    "description": "Emits a constant value",
+    "icon": "K",
+    "combinatorial": true,
+    "inputPorts": [],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Constant output value"
+     }
+    ],
+    "params": [
+     {
+      "id": "value",
+      "name": "Value",
+      "description": "Constant integer value",
+      "value": 0
+     }
+    ]
+   },
+   "help": {
+    "title": "Constant",
+    "description": "Drives its output with the integer in **Value**. The value is a raw integer for the output format, so for a fixed-point output with 4 fraction bits the value `24` means 1.5.",
+    "algorithm": "`dout_0 = Value`",
+    "dataTypes": "",
+    "notes": [
+     "The output format is set on the output port. A value that does not fit the format is an error.",
+     "Constants cost no hardware beyond wiring."
+    ],
+    "ports": [
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The constant."
+     }
+    ]
+   }
+  },
+  "rom": {
+   "inLibrary": true,
+   "template": {
+    "id": "rom",
+    "name": "ROM",
+    "type": "defaultNode",
+    "description": "Synchronous ROM: one read edge, scalar integer/fixed data. Global reset clears output, not contents. Unused addresses return zero. Address width must match table depth.",
+    "icon": "ROM",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Unsigned address"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Read data"
+     }
+    ],
+    "params": [
+     {
+      "id": "words",
+      "name": "Words",
+      "description": "Comma-separated raw integers, address 0 first; exact decimal text",
+      "value": "0,1,2,3"
+     }
+    ]
+   },
+   "help": {
+    "title": "ROM",
+    "description": "Stores a list of words and returns the one at the address, one clock later. With **Use Clock Enable** the registered output holds while enable is low, like the chip-enable of a block RAM. An address outside the table reads zero.",
+    "algorithm": "`dout_0[n+1] = words[din_0[n]]` when enabled.",
+    "dataTypes": "Data may be signed or unsigned integer or fixed-point.",
+    "notes": [
+     "Latency 1. The contents are part of the design and appear in the exported Verilog."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Unsigned address; width = ceil(log2(words))."
+     },
+     {
+      "name": "enable",
+      "direction": "in",
+      "description": "Only with Use Clock Enable: high to read, low to hold the output."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The word read."
+     }
+    ]
+   }
+  },
+  "ram": {
+   "inLibrary": true,
+   "template": {
+    "id": "ram",
+    "name": "Single-port RAM",
+    "type": "defaultNode",
+    "description": "One-edge synchronous RAM. Reset clears output, not memory. Real/complex scalar integer/fixed data; complex words pack I high/Q low without extra latency. Target mapping requires qualification.",
+    "icon": "RAM",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Unsigned read/write address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Write data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "we",
+      "name": "we",
+      "description": "Write enable"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Registered read data"
+     }
+    ],
+    "params": [
+     {
+      "id": "words",
+      "name": "Initial words",
+      "description": "Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled",
+      "value": "0"
+     },
+     {
+      "id": "mode",
+      "name": "Read during write",
+      "description": "read_first: old word; write_first: new word; no_change: hold output",
+      "value": "read_first"
+     },
+     {
+      "id": "depth",
+      "name": "Depth (words)",
+      "value": 4,
+      "description": "Storage capacity. Address width is ceil(log2(depth)), at least 1 bit. Remaining initial words are zero-filled."
+     }
+    ]
+   },
+   "help": {
+    "title": "Single-port RAM",
+    "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "An address outside the memory reads zero and is never written."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Address."
+     },
+     {
+      "name": "din_1",
+      "direction": "in",
+      "description": "Write data."
+     },
+     {
+      "name": "we",
+      "direction": "in",
+      "description": "Write enable."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Read data."
+     }
+    ]
+   }
+  },
+  "simpleDualRAM": {
+   "inLibrary": true,
+   "template": {
+    "id": "simpleDualRAM",
+    "name": "Simple dual-port RAM",
+    "type": "defaultNode",
+    "description": "One writer and independent reader, shared clock, one-edge read latency. Collision mode applies only to matching addresses. Reset clears output, not memory.",
+    "icon": "RAM",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Unsigned write address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Write data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_2",
+      "name": "din_2",
+      "description": "Independent unsigned read address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "we",
+      "name": "we",
+      "description": "Write enable"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Registered read data"
+     }
+    ],
+    "params": [
+     {
+      "id": "words",
+      "name": "Initial words",
+      "description": "Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled",
+      "value": "0"
+     },
+     {
+      "id": "mode",
+      "name": "Read during write",
+      "description": "read_first: old word; write_first: new word; no_change: hold output",
+      "value": "read_first"
+     },
+     {
+      "id": "depth",
+      "name": "Depth (words)",
+      "value": 4,
+      "description": "Storage capacity. Address width is ceil(log2(depth)), at least 1 bit. Remaining initial words are zero-filled."
+     }
+    ]
+   },
+   "help": {
+    "title": "Simple dual-port RAM",
+    "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "An address outside the memory reads zero and is never written."
+    ],
+    "ports": [
+     {
+      "name": "(see parameters)",
+      "direction": "in",
+      "description": "Ports follow the RAM family: address, data and write enable per port."
+     }
+    ]
+   }
+  },
+  "dualRAM": {
+   "inLibrary": true,
+   "template": {
+    "id": "dualRAM",
+    "name": "Dual-port RAM",
+    "type": "defaultNode",
+    "description": "One writer, independent reader and writer-address readback. Both outputs have one-edge latency and independent collision policies. Not true dual-port RAM.",
+    "icon": "RAM",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Unsigned write address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Write data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_2",
+      "name": "din_2",
+      "description": "Independent unsigned read address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "we",
+      "name": "we",
+      "description": "Write enable"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Registered read data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_1",
+      "name": "dout_1",
+      "description": "Registered writer-address readback"
+     }
+    ],
+    "params": [
+     {
+      "id": "words",
+      "name": "Initial words",
+      "description": "Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled",
+      "value": "0"
+     },
+     {
+      "id": "mode",
+      "name": "Read during write",
+      "description": "read_first: old word; write_first: new word; no_change: hold output",
+      "value": "read_first"
+     },
+     {
+      "id": "depth",
+      "name": "Depth (words)",
+      "value": 4,
+      "description": "Storage capacity. Address width is ceil(log2(depth)), at least 1 bit. Remaining initial words are zero-filled."
+     },
+     {
+      "id": "writerMode",
+      "name": "Writer read during write",
+      "description": "Old word, new word, or held writer readback on writes",
+      "value": "read_first"
+     }
+    ]
+   },
+   "help": {
+    "title": "Dual-port RAM",
+    "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "An address outside the memory reads zero and is never written."
+    ],
+    "ports": [
+     {
+      "name": "(see parameters)",
+      "direction": "in",
+      "description": "Ports follow the RAM family: address, data and write enable per port."
+     }
+    ]
+   }
+  },
+  "trueDualRAM": {
+   "inLibrary": true,
+   "template": {
+    "id": "trueDualRAM",
+    "name": "True dual-port RAM",
+    "type": "defaultNode",
+    "description": "Two shared-clock read/write ports. Same-address simultaneous writes are suppressed and raise Collision; simulation reports an error. One-edge reads; reset preserves memory.",
+    "icon": "RAM",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Unsigned read/write address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_1",
+      "name": "din_1",
+      "description": "Write data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 2
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_2",
+      "name": "din_2",
+      "description": "Unsigned read/write address"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_3",
+      "name": "din_3",
+      "description": "Write data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "we_a",
+      "name": "we_a",
+      "description": "Write enable"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "we_b",
+      "name": "we_b",
+      "description": "Write enable"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Registered read data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_1",
+      "name": "dout_1",
+      "description": "Registered read data"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_2",
+      "name": "collision",
+      "description": "Registered forbidden-write collision"
+     }
+    ],
+    "params": [
+     {
+      "id": "words",
+      "name": "Initial words",
+      "description": "Exact raw decimal integers; complex data uses unsigned packed I-high/Q-low words. Remaining words are zero-filled",
+      "value": "0"
+     },
+     {
+      "id": "depth",
+      "name": "Depth (words)",
+      "value": 4,
+      "description": "Storage capacity. Address width is ceil(log2(depth)), at least 1 bit. Remaining initial words are zero-filled."
+     },
+     {
+      "id": "modeA",
+      "name": "A read during write",
+      "description": "Read policy for writes from either port",
+      "value": "read_first"
+     },
+     {
+      "id": "modeB",
+      "name": "B read during write",
+      "description": "Read policy for writes from either port",
+      "value": "read_first"
+     }
+    ]
+   },
+   "help": {
+    "title": "True dual-port RAM",
+    "description": "Synchronous RAM with a registered read. Reset clears the output register, not the stored words. Read-during-write behavior is a parameter. Mapping to a specific FPGA block RAM still needs qualification for your target.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "An address outside the memory reads zero and is never written.",
+     "If both ports write the same address on the same edge, neither write happens, both outputs hold, and the collision output is 1. Simulation stops with an error at that edge."
+    ],
+    "ports": [
+     {
+      "name": "(see parameters)",
+      "direction": "in",
+      "description": "Ports follow the RAM family: address, data and write enable per port."
+     }
+    ]
+   }
+  },
+  "ground": {
+   "inLibrary": false,
+   "template": {
+    "id": "ground",
+    "name": "ground",
+    "type": "defaultNode",
+    "description": "Constant zero: dout_0 = 0",
+    "icon": "GND",
+    "combinatorial": true,
+    "inputPorts": [],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 1,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Constant zero output"
+     }
+    ],
+    "params": []
+   },
+   "help": {
+    "title": "Ground",
+    "description": "Drives zero. Use it to tie off an input you do not need.",
+    "algorithm": "`dout_0 = 0`",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Always 0."
+     }
+    ]
+   }
+  },
+  "terminate": {
+   "inLibrary": true,
+   "template": {
+    "id": "terminate",
+    "name": "terminate",
+    "type": "defaultNode",
+    "description": "Terminates an unconnected signal (sink)",
+    "icon": "⏚",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Signal to terminate"
+     }
+    ],
+    "outputPorts": [],
+    "params": []
+   },
+   "help": {
+    "title": "Terminate",
+    "description": "Accepts a signal and does nothing with it, so an output you do not use is explicit rather than left dangling.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Signal to discard."
+     }
+    ]
+   }
+  },
+  "assertion": {
+   "inLibrary": true,
+   "template": {
+    "id": "assertion",
+    "name": "assertion",
+    "type": "defaultNode",
+    "description": "Stop the simulation when the condition is zero",
+    "icon": "\\models",
+    "combinatorial": true,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 1
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Condition that must hold on every clock"
+     }
+    ],
+    "outputPorts": [],
+    "params": [
+     {
+      "id": "message",
+      "name": "Message",
+      "description": "Shown when the assertion fails",
+      "value": ""
+     },
+     {
+      "id": "useClockEnable",
+      "name": "Use enable",
+      "description": "Expose enable; the condition is only checked while it is high",
+      "value": false
+     }
+    ]
+   },
+   "help": {
+    "title": "Assertion",
+    "description": "Watches a condition while the design is simulated. The first clock on which the condition is zero stops the run, and the message names the block and the clock. Use it to state what must always hold, such as a counter that stays below its limit.",
+    "algorithm": "The condition is read just before each clock edge, as a register would read it. It is not checked during reset.",
+    "dataTypes": "",
+    "notes": [
+     "Drive the enable with a valid signal to skip the clocks before a pipeline is full. View > Alignment shows whether that signal arrives together with the condition.",
+     "To see the signals of a failure, step to the clock before it.",
+     "It works in the Vectors, Testbench and step views and with `flow simulate`. The generated Verilog contains no logic for it, so an HDL simulator or an FPGA does not check it."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Condition. It holds while every lane is nonzero."
+     },
+     {
+      "name": "enable",
+      "direction": "in",
+      "description": "Only with Use enable: the condition is checked while this is 1."
+     }
+    ]
+   }
+  },
+  "delay": {
+   "inLibrary": true,
+   "template": {
+    "id": "delay",
+    "name": "delay",
+    "type": "defaultNode",
+    "description": "Delays input signal by specified number of clock cycles",
+    "icon": "z^n",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input signal to delay"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Delayed output signal"
+     }
+    ],
+    "params": [
+     {
+      "id": "delay",
+      "name": "Delay",
+      "description": "Number of clock cycles to delay",
+      "value": 1,
+      "min": 0
+     },
+     {
+      "id": "initialValue",
+      "name": "Reset value",
+      "description": "Value loaded into every delay stage by synchronous reset",
+      "value": 0
+     },
+     {
+      "id": "useClockEnable",
+      "name": "Use clock enable",
+      "description": "Update delay state only when the enable input is high",
+      "value": false
+     },
+     {
+      "id": "useLocalReset",
+      "name": "Use local reset",
+      "description": "Expose a synchronous active-high reset input for this delay",
+      "value": false
+     }
+    ]
+   },
+   "help": {
+    "title": "Delay",
+    "description": "A shift register: the output is the input from **Delay** clocks ago. Use it for pipelining, alignment and building filters. Optional **clock enable** freezes the whole delay line, and optional **local reset** clears it.",
+    "algorithm": "`dout_0[n] = din_0[n - Delay]`; before enough samples have arrived the output is **Initial Value**.",
+    "dataTypes": "The output has the same format as the input.",
+    "notes": [
+     "Latency equals Delay. Results are captured after each clock edge, so a 1-cycle delay shows the input of the same edge (see *Timing and latency*).",
+     "With Use Clock Enable and enable low, every stage holds. Reset has priority over enable."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "enable",
+      "direction": "in",
+      "description": "Only with Use Clock Enable. High to advance, low to hold."
+     },
+     {
+      "name": "reset",
+      "direction": "in",
+      "description": "Only with Use Local Reset. High to reload the initial value."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Delayed input."
+     }
+    ]
+   }
+  },
+  "accumulator": {
+   "inLibrary": true,
+   "template": {
+    "id": "accumulator",
+    "name": "accumulator",
+    "type": "defaultNode",
+    "description": "Registered running sum: y[n] = y[n-1] + din",
+    "icon": "Σz",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Value added each clock"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Running sum"
+     }
+    ],
+    "params": [
+     {
+      "id": "initialValue",
+      "name": "Reset value",
+      "description": "Value loaded by reset",
+      "value": 0
+     },
+     {
+      "id": "useClockEnable",
+      "name": "Use clock enable",
+      "description": "Expose enable; low holds the accumulator",
+      "value": false
+     },
+     {
+      "id": "useLocalReset",
+      "name": "Use local reset",
+      "description": "Expose a synchronous active-high local reset",
+      "value": false
+     }
+    ]
+   },
+   "help": {
+    "title": "Accumulator",
+    "description": "A registered adder that feeds back on itself: each clock it adds the input to its stored total. It wraps at its declared width. Use it for counters, phase accumulators and integrators.",
+    "algorithm": "`y[n] = y[n-1] + din_0[n]` (modulo the output width), starting from **Initial Value**.",
+    "dataTypes": "",
+    "notes": [
+     "The output is the register itself, so the total includes the current input in the same capture.",
+     "An accumulator whose input is the constant 1 is a counter; wrapping is what makes a phase accumulator."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Value to add each clock."
+     },
+     {
+      "name": "enable",
+      "direction": "in",
+      "description": "Only with Use Clock Enable."
+     },
+     {
+      "name": "reset",
+      "direction": "in",
+      "description": "Only with Use Local Reset: reloads the initial value."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "The running total."
+     }
+    ]
+   }
+  },
+  "fir": {
+   "inLibrary": false,
+   "template": {
+    "id": "fir",
+    "name": "FIR",
+    "type": "defaultNode",
+    "description": "Registered real/complex FIR: decimal real coefficients, automatic tap count and symmetric pre-add sharing. Coefficients round nearest-even to their signed format. Full-precision arithmetic then output floor/wrap; input/output fraction bits must match. One sample per enabled clock.",
+    "icon": "FIR",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input sample"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 32
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Filtered sample"
+     }
+    ],
+    "params": [
+     {
+      "id": "coefficients",
+      "name": "Coefficients",
+      "description": "2–64 decimal coefficients, tap 0 first; list length determines taps",
+      "value": "0.25,0.5,0.25"
+     },
+     {
+      "id": "coefficientWidth",
+      "name": "Coefficient width",
+      "description": "Signed coefficient word width",
+      "value": 18,
+      "min": 2,
+      "max": 64
+     },
+     {
+      "id": "coefficientFractionBits",
+      "name": "Coefficient fraction bits",
+      "description": "Nearest-even coefficient quantization; must be less than width",
+      "value": 16,
+      "min": 0,
+      "max": 63
+     },
+     {
+      "id": "useClockEnable",
+      "name": "Use clock enable",
+      "description": "Expose enable; low holds history and output",
+      "value": false
+     },
+     {
+      "id": "useLocalReset",
+      "name": "Use local reset",
+      "description": "Expose a synchronous active-high local reset",
+      "value": false
+     },
+     {
+      "id": "initialValue",
+      "name": "History reset value",
+      "description": "Value loaded into every history stage; output resets to zero",
+      "value": 0,
+      "min": -32768,
+      "max": 32767
+     }
+    ]
+   },
+   "help": {
+    "title": "FIR",
+    "description": "A one-block FIR filter. New designs should use the **FIR filter** module, which builds the same filter from inspectable primitives and is the verified path.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "The sum is rounded down to the output fraction and wraps at the output width.",
+     "Without `coefficientFractionBits` the coefficients must be integers, `tapCount` must match the list, and `coefficientWidth` has no effect. A FIR placed from the library sets 16 fraction bits."
+    ],
+    "ports": [
+     {
+      "name": "din_0",
+      "direction": "in",
+      "description": "Input."
+     },
+     {
+      "name": "dout_0",
+      "direction": "out",
+      "description": "Filtered output."
+     }
+    ]
+   }
+  },
+  "fft": {
+   "inLibrary": false,
+   "template": {
+    "id": "fft",
+    "name": "FFT (experimental)",
+    "type": "defaultNode",
+    "description": "Fast Fourier Transform",
+    "icon": "⚡",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "complex",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Time-domain input (complex)"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "complex",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Frequency-domain output (complex)"
+     }
+    ],
+    "params": [
+     {
+      "id": "N",
+      "name": "N",
+      "description": "Number of FFT points",
+      "value": 64
+     },
+     {
+      "id": "inverse",
+      "name": "inverse",
+      "description": "Perform Inverse FFT",
+      "value": false
+     }
+    ]
+   },
+   "help": {
+    "title": "FFT",
+    "description": "This block is a placeholder and **cannot be simulated or exported**. FFT modules are planned.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "(placeholder)",
+      "direction": "in",
+      "description": "Not implemented."
+     }
+    ]
+   }
+  },
+  "cordic": {
+   "inLibrary": false,
+   "template": {
+    "id": "cordic",
+    "name": "CORDIC (experimental)",
+    "type": "defaultNode",
+    "description": "Coordinate Rotation Digital Computer",
+    "icon": "↺",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "x_in",
+      "name": "x_in",
+      "description": "Initial X coordinate"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "y_in",
+      "name": "y_in",
+      "description": "Initial Y coordinate"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "phase_in",
+      "name": "phase_in",
+      "description": "Initial phase (radians/fixed-point)"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "x_out",
+      "name": "x_out",
+      "description": "Rotated X coordinate (Magnitude)"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "y_out",
+      "name": "y_out",
+      "description": "Rotated Y coordinate (Phase Error)"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "phase_out",
+      "name": "phase_out",
+      "description": "Accumulated phase"
+     }
+    ],
+    "params": [
+     {
+      "id": "iterations",
+      "name": "iterations",
+      "description": "Number of CORDIC iterations",
+      "value": 12
+     },
+     {
+      "id": "mode",
+      "name": "mode",
+      "description": "CORDIC Mode (Rotation/Vectoring)",
+      "value": "rotation"
+     }
+    ]
+   },
+   "help": {
+    "title": "CORDIC",
+    "description": "This block is a placeholder and **cannot be simulated or exported**. Use the **CORDIC rotator** module.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [],
+    "ports": [
+     {
+      "name": "(placeholder)",
+      "direction": "in",
+      "description": "Not implemented."
+     }
+    ]
+   }
+  },
+  "nco": {
+   "inLibrary": false,
+   "template": {
+    "id": "nco",
+    "name": "NCO",
+    "type": "defaultNode",
+    "description": "Numerically Controlled Oscillator. Quarter-wave LUT with quadrant symmetry — one ROM, two async ports, no separate cosine table.",
+    "icon": "∿",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 32
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "phase_inc",
+      "name": "phase_inc",
+      "description": "Phase increment — sets output frequency. f_out = phase_inc / 2^accum_width * f_clk"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "sin",
+      "name": "sin",
+      "description": "Sine output (signed, output_width bits)"
+     },
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": true,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "cos",
+      "name": "cos",
+      "description": "Cosine output (signed, output_width bits)"
+     }
+    ],
+    "params": [
+     {
+      "id": "accum_width",
+      "name": "accum_width",
+      "description": "Phase accumulator bit width. Frequency resolution = f_clk / 2^accum_width",
+      "value": 32,
+      "min": 8,
+      "max": 64
+     },
+     {
+      "id": "lut_size",
+      "name": "lut_size",
+      "description": "Log2 of full-period LUT size (must be >= 4). Quarter-wave depth = 2^(lut_size-2). e.g. 10 → 256-entry quarter-wave",
+      "value": 10,
+      "min": 4,
+      "max": 16
+     },
+     {
+      "id": "output_width",
+      "name": "output_width",
+      "description": "Amplitude bit width of sin/cos outputs (signed). Also sets LUT word width.",
+      "value": 16,
+      "min": 4,
+      "max": 32
+     },
+     {
+      "id": "phase_trunc",
+      "name": "phase_trunc",
+      "description": "Number of top accumulator bits to ignore. Each one doubles the output frequency for the same phase increment. 0 looks up the top lut_size bits.",
+      "value": 0,
+      "min": 0,
+      "max": 32
+     }
+    ]
+   },
+   "help": {
+    "title": "NCO",
+    "description": "A one-block numerically controlled oscillator. Prefer the **NCO**, **DDS synthesizer** and **waveform generator** modules.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "The outputs span plus and minus `2^(output_width-1) - 1`.",
+     "Each table step holds the value at its middle, so the first sine sample is a small positive number, not 0.",
+     "A captured sample includes the phase increment of the same clock edge."
+    ],
+    "ports": [
+     {
+      "name": "(see parameters)",
+      "direction": "in",
+      "description": "Phase increment in; sine and cosine out."
+     }
+    ]
+   }
+  },
+  "blackbox": {
+   "inLibrary": false,
+   "template": {
+    "id": "blackbox",
+    "name": "blackbox",
+    "type": "defaultNode",
+    "description": "User-supplied HDL block — paste Verilog, SystemVerilog, VHDL, or Amaranth",
+    "icon": "?",
+    "combinatorial": false,
+    "inputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "din_0",
+      "name": "din_0",
+      "description": "Input port (rename/add as needed)"
+     }
+    ],
+    "outputPorts": [
+     {
+      "minWidth": 1,
+      "maxWidth": 512,
+      "signal": {
+       "type": {
+        "scalar": {
+         "kind": "integer",
+         "signed": false,
+         "width": 16
+        },
+        "complexity": "real",
+        "shape": []
+       },
+       "timing": {
+        "samplesPerCycle": 1
+       }
+      },
+      "id": "dout_0",
+      "name": "dout_0",
+      "description": "Output port (rename/add as needed)"
+     }
+    ],
+    "params": [
+     {
+      "id": "module_name",
+      "name": "Module Name",
+      "description": "Name of the HDL module (must match the definition)",
+      "value": "my_module"
+     },
+     {
+      "id": "hdl_language",
+      "name": "HDL Language",
+      "description": "verilog, systemverilog, vhdl, or amaranth",
+      "value": "verilog"
+     },
+     {
+      "id": "hdl_content",
+      "name": "HDL Content",
+      "description": "Full module definition",
+      "value": ""
+     }
+    ]
+   },
+   "help": {
+    "title": "Black Box",
+    "description": "Marks a block whose implementation is HDL you supply. It exports to Verilog as an instance, but cannot yet be simulated inside Flow, so a design containing one cannot be run from a script.",
+    "algorithm": "",
+    "dataTypes": "",
+    "notes": [
+     "Contract status: **external**; hardware simulation is not available."
+    ],
+    "ports": [
+     {
+      "name": "(declared by you)",
+      "direction": "in",
+      "description": "Ports follow the HDL module you describe."
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 """Resource use of Artix-7 and Kintex-7 parts, mapped by Yosys. Capacities are from AMD DS180."""
 from collections import Counter, defaultdict, deque
 
-from app.services.synthesis.adapter import TOP, Adapter
+from flow_runtime.synthesis.adapter import TOP, Adapter
 
 
 class Xc7(Adapter):

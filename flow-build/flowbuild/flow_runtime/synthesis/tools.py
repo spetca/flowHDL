@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import shutil
 
-LOCAL = Path(__file__).resolve().parents[5]/'.tools'/'synthesis'/'.venv'/'bin'  # From npm run setup:synthesis.
+LOCAL = Path(__file__).resolve().parents[4]/'.tools'/'synthesis'/'.venv'/'bin'  # From npm run setup:synthesis.
 # The environment variable that selects a program, and its names on PATH in the order to try them.
 PROGRAMS = {
     'yosys': ('FLOW_SYNTH_YOSYS', ('yowasp-yosys', 'yosys')),

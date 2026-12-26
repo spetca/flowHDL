@@ -7,8 +7,8 @@ import subprocess
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from app.services.synthesis import options
-from app.services.synthesis.adapter import TOP, Job, Origins
+from flow_runtime.synthesis import options
+from flow_runtime.synthesis.adapter import TOP, Job, Origins
 from flow_compiler.hdl_generator import generate_validated_amaranth
 from flow_compiler.ir_schema import normalize_and_validate_ir
 from flow_compiler.verilog import verilog_files

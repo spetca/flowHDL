@@ -1,0 +1,26 @@
+#!/bin/sh
+# Start the flow command with the Python that belongs to this copy of Flow, from the installed app or the repository.
+file=$0
+while [ -L "$file" ]; do
+    link=$(readlink "$file")
+    case $link in
+        /*) file=$link ;;
+        *) file=$(dirname "$file")/$link ;;
+    esac
+done
+root=$(CDPATH= cd -- "$(dirname "$file")/.." && pwd -P) || exit 2
+if [ -d "$root/backend/flowbuild" ]; then
+    python=$root/python/bin/python3
+    PYTHONPATH=$root/backend/flowbuild
+    export FLOW_SCHEMA_DIR="$root/schemas" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
+    unset PYTHONHOME PYTHONUSERBASE
+else
+    python=$root/.venv/bin/python
+    PYTHONPATH=$root/flowbuild
+fi
+export PYTHONPATH
+if [ ! -x "$python" ]; then
+    echo "flow: $python is missing. Run npm run setup in the repository, or install Flow again" >&2
+    exit 2
+fi
+exec "$python" -P -m flow_cli "$@"

@@ -20,9 +20,9 @@ import time
 
 import psutil
 
-from app.services import job_progress
-from app.services.processes import MARKER, ProcessTree, available_cores, children_by_parent, installed_memory
-from app.services.sweeps import combination
+from flow_runtime import job_progress
+from flow_runtime.processes import MARKER, ProcessTree, available_cores, children_by_parent, installed_memory
+from flow_runtime.sweeps import combination
 
 MIB = 1024 * 1024
 RESULT_LIMIT_MIB = 128  # Local desktop captures include full hardware history and VCD.
@@ -161,7 +161,7 @@ class Sweep:
 
 
 def _worker_environment(cores, marker):
-    source_root = str(Path(__file__).resolve().parents[2])
+    source_root = str(Path(__file__).resolve().parents[1])
     env = dict(os.environ)
     env["PYTHONPATH"] = source_root + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONOPTIMIZE"] = "0"  # User assertions must not be optimized away.
@@ -563,7 +563,7 @@ class JobQueue:
                 "kind": job.kind, "payload": str(job.payload), "case": job.case, "simulator": job.simulator,
                 "coverage": job.coverage}), encoding="utf-8")
             with open(job.directory / "log", "wb") as log:
-                job.process = subprocess.Popen([sys.executable, "-m", "app.services.job_worker", str(job.directory)],
+                job.process = subprocess.Popen([sys.executable, "-m", "flow_runtime.job_worker", str(job.directory)],
                     stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, cwd=job.directory,
                     env=_worker_environment(cores, job.id), **options)
         except Exception as error:  # Whatever the reason, nothing else would ever finish this job.

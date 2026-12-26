@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app import internal_client  # noqa: F401  The application loads first, as in production.
-from app.services.cosim import cosimulate
+from flow_runtime.cosim import cosimulate
 from flow_compiler.design_identity import design_revision
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.experiments import describe_channels

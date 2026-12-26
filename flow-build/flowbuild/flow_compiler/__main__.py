@@ -13,6 +13,10 @@ DESIGN_ERROR = 1  # The input was read, but it does not describe usable hardware
 USAGE_ERROR = 2   # Wrong arguments, or a file that cannot be read or written.
 
 
+class UsageError(ValueError):
+    """What was asked for cannot run at all, whatever the design holds."""
+
+
 def _read(path: str) -> bytes:
     return sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
 
@@ -112,10 +116,8 @@ def _count(text: str) -> int:
     return value
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="flow_compiler", description="Compile FlowHDL designs without the editor.",
-        epilog="Exit status: 0 success, 1 design or stimulus error, 2 wrong arguments or unreadable file.")
-    commands = parser.add_subparsers(dest="command", required=True)
+def add_commands(commands) -> None:
+    """Add the compiler's commands to a parser. The complete ``flow`` command has them too."""
 
     def command(name, run, text):
         sub = commands.add_parser(name, help=text, description=text)
@@ -143,12 +145,17 @@ def _parser() -> argparse.ArgumentParser:
     simulate.add_argument("--internal", action="store_true", help="record every signal, not only the ports")
     simulate.add_argument("--vcd", type=Path, help="also write a waveform file")
     simulate.add_argument("-o", "--output", type=Path, help="write the samples to a file")
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = _parser()
-    args = parser.parse_args(argv)
+    parser = argparse.ArgumentParser(prog="flow-compiler", description="Compile FlowHDL designs without the editor.",
+        epilog="Exit status: 0 success, 1 design or stimulus error, 2 wrong arguments or unreadable file.")
+    add_commands(parser.add_subparsers(dest="command", required=True))
+    return execute(parser, parser.parse_args(argv))
+
+
+def execute(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    """Run the chosen command and turn its errors into an exit status."""
     if args.command == "simulate" and args.design == args.inputs == "-":
         parser.error("only one of the design and the inputs can come from standard input")
     for stream in (sys.stdout, sys.stderr):
@@ -164,14 +171,15 @@ def main(argv: list[str] | None = None) -> int:
         return status
 
     try:
-        args.run(args)
-        return 0
+        return args.run(args) or 0
     except IRValidationError as error:
         _report([item.as_dict() for item in error.diagnostics], as_json, success=False)
         return DESIGN_ERROR
     except (HardwareFault, VerilogConversionError) as error:
         _report(error.diagnostics, as_json, success=False)
         return DESIGN_ERROR
+    except UsageError as error:
+        return failed("E_USAGE", error, USAGE_ERROR)
     except (DesignFileError, OSError) as error:
         return failed("E_FILE", error, USAGE_ERROR)
     except (ValueError, ModelLoadError) as error:

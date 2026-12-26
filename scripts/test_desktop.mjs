@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
-import {promises as fs} from 'node:fs'
+import {existsSync, promises as fs} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join, dirname} from 'node:path'
+import {join, delimiter, dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {commandFolder, withCommands} from '../flow-hdl/electron/backendRuntime.ts'
 import test from 'node:test'
 import {addLibraryRoots, readModuleSource, scanModuleFolders} from '../flow-hdl/electron/moduleLibraries.ts'
 import {createProject} from '../flow-hdl/electron/projectWorkspace.ts'
@@ -156,3 +158,11 @@ test('a queued save cannot replace an external edit or recreate a deleted projec
     assert.equal(await projectDigest(file),original)
     assert.deepEqual((await fs.readdir(dirname(file))).sort(),['demo.flow','hdl'])
 })
+
+test('The terminal finds the flow command first', () => {
+    const folder = commandFolder(false, '', fileURLToPath(new URL('../flow-hdl/dist-electron', import.meta.url)));
+    assert.ok(existsSync(join(folder, process.platform === 'win32' ? 'flow.cmd' : 'flow')));
+    assert.equal(commandFolder(true, join('app', 'resources'), ''), join('app', 'resources', 'runtime', 'bin'));
+    assert.deepEqual(withCommands({Path: 'a', HOME: 'h'}, folder), {Path: folder + delimiter + 'a', HOME: 'h'});
+    assert.deepEqual(withCommands({}, folder), {PATH: folder});
+});

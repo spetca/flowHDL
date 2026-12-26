@@ -12,11 +12,11 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'flow-build/flowbuild'))
 from app import internal_client
-from app.services.synthesis import ADAPTERS
-from app.services.synthesis.adapter import CATALOG, TOP, Origins
-from app.services.synthesis.ecp5 import nextpnr_result
-from app.services.synthesis.vivado import vivado_result
-from app.services.synthesis.xc7 import structural
+from flow_runtime.synthesis import ADAPTERS
+from flow_runtime.synthesis.adapter import CATALOG, TOP, Origins
+from flow_runtime.synthesis.ecp5 import nextpnr_result
+from flow_runtime.synthesis.vivado import vivado_result
+from flow_runtime.synthesis.xc7 import structural
 
 PARTS = CATALOG['xc7']['parts']
 PART = next(iter(PARTS))
@@ -28,7 +28,7 @@ class ReportTests(unittest.TestCase):
         self.origins = Origins({'graph':{'nodes':[], 'edges':[]}})
 
     def test_router_beside_configured_yosys(self):
-        from app.services.synthesis.tools import find
+        from flow_runtime.synthesis.tools import find
         with tempfile.TemporaryDirectory() as tmp:
             yosys, router = [Path(tmp).resolve()/name for name in ('yowasp-yosys','yowasp-nextpnr-ecp5')]
             for tool in (yosys, router):
@@ -39,7 +39,7 @@ class ReportTests(unittest.TestCase):
                     self.assertIsNone(find('nextpnr-ecp5'))
 
     def test_tool_order(self):
-        from app.services.synthesis.tools import find
+        from flow_runtime.synthesis.tools import find
         with tempfile.TemporaryDirectory() as tmp:
             for name in ('yosys','yowasp-yosys'):
                 (Path(tmp)/name).touch(mode=0o700)

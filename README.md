@@ -50,7 +50,7 @@ Download the Windows x64 `.exe` from [GitHub Releases](https://github.com/spetca
 On Ubuntu 24.04 amd64, [set up the signed APT repository](scripts/apt/README.md#install-on-ubuntu-2404-amd64) for updates. For a single install, download the `.deb` and run this command from its directory. Use the version you downloaded.
 
 ```sh
-sudo apt install ./FlowHDL-0.9.3-linux-amd64.deb
+sudo apt install ./FlowHDL-0.10.0-linux-amd64.deb
 ```
 
 Run `flowhdl` as your usual user. The AppImage needs FUSE and unprivileged user namespaces. If Ubuntu reports a SUID sandbox error, use the Debian package.
@@ -231,37 +231,98 @@ If you select **ECP5 timing**, the clock estimate applies only to the ECP5 refer
 
 ### Command line
 
+The `flow` command designs, tests and synthesizes without the editor. Coding agents can use it too. [AGENTS.md](AGENTS.md) tells them how.
+
 <details>
-<summary>Install the compiler and generate Verilog</summary>
+<summary>Get the flow command</summary>
 
-1. Open a terminal in the repository root. Activate a virtual environment with Python 3.11 or later.
-2. Install the compiler.
-
-   ```sh
-   python -m pip install ./flow-build/flowbuild
-   ```
-
-3. Validate the [frequency translator](site/media/frequency_translator.flow) and check the delay from `x` to `y`. Expect three clocks.
+- **In Flow:** open the terminal. `flow` is ready to use.
+- **On Ubuntu or Debian:** the `.deb` package installs `flow` for every terminal.
+- **On a Mac:** link the command from the app. Your PATH must include `/usr/local/bin`.
 
    ```sh
-   flow-compiler validate site/media/frequency_translator.flow
-   flow-compiler analyze site/media/frequency_translator.flow
+   sudo mkdir -p /usr/local/bin
+   sudo ln -s /Applications/FlowHDL.app/Contents/Resources/runtime/bin/flow /usr/local/bin/flow
    ```
 
-4. Generate Verilog in the `rtl/` folder.
+- **On Windows:** add the `resources\runtime\bin` folder of your FlowHDL installation to PATH.
+- **From this repository:** run `npm run setup`, then use `flow-build/bin/flow`. To install the command without the app, activate a virtual environment with Python 3.11 or later and run `python -m pip install ./flow-build/flowbuild`.
+
+</details>
+
+<details>
+<summary>Test the frequency translator and compare it with its Verilog</summary>
+
+1. Install [Icarus Verilog](https://steveicarus.github.io/iverilog/).
+2. From the repository root, run the tests that the design holds. Expect 36 of 36 cases to pass.
 
    ```sh
-   flow-compiler build site/media/frequency_translator.flow -o rtl
+   flow test site/media/frequency_translator.flow --rtl icarus
    ```
 
-5. Open `rtl/frequency_translator.v` to see the top-level module.
+3. Run one case in full. Add `--json` for output that a program can read.
+
+   ```sh
+   flow test site/media/frequency_translator.flow --case 3 --json
+   ```
+
+A test runs the Python stored in the design. Run only designs that you trust.
+
+</details>
+
+<details>
+<summary>Build a small design in the terminal</summary>
+
+1. Create a design with an input, a gain and an output.
+
+   ```sh
+   flow new scaler.flow
+   flow add scaler.flow inPort x --type sQ1.15
+   flow add scaler.flow gain scale gain=3
+   flow add scaler.flow outPort y
+   ```
+
+2. Connect the blocks. Flow works out the types and refuses a wire that does not fit.
+
+   ```sh
+   flow connect scaler.flow x scale
+   flow connect scaler.flow scale y
+   ```
+
+3. Look at the result with `flow show scaler.flow`, or open it in Flow.
+
+Run `flow blocks` to list the blocks, and `flow blocks gain` for the ports and parameters of one.
+
+</details>
+
+<details>
+<summary>Generate Verilog and synthesize it</summary>
+
+1. From the repository root, check the delay from `x` to `y` in the [frequency translator](site/media/frequency_translator.flow). Expect three clocks.
+
+   ```sh
+   flow analyze site/media/frequency_translator.flow
+   ```
+
+2. Generate Verilog in the `rtl/` folder. Open `rtl/frequency_translator.v` to see the top-level module.
+
+   ```sh
+   flow build site/media/frequency_translator.flow -o rtl
+   ```
+
+3. List the FPGA targets that your computer can run. Then synthesize for one of them.
+
+   ```sh
+   flow synth --targets
+   flow synth site/media/frequency_translator.flow --target ecp5 --clock 80
+   ```
 
 </details>
 
 <details>
 <summary>Simulate the frequency translator from a JSON file</summary>
 
-1. Activate the environment where you installed the compiler.
+1. Make sure that `flow --version` works in your terminal.
 2. Save these raw samples as `inputs.json` in the repository root. Each list supplies one value per clock.
 
    ```json
@@ -271,7 +332,7 @@ If you select **ECP5 timing**, the clock estimate applies only to the ECP5 refer
 3. Run the simulation from the repository root.
 
    ```sh
-   flow-compiler simulate site/media/frequency_translator.flow --inputs inputs.json -o samples.json
+   flow simulate site/media/frequency_translator.flow --inputs inputs.json -o samples.json
    ```
 
 4. Open `samples.json`. Under `signals`, find `y_re`. The third sample is the first nonzero value.
@@ -283,7 +344,7 @@ The compiler records **after** each rising edge. Its third sample matches the va
 <details>
 <summary>Compile a design from Python</summary>
 
-1. Activate the environment where you installed the compiler.
+1. Activate the virtual environment where you installed the `flow` command.
 2. From the repository root, start Python with `python`.
 3. Run this code to compile the frequency translator and list the generated files.
 

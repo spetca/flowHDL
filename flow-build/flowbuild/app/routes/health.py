@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from simulator_tools import inventory, SIMULATORS
-from app.services.build_identity import compiler_identity, tool_identity
+from flow_runtime.build_identity import compiler_identity, tool_identity
 
 health_bp = Blueprint('health', __name__)
 

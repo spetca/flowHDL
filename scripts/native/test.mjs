@@ -1,6 +1,6 @@
 // Exercise the shipped executable in a fresh profile without developer tools on PATH.
 import {execFileSync,spawn} from 'node:child_process';
-import {existsSync,mkdtempSync,readdirSync,readFileSync,chmodSync,mkdirSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdtempSync,readdirSync,readFileSync,chmodSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -57,6 +57,18 @@ delete env.APPDIR;
 delete env.APPIMAGE;
 delete env.APPIMAGE_EXTRACT_AND_RUN;
 mkdirSync(profile);
+// The flow command runs without the app. The AppImage offers it only in the terminal of the app.
+const command=mac ? join(dir,'FlowHDL.app/Contents/Resources/runtime/bin/flow')
+    : win ? join(dir,'installed','resources','runtime','bin','flow.cmd') : deb ? '/usr/bin/flow' : null;
+if(command){
+    copyFileSync('site/media/frequency_translator.flow',join(dir,'design.flow'));
+    const flow=(...args)=>JSON.parse(win
+        ? execFileSync(`"${command}" ${args.join(' ')}`,{cwd:dir,env,encoding:'utf8',shell:true})
+        : execFileSync(command,args,{cwd:dir,env,encoding:'utf8'}));
+    assert.equal(flow('test','design.flow','--case','3','--json').tests[0].status,'pass');
+    assert.deepEqual(flow('add','design.flow','gain','spare','--json').openInputs,['spare']);
+    console.log('The installed flow command passed');
+}
 const child=spawn(exe,['--user-data-dir='+profile,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1'],
     {env,cwd:dir,stdio:'inherit'});
 let socket;

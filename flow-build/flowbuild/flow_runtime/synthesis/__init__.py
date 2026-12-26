@@ -1,8 +1,8 @@
 """Single-clock, out-of-context synthesis. No board pin or external IO assumptions."""
-from app.services.synthesis.adapter import CATALOG
-from app.services.synthesis.ecp5 import Ecp5
-from app.services.synthesis.vivado import Vivado
-from app.services.synthesis.xc7 import Xc7
+from flow_runtime.synthesis.adapter import CATALOG
+from flow_runtime.synthesis.ecp5 import Ecp5
+from flow_runtime.synthesis.vivado import Vivado
+from flow_runtime.synthesis.xc7 import Xc7
 
 ADAPTERS = {adapter.id: adapter for adapter in (Xc7(), Vivado(), Ecp5())}
 if ADAPTERS.keys() != CATALOG.keys():

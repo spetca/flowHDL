@@ -20,6 +20,7 @@ from flow_compiler.__main__ import main
 from flow_compiler.design_identity import design_revision
 from flow_compiler.dsp_graphs import GraphBuilder
 from flow_compiler.hardware_faults import HardwareFault
+from flow_compiler.version import VERSION
 from flow_compiler.signals import fmt, to_old_fields
 
 PROJECT = ROOT / "site/media/frequency_translator.flow"
@@ -94,6 +95,7 @@ print(json.dumps([[f["filename"] for f in design.files], run["clocks"]]))
     def test_versions_agree(self):
         version = json.loads((ROOT / "flow-hdl/package.json").read_text(encoding="utf-8"))["version"]
         self.assertIn(f'\nversion = "{version}"\n', (BACKEND / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(VERSION, version)
 
 
 class Documents(unittest.TestCase):

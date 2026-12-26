@@ -12,8 +12,8 @@ import signal
 import sys
 import threading
 
-from app.services import job_progress
-from app.services.processes import kill_descendants
+from flow_runtime import job_progress
+from flow_runtime.processes import kill_descendants
 
 LOG_LIMIT = 256 * 1024
 
@@ -57,7 +57,7 @@ def capture_digest(captures):
 
 def replay_all(captures, simulator, coverage, directory):
     """Replay the recordings of a case. Stop at the first difference."""
-    from app.services.cosim import replay_capture
+    from flow_runtime.cosim import replay_capture
     report = {"status": "match", "samples": 0, "checked": 0, "total": len(captures), "build": None, "lineCoverage": []}
     try:
         for capture in captures:
@@ -82,7 +82,7 @@ def replay_all(captures, simulator, coverage, directory):
 
 def run_case(job, payload, on_clock, directory):
     """Run one sweep case and keep its outcome, not its signals."""
-    from app.services.script_worker import execute
+    from flow_runtime.script_worker import execute
     result = execute({**payload, "case": job["case"]}, on_clock)
     captures = result["captures"]
     metrics = {key: value for key, value in result["metadata"].items() if key != "runs"}
@@ -107,7 +107,7 @@ def main(directory):
     scratch.mkdir(exist_ok=True)
     os.chdir(scratch)
     if job["kind"] == "rtl":
-        from app.services.cosim import replay_capture
+        from flow_runtime.cosim import replay_capture
         try:
             result = {"result": replay_capture(payload, emit=limited_log, directory=scratch)}
         except (KeyError, ValueError, TypeError, OSError, RuntimeError) as error:
@@ -117,7 +117,7 @@ def main(directory):
         if job["kind"] == "case":
             result = run_case(job, payload, on_clock, scratch)
         else:
-            from app.services.script_worker import execute
+            from flow_runtime.script_worker import execute
             result = execute(payload, on_clock)
     # The queue reads the result only after this process exits, so a partial file is never used.
     (directory / "result.json").write_text(json.dumps(result, allow_nan=False), encoding="utf-8")

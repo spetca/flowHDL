@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "flow-build/flowbuild"))
 from app import internal_client
-from app.services.script_worker import execute
+from flow_runtime.script_worker import execute
 from flow_compiler import HardwareFault, IRValidationError, compile_design, simulate_batch, simulate_experiment, simulate_steps
 from flow_compiler.__main__ import main
 from flow_compiler.dsp_graphs import GraphBuilder

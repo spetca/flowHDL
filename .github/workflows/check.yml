@@ -45,6 +45,7 @@ jobs:
           tests="scripts/test_editor.mjs scripts/test_desktop.mjs scripts/test_identity.mjs scripts/test_simulation.mjs scripts/test_library.mjs scripts/test_type_propagation.mjs scripts/test_alignment.mjs scripts/test_subsystem_parameters.mjs scripts/test_sweeps.mjs"
           ls $tests
           node --test $tests
+      - run: node scripts/block-library.mjs --check
       - run: python scripts/test_simulator_tools.py
       - name: Check simulation timing and compiler behavior
         shell: bash
@@ -65,6 +66,8 @@ jobs:
           "$py" scripts/test_queue.py "${flags[@]}"
           "$py" scripts/test_malformed.py
           "$py" scripts/test_standalone.py
+          "$py" scripts/test_cli.py "${flags[@]}"
+          "$py" scripts/test_cli_editing.py
           "$py" scripts/test_type_rules.py
           "$py" scripts/test_alignment.py
           "$py" scripts/test_assertions.py
@@ -131,7 +134,7 @@ jobs:
           FLOW_CHROME: google-chrome
 
   compiler:
-    name: Install the compiler without the application
+    name: Install the flow command without the application
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -142,10 +145,13 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install ./flow-build/flowbuild
-      - name: Compile a saved project outside the repository
+      - name: Change, test and compile a design outside the repository
         run: |
           cp site/media/frequency_translator.flow "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
           flow-compiler validate frequency_translator.flow
-          flow-compiler build frequency_translator.flow -o rtl
+          flow test frequency_translator.flow
+          flow synth frequency_translator.flow --target vivado --kit vivado.zip
+          flow build frequency_translator.flow -o rtl
           test -s rtl/frequency_translator.v
+          flow add frequency_translator.flow gain
