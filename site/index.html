@@ -7,11 +7,11 @@
 <title>FlowHDL | Model-based design for FPGAs and ASICs</title>
 <meta name="description" content="Draw a digital circuit in FlowHDL. Use the same Python testbenches to check the hardware model and the Verilog it generates.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 
 <script defer src="cosim-data.js"></script>
 <script defer src="clock-demo.js?v=9"></script>
-<script defer src="page.js?v=15"></script>
+<script defer src="page.js?v=16"></script>
 </head>
 <body id="top">
 <header>
@@ -81,7 +81,7 @@
 <div class="feature-preview" id="feature-preview">
 <div class="feature-copy" aria-live="polite">
 <p id="about-verilog">Design hierarchical digital circuits with primitives from our <a href="library.html">block and module library</a>. Extend Flow with your own library of reusable modules.</p>
-<p aria-hidden="true" id="about-agents">Everything in Flow is plain text, including the <code>.flow</code> diagram, so agents can collaborate on everything from design to test.</p>
+<p aria-hidden="true" id="about-agents">Everything in a Flow project is plain text. Agents can use the <a href="https://github.com/spetca/flowHDL/blob/main/FLOW_CLI.md">Flow CLI</a> to edit your graph and run your Python testbenches with <code>flow test</code>.</p>
 <p aria-hidden="true" id="about-vectors">Try a few inputs without a testbench. Step through your circuit one clock at a time to watch the values change on each wire.</p>
 <p aria-hidden="true" id="about-replay">Click an earlier clock in the waveform to see the signal values on the graph without rerunning the simulation.</p>
 <p aria-hidden="true" id="about-testbench">Write your testbenches in pure Python. During co-simulation, Flow checks the generated Verilog against your model clock by clock.</p>

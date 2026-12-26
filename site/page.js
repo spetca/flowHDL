@@ -23,7 +23,7 @@ const descriptions={
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL',
     design:'Generate HDL opens the Verilog file. Show HDL places it beside the graph. Selecting the mixer highlights its Verilog.',
-    agents:'Claude edits the frequency translator in Flow’s terminal. Selecting Reload graph reveals a new one-clock delay between the mixer and output y.',
+    agents:'Claude adds a one-clock delay after the mixer. After the graph reloads, flow test checks all 36 cases against the generated Verilog in Icarus.',
     parallel:'Choose four workers and click Run all. The queue drains as the tests finish, then the results show all 36 cases in the sweep.'
 };
 const features={
@@ -109,7 +109,7 @@ function initFeatureTour(){
         // The feature tour includes generation. Quick Start focuses on tracing Verilog.
         const key=feature==='verilog'?'design':feature;
         const asset=captures+captureAsset(key);
-        const version=feature==='agents'?'?v=2':'';
+        const version=feature==='agents'?'?v=3':'';
         video.setAttribute('aria-label',descriptions[key]);
         video.parentElement.setAttribute('aria-label','Expand '+clip);
         template.before(panel);

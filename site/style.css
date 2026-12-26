@@ -39,7 +39,7 @@ header nav a:hover{color:var(--accent);background:none;text-decoration:underline
 .actions a{padding:12px 16px;text-decoration:none;border:1px solid var(--accent);white-space:nowrap}
 .actions a:hover{text-decoration:underline}
 .actions .primary{background:var(--accent);color:white}
-h2{font-size:clamp(34px,3vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.16;margin:0}
+h2{font-size:clamp(36px,3.15vw,55px);font-weight:600;letter-spacing:-.03em;line-height:1.16;text-wrap:balance;margin:0}
 .gallery img,.feature-tour img,.verify .zoom img,#walkthrough{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #shot[hidden],#walkthrough[hidden]{display:none}
 .gallery,.start,.verify,#why-flow,#features,#how-it-works{padding:4.5vw 0}
@@ -200,6 +200,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .feature-mobile,.feature-tour [hidden]{display:none}
 .feature-copy{display:grid;margin-bottom:.9em;line-height:1.45}
 .feature-copy p{grid-area:1/1;align-self:end}
+.feature-copy code{white-space:nowrap}
 .feature-copy [aria-hidden=true]{visibility:hidden}
 .feature-preview .zoom{touch-action:pan-y pinch-zoom}
 .feature-group + .feature-group{margin-top:1.2em}
@@ -287,7 +288,7 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 }
 
 .parallel{display:grid;grid-template-columns:38fr 56fr;gap:6%;align-items:center;margin-top:1.5em}
-.parallel h3{font:normal 1.5em/1.2 var(--serif);letter-spacing:-.02em;margin:0}
+.parallel h3{font:600 1.56em/1.2 var(--serif);letter-spacing:-.02em;margin:0}
 .parallel p{max-width:78ch;margin-top:.8em}
 
 .dispatch{

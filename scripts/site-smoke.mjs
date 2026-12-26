@@ -238,7 +238,7 @@ try {
             return await hasSlide(0,'design') && document.querySelector('#step-picker').value==='graph';
         })()`),'Feature list and previews at width '+width);
         const recordings=[
-            ['verilog',12.5,'agents'],['agents',10.5,'vectors'],['vectors',6.1,'replay'],
+            ['verilog',12.5,'agents'],['agents',14.5,'vectors'],['vectors',6.1,'replay'],
             ['replay',13.5,'testbench'],['parallel',9.5,'vcd']
         ];
         for(const [key,time,next] of recordings){
