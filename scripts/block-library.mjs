@@ -14,7 +14,7 @@ for (const [id, Constructor] of primitiveCatalog) {
 }
 const text = JSON.stringify({format: 'flow-block-library', formatVersion: 1, blocks}, null, 1) + '\n';
 if (!process.argv.includes('--check')) writeFileSync(target, text);
-else if (!existsSync(target) || readFileSync(target, 'utf8') !== text) {
+else if (!existsSync(target) || readFileSync(target, 'utf8').replaceAll('\r\n', '\n') !== text) {
     console.error('schemas/block-library.v1.json is out of date. Run node scripts/block-library.mjs');
     process.exit(1);
 }
