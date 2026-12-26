@@ -7,11 +7,11 @@
 <title>FlowHDL | Model-based design for FPGAs and ASICs</title>
 <meta name="description" content="Draw a digital circuit in FlowHDL. Use the same Python testbenches to check the hardware model and the Verilog it generates.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23d95309' stroke-width='6' d='M8 39V11Q8 4 15 4H34M8 20H25'/%3E%3Ccircle fill='%23d95309' cx='25' cy='20' r='5.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
 
 <script defer src="cosim-data.js"></script>
-<script defer src="clock-demo.js?v=8"></script>
-<script defer src="page.js?v=12"></script>
+<script defer src="clock-demo.js?v=9"></script>
+<script defer src="page.js?v=15"></script>
 </head>
 <body id="top">
 <header>
@@ -49,32 +49,47 @@
 </button>
 <button aria-label="Next feature" aria-controls="feature-preview">→</button>
 </div>
-<ul id="feature-list" class="feature-picker">
-<li><button data-feature="verilog" aria-pressed="true" aria-describedby="about-verilog" aria-controls="feature-preview">Model-based design to Verilog</button></li>
-<li><button data-feature="vectors" aria-pressed="false" aria-describedby="about-vectors" aria-controls="feature-preview">Live clock-by-clock debugging</button></li>
-<li><button data-feature="replay" aria-pressed="false" aria-describedby="about-replay" aria-controls="feature-preview">Waveform replay</button></li>
-<li><button data-feature="vcd" aria-pressed="false" aria-describedby="about-vcd" aria-controls="feature-preview">VCD viewer</button></li>
-<li><button data-feature="testbench" aria-pressed="false" aria-describedby="about-testbench" aria-controls="feature-preview">Verification in Python</button></li>
-<li><button data-feature="parallel" aria-pressed="false" aria-describedby="about-parallel" aria-controls="feature-preview">Parallel simulation</button></li>
-<li><button data-feature="agents" aria-pressed="false" aria-describedby="about-agents" aria-controls="feature-preview">Built for agents</button></li>
+<div id="feature-list" class="feature-picker">
+<section class="feature-group" aria-labelledby="feature-design">
+<h3 id="feature-design">Design</h3>
+<ul>
+<li><button data-feature="verilog" data-clip="Verilog generation" aria-pressed="true" aria-describedby="about-verilog" aria-controls="feature-preview">Model-based design to Verilog</button></li>
+<li><button data-feature="agents" data-clip="graph edit replay" aria-pressed="false" aria-describedby="about-agents" aria-controls="feature-preview">Built for agents</button></li>
 </ul>
+</section>
+<section class="feature-group" aria-labelledby="feature-debug">
+<h3 id="feature-debug">Debug</h3>
+<ul>
+<li><button data-feature="vectors" data-clip="clock stepping replay" aria-pressed="false" aria-describedby="about-vectors" aria-controls="feature-preview">Live clock-by-clock debugging</button></li>
+<li><button data-feature="replay" data-clip="waveform replay" aria-pressed="false" aria-describedby="about-replay" aria-controls="feature-preview">Waveform replay</button></li>
+</ul>
+</section>
+<section class="feature-group" aria-labelledby="feature-verify">
+<h3 id="feature-verify">Verify</h3>
+<ul>
+<li><button data-feature="testbench" aria-pressed="false" aria-describedby="about-testbench" aria-controls="feature-preview">Verification in Python</button></li>
+<li><button data-feature="parallel" data-clip="parallel test run" aria-pressed="false" aria-describedby="about-parallel" aria-controls="feature-preview">Parallel simulation</button></li>
+<li><button data-feature="vcd" aria-pressed="false" aria-describedby="about-vcd" aria-controls="feature-preview">VCD viewer</button></li>
+</ul>
+</section>
+</div>
 <div class="feature-preview" id="feature-preview">
 <div class="feature-copy" aria-live="polite">
 <p id="about-verilog">Design hierarchical digital circuits with primitives from our <a href="library.html">block and module library</a>. Extend Flow with your own library of reusable modules.</p>
+<p aria-hidden="true" id="about-agents">An AI agent can edit the JSON in your <code>.flow</code> file. Choose <strong>Reload graph</strong> to review the changes in Flow.</p>
 <p aria-hidden="true" id="about-vectors">Try a few inputs without a testbench. Step through your circuit one clock at a time to watch the values change on each wire.</p>
 <p aria-hidden="true" id="about-replay">Click an earlier clock in the waveform to see the signal values on the graph without rerunning the simulation.</p>
-<p aria-hidden="true" id="about-vcd">Open a testbench’s <code>.vcd</code> file in the optional Surfer viewer to compare signal timing across your design.</p>
 <p aria-hidden="true" id="about-testbench">Write your testbenches in pure Python. During co-simulation, Flow checks the generated Verilog against your model clock by clock.</p>
 <p aria-hidden="true" id="about-parallel">Run tests and parameter sweeps across your CPU cores. You choose how many cases run at once.</p>
-<p aria-hidden="true" id="about-agents">An AI agent can edit the JSON in your <code>.flow</code> file. Choose <strong>Reload graph</strong> to review the changes in Flow.</p>
+<p aria-hidden="true" id="about-vcd">Open a testbench’s <code>.vcd</code> file in the optional Surfer viewer to compare signal timing across your design.</p>
 </div>
-<a class="zoom" href="media/light/verilog.png"><img loading="lazy" src="media/light/verilog.png" alt="Mixer block and generated Verilog"></a>
+<a class="zoom" href="media/light/design.png"><img loading="lazy" src="media/light/design.png" alt="Mixer block and generated Verilog"></a>
+<template id="feature-recording">
 <div class="recording" hidden>
-<a class="zoom" aria-label="Expand the graph edit">
-<video width="1760" height="990" muted loop playsinline preload="none" aria-label="Claude edits the frequency translator in Flow’s terminal. Selecting Reload graph reveals a new one-clock delay between the mixer and output y."></video>
-</a>
+<a class="zoom"><video width="1600" height="900" muted loop playsinline preload="none"></video></a>
 <button hidden>▶</button>
 </div>
+</template>
 </div>
 </div>
 </section>
@@ -83,33 +98,22 @@
 <h2>Flow Quick Start</h2>
 <p class="lead">Let’s build a frequency translator block in Flow.</p>
 <div class="lesson">
-<div class="walkthrough-nav">
-<div id="step-groups" role="group" aria-label="Quick Start sections"></div>
 <div class="step-nav">
 <select id="step-picker" aria-label="Frequency translator walkthrough">
-<optgroup label="Draw">
 <option value="graph">01/11 Flowgraph</option>
 <option value="hierarchy" data-clip>02/11 Hierarchy</option>
-</optgroup>
-<optgroup label="Simulate">
 <option value="vectors" data-clip>03/11 Vectors</option>
 <option value="replay" data-clip data-light="waveforms">04/11 Vector replay</option>
-</optgroup>
-<optgroup label="Test">
 <option value="testbench">05/11 Testbench</option>
 <option value="results" data-clip>06/11 Results</option>
 <option value="plots">07/11 Plots</option>
 <option value="signals">08/11 Signals</option>
 <option value="vcd" data-clip data-dark="waveforms">09/11 VCD viewer</option>
-</optgroup>
-<optgroup label="Build">
 <option value="verilog" data-clip>10/11 Verilog</option>
 <option value="synthesis">11/11 Synthesis</option>
-</optgroup>
 </select>
 <button id="previous-view" aria-label="Previous step" title="Previous step">←</button>
 <button id="next-view" aria-label="Next step" title="Next step"><span class="next-label">Next</span> <span aria-hidden="true">→</span></button>
-</div>
 </div>
 <div class="lesson-copy">
 <div id="view-description" class="tests" aria-live="polite"></div>
@@ -140,7 +144,6 @@ y = run["y"].real[2:] + 1j * run["y"].imag[2:]</code></pre>
 <div class="rule"></div>
 <section id="how-it-works" aria-labelledby="architecture-title">
 <h2 id="architecture-title">How Flow works</h2>
-<p>Flow keeps your entire project in plain text, from the graph to the results of each test. That makes it easy for AI agents to edit your design and verify their changes with your Python testbenches.</p>
 <p>A <code>.flow</code> file stores the complete block diagram of your digital hardware. Flow translates that diagram into an <a href="https://amaranth-lang.org/">Amaranth</a> module, then uses the same module to simulate the circuit and generate synthesizable Verilog.</p>
 <figure class="architecture" aria-label="Amaranth generates synthesizable Verilog from the hardware model. Co-simulation compares the two simulations clock by clock.">
 <div class="node source">Flowgraph<small>.flow file</small></div>

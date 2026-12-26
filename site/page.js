@@ -22,29 +22,24 @@ const descriptions={
     results:'Results · Six frequency translator tests and their latest runs',
     plots:'Plots · Input and output signals',
     verilog:'Verilog · Mixer block and generated RTL',
-    parallel:'Four workers running a 36-case sweep in Results, with more cases queued'
+    design:'Generate HDL opens the Verilog file. Show HDL places it beside the graph. Selecting the mixer highlights its Verilog.',
+    agents:'Claude edits the frequency translator in Flow’s terminal. Selecting Reload graph reveals a new one-clock delay between the mixer and output y.',
+    parallel:'Choose four workers and click Run all. The queue drains as the tests finish, then the results show all 36 cases in the sweep.'
 };
 const features={
     "graph": "In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.",
-    "hierarchy": "Double-click `nco` to see the oscillator’s flowgraph. Click a parent name above the graph to go back. The pencil lets you rename your own modules. Linked library modules are read-only.",
-    "vectors": "Use the Vectors pane to try a sequence of inputs without writing a testbench. Enter samples for `x`, then click Step 1 clock to check the values on each wire.",
-    "replay": "In Vectors, click Waveform to open the recording below the graph. Select an earlier clock to see the wire values at that sample.",
-    "testbench": "In the highlighted Python code, `\"x\": x_raw` sends one sample to port `x` each clock. Read the output from `run[\"y\"]`.",
-    "results": "Click Run all with co-simulation. The RTL column shows whether the Verilog matched the model for each test.",
-    "plots": "Open Plots to compare the input tone with the shifted output.",
-    "signals": "Choose a clock in Signals. Click Show on graph to see the values on the wires.",
-    "vcd": "In Results, open the testbench’s `.vcd` file in the optional Surfer viewer. Click a point on the waveform to read the signals at that instant.",
-    "verilog": "Show HDL links the blocks in your flowgraph to the Verilog they generate. Select `mixer` to highlight its code, or click the code to find the block.",
-    "synthesis": "Click Run Synthesis to estimate FPGA resource usage. Under Resources by module, select `nco` to see the oscillator on the graph."
+    "hierarchy": "Flow supports hierarchical design, so a single module can contain its own flowgraph. Double-click `nco` to see how the oscillator is built.",
+    "vectors": "The Vectors pane lets you drive each input with a sequence of numbers. It’s a quick way to sanity-check your design without writing a testbench.",
+    "replay": "The waveform viewer in Vectors lets you step backward and forward through a recording. As you move between clocks, the values on the wires update to match.",
+    "testbench": "Every flowgraph uses the same Python interface. Pass `sim.simulate()` a dictionary that maps each input port to a sequence of samples, one per clock. The function returns the output samples by port name.\nHere, `x_raw` drives `x` while `tuning` and `phase_offset` stay fixed for the duration of the tone. We store the result in `run` and read the translated signal from `run[\"y\"]`.",
+    "results": "The Results tab lets you simulate your design or co-simulate the generated Verilog against your model. Flow uses your machine’s CPU cores and RAM to determine how many tests can run in parallel. You can set your own limits in Settings under Parallel tests.",
+    "plots": "Your Python testbench can plot signals directly in Flow. Here, you can compare the input and output tones to see how far the frequency shifted.",
+    "signals": "In Signals, you can inspect the values your testbench recorded at each clock. Select a clock and choose Show on graph to see those values on the wires.",
+    "vcd": "In Results, you can open your testbench’s `.vcd` file in the optional Surfer viewer. Click a point on the waveform to compare signals at that instant.",
+    "verilog": "Show HDL links each block on the graph to the Verilog it generates. Select `mixer` to highlight its code, or click the code to find the block.",
+    "synthesis": "The Synthesis tab lets you estimate FPGA resource usage and check timing. Under Resources by module, you can see how much logic the `nco` module uses."
 };
 const picker=$('#step-picker');
-const groups=[...picker.querySelectorAll('optgroup')].map(group=>{
-    const button=document.createElement('button');
-    button.textContent=group.label;
-    button.onclick=()=>view(group.firstElementChild.value);
-    $('#step-groups').append(button);
-    return {group,button};
-});
 const back=$('#previous-view'), next=$('#next-view');
 const walkthrough=$('#walkthrough');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,7 +61,6 @@ function view(key){
     $('.translator-math').hidden=key!=='graph';
     $('#testbench-example').hidden=key!=='testbench';
     const option=picker.selectedOptions[0];
-    for(const {group,button} of groups)button.setAttribute('aria-pressed',group.contains(option));
     const asset=captureAsset(key);
     const image=$('#shot img');
     image.src=$('#shot').href=captures+asset+'.png';
@@ -104,9 +98,31 @@ function initFeatureTour(){
     const tour=$('.feature-tour');
     const buttons=[...tour.querySelectorAll('[data-feature]')];
     const link=tour.querySelector('.feature-preview > .zoom');
-    const recording=tour.querySelector('.recording');
-    const video=recording.querySelector('video');
-    const updateReplay=initReplay(recording,'graph edit replay');
+    const template=tour.querySelector('#feature-recording');
+    const recordings=new Map();
+    for(const button of buttons){
+        const {feature,clip}=button.dataset;
+        if(!clip)continue;
+        const panel=template.content.firstElementChild.cloneNode(true);
+        panel.dataset.recording=feature;
+        const video=panel.querySelector('video');
+        // The feature tour includes generation. Quick Start focuses on tracing Verilog.
+        const key=feature==='verilog'?'design':feature;
+        const asset=captures+captureAsset(key);
+        const version=feature==='agents'?'?v=2':'';
+        video.setAttribute('aria-label',descriptions[key]);
+        video.parentElement.setAttribute('aria-label','Expand '+clip);
+        template.before(panel);
+        const update=initReplay(panel,clip);
+        recordings.set(feature,visible=>{
+            panel.hidden=!visible;
+            if(visible && !video.hasAttribute('src')){
+                video.poster=asset+'.png'+version;
+                video.src=video.parentElement.href=asset+'.mp4'+version;
+            }
+            update();
+        });
+    }
     const image=link.querySelector('img');
     const mobile=tour.querySelector('.feature-mobile');
     const picker=mobile.querySelector('.feature-current');
@@ -128,22 +144,17 @@ function initFeatureTour(){
             button.setAttribute('aria-pressed',i===current);
             captions[i].setAttribute('aria-hidden',i!==current);
         });
-        picker.querySelector('.feature-count').textContent=(current+1)+' / '+buttons.length;
+        const group=buttons[current].closest('.feature-group').querySelector('h3').textContent;
+        picker.querySelector('.feature-count').textContent=group+' · '+(current+1)+' / '+buttons.length;
         picker.querySelector('.feature-label').textContent=buttons[current].textContent;
         closeList();
         const key=buttons[current].dataset.feature;
-        link.hidden=key==='agents';
-        recording.hidden=!link.hidden;
-        if(!recording.hidden){
-            if(!video.src){
-                video.poster=captures+'agents.png?v=2';
-                video.src=video.parentElement.href=captures+'agents.mp4?v=2';
-            }
-        }else{
+        link.hidden=recordings.has(key);
+        for(const [feature,display] of recordings)display(feature===key);
+        if(!link.hidden){
             image.alt=descriptions[key];
             image.src=link.href=captures+captureAsset(key)+'.png';
         }
-        updateReplay();
     }
     tour.onkeydown=event=>{
         if(event.altKey || event.ctrlKey || event.metaKey)return;

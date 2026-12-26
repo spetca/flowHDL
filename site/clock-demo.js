@@ -33,9 +33,18 @@ function initReplay(panel, label) {
     const dialog = document.querySelector('#replay-view');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let playing = !motion.matches;
+    // Let visitors see the start of each feature demonstration when they scroll to it.
+    let inView = true;
+    if (panel.dataset.recording) {
+        inView = false;
+        new IntersectionObserver(([entry]) => {
+            inView = entry.intersectionRatio >= 0.25;
+            update();
+        }, {threshold: 0.25}).observe(panel);
+    }
 
     function update() {
-        if (playing && !panel.hidden && !document.hidden && !dialog.open) {
+        if (playing && inView && !panel.hidden && !document.hidden && !dialog.open) {
             video.play().catch(error => {
                 if (error.name === 'AbortError') return;
                 playing = false;
