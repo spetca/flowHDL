@@ -69,6 +69,13 @@ __pycache__/
 .DS_Store
 
 !/.github/
+!/.github/images/
+!/.github/images/parallel-tests.png
+!/.github/images/phase-vcd.png
+!/.github/images/rtl-results.png
+!/.github/images/sweep-cases.png
+!/.github/images/translate-testbench.png
+!/.github/images/vector-replay.png
 !/.github/workflows/
 !/.github/workflows/check.yml
 !/scripts/site-smoke.mjs

@@ -1,134 +1,30 @@
 # FlowHDL
 
-[Website](https://flowhdl.org/) · [Get started](#getting-started) · [Block library](https://flowhdl.org/library.html) · [Examples](EXAMPLES.md)
+[Website](https://flowhdl.org/)
 
-**Flow is a cross-platform [model-based engineering](https://en.wikipedia.org/wiki/Model-based_systems_engineering) suite for the design and verification of algorithms targeting FPGAs and ASICs.**
-
-Generate synthesizable Verilog straight from your block diagram, with simulation and co-simulation built in.
-
-An open source alternative to the MathWorks® Simulink® HDL workflow, including HDL Coder™ and HDL Verifier™.
+**Flow is a cross-platform [model-based engineering](https://en.wikipedia.org/wiki/Model-based_systems_engineering) suite for the design and verification of algorithms targeting FPGAs and ASICs.** An open source alternative to the MathWorks® Simulink® HDL workflow, including HDL Coder™ and HDL Verifier™.
 
 ![Frequency translator with a recorded clock selected in the waveform below the graph](site/media/light/waveforms.png)
 
-## What can I do with it?
-
-### Design
-
-Build a circuit from the [block and module library](https://flowhdl.org/library.html). To reuse your own designs, choose **Modules → Add folder**. Flow lists them under **Custom**. With **Subsystem parameters**, two instances of the same filter can have different gains.
-
-Flow saves each graph as plain JSON in a `.flow` file. If an AI agent edits the file, Flow pauses autosave. **Reload graph** shows the changes. **Keep mine** overwrites them after confirmation.
-
-### Debug
-
-Try a few inputs in **Vectors** without writing a testbench. Click **Step 1 clock** to watch the values on each wire. Select an earlier clock in **Waveform** to inspect the graph at that point.
-
-### Verify
-
-Write your testbenches in pure Python. In **Results**, choose **Run all** to test the model or **Run all with co-simulation** to check the generated Verilog against it.
-
-Choose **Workers** in Results to set how many tests run in parallel. Set defaults for your machine in **Settings → Parallel tests**.
-
-When an **Assertion** fails, Flow stops the simulation and reports the block and clock. Assertions add no logic to the generated Verilog.
-
 ## Flow Quick Start
 
-Let’s build a frequency translator block in Flow. Open **Examples → frequency_translator** and choose **Save copy**.
-
-In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
-
-![Frequency translator flowgraph](site/media/light/graph.png)
-
-Double-click `nco` to see how the oscillator is built. Back on the main graph, choose **View → Alignment**. The three-clock delay on `x` lines up its first sample with the oscillator’s first output.
-
-In **Testbench**, open `translate`. The `inputs` dictionary maps each input port to its samples, one per clock. The test passes it to `sim.simulate()` and reads `run["y"]`.
-
-Return to **Flowgraph**. Click **Show HDL** and select `mixer` to highlight its Verilog.
-
-[Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
-
-### Sweeps
-
-Open `translate_sweep` to see how one [frequency translator test](site/media/frequency_translator.flow) covers 36 cases. In **Results**, open a case to rerun it and record its signals.
-
-<details>
-<summary>Set up a parameter sweep</summary>
-
-Put `sweep()` near the top of the testbench. Flow reads the values before it starts the workers. They must be the same on every run.
-
-```python
-# flow:script-v1
-import numpy as np
-
-p = sweep(shift_hz=[-62_500, 0, 62_500], initial_phase_deg=range(0, 360, 45), seed=range(4))
-rng = np.random.default_rng(p.seed)
-```
-
-This version runs 96 cases. Use `assert` to check each case. Values in `meta` appear as columns in Results. A sweep can have up to 100,000 cases.
-
-</details>
+The best way to learn Flow is to [follow the interactive walkthrough](https://flowhdl.org/#editor) or [browse all example](EXAMPLES.md) flowgraphs and testbenches.
 
 ## How Flow works
 
-A `.flow` file stores the complete block diagram of your digital hardware. Flow translates that diagram into an [Amaranth](https://amaranth-lang.org/) module, then uses the same module to simulate the circuit and generate synthesizable Verilog.
+[See how Flow works](https://flowhdl.org/#how-it-works)
 
-Flow uses a single synchronous clock domain. Clock enables let different parts of your design process samples at different rates.
+[Explore simulation and co-simulation in Flow](https://flowhdl.org/#verify)
 
-When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
-
-[See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
-
-<details>
-<summary>Compile without the editor</summary>
-
-From the repository root, use Python 3.11 or newer. Replace `filter.flow` with your project.
-
-```sh
-python -m pip install ./flow-build/flowbuild
-flow-compiler validate filter.flow
-flow-compiler build filter.flow -o rtl
-flow-compiler simulate filter.flow --inputs samples.json
-```
-
-`samples.json` maps each input name to its samples, such as `{"x": [1, 2, 3]}`. You can also compile a project from Python.
-
-```python
-from flow_compiler import compile_design, read_design
-
-design = compile_design(read_design("filter.flow"))
-```
-
-`flow-compiler analyze filter.flow` reports path delays and input offsets.
-
-</details>
-
-## FPGA synthesis
-
-Flow uses [Yosys](https://yosyshq.net/yosys/) or Vivado to synthesize your graph and report timing and utilization.
-
-<details>
-<summary>Synthesis setup and example report</summary>
-
-From the repository root on macOS or Linux, run `npm run setup:synthesis`. Restart Flow and choose **Synthesis → Run Synthesis**. ECP5 reference timing applies only to the ECP5.
-
-For Vivado on Linux, select `bin/vivado` in **Settings → FPGA synthesis**. Restart Flow, choose **Vivado · OOC** and enter the full part number. To run elsewhere, extract **Download Vivado run** and run `vivado -mode batch -source run.tcl` on a machine with Vivado.
-
-![Frequency translator and its FPGA synthesis report](site/media/light/synthesis-path.png)
-
-</details>
-
-## Why was Flow built?
-
-**Flow started with a worry** about how AI can crank out a complex design faster than anyone can wrap their head around it.
-
-Flow is an attempt to fix that. It's built for the pace of agentic workflows, but keeps engineers in full control. You work in a natural block diagram, from the top-level architecture down to a single wire on a single clock, instead of sifting through thousands of lines of agent-generated HDL slop.
-
-## Getting started
+## Install FlowHDL
 
 [Download FlowHDL for macOS, Windows or Linux](https://github.com/spetca/flowHDL/releases/latest) · [SHA256 checksums](https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS)
 
 Python and cocotb are included. Install an RTL simulator separately for co-simulation. Only run Python tests you trust.
 
-### Open FlowHDL on macOS
+<a name="open-flowhdl-on-macos"></a>
+
+### macOS
 
 1. Choose the Apple silicon or Intel DMG for your Mac. Save it in Downloads. Verify the latest release in Terminal.
 
@@ -143,11 +39,13 @@ Python and cocotb are included. Install an RTL simulator separately for co-simul
 2. Open the DMG. Drag FlowHDL into Applications and eject the disk image. Launch it from Applications or run `open /Applications/FlowHDL.app`.
 3. Apple hasn’t notarized this build. **Stop if macOS reports damage or malware.** If it can’t verify the developer and you trust the download, follow [Apple’s guide](https://support.apple.com/en-us/102445) to **System Settings → Privacy & Security → Open Anyway**.
 
-### Install FlowHDL on Windows
+### Windows
 
 Download the Windows x64 `.exe` from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). Check its SHA-256 before you run the installer. This build has no verified publisher signature.
 
-### Install FlowHDL on Linux
+<a name="install-flowhdl-on-linux"></a>
+
+### Linux
 
 On Ubuntu 24.04 amd64, [set up the signed APT repository](scripts/apt/README.md#install-on-ubuntu-2404-amd64) for updates. For a single install, download the `.deb` and run this command from its directory. Use the version you downloaded.
 
@@ -164,12 +62,240 @@ Install [Node.js](https://nodejs.org/en/download) 24 or newer. Clone the reposit
 
 </details>
 
+## Mini docs
+
+### Simulation and verification
+
 <details>
-<summary>Optional VCD viewer</summary>
+<summary>Run the translate testbench</summary>
 
-The built-in Vectors waveform viewer works with every installer. To open VCD files inside Flow, build from source with Surfer.
+1. Open **Home → Examples → frequency_translator**.
+2. Choose **Testbench → Scripts → translate.py** to open the `translate` testbench.
+3. Click **Run** in the upper right. The test checks that the circuit shifts a 125 kHz tone down to 62.5 kHz.
+4. Open **Results → Summary**. Look for **Pass** in the **Model** column of the `translate` row.
 
-Run `python3 scripts/install-surfer.py /path/to/viewer` before you build. The folder must contain the exact `surfer.js` and `surfer_bg.wasm` files in the [viewer manifest](flow-hdl/public/vendor/surfer/PROVENANCE.json). The original artifact link may have expired. You can also export VCD files to an external viewer.
+If an **Assertion** block fails, Flow stops the simulation and reports the block and clock. Assertions add no logic to the generated Verilog.
+
+![The translate.py testbench selected in Scripts, with Run at the upper right](.github/images/translate-testbench.png)
+
+</details>
+
+<details>
+<summary>Check the generated Verilog against the model</summary>
+
+1. Open **Home → Examples → frequency_translator**.
+2. Go to **Results → Summary**. Select an installed RTL simulator, such as **Icarus Verilog**.
+3. Click **Run all with co-simulation**. Flow replays each testbench’s inputs and resets against the generated Verilog.
+4. Check the **RTL co-simulation** column. **Matched · Current** means the outputs agreed on every clock for the current design and test.
+5. Expand **Simulator output** to read the log.
+
+![Icarus Verilog matches all four frequency translator tests, including 36 sweep cases](.github/images/rtl-results.png)
+
+</details>
+
+<details>
+<summary>Follow a sample through the graph</summary>
+
+1. Open **Home → Examples → frequency_translator**.
+2. Choose **Vectors → Units → Raw integers**.
+3. Enter `16384, 0, 0, 0, 0` for `x`. Set both `tuning` and `phase_offset` to `0`.
+4. Click **Run vector**. The waveform opens below the graph.
+5. Select clock **1** to see the input sample on `x`. Select clock **4** to see it reach the mixer.
+6. Use the arrows beside **Clock** to step backward or forward through the recording.
+
+Vectors shows values **before** each rising edge. The input delay holds the sample for three clocks. The mixer sees it after edge 3, before edge 4.
+
+![Clock 4 selected in the waveform with the delayed sample at the mixer and the product on y](.github/images/vector-replay.png)
+
+</details>
+
+<details>
+<summary>Open a testbench waveform in Surfer</summary>
+
+These steps require a build with Surfer. The **Vectors** waveform above works with every installer.
+
+1. Open **Home → Examples → frequency_translator**.
+2. Choose **Results → Summary → Run all**.
+3. Expand the `phase_sweep` testbench row. Click **Waveform · run-1.vcd**.
+4. Compare `lo_re` and `lo_im` as the oscillator phase changes.
+
+![The phase_sweep testbench recording in Surfer with the oscillator and mixer signals](.github/images/phase-vcd.png)
+
+</details>
+
+<details>
+<summary>Build Flow with the optional Surfer viewer</summary>
+
+1. Get the versions of `surfer.js` and `surfer_bg.wasm` listed in the [viewer manifest](flow-hdl/public/vendor/surfer/PROVENANCE.json). The original artifact link may have expired.
+2. Put both files in one folder. Replace `/path/to/viewer` below with that folder’s path.
+3. From the repository root, install the viewer and start Flow.
+
+   ```sh
+   python3 scripts/install-surfer.py /path/to/viewer
+   npm start
+   ```
+
+</details>
+
+### Sweeps
+
+<details>
+<summary>Run a parameter sweep and inspect one case</summary>
+
+1. Open **Home → Examples → frequency_translator**.
+2. Choose **Testbench → Scripts → translate_sweep.py**.
+3. Click **Run**. Flow runs the `translate_sweep` testbench once for each combination of parameter values.
+4. Open **Results → Summary**. Expand `translate_sweep` to see all 36 cases.
+5. Click **Open** in the **Signals** column to rerun one case and record its signals.
+
+![The expanded translate_sweep results with an Open button for each case](.github/images/sweep-cases.png)
+
+</details>
+
+<details>
+<summary>Change the sweep from 36 to 72 cases</summary>
+
+1. Open **Home → Examples → frequency_translator**. Click **Save copy** to edit the example.
+2. Choose **Testbench → Scripts → translate_sweep.py**. Find the `sweep()` call near the top.
+
+   ```python
+   p = sweep(
+       shift_hz=[-62_500, 0, 62_500],
+       initial_phase_deg=[0, 45, 90, 180, -45, 360],
+       seed=range(2),
+   )
+   ```
+
+3. Change `seed=range(2)` to `seed=range(4)`. Each frequency and phase combination now uses four noise patterns.
+4. Click **Run**. Open **Results → Summary → translate_sweep** to check that all 72 cases ran.
+
+In your own testbench, call `sweep()` once. Read the current case’s values from `p`, such as `p.shift_hz`. Add measurements to `meta` to show them as columns in **Results**.
+
+</details>
+
+<details>
+<summary>Run tests and sweep cases in parallel</summary>
+
+1. Open **Home → Examples → frequency_translator**.
+2. Choose **Results → Summary → Workers → 4** to run up to four cases at once. Select **Auto** to let Flow choose.
+3. Click **Run all**. The line above the table shows how many workers are busy and how many cases are queued.
+4. To keep a limit across sessions, choose **Settings → Parallel tests → Workers**. Click **Save test limits**.
+
+![The frequency translator suite with four workers in use and more cases queued](.github/images/parallel-tests.png)
+
+</details>
+
+### FPGA synthesis
+
+<details>
+<summary>Estimate FPGA resource use with Yosys</summary>
+
+1. Select your [Yosys](https://yosyshq.net/yosys/) executable in **Settings → FPGA synthesis**. If you need Yosys on macOS or Linux, run `npm run setup:synthesis` from the repository root.
+2. Restart Flow. Open **Home → Examples → frequency_translator**.
+3. Choose **Synthesis → Target → Yosys · 7-series**. Select your FPGA under **Part**.
+4. Click **Run Synthesis**. Read the **Resources** table for the selected part.
+
+If you select **ECP5 timing**, the clock estimate applies only to the ECP5 reference device.
+
+![The frequency translator beside its Yosys resource report and separate ECP5 timing estimate](site/media/light/synthesis-path.png)
+
+</details>
+
+<details>
+<summary>Run Vivado from Flow on Linux</summary>
+
+1. Choose **Settings → FPGA synthesis**. Select the `bin/vivado` executable in your Vivado installation.
+2. Restart Flow and open your design.
+3. Choose **Synthesis → Target → Vivado · OOC**.
+4. Enter the full FPGA part number in **Part** and the target frequency in **Clock**.
+5. Click **Run Synthesis**. Flow generates `run.tcl` and runs Vivado for you.
+
+</details>
+
+<details>
+<summary>Run Vivado on another machine</summary>
+
+1. Open your design in Flow. Choose **Synthesis → Target → Vivado · OOC**.
+2. Enter the full FPGA part number and the target clock frequency in MHz.
+3. Click **Download Vivado run**. The ZIP includes the Verilog and `run.tcl`. Flow generates this script with your part number and clock constraint.
+4. Copy the ZIP to the machine with Vivado. Extract it and open a terminal in the folder that contains `run.tcl`.
+5. Run the script that Flow generated.
+
+   ```sh
+   vivado -mode batch -source run.tcl
+   ```
+
+6. Open `timing.rpt` for setup and hold timing. Open `utilization.rpt` for resource use.
+
+</details>
+
+### Command line
+
+<details>
+<summary>Install the compiler and generate Verilog</summary>
+
+1. Open a terminal in the repository root. Activate a virtual environment with Python 3.11 or later.
+2. Install the compiler.
+
+   ```sh
+   python -m pip install ./flow-build/flowbuild
+   ```
+
+3. Validate the [frequency translator](site/media/frequency_translator.flow) and check the delay from `x` to `y`. Expect three clocks.
+
+   ```sh
+   flow-compiler validate site/media/frequency_translator.flow
+   flow-compiler analyze site/media/frequency_translator.flow
+   ```
+
+4. Generate Verilog in the `rtl/` folder.
+
+   ```sh
+   flow-compiler build site/media/frequency_translator.flow -o rtl
+   ```
+
+5. Open `rtl/frequency_translator.v` to see the top-level module.
+
+</details>
+
+<details>
+<summary>Simulate the frequency translator from a JSON file</summary>
+
+1. Activate the environment where you installed the compiler.
+2. Save these raw samples as `inputs.json` in the repository root. Each list supplies one value per clock.
+
+   ```json
+   {"x": [16384, 0, 0, 0, 0], "tuning": [0, 0, 0, 0, 0], "phase_offset": [0, 0, 0, 0, 0]}
+   ```
+
+3. Run the simulation from the repository root.
+
+   ```sh
+   flow-compiler simulate site/media/frequency_translator.flow --inputs inputs.json -o samples.json
+   ```
+
+4. Open `samples.json`. Under `signals`, find `y_re`. The third sample is the first nonzero value.
+
+The compiler records **after** each rising edge. Its third sample matches the value shown **before** edge 4 in Vectors.
+
+</details>
+
+<details>
+<summary>Compile a design from Python</summary>
+
+1. Activate the environment where you installed the compiler.
+2. From the repository root, start Python with `python`.
+3. Run this code to compile the frequency translator and list the generated files.
+
+   ```python
+   from flow_compiler import compile_design, read_design
+
+   design = compile_design(read_design("site/media/frequency_translator.flow"))
+   for file in design.files:
+       print(file["filename"])
+   ```
+
+4. Use `file["content"]` inside the loop to read each file’s contents.
 
 </details>
 
