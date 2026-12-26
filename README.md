@@ -2,105 +2,58 @@
 
 [Website](https://flowhdl.org/) · [Get started](#getting-started) · [Block library](https://flowhdl.org/library.html) · [Examples](EXAMPLES.md)
 
-Flow is an open-source alternative to MATLAB®, Simulink®, HDL Coder™, and HDL Verifier™
-for the design and verification of signal processing algorithms targeting FPGAs and ASICs.
+**Flow is a cross-platform [model-based engineering](https://en.wikipedia.org/wiki/Model-based_systems_engineering) suite for the design and verification of algorithms targeting FPGAs and ASICs.**
 
-Flow translates model-based designs into synthesizable Verilog you can verify with Python testbenches.
+Generate synthesizable Verilog straight from your block diagram, with simulation and co-simulation built in.
+
+An open source alternative to the MathWorks® Simulink® HDL workflow, including HDL Coder™ and HDL Verifier™.
 
 ![Frequency translator with a recorded clock selected in the waveform below the graph](site/media/light/waveforms.png)
 
-## Why Flow?
+## What can I do with it?
 
-Flow brings model-based design to HDL development without the cost of a MATLAB® or Simulink® license. It’s built to keep human engineers in the loop on complex designs while making it incredibly easy to tap into the power of agentic workflows.
+### Design
 
-Everything in Flow is plain text (flowgraphs are just JSON files), so agents can modify all of it, from graphs to testbenches to the analysis of verification artifacts.
+Build a circuit from the [block and module library](https://flowhdl.org/library.html). To reuse your own designs, choose **Modules → Add folder**. Flow lists them under **Custom**. With **Subsystem parameters**, two instances of the same filter can have different gains.
 
-The goal of Flow is to let a human track the design, understand it, and hold an architectural picture of how it all works while development moves at the speed of AI, all while making it feel natural and easy to jump into any level of the hierarchy and debug clock for clock without complex setup. Flow does this with a live graph that fully represents the HDL and shows how values move through it, clock by clock.
+Flow saves each graph as plain JSON in a `.flow` file. If an AI agent edits the file, Flow pauses autosave. **Reload graph** shows the changes. **Keep mine** overwrites them after confirmation.
 
-## How Flow works
+### Debug
 
-When another editor or an agent changes the open `.flow` file, Flow pauses autosave. Choose **Reload graph** to load those changes without restarting the terminal. **Keep mine** replaces the file on disk with your open project after confirmation.
+Try a few inputs in **Vectors** without writing a testbench. Click **Step 1 clock** to watch the values on each wire. Select an earlier clock in **Waveform** to inspect the graph at that point.
 
-A `.flow` file stores the complete block diagram of your digital hardware, down to each block’s settings and the connections between ports. Flow translates that diagram into an [Amaranth](https://amaranth-lang.org/) module, then uses the same module to simulate the circuit and generate synthesizable Verilog.
+### Verify
 
-[See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
+Write your testbenches in pure Python. In **Results**, choose **Run all** to test the model or **Run all with co-simulation** to check the generated Verilog against it.
 
-## Getting started
+Choose **Workers** in Results to set how many tests run in parallel. Set defaults for your machine in **Settings → Parallel tests**.
 
-Download the [latest FlowHDL release](https://github.com/spetca/flowHDL/releases/latest) for macOS, Windows or Linux. Python and cocotb are included. You only need Node.js to build from source.
-
-These builds have no verified publisher signature. You can use [SHA256SUMS](https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS) to check your installer. RTL co-simulation requires a separate simulator. The optional Surfer waveform viewer is omitted from this release.
-
-### Install FlowHDL on Linux
-
-On Ubuntu 24.04, download the amd64 `.deb` file from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). From the download directory, run the following command. Substitute the version you downloaded.
-
-```sh
-sudo apt install ./FlowHDL-0.9.3-linux-amd64.deb
-```
-
-Open FlowHDL from the applications menu or run `flowhdl` as your usual user.
-
-The x86-64 AppImage requires FUSE and access to unprivileged user namespaces. If it reports a SUID sandbox error on Ubuntu, use the Debian package. Leave Chromium’s sandbox enabled.
-
-### Open FlowHDL on macOS
-
-1. In **About This Mac**, choose the Apple silicon download for an Apple chip or the Intel download for an Intel processor. Save the DMG in Downloads. Run this in Terminal to fetch the checksums from GitHub and verify the DMG.
-
-   ```sh
-   cd ~/Downloads &&
-   curl -fsSL https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS |
-     grep 'mac-.*[.]dmg$' |
-     shasum -a 256 --ignore-missing -c -
-   ```
-
-   Check that your DMG says `OK`. Stop if it fails.
-2. Open the DMG, drag FlowHDL into Applications and eject the disk image. Launch it from Applications or run `open /Applications/FlowHDL.app`.
-3. This build is not notarized by Apple. If Apple says it cannot verify FlowHDL, dismiss the alert. If you trust the download, go to **System Settings → Privacy & Security**, click **Open Anyway** next to FlowHDL and confirm. [Apple’s guide](https://support.apple.com/en-us/102445) explains the warning. Stop if macOS reports malware or a damaged app.
-
-### Build from source
-
-1. Install [Node.js](https://nodejs.org/en/download) 24 or newer.
-2. Clone this repository or [download the ZIP](https://github.com/spetca/flowHDL/archive/refs/heads/main.zip) and extract it.
-3. Open a terminal in the folder containing this README and run `npm start`.
-
-The first launch builds the desktop app. Later launches reuse that build until the editor changes. For live editing with DevTools, run `npm run dev --prefix flow-hdl` after setup.
+When an **Assertion** fails, Flow stops the simulation and reports the block and clock. Assertions add no logic to the generated Verilog.
 
 ## Flow Quick Start
 
-Let’s build a frequency translator block in Flow.
-
-Open **Examples → frequency_translator** and choose **Save copy**.
+Let’s build a frequency translator block in Flow. Open **Examples → frequency_translator** and choose **Save copy**.
 
 In the image below, we’ve placed a numerically controlled oscillator (NCO) on the flowgraph. Two input ports, `tuning` and `phase_offset`, control the NCO. A complex multiplier combines the signal at input `x` with the NCO output and sends the product to output port `y`.
 
 ![Frequency translator flowgraph](site/media/light/graph.png)
 
+Double-click `nco` to see how the oscillator is built. Back on the main graph, choose **View → Alignment**. The three-clock delay on `x` lines up its first sample with the oscillator’s first output.
+
+In **Testbench**, open `translate`. The `inputs` dictionary maps each input port to its samples, one per clock. The test passes it to `sim.simulate()` and reads `run["y"]`.
+
+Return to **Flowgraph**. Click **Show HDL** and select `mixer` to highlight its Verilog.
+
 [Follow the interactive walkthrough](https://flowhdl.org/#editor) · [Browse all examples](EXAMPLES.md)
-
-## Custom modules
-
-In **Modules**, choose **Add folder**. Flow remembers the folders you select and lists their designs under **Custom**. Use **Refresh** after adding or renaming files. To bring in a single `.flow` or Flow JSON file, choose **Import file**.
-
-Drag a module onto the graph to save a snapshot with your design. Later edits to the source leave that instance unchanged. Open the source project from the arrow beside its test count to run its testbenches separately.
-
-## Simulation and co-simulation
-
-Flow turns your flowgraph into an [Amaranth](https://amaranth-lang.org/) simulation model and generates synthesizable Verilog from it.
-
-Flow uses a single synchronous clock domain. Clock enables let different parts of your design process samples at different rates.
-
-When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
-
-## Parallel tests
-
-**Run all** in Results starts your tests side by side, and so does **Run all with co-simulation**. Each test, sweep case and RTL check is a separate process. A failure does not stop the others. **Stop** ends them all, including their simulators, and keeps the results that have finished. Anything a test starts ends with that test.
-
-By default, Flow leaves two cores free and uses up to half of the installed memory. Change this in **Settings → Parallel tests**, or choose **Workers** in Results until you close Flow. Tests have no time limit unless you set one there. These limits belong to your computer and are not saved in projects.
 
 ### Sweeps
 
-Call `sweep()` in a test to run it once for every combination of some values:
+Open `translate_sweep` to see how one [frequency translator test](site/media/frequency_translator.flow) covers 36 cases. In **Results**, open a case to rerun it and record its signals.
+
+<details>
+<summary>Set up a parameter sweep</summary>
+
+Put `sweep()` near the top of the testbench. Flow reads the values before it starts the workers. They must be the same on every run.
 
 ```python
 # flow:script-v1
@@ -110,13 +63,24 @@ p = sweep(shift_hz=[-62_500, 0, 62_500], initial_phase_deg=range(0, 360, 45), se
 rng = np.random.default_rng(p.seed)
 ```
 
-This test has 96 cases. The rest of the script stays the same: `assert` decides whether a case passes, and values in `meta` become columns that you can sort, filter and plot. Put `sweep()` near the top, because Flow first runs the script up to that line to read the values. They must be the same on every run.
+This version runs 96 cases. Use `assert` to check each case. Values in `meta` appear as columns in Results. A sweep can have up to 100,000 cases.
 
-A sweep keeps the outcome of each case but not its signals. **Open** runs one case again and records its signals, waveform and plots. The [frequency translator](site/media/frequency_translator.flow) is a complete example. A sweep can have up to 100,000 cases.
+</details>
 
-## Compile without the editor
+## How Flow works
 
-The compiler is a Python package that runs on its own, for scripts and continuous integration. It reads the `.flow` files that the editor saves. From this folder, with Python 3.11 or newer:
+A `.flow` file stores the complete block diagram of your digital hardware. Flow translates that diagram into an [Amaranth](https://amaranth-lang.org/) module, then uses the same module to simulate the circuit and generate synthesizable Verilog.
+
+Flow uses a single synchronous clock domain. Clock enables let different parts of your design process samples at different rates.
+
+When you [run co-simulation](https://flowhdl.org/#editor), Flow uses [cocotb](https://www.cocotb.org/) to replay the same inputs and resets against the Verilog and compare outputs with the model clock by clock.
+
+[See the block diagram](https://flowhdl.org/#how-it-works) · [Explore co-simulation](https://flowhdl.org/#verify)
+
+<details>
+<summary>Compile without the editor</summary>
+
+From the repository root, use Python 3.11 or newer. Replace `filter.flow` with your project.
 
 ```sh
 python -m pip install ./flow-build/flowbuild
@@ -125,7 +89,7 @@ flow-compiler build filter.flow -o rtl
 flow-compiler simulate filter.flow --inputs samples.json
 ```
 
-`samples.json` maps each input name to its samples, such as `{"x": [1, 2, 3]}`. The same steps are available from Python:
+`samples.json` maps each input name to its samples, such as `{"x": [1, 2, 3]}`. You can also compile a project from Python.
 
 ```python
 from flow_compiler import compile_design, read_design
@@ -133,62 +97,79 @@ from flow_compiler import compile_design, read_design
 design = compile_design(read_design("filter.flow"))
 ```
 
-`flow-compiler analyze filter.flow` lists the latency of every path and the blocks whose inputs arrive on different clocks.
+`flow-compiler analyze filter.flow` reports path delays and input offsets.
 
-## Pipeline alignment
-
-Turn on **View → Alignment** to see where a block combines signals that took a different number of clocks to arrive. It is advice: it never changes the design or blocks an export.
-
-| State | Meaning |
-| --- | --- |
-| Aligned | All inputs took the same number of clocks. |
-| Offset | One input is later, by the amount shown at its wire. |
-| Intentional | You accepted that offset, as in a moving sum. It returns to Offset if the difference changes. |
-| Unknown | There is no fixed answer, for example inside a feedback loop or at a black box. |
-
-Paths are followed one by one, so a subsystem can delay its inputs by different amounts. A delay with an enable counts enabled samples, not clocks.
-
-## Subsystem parameters
-
-A subsystem can have parameters, such as `GAIN` or `DEPTH`. Open it, choose **Subsystem parameters** in the Design toolbar, and add a name. In any block inside, set **Value from** to that name. Each instance of the subsystem then has its own value: select the instance to see and change it. Ports and types follow the value, as if you had typed it into the block.
-
-A name reaches the blocks directly inside the subsystem. A subsystem further inside takes the value as a parameter of its own: select that subsystem and use **Value from** there. A design has parameters too: they become subsystem parameters when another design adds it as a module, and you can set them without breaking the library link. A parameter holds one number, text or on/off value. Port widths are not parameters: they follow the wires, and a Quantize block still states its own output format.
-
-In the file, a block's parameter names its source: `{"id": "gain", "parameter": "GAIN", "value": 3}`. The compiler replaces `value`.
-
-Instances with the same hardware share one Verilog module. Selecting a line of a shared module offers the block in every instance.
-
-## Assertions
-
-An **Assertion** block states a condition that must hold on every clock. When it is false, the simulation stops and names the block and the clock, in the editor, in testbenches and with `flow-compiler simulate`. Connect the enable to skip clocks without valid data. The generated Verilog contains no logic for it.
+</details>
 
 ## FPGA synthesis
 
 Flow uses [Yosys](https://yosyshq.net/yosys/) or Vivado to synthesize your graph and report timing and utilization.
 
+<details>
+<summary>Synthesis setup and example report</summary>
+
+From the repository root on macOS or Linux, run `npm run setup:synthesis`. Restart Flow and choose **Synthesis → Run Synthesis**. ECP5 reference timing applies only to the ECP5.
+
+For Vivado on Linux, select `bin/vivado` in **Settings → FPGA synthesis**. Restart Flow, choose **Vivado · OOC** and enter the full part number. To run elsewhere, extract **Download Vivado run** and run `vivado -mode batch -source run.tcl` on a machine with Vivado.
+
 ![Frequency translator and its FPGA synthesis report](site/media/light/synthesis-path.png)
 
+</details>
+
+## Why was Flow built?
+
+**Flow started with a worry** about how AI can crank out a complex design faster than anyone can wrap their head around it.
+
+Flow is an attempt to fix that. It's built for the pace of agentic workflows, but keeps engineers in full control. You work in a natural block diagram, from the top-level architecture down to a single wire on a single clock, instead of sifting through thousands of lines of agent-generated HDL slop.
+
+## Getting started
+
+[Download FlowHDL for macOS, Windows or Linux](https://github.com/spetca/flowHDL/releases/latest) · [SHA256 checksums](https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS)
+
+Python and cocotb are included. Install an RTL simulator separately for co-simulation. Only run Python tests you trust.
+
+### Open FlowHDL on macOS
+
+1. Choose the Apple silicon or Intel DMG for your Mac. Save it in Downloads. Verify the latest release in Terminal.
+
+   ```sh
+   cd ~/Downloads &&
+   curl -fsSL https://github.com/spetca/flowHDL/releases/latest/download/SHA256SUMS |
+     grep 'mac-.*[.]dmg$' |
+     shasum -a 256 --ignore-missing -c -
+   ```
+
+   Check that your DMG says `OK`. Stop if it fails.
+2. Open the DMG. Drag FlowHDL into Applications and eject the disk image. Launch it from Applications or run `open /Applications/FlowHDL.app`.
+3. Apple hasn’t notarized this build. **Stop if macOS reports damage or malware.** If it can’t verify the developer and you trust the download, follow [Apple’s guide](https://support.apple.com/en-us/102445) to **System Settings → Privacy & Security → Open Anyway**.
+
+### Install FlowHDL on Windows
+
+Download the Windows x64 `.exe` from [GitHub Releases](https://github.com/spetca/flowHDL/releases/latest). Check its SHA-256 before you run the installer. This build has no verified publisher signature.
+
+### Install FlowHDL on Linux
+
+On Ubuntu 24.04 amd64, [set up the signed APT repository](scripts/apt/README.md#install-on-ubuntu-2404-amd64) for updates. For a single install, download the `.deb` and run this command from its directory. Use the version you downloaded.
+
+```sh
+sudo apt install ./FlowHDL-0.9.3-linux-amd64.deb
+```
+
+Run `flowhdl` as your usual user. The AppImage needs FUSE and unprivileged user namespaces. If Ubuntu reports a SUID sandbox error, use the Debian package.
+
 <details>
-<summary>Synthesis setup</summary>
+<summary>Build from source</summary>
 
-On macOS or Linux, run `npm run setup:synthesis` and restart Flow. Open **Synthesis → Run Synthesis**.
-ECP5 reference timing applies only to the ECP5.
-
-For Vivado on Linux, select `bin/vivado` in **Settings → FPGA synthesis** and restart Flow.
-Choose **Vivado · OOC** and enter the full part number. To run elsewhere, extract **Download Vivado run** and run `vivado -mode batch -source run.tcl` on a machine with Vivado.
+Install [Node.js](https://nodejs.org/en/download) 24 or newer. Clone the repository or extract the [source ZIP](https://github.com/spetca/flowHDL/archive/refs/heads/main.zip). Run `npm start` from the repository root. For live editing with DevTools, run `npm run dev --prefix flow-hdl` after setup.
 
 </details>
 
 <details>
-<summary>Optional waveform viewer</summary>
+<summary>Optional VCD viewer</summary>
 
-The waveform viewer uses Surfer. Its compiled assets are excluded from Git.
-For a local build, run `python3 scripts/install-surfer.py /path/to/viewer` before
-starting or building the editor. The folder must contain the exact upstream
-`surfer.js` and `surfer_bg.wasm` recorded in
-[the viewer manifest](flow-hdl/public/vendor/surfer/PROVENANCE.json).
-The original artifact link may have expired. Without these files you can still
-export VCD recordings for an external viewer.
+The built-in Vectors waveform viewer works with every installer. To open VCD files inside Flow, build from source with Surfer.
+
+Run `python3 scripts/install-surfer.py /path/to/viewer` before you build. The folder must contain the exact `surfer.js` and `surfer_bg.wasm` files in the [viewer manifest](flow-hdl/public/vendor/surfer/PROVENANCE.json). The original artifact link may have expired. You can also export VCD files to an external viewer.
 
 </details>
 
