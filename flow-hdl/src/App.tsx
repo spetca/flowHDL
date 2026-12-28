@@ -98,7 +98,9 @@ function App() {
                 const config = await loadModuleConfig((standalone ? modules : examples)[index]);
                 const name = config.name ?? "top_module";
                 return {path: null, example: name, tests: restoreProjectTests(config.tests ?? []),
-                    document: createFlowProject(name, config.graph.nodes, config.graph.edges, {params: config.params})};
+                    document: createFlowProject(name, config.graph.nodes, config.graph.edges, {
+                        params: config.params, vectorSets: config.simState?.vectorSets,
+                    })};
             });
         }}
         onOpenRecent={async path => { await open(path); }}

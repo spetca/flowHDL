@@ -346,9 +346,9 @@ async function run() {
 
         return;
     }
-    await until('three starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
+    await until('four starter projects', `[...document.querySelectorAll('[role="tabpanel"] button small')]
         .map(e=>e.parentElement.textContent.trim()).sort().join('|')===
-        'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 4 tests'`);
+        'boxcar_moving_sum · 3 tests|channel_fir30 · 5 tests|frequency_translator · 4 tests|sap_8bit · 5 tests'`);
     if (process.argv.includes('--timing')) {
         await button('Modules','[role="tablist"] button');
         await button('difi_core','[role="tabpanel"] button');
@@ -461,6 +461,21 @@ async function run() {
         await until('imported testbenches', `document.querySelectorAll('[aria-label="Test results"] tbody').length===3 &&
             document.body.innerText.includes('quarter_turns') && document.body.innerText.includes('phase_offset')`);
         console.log('Opened DDS from the source catalog with all three tests');
+        await click('button[title="Home"]');
+        await until('home', `document.body.innerText.includes('Open Project')`);
+        await button('Examples', '[role="tablist"] button');
+        await button('sap_8bit', '[role="tabpanel"] button');
+        await button('Vectors', '[aria-label="Workspace"] button');
+        const sets = `document.querySelector('[aria-label="Saved vector sets"]')`;
+        await until('SAP vector sets', `Array.from(${sets}?.options ?? []).some(o => o.value === 'Ben Eater · 28 + 14' && !o.disabled)`);
+        await evaluate(`{const s=${sets}; s.value='Ben Eater · 28 + 14'; s.dispatchEvent(new Event('change',{bubbles:true}));}`);
+        await until('loaded SAP program', `${sets}.value === 'Ben Eater · 28 + 14'`);
+        await button('Run vector', '.vector-panel button');
+        await until('SAP recording', `document.querySelector('[aria-label="Recorded clock"]')?.value === '1'`);
+        await evaluate(`document.querySelector('.vector-wave').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}))`);
+        await until('SAP sum', `document.querySelector('[aria-label="Recorded clock"]')?.value === '32' &&
+            document.querySelector('.flow-value[data-source="processor"][data-port="dout_4"]')?.textContent === '42'`);
+        console.log('Ran the saved addition program from the SAP example');
         return;
     }
     if (process.argv.includes('--counter')) {

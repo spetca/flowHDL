@@ -4,11 +4,63 @@ Open a starter project from **Home → Examples**. For any other graph below, do
 
 | Starter project | What the tests measure |
 | --- | --- |
+| [8-bit computer](#8-bit-computer) | Accumulator values, branch decisions and output timing |
 | [Moving sum](flow-hdl/public/coreModules/boxcar_moving_sum.json) | The sum of the last eight samples |
 | [Frequency translator](flow-hdl/public/coreModules/frequency_translator.json) | Frequency shift, initial phase and a sweep of both with noise |
 | [Channel filter](flow-hdl/public/coreModules/channel_fir30.json) | Passband gain and stopband rejection with tones and noise |
 
 The [extended frequency translator](site/media/frequency_translator.flow) checks three frequency shifts, six starting phases and two noise seeds in one test. See [Sweeps](README.md#sweeps).
+
+## 8-bit computer
+
+Open **Home → Examples → sap_8bit** or [download the graph](flow-hdl/public/coreModules/sap_8bit.json). Double-click **processor** to see the datapath and control logic.
+
+In **Vectors**, leave the inputs at zero. Click **Step 1 clock** to follow the program in RAM. It computes `16 + 127 - 64`. The display changes to **79** at clock 18. The processor halts at clock 21. Vectors shows the state before each edge. The `boot` test reads it after each edge, so it sees the same events on edges 17 and 20.
+
+### Try a saved program
+
+In **Vectors → Vector set**, choose a program. Click **Run vector** to open the waveform. Watch `display` when `out_valid` is high.
+
+The four Ben Eater examples adapt his [breadboard computer](https://eater.net/8bit) demos to Flow's instruction timing. Each loads 16 bytes before execution.
+
+| Ben Eater program | What to look for |
+| --- | --- |
+| [28 + 14](https://www.youtube.com/watch?v=dHWFpkGsxOs) | At clock 29, the display reads 42. |
+| [6 × 7](https://www.youtube.com/watch?v=Zg1NdPKoosU) | Each addition puts a new multiple of 7 on the display. The sixth gives 42. |
+| [Fibonacci](https://www.youtube.com/watch?v=a73ZXDJtU48) | The sequence starts with 0, 1, 1. At clock 228, it reaches 233. The next sum sets carry and stops the program. |
+| [Up / down](https://www.youtube.com/watch?v=Zg1NdPKoosU) | The counter climbs from 0 to 255 and returns to 0. Look for two writes of 255 as it reverses. |
+
+**Boot program** runs the initial contents of RAM. **Six-step jump** loads the alternate instruction set example described below.
+
+### Load a program
+
+Each byte contains a four-bit opcode followed by a four-bit operand. Instructions and data share 16 bytes of RAM.
+
+1. In **Testbench**, open **countdown**. Its first byte, `0x53`, loads 3 into the accumulator.
+2. Set `program_write` high for one clock per byte. Drive `program_addr` and `program_data` together.
+3. Set `program_write` low to start at address 0. Read `display` when `out_valid` is high.
+
+Pulse `restart` for one clock to run again. The registers clear and RAM keeps its contents.
+
+| Opcode | Instruction | Effect |
+| --- | --- | --- |
+| 0 | NOP | Advance to the next instruction. |
+| 1, 4 | LDA, STA | Load A from memory or store A at the operand address. |
+| 2, 3 | ADD, SUB | Add or subtract a byte from memory. A keeps the low eight bits. |
+| 5 | LDI | Load the four-bit operand into A. |
+| 6, 7, 8 | JMP, JC, JZ | Jump unconditionally, on carry or on zero. |
+| E | OUT | Copy A to the display. Pulse `out_valid` for one clock. |
+| F | HLT | Hold the processor at step 7 until restart or a program write. |
+
+Only ADD and SUB update the flags. SUB sets carry when no borrow occurs. Unused opcodes act as NOPs.
+
+### Two instruction sets
+
+With `six_step` low, the processor follows the instruction timings of [EnigmaCurry/SAP](https://github.com/EnigmaCurry/SAP/tree/ba92dbcad33b5573dab07c12568e8f72288a567e). LDA and STA take four clocks. ADD and SUB take five. The remaining instructions take three.
+
+Flow connects the jump input to the program counter and zero-extends immediate values. The reference leaves these paths incomplete. Flow uses unsigned carry for JC. The reference ALU reports signed overflow. The **countdown** and **carry** tests check these differences.
+
+For [TheSUPERCD’s computer](https://github.com/TheSUPERCD/8bit_MicroComputer_Verilog/tree/7b2407a361a6cc749e8f2b9ce9fcccf95fb2a090), hold `six_step` high throughout the run. Opcode 4 becomes JMP. Codes 5 through D act as NOPs. Each instruction takes six clocks except HLT, which stops at its third step. Run **six_step_jump** to see the display change to 5 and then 21.
 
 ## More graphs
 

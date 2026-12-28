@@ -2,7 +2,7 @@ import {applyExampleLayout} from '../../lib/ExampleLayout.ts';
 import { useEffect, useState } from "react";
 import { Module } from "../../containers/Module.ts";
 import { TLibraryDescriptor } from "../../types/TLibraryProps.ts";
-import { TModuleConfig } from "../../types/TModuleConfig.ts";
+import type { TFlowProject, TModuleConfig } from "../../types/TModuleConfig.ts";
 import registry from "../../lib/Registry.ts";
 import { emitter } from "../../events/Emitter.ts";
 import {pinLibrarySnapshot} from "../../lib/LibrarySubsystem.ts";
@@ -12,7 +12,10 @@ import {libraryDescriptions,isStandardModule} from '../../lib/LibraryOrganizatio
 
 import catalog from 'virtual:example-layouts';
 
-export async function loadModuleConfig(entry: typeof catalog[number]): Promise<TModuleConfig> {
+// Bundled examples can include saved stimuli alongside the hardware graph.
+type BundledModule = TModuleConfig & Pick<TFlowProject, "simState">;
+
+export async function loadModuleConfig(entry: typeof catalog[number]): Promise<BundledModule> {
     const [config, layout] = await Promise.all([
         fetch('./' + entry.file).then(response => {
             if (!response.ok) throw Error('Could not open ' + entry.name);

@@ -5,7 +5,7 @@ export const isDiscoverableBlock = (id: string): boolean => blockContractCatalog
 
 export const moduleFolders = ['coreModules', 'ip'] as const;
 
-export const starterExamples = ['boxcar_moving_sum','frequency_translator','channel_fir30'];
+export const starterExamples = ['boxcar_moving_sum','frequency_translator','channel_fir30','sap_8bit'];
 
 /** Reusable modules remain available independently of the starter projects. */
 export const isStandardModule = (id: string): boolean =>
