@@ -11,15 +11,30 @@ const playback = new IntersectionObserver(([entry]) => {
 }, {threshold: [0, 0.45]});
 playback.observe(demo);
 
-// The linked clocks refer to this recording of the saved 28 + 14 vector.
+// Some static hosts return the entire MP4 for a byte range. On the first
+// jump outside the seekable range, use a local copy for all subsequent seeks.
+let localRecording;
+async function jumpToClock(time) {
+    resume = false;
+    demo.pause();
+    demo.scrollIntoView({block: 'center'});
+
+    if (!demo.seekable.length || time > demo.seekable.end(0)) {
+        localRecording ??= fetch(demo.src).then(async response => {
+            if (!response.ok) throw new Error('Could not load the recording');
+            demo.src = URL.createObjectURL(await response.blob());
+            demo.load();
+        }).catch(() => {
+            // Leave native playback available and allow a later click to retry.
+            localRecording = undefined;
+        });
+        await localRecording;
+    }
+    demo.currentTime = time;
+}
+
 for (const link of document.querySelectorAll('#addition [data-time]')) {
-    link.addEventListener('click', () => {
-        resume = false;
-        demo.pause();
-        if (!demo.readyState) demo.load();
-        demo.currentTime = Number(link.dataset.time);
-        demo.scrollIntoView({block: 'center'});
-    });
+    link.addEventListener('click', () => jumpToClock(Number(link.dataset.time)));
 }
 
 const contents = document.querySelector('.contents');
