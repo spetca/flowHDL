@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {libraryDescriptions,isDiscoverableBlock,isStandardModule,moduleFolders} from '../flow-hdl/src/lib/LibraryOrganization.ts';
 import {Module} from '../flow-hdl/src/containers/Module.ts';
+import {generateSearch,docSlug} from './site-search.mjs';
 import {blockPicture} from './block-picture.mjs';
 const root=new URL('../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
@@ -203,7 +204,7 @@ const markup = s => html(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\
 const table=(head,rows)=>rows.length ? '<div class="ref-table"><table><thead><tr>'+head.map(v=>'<th>'+html(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+markup(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : '';
 const section=(title,body)=>body ? '<h2>'+html(title)+'</h2>'+body : '';
 const paragraph=s=>s ? '<p>'+markup(s)+'</p>' : '';
-const articles=[];
+const docs=[];
 
 const portMeaning={
     tuning:'Phase increment per clock, in unsigned turns scaled by 2 to the accumulator width.',
@@ -367,9 +368,9 @@ function reference(id,item,name,purpose,use,category){
         outputs:item.outputPorts.map((p,i)=>({name:pinName(id,p,'output',i),caption:module?type(p):''})),
         formula:formula.includes('=')&&formula.length<=40?formula:'',
         footer:latency?.kind==='fixed'?(latency.value===0?'Combinational':latency.value+' clock'+(latency.value===1?'':'s')):''});
-    if(id==='fft_64') return articles.push(fftReference(doc,picture));
+    if(id==='fft_64') return fftReference(doc,picture);
     const description=use.replace(/`[^`]+`|\b[a-z]+_[a-z_0-9]+\b/g,word=>word.startsWith('`')?word:'`'+word+'`');
-    articles.push('<article class="flow-ref ref-manual" id="'+id+'"><small>'+html(category)+'</small><h1>'+html(name)+'</h1>'+
+    return '<article class="flow-ref ref-manual" id="'+id+'"><small>'+html(category)+'</small><h1>'+html(name)+'</h1>'+
         paragraph(purpose)+'<figure class="block-figure">'+picture+'</figure>'+
         section('Description',paragraph(description))+example+sample+
         packetReference(id,{section,paragraph,table})+extra+
@@ -381,7 +382,7 @@ function reference(id,item,name,purpose,use,category){
             quantize:'The output port specifies the fixed-point format. Saturation clips to the nearest representable endpoint. Wrap retains the low bits of the rounded result.'
         })[id]??doc.dataTypes))+flow+section('Timing',paragraph(timing))+
         (algorithm||section('Algorithm',paragraph(doc.algorithm)))+
-        section('Testbenches',tests.map(t=>'<code>'+html(t)+'</code> ').join(''))+'</article>');
+        section('Testbenches',tests.map(t=>'<code>'+html(t)+'</code> ').join(''))+'</article>';
 }
 
 const used=new Set();
@@ -393,7 +394,8 @@ const categories=Object.entries(guide).map(([title,entries])=>{
         used.add(id);
         const title=aliases[id]??display(item.name);
         const name=title[0].toUpperCase()+title.slice(1);
-        reference(id,item,name,purpose,use,title);
+        const article=reference(id,item,name,purpose,use,title);
+        docs.push({id,name,purpose,article,kind:isStandardModule(id)?'Modules':'Blocks'});
         const details=[['Inputs',names(id,item.inputPorts,'input')],['Outputs',names(id,item.outputPorts,'output')]];
         const latency=contracts[id]?.timing.latency;
         if(latency){
@@ -404,12 +406,12 @@ const categories=Object.entries(guide).map(([title,entries])=>{
 <summary><strong>${html(name)}</strong><span>${html(purpose)}</span></summary>
 <div class="usage">
 <dl>${details.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${html(v)}</dd>`).join('')}</dl>
-<a href="reference.html#${id}" aria-label="Open docs for ${html(name)}">Open docs →</a></div></details>`;
+<a href="docs/${docSlug(id)}.html" aria-label="Open docs for ${html(name)}">Open docs →</a></div></details>`;
     });
     const kind=isStandardModule(Object.keys(entries)[0])?'Modules':'Blocks';
     return `<section data-kind="${kind}"><h3>${kind} / ${html(title)}</h3>\n${rows.join('\n')}\n</section>`;
 });
-for(const article of articles){
+for(const {article} of docs){
     assert(article.includes('<h2>Description</h2>') && article.includes('<h2>Ports</h2>'),article.slice(0,80));
     assert(!article.includes('undefined') && !article.includes('[object Object]'),article.slice(0,80));
 }
@@ -426,6 +428,7 @@ const referencePage = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hardware reference | FlowHDL</title>
+<meta name="robots" content="noindex,follow">
 <link rel="stylesheet" href="style.css">
 <style>
 ${read('site/reference.css')}
@@ -438,8 +441,10 @@ article{scroll-margin-top:5em}
 <body>
 <nav><a href="library.html">← Blocks and modules</a><a href="index.html">FlowHDL</a></nav>
 <main><p>Choose a block or module from the <a href="library.html">library</a>.</p>
-${articles.join('\n')}
+${docs.map(doc=>doc.article).join('\n')}
 </main></body></html>
 `;
 if(process.argv.includes('--check'))assert(referencePage===read('site/reference.html'),'Regenerate reference.html');
 else writeFileSync(new URL('site/reference.html',root),referencePage);
+
+generateSearch(docs);

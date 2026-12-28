@@ -6,6 +6,18 @@
 <meta name="theme-color" content="#f8f7f4">
 <title>Designing a simple CPU in FlowHDL • FlowHDL Blog</title>
 <meta name="description" content="Follow the design of an 8-bit CPU in FlowHDL. Step through an addition and see how the carry flag stops a Fibonacci program.">
+<meta property="article:published_time" content="2026-12-28T14:49:34-08:00">
+<!-- search -->
+<link rel="canonical" href="https://flowhdl.org/simple-cpu">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FlowHDL">
+<meta property="og:title" content="Designing a simple CPU in FlowHDL • FlowHDL Blog">
+<meta property="og:description" content="Follow the design of an 8-bit CPU in FlowHDL. Step through an addition and see how the carry flag stops a Fibonacci program.">
+<meta property="og:url" content="https://flowhdl.org/simple-cpu">
+<meta property="og:image" content="https://flowhdl.org/media/light/cpu-system.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","name":"Designing a simple CPU in FlowHDL","url":"https://flowhdl.org/simple-cpu","description":"Follow the design of an 8-bit CPU in FlowHDL. Step through an addition and see how the carry flag stops a Fibonacci program.","image":"https://flowhdl.org/media/light/cpu-system.png","headline":"Designing a simple CPU in FlowHDL","datePublished":"2026-12-28T14:49:34-08:00","isPartOf":{"@type":"Blog","url":"https://flowhdl.org/blog"},"mainEntityOfPage":"https://flowhdl.org/simple-cpu","publisher":{"@type":"Organization","name":"FlowHDL","url":"https://flowhdl.org/"}}</script>
+<!-- end search -->
 <link rel="icon" href="media/flowhdl.svg">
 <link rel="stylesheet" href="style.css?v=23">
 <link rel="stylesheet" href="blog.css">
@@ -66,7 +78,7 @@
 <section id="registers">
 <h2>Registers</h2>
 <p class="path">processor / datapath / registers</p>
-<p>Let’s go back to that addition. We need somewhere to keep the first number while we read the second one out of RAM. In the flowgraph below we’ve used two <a href="reference.html#delay">Delay blocks</a> for this. We’ll put the first number in register A and the second in register B.</p>
+<p>Let’s go back to that addition. We need somewhere to keep the first number while we read the second one out of RAM. In the flowgraph below we’ve used two <a href="docs/delay.html">Delay blocks</a> for this. We’ll put the first number in register A and the second in register B.</p>
 <a class="capture" href="media/light/cpu-registers.png"><img loading="lazy" src="media/light/cpu-registers.png" width="2092" height="1506" alt="Register A takes its input from writeback. Register B loads a byte from RAM. Both outputs connect to the ALU."></a>
 <p>Double-click <code>register_b</code>. We’ve set <strong>Delay</strong> to 1 and checked <strong>Use clock enable</strong>. Now we can load B by setting <code>load_b</code> high for one clock. Once it goes low, the data coming out of RAM can change all it wants and B will keep its value.</p>
 </section>
@@ -74,7 +86,7 @@
 <section id="alu">
 <h2>Arithmetic logic unit</h2>
 <p class="path">processor / datapath / registers / alu</p>
-<p>Double-click <code>alu</code> to see how the <a href="https://eater.net/8bit/alu">arithmetic logic unit</a> uses the two registers. We’ve connected A and B to both an adder and a subtractor. The <a href="reference.html#muxN">Multiplexer</a> selects A + B when <code>subtract</code> is 0 and A − B when it’s 1.</p>
+<p>Double-click <code>alu</code> to see how the <a href="https://eater.net/8bit/alu">arithmetic logic unit</a> uses the two registers. We’ve connected A and B to both an adder and a subtractor. The <a href="docs/mux-n.html">Multiplexer</a> selects A + B when <code>subtract</code> is 0 and A − B when it’s 1.</p>
 <a class="capture" href="media/light/cpu-alu.png"><img loading="lazy" src="media/light/cpu-alu.png" width="2650" height="1332" alt="The operation multiplexer selects a nine-bit result. The low byte goes to the result port and the high bit feeds the carry logic."></a>
 <p>Notice the <code>u9</code> on the output of the adder. We’ve added two 8-bit numbers and ended up with nine bits. The <code>low_byte</code> block takes the bottom eight and sends them back to A. We’ll keep the extra bit as our carry flag and use it later in the Fibonacci program.</p>
 <p>For subtraction, the XOR flips the high bit so that a carry of 1 means we didn’t have to borrow. The other flag, <code>zero</code>, tells us whether the eight bits we wrote to A were all zero.</p>
@@ -82,12 +94,12 @@
 
 <section id="ram">
 <h2>RAM</h2>
-<p>Click <strong>sap_8bit</strong> above the graph and open <code>program_ram</code>. We’ve set the depth of the <a href="reference.html#ram">Single-port RAM</a> to 16 words. Each word is one byte, so we only need four bits to address all of our memory.</p>
+<p>Click <strong>sap_8bit</strong> above the graph and open <code>program_ram</code>. We’ve set the depth of the <a href="docs/ram.html">Single-port RAM</a> to 16 words. Each word is one byte, so we only need four bits to address all of our memory.</p>
 <p>That leaves us four bits for the instruction itself. For example, here’s how we tell the CPU to load register A with whatever’s at address 14.</p>
 <div class="byte" role="img" aria-label="Binary 0001, the opcode for LDA, followed by 1110, the address 14">
 <div><strong>0 0 0 1</strong>Load A</div><div><strong>1 1 1 0</strong>Address 14</div>
 </div>
-<p>Put those bits together and you get <code>0x1E</code>. Open <code>processor / controller / instruction_register</code> to see how we split that byte back into an opcode and an address using two <a href="reference.html#bitSlice">Bit Slice</a> blocks.</p>
+<p>Put those bits together and you get <code>0x1E</code>. Open <code>processor / controller / instruction_register</code> to see how we split that byte back into an opcode and an address using two <a href="docs/bit-slice.html">Bit Slice</a> blocks.</p>
 </section>
 
 <section id="pc">

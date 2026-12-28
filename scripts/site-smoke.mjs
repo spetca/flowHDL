@@ -411,6 +411,12 @@ try {
         await evaluate("location.hash='delay'");
         await until("document.querySelector('#delay').open && !document.querySelector('#delay').hidden");
         await evaluate("document.querySelector('#delay a').click()");
+        await until("document.querySelector('article.flow-ref')?.id==='delay'");
+        assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),1);
+        assert.equal(await evaluate("document.querySelector('link[rel=canonical]').href"), 'https://flowhdl.org/docs/delay');
+        assert.ok(await evaluate("document.querySelector('#delay').offsetHeight>0"));
+        // Old bookmarks and the desktop help dialog still use the combined reference.
+        await page("Page.navigate",{url:new URL('../site/reference.html#delay',import.meta.url).href});
         await until("document.querySelector('article:target')?.id==='delay'");
         assert.equal(await evaluate("document.querySelectorAll('article.flow-ref').length"),70);
         await evaluate("location.hash='subtractor'");

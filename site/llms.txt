@@ -1,0 +1,94 @@
+# FlowHDL
+
+> Flow is an open-source desktop application for designing digital circuits as block diagrams. Flow generates synthesizable Verilog from the diagram. Python testbenches drive the hardware model. During co-simulation, cocotb replays the same inputs against the exported RTL.
+
+## Getting started
+
+- [FlowHDL](https://flowhdl.org/): Overview and platform downloads.
+- [Quick start](https://flowhdl.org/#editor): Build a frequency translator.
+- [Block and module library](https://flowhdl.org/library): Search by name, function or port.
+- [Blog](https://flowhdl.org/blog)
+- [Designing a simple CPU in FlowHDL](https://flowhdl.org/simple-cpu)
+
+## Working with a project
+
+- [Flow CLI](https://github.com/spetca/flowHDL/blob/main/FLOW_CLI.md): Read and edit .flow files, run tests and export Verilog.
+- [Examples](https://github.com/spetca/flowHDL/blob/main/EXAMPLES.md): Example projects and saved input vectors.
+- [Source code](https://github.com/spetca/flowHDL)
+- [Releases](https://github.com/spetca/flowHDL/releases)
+
+## Blocks
+
+- [Input Port](https://flowhdl.org/docs/in-port): Brings a signal into the design.
+- [Output Port](https://flowhdl.org/docs/out-port): Exposes a signal outside the design.
+- [Constant](https://flowhdl.org/docs/constant): Outputs a fixed value.
+- [Terminate](https://flowhdl.org/docs/terminate): Ends a signal path without adding an output.
+- [Assertion](https://flowhdl.org/docs/assertion): Stops the simulation when a condition is false.
+- [Adder](https://flowhdl.org/docs/adder): Adds two signals.
+- [Subtractor](https://flowhdl.org/docs/subtractor): Subtracts the second input from the first.
+- [Multiplier](https://flowhdl.org/docs/multiplier): Multiplies two real or complex signals.
+- [Gain](https://flowhdl.org/docs/gain): Multiplies a signal by a fixed integer.
+- [Negate](https://flowhdl.org/docs/negate): Changes the sign of a value.
+- [Abs](https://flowhdl.org/docs/abs): Returns absolute value or complex magnitude.
+- [Quantize](https://flowhdl.org/docs/quantize): Converts a signal to a chosen fixed-point format.
+- [Delay](https://flowhdl.org/docs/delay): Stores samples for a chosen number of clocks.
+- [Accumulator](https://flowhdl.org/docs/accumulator): Adds each new sample to a running sum.
+- [Bit shift left](https://flowhdl.org/docs/bit-shift-left): Moves bits toward the most significant end.
+- [Bit shift right](https://flowhdl.org/docs/bit-shift-right): Moves bits toward the least significant end.
+- [Bit concat](https://flowhdl.org/docs/bit-concat): Joins several bit fields into one word.
+- [Bit slice](https://flowhdl.org/docs/bit-slice): Extracts an inclusive range of bits.
+- [Bit rotate](https://flowhdl.org/docs/bit-rotate): Wraps bits from one end of a word to the other.
+- [Logical and](https://flowhdl.org/docs/logical-and): Keeps bits set in both inputs.
+- [Logical or](https://flowhdl.org/docs/logical-or): Sets a bit if either input has it set.
+- [Logical xor](https://flowhdl.org/docs/logical-xor): Marks bits that differ between inputs.
+- [Logical not](https://flowhdl.org/docs/logical-not): Inverts every bit of a word.
+- [Compare](https://flowhdl.org/docs/compare): Tests a numeric relation and returns one bit.
+- [Real/Imag to Complex](https://flowhdl.org/docs/real-imag-to-complex): Combines real and imaginary components into one complex wire.
+- [Complex to Real/Imag](https://flowhdl.org/docs/complex-to-real-imag): Splits a complex wire into two real signals.
+- [Lane Mux (Pack)](https://flowhdl.org/docs/lane-pack): Groups parallel samples on one wire.
+- [Lane Demux (Unpack)](https://flowhdl.org/docs/lane-unpack): Separates parallel samples into lane groups.
+- [Multiplexer](https://flowhdl.org/docs/mux-n): Selects one of 2 to 16 inputs by index.
+- [1-to-2 Demultiplexer](https://flowhdl.org/docs/demux2): Routes one input to one of two outputs.
+- [ROM](https://flowhdl.org/docs/rom): Reads a constant table on a clock edge.
+- [Single-port RAM](https://flowhdl.org/docs/ram): Reads and writes through one address port.
+- [Simple dual-port RAM](https://flowhdl.org/docs/simple-dual-ram): Writes one address while reading another.
+- [Dual-port RAM](https://flowhdl.org/docs/dual-ram): Adds readback at the write address to an independent read port.
+- [True dual-port RAM](https://flowhdl.org/docs/true-dual-ram): Provides two read/write ports on a shared clock.
+
+## Modules
+
+- [Stop Counter](https://flowhdl.org/docs/stop-counter): Counts up to a limit and holds it until reset.
+- [Rollover Counter](https://flowhdl.org/docs/rollover-counter): Counts up to a limit and starts again at zero.
+- [DIFI duplex core](https://flowhdl.org/docs/difi-core): Sends and receives DIFI packets on independent 32-bit interfaces.
+- [DIFI receiver](https://flowhdl.org/docs/difi-rx): Extracts signed I/Q samples and metadata from a DIFI stream.
+- [DIFI framer](https://flowhdl.org/docs/difi-framer): Adds a seven-word header to a DIFI packet.
+- [DIFI I/Q packer](https://flowhdl.org/docs/difi-pack): Packs signed I/Q samples into network-order words.
+- [DIFI timebase](https://flowhdl.org/docs/difi-time): Tracks sample count or elapsed time in picoseconds.
+- [DIFI AXI-Lite transmitter](https://flowhdl.org/docs/difi-axil): Controls a DIFI transmitter over AXI4-Lite.
+- [DIFI transmitter](https://flowhdl.org/docs/difi-tx): Encodes DIFI Basic Data Plane context and 16-bit I/Q packets.
+- [NCO · tuning word to complex](https://flowhdl.org/docs/nco-complex): Generates a complex sinusoid from a tuning word.
+- [Phase → complex](https://flowhdl.org/docs/phase-to-complex): Converts a phase word into a complex sample.
+- [Phase address decoder](https://flowhdl.org/docs/nco-address): Decodes a phase into quarter-wave lookup addresses and signs.
+- [Quadrature oscillator](https://flowhdl.org/docs/quadrature-oscillator): Generates sine and cosine together by recursive rotation.
+- [FIR filter](https://flowhdl.org/docs/fir-filter): Applies a configurable finite impulse response filter.
+- [Boxcar moving sum](https://flowhdl.org/docs/boxcar-moving-sum): Sums the latest eight samples.
+- [CIC decimator](https://flowhdl.org/docs/cic-decimator): Reduces the sample rate by eight using integrators and comb filters.
+- [Halfband filter](https://flowhdl.org/docs/halfband-filter): Filters a signal with a symmetric 31-tap halfband response.
+- [IIR average](https://flowhdl.org/docs/iir-average): Smooths a signal with an exponential average.
+- [Lowpass IIR](https://flowhdl.org/docs/lowpass-iir): Filters samples with a programmable low-pass response.
+- [Programmable FIR](https://flowhdl.org/docs/programmable-fir): Filters data using four parallel coefficient inputs.
+- [Serial FIR](https://flowhdl.org/docs/serial-fir): Shares one multiplier across eight filter taps.
+- [LMS filter](https://flowhdl.org/docs/lms-filter): Adjusts filter weights using the least mean squares algorithm.
+- [NLMS filter](https://flowhdl.org/docs/nlms-filter): Scales each weight update by the input energy.
+- [Complex LMS](https://flowhdl.org/docs/complex-lms): Learns a complex response from paired I and Q samples.
+- [FFT 64](https://flowhdl.org/docs/fft-64): Computes a streaming FFT or inverse FFT of 4 to 4096 points.
+- [CORDIC rotator](https://flowhdl.org/docs/cordic-rotator): Rotates a two-dimensional vector with shift-and-add stages.
+- [CORDIC sincos](https://flowhdl.org/docs/cordic-sincos): Calculates scaled sine and cosine by rotating a vector.
+- [CIC decimator ×4](https://flowhdl.org/docs/cic-decimate4): Reduces the sample rate by a factor of four.
+- [CIC interpolator ×4](https://flowhdl.org/docs/cic-interpolate4): Produces four output samples for each input sample.
+- [11-tap Hilbert transformer](https://flowhdl.org/docs/hilbert-11): Computes the quadrature component of a real signal.
+- [Five-tap LMS equalizer](https://flowhdl.org/docs/lms-equalizer): Adapts a five-tap filter to a training signal.
+- [Streaming FFT-64](https://flowhdl.org/docs/fft64-stream): Computes a forward 64-point transform of signed complex samples.
+- [Wishbone PID controller](https://flowhdl.org/docs/pid-wishbone): Calculates a control value on each measurement write.
+- [Divider restoring](https://flowhdl.org/docs/divider-restoring): Divides unsigned integers and returns the remainder.
+- [Integer sqrt](https://flowhdl.org/docs/integer-sqrt): Finds the integer square root and remainder.
