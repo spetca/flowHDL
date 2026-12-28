@@ -177,7 +177,9 @@ body{width:90%}header{display:block;padding:22px 0 16px}h1 img{width:min(80%,340
 .actions{font-size:clamp(11px,3.1vw,13px)}
 .actions a{padding-inline:.8em}
 }
-@media(max-width:400px){header nav{container-type:inline-size;font-size:14px;gap:.35em;justify-content:space-between}header nav a{font-size:clamp(12px,4.5cqi,13px)}}
+@media(min-width:761px) and (max-width:860px){header nav{gap:.8em}}
+@media(max-width:465px){header nav{container-type:inline-size;gap:3px;justify-content:space-between}header nav a{font-size:clamp(11px,3.95cqi,14px)}}
+@container (max-width:310px){header nav .github{gap:2px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 #timing{padding:clamp(36px,4.5vw,76px) 0}

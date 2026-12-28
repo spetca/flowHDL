@@ -101,6 +101,7 @@ __pycache__/
 !/site/media/light/
 !/site/media/light/*.png
 !/site/media/light/agents.mp4
+!/site/media/light/cpu-addition.mp4
 !/site/media/light/model.mp4
 !/site/media/light/design.mp4
 !/site/media/light/custom.mp4
