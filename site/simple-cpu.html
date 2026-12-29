@@ -167,7 +167,6 @@
 <tr><th scope="row">15</th><td><code>0x0E</code></td><td>14</td></tr>
 </tbody>
 </table>
-<p>Why does <code>ADD 15</code> add 14? The 15 tells the CPU where to look in RAM. We stored 14 at that address.</p>
 <p>At <button type="button" data-time="24.08" aria-controls="addition-demo">clock 25</button>, A holds 28 and B holds 14. Follow the wire out of <code>sum_full</code> and you’ll see 42.</p>
 <p>On <button type="button" data-time="30.05" aria-controls="addition-demo">clock 26</button>, A holds the sum. B still holds 14, so the adder now reads 56. We’re done with <code>ADD</code>, so <code>calculate</code> is low and A keeps its 42. The <code>OUT</code> instruction copies that value to the display at <button type="button" data-time="35.95" aria-controls="addition-demo">clock 29</button>.</p>
 </section>
